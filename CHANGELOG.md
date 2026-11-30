@@ -8,6 +8,16 @@
 
 <!-- 新变更先记到这里；发版/里程碑时把本节归档为日期节。 -->
 
+### Added（新增）
+
+- (verify) add DOM structure snapshot step with baseline (wave 6 rollout from EKPO pilot) (`2990be8`)
+- (verify) add axe a11y structural audit step with baseline (wave 6 rollout) (`6c0c2fd`)
+- (backup) unified backup envelope + age passphrase-encrypted export (wave 6 rollout) (`9a2a961`)
+
+### Fixed（修复）
+
+- (a11y) clear all 15 axe baseline violations, baseline to zero (`c00cd9a`)
+
 ## 2026-11-23 ~ 2026-11-29
 
 ### Added（新增）
