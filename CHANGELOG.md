@@ -10,6 +10,7 @@
 
 ### Added（新增）
 
+- (profile) 学习轨迹可视化（家长视图）：近 12 周每日练习活跃热力图、各主题按周正确率趋势（样本不足只标注不画率）、连续/最长连续/活跃天数汇总；数据源为逐次作答流水只读聚合，孩子模式不可见（本提交）
 - (verify) add DOM structure snapshot step with baseline (wave 6 rollout from EKPO pilot) (`2990be8`)
 - (verify) add axe a11y structural audit step with baseline (wave 6 rollout) (`6c0c2fd`)
 - (backup) unified backup envelope + age passphrase-encrypted export (wave 6 rollout) (`9a2a961`)

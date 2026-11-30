@@ -66,8 +66,10 @@ ts）在当前基线触发次数为 0。jsdom 渲染时的页面错误仅有
   `artifacts/verify-report.json` 该步的 `details`。
 - 视图不写死：从页面 `[data-tab]` 枚举、逐个切换渲染后序列化
   （与 a11y 步同一走法）。当前 7 个视图（initial + home / learn /
-  ai / news / wrong / profile 六个 tab），共 3,125 个节点、基线
-  约 148 KB，单次比对约 4–7 秒。
+  ai / news / wrong / profile 六个 tab），共 3,132 个节点、基线
+  约 149 KB，单次比对约 4–7 秒。（2026-11-30 基线重刷：profile
+  页新增家长视图「学习轨迹」区，tab:profile 基线 215 → 222 节点，
+  其余六视图不变；重刷后连续两次比对零差异。）
 
 ## 门禁纪律（报告模式）
 

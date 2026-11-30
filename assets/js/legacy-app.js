@@ -451,7 +451,7 @@ function loadPennyBackupDomain(){
   if(window.PennyDomain && typeof window.PennyDomain.buildUnifiedBackupEnvelope === 'function'){
     return Promise.resolve(window.PennyDomain);
   }
-  return import('../../src/domain/index.js?v=20261126-backup-envelope-v1').then(function(domain){
+  return import('../../src/domain/index.js?v=20261130-trajectory-v1').then(function(domain){
     window.PennyDomain = domain;
     return domain;
   });
@@ -3762,7 +3762,7 @@ function pFinish(){
 
 var reviewSchedulerPromise = null;
 function loadReviewScheduler(){
-  if(!reviewSchedulerPromise) reviewSchedulerPromise = import('../../src/domain/index.js?v=20261125-fsrs-shadow-v1').then(function(domain){ window.PennyDomain = domain; return domain; });
+  if(!reviewSchedulerPromise) reviewSchedulerPromise = import('../../src/domain/index.js?v=20261130-trajectory-v1').then(function(domain){ window.PennyDomain = domain; return domain; });
   return reviewSchedulerPromise;
 }
 async function recordQuestionOutcome(id, correct){
@@ -4287,6 +4287,188 @@ function aiRespond(text, model){
   return '我是星赛通 AI 助手（' + (AI_MODELS.filter(function(m){return m.id === state.aiModel;})[0] || {name:'通用'}).name + '）。\n\n试试问我：\n· 黑洞是怎么形成的？\n· 如何找到北极星？\n· 日食和月食有什么区别？\n· 望远镜怎么选？\n· 星等是什么意思？\n· 随机出题';
 }
 
+/* ---------------- 学习轨迹（家长页只读聚合） ----------------
+ * Canonical aggregation lives in src/domain (summarizeLearningTrajectory);
+ * this synchronous mirror exists because the profile page renders before
+ * the domain module loads — the same mirror discipline as
+ * summarizeFsrsShadowDivergence. Keep the two in step;
+ * test/trajectory.test.js pins them equal on shared fixtures.
+ * Read-only: it only reads the attempt log, never writes storage,
+ * never touches scheduling, and the section is not rendered at all
+ * in child mode. */
+var TRAJECTORY_WINDOW_WEEKS = 12;
+var TRAJECTORY_MIN_WEEKLY_SAMPLE = 5;
+function trajectoryLocalDayNumber(ms){
+  var d=new Date(ms);
+  return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000);
+}
+function trajectoryDayKey(dayNumber){
+  var d=new Date(dayNumber*86400000);
+  function pad(v){return String(v).padStart(2,'0');}
+  return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate());
+}
+function summarizeLearningTrajectory(attempts, options){
+  var opts=options||{};
+  var nowMs=opts.nowMs===undefined?Date.now():opts.nowMs;
+  var categoryById=opts.categoryById||{};
+  if(!Array.isArray(attempts))throw new TypeError('attempts must be an array');
+  if(!Number.isSafeInteger(nowMs)||nowMs<0)throw new RangeError('nowMs must be a safe integer epoch millisecond timestamp');
+  var hasGet=categoryById&&typeof categoryById.get==='function';
+  function categoryOf(id){return hasGet?categoryById.get(id):categoryById[id];}
+  var endDay=trajectoryLocalDayNumber(nowMs);
+  var startDay=endDay-(TRAJECTORY_WINDOW_WEEKS*7-1);
+  var dailyCounts=[];for(var i=0;i<TRAJECTORY_WINDOW_WEEKS*7;i++)dailyCounts.push(0);
+  var activeDaySet={};
+  var buckets={};
+  var totalAttempts=0,totalCorrect=0,uncategorizedAttempts=0;
+  attempts.forEach(function(entry){
+    if(!entry||typeof entry!=='object'||Array.isArray(entry))throw new TypeError('attempt entries must be records');
+    if(typeof entry.id!=='string'||!entry.id.trim()||entry.id.length>120||
+       typeof entry.correct!=='boolean'||!Number.isSafeInteger(entry.at)||entry.at<0){
+      throw new TypeError('attempt entries must carry a valid id, correct flag and timestamp');
+    }
+    totalAttempts++;
+    if(entry.correct)totalCorrect++;
+    var day=trajectoryLocalDayNumber(entry.at);
+    activeDaySet[day]=true;
+    if(day<startDay||day>endDay)return;
+    dailyCounts[day-startDay]++;
+    var category=categoryOf(entry.id);
+    if(typeof category!=='string'||!category){uncategorizedAttempts++;return;}
+    var bucket=buckets[category];
+    if(!bucket){
+      bucket={total:0,weeks:[]};
+      for(var w=0;w<TRAJECTORY_WINDOW_WEEKS;w++)bucket.weeks.push({attempts:0,correct:0});
+      buckets[category]=bucket;
+    }
+    var weekIndex=Math.floor((day-startDay)/7);
+    bucket.total++;
+    bucket.weeks[weekIndex].attempts++;
+    if(entry.correct)bucket.weeks[weekIndex].correct++;
+  });
+  var sortedDays=Object.keys(activeDaySet).map(Number).sort(function(a,b){return a-b;});
+  var longestStreak=0,runLength=0,previousDay=null;
+  sortedDays.forEach(function(day){
+    runLength=(previousDay!==null&&day===previousDay+1)?runLength+1:1;
+    if(runLength>longestStreak)longestStreak=runLength;
+    previousDay=day;
+  });
+  var currentStreak=0;
+  var streakAnchor=activeDaySet[endDay]?endDay:activeDaySet[endDay-1]?endDay-1:null;
+  if(streakAnchor!==null){
+    var cursor=streakAnchor;
+    while(activeDaySet[cursor]){currentStreak++;cursor--;}
+  }
+  function round4(v){return Math.round(v*10000)/10000;}
+  var daily=dailyCounts.map(function(count,offset){
+    return {date:trajectoryDayKey(startDay+offset),count:count};
+  });
+  var categories=Object.keys(buckets).map(function(category){
+    var bucket=buckets[category];
+    return {
+      category:category,
+      totalAttempts:bucket.total,
+      weeks:bucket.weeks.map(function(week,index){
+        var sufficient=week.attempts>=TRAJECTORY_MIN_WEEKLY_SAMPLE;
+        return {
+          weekStart:trajectoryDayKey(startDay+index*7),
+          attempts:week.attempts,
+          correct:week.correct,
+          accuracy:sufficient?round4(week.correct/week.attempts):null,
+          sufficient:sufficient
+        };
+      })
+    };
+  }).sort(function(a,b){
+    return b.totalAttempts-a.totalAttempts||(a.category<b.category?-1:a.category>b.category?1:0);
+  });
+  return {
+    windowWeeks:TRAJECTORY_WINDOW_WEEKS,
+    minWeeklySample:TRAJECTORY_MIN_WEEKLY_SAMPLE,
+    windowStart:trajectoryDayKey(startDay),
+    windowEnd:trajectoryDayKey(endDay),
+    totals:{
+      attempts:totalAttempts,
+      correct:totalCorrect,
+      accuracy:totalAttempts?round4(totalCorrect/totalAttempts):null,
+      activeDays:sortedDays.length,
+      currentStreakDays:currentStreak,
+      longestStreakDays:longestStreak,
+      lastDay:sortedDays.length?trajectoryDayKey(sortedDays[sortedDays.length-1]):null
+    },
+    daily:daily,
+    maxDailyCount:dailyCounts.reduce(function(max,count){return Math.max(max,count);},0),
+    categories:categories,
+    uncategorizedAttempts:uncategorizedAttempts
+  };
+}
+function trajectoryCategoryById(){
+  var map={};
+  Q.forEach(function(q){map[q.id]=q.category;});
+  return map;
+}
+function renderTrajectorySection(){
+  if(state.childMode)return '';
+  var t=summarizeLearningTrajectory(readAttemptLog(),{nowMs:Date.now(),categoryById:trajectoryCategoryById()});
+  var h='<div class="card" aria-label="学习轨迹">'
+    +'<div style="font-size:15px;font-weight:700;">📈 学习轨迹 <span style="font-size:12px;color:var(--sub);font-weight:400;">近 12 周 · 家长视图</span></div>';
+  if(!t.totals.attempts){
+    h+='<div class="sub" style="margin-top:8px;">暂无作答流水。完成练习或竞赛后，每次作答都会自动记入本机流水，这里会生成每日活跃热力图与各主题正确率趋势。</div></div>';
+    return h;
+  }
+  function stat(value,label){
+    return '<div style="min-width:64px;"><div style="font-size:19px;font-weight:800;">'+value+'</div>'
+      +'<div style="font-size:11.5px;color:var(--sub);">'+label+'</div></div>';
+  }
+  h+='<div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;">'
+    +stat(t.totals.attempts,'流水累计题量')
+    +stat(t.totals.accuracy===null?'—':Math.round(t.totals.accuracy*100)+'%','整体正确率')
+    +stat(t.totals.currentStreakDays+' 天','连续学习')
+    +stat(t.totals.longestStreakDays+' 天','最长连续')
+    +stat(t.totals.activeDays+' 天','活跃天数')
+    +'</div>';
+  var levels=['rgba(148,178,255,.10)','#0e4429','#006d32','#26a641','#39d353'];
+  function levelOf(count){
+    if(!count||!t.maxDailyCount)return 0;
+    var r=count/t.maxDailyCount;
+    return r<=0.25?1:r<=0.5?2:r<=0.75?3:4;
+  }
+  h+='<div style="margin-top:14px;font-size:12.5px;color:var(--sub);">每日练习量（每格一天）</div>'
+    +'<div role="img" aria-label="近12周每日练习量热力图，单日最高 '+t.maxDailyCount+' 题" style="display:grid;grid-template-rows:repeat(7,11px);grid-auto-flow:column;grid-auto-columns:11px;gap:3px;margin-top:6px;overflow-x:auto;padding-bottom:2px;">';
+  t.daily.forEach(function(cell){
+    h+='<span title="'+cell.date+' · '+cell.count+' 题" style="width:11px;height:11px;border-radius:2px;background:'+levels[levelOf(cell.count)]+';"></span>';
+  });
+  h+='</div>'
+    +'<div style="display:flex;justify-content:space-between;font-size:11px;color:var(--sub);margin-top:4px;"><span>'+t.windowStart+'</span><span>少 → 多</span><span>'+t.windowEnd+'</span></div>';
+  if(t.categories.length){
+    h+='<div style="margin-top:14px;font-size:12.5px;color:var(--sub);">各主题正确率趋势（按周）</div>';
+    t.categories.forEach(function(cat){
+      var last=cat.weeks[cat.weeks.length-1];
+      var note;
+      if(last.sufficient)note='本周正确率 '+Math.round(last.accuracy*100)+'%（'+last.correct+'/'+last.attempts+' 题）';
+      else if(last.attempts>0)note='本周样本不足（'+last.attempts+' 题），不下结论';
+      else note='本周暂无练习';
+      h+='<div style="margin-top:10px;">'
+        +'<div style="display:flex;justify-content:space-between;align-items:baseline;"><span style="font-weight:600;">'+esc(cat.category)+'</span><span style="font-size:12px;color:var(--sub);">近 12 周 '+cat.totalAttempts+' 题</span></div>'
+        +'<div role="img" aria-label="'+esc(cat.category)+'近12周正确率趋势，'+esc(note)+'" style="display:flex;align-items:flex-end;gap:2px;height:34px;margin-top:4px;">';
+      cat.weeks.forEach(function(w){
+        var height,bg,title;
+        if(w.sufficient){height=Math.max(15,Math.round(w.accuracy*100));bg='rgba(96,165,250,.75)';title=w.weekStart+' 当周 · '+w.correct+'/'+w.attempts+' 题 · 正确率 '+Math.round(w.accuracy*100)+'%';}
+        else if(w.attempts>0){height=15;bg='rgba(148,178,255,.28)';title=w.weekStart+' 当周 · 样本不足（'+w.attempts+' 题）';}
+        else{height=5;bg='rgba(148,178,255,.12)';title=w.weekStart+' 当周 · 无练习';}
+        h+='<span title="'+title+'" style="flex:1;height:'+height+'%;background:'+bg+';border-radius:2px 2px 0 0;"></span>';
+      });
+      h+='</div><div style="font-size:12px;color:var(--sub);margin-top:3px;">'+esc(note)+'</div></div>';
+    });
+  }
+  if(t.uncategorizedAttempts){
+    h+='<div style="font-size:12px;color:var(--sub);margin-top:10px;">另有 '+t.uncategorizedAttempts+' 题流水未能对应到现行题库主题，未计入趋势。</div>';
+  }
+  h+='<div style="font-size:11.5px;color:var(--sub);margin-top:12px;">口径：数据源为本机逐次作答流水，只读统计，不影响复习安排；每周同主题样本少于 '+t.minWeeklySample+' 题时只标样本不足、不画正确率。</div></div>';
+  return h;
+}
+/* ---------------- 学习轨迹结束 ---------------- */
+
 /* ==========================================
    我的
    ========================================== */
@@ -4307,6 +4489,7 @@ function renderProfile(){
     '<div><div class="n">' + s.rate + '%</div><div class="l">正确率</div></div>' +
     '<div><div class="n">' + s.days + '</div><div class="l">学习天数</div></div>' +
     '<div><div class="n">' + s.wrongCount + '</div><div class="l">错题数</div></div></div>';
+  h += renderTrajectorySection();
   if (weakest){
     h += '<div class="card" style="background:linear-gradient(135deg,rgba(255,184,77,.12),rgba(255,91,91,.08));border-color:rgba(255,184,77,.25);">' +
       '<div style="font-size:12.5px;color:var(--sub);margin-bottom:6px;">📌 薄弱知识点</div>' +

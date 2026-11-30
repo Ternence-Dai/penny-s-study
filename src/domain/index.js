@@ -1001,3 +1001,155 @@ export function parseUnifiedBackupEnvelope(payload) {
   }
   return payload.datasets;
 }
+
+/* ------------------------------------------------------------------
+ * Learning trajectory aggregation (read-only). The parent-facing
+ * profile page visualizes the attempt log (a_attempts_v1) as a
+ * 12-week activity heatmap, per-category weekly accuracy trends and
+ * streak totals. This section only ever READS attempt entries; it
+ * writes nothing and is never consulted by scheduling, scoring or
+ * the attempt-log append path.
+ *
+ * Shape notes:
+ * - Attempt entries always carry {id, correct, at} (the FSRS revlog
+ *   trio is optional and irrelevant here); anything else is a
+ *   malformed entry and is rejected, matching revlog discipline.
+ * - Days are LOCAL calendar days, matching how study days are
+ *   recorded elsewhere in the app (Date#toDateString). Day
+ *   arithmetic goes through a UTC day number built from the local
+ *   components, so differences are exact calendar-day counts.
+ * - A weekly accuracy is only reported once the week reaches
+ *   TRAJECTORY_MIN_WEEKLY_SAMPLE attempts for that category; below
+ *   that the cell carries accuracy:null + sufficient:false so no
+ *   caller can draw a misleading trend point from a tiny sample.
+ * ------------------------------------------------------------------ */
+
+export const TRAJECTORY_WINDOW_WEEKS = 12;
+export const TRAJECTORY_MIN_WEEKLY_SAMPLE = 5;
+
+function trajectoryLocalDayNumber(ms) {
+  const d = new Date(ms);
+  return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+}
+
+function trajectoryDayKey(dayNumber) {
+  const d = new Date(dayNumber * 86400000);
+  const pad = (v) => String(v).padStart(2, "0");
+  return d.getUTCFullYear() + "-" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate());
+}
+
+function trajectoryRound4(value) {
+  return Math.round(value * 10000) / 10000;
+}
+
+export function summarizeLearningTrajectory(attempts, { nowMs = Date.now(), categoryById = {} } = {}) {
+  if (!Array.isArray(attempts)) throw new TypeError("attempts must be an array");
+  if (!Number.isSafeInteger(nowMs) || nowMs < 0) {
+    throw new RangeError("nowMs must be a safe integer epoch millisecond timestamp");
+  }
+  const categoryOf = categoryById && typeof categoryById.get === "function"
+    ? (id) => categoryById.get(id)
+    : (id) => (categoryById ? categoryById[id] : undefined);
+
+  const endDay = trajectoryLocalDayNumber(nowMs);
+  const startDay = endDay - (TRAJECTORY_WINDOW_WEEKS * 7 - 1);
+
+  const dailyCounts = new Array(TRAJECTORY_WINDOW_WEEKS * 7).fill(0);
+  const activeDays = new Set();
+  const categoryWeeks = new Map(); // category -> {total, weeks: [{attempts, correct} x12]}
+  let totalAttempts = 0;
+  let totalCorrect = 0;
+  let uncategorizedAttempts = 0;
+
+  for (const entry of attempts) {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+      throw new TypeError("attempt entries must be records");
+    }
+    if (typeof entry.id !== "string" || !entry.id.trim() || entry.id.length > 120 ||
+        typeof entry.correct !== "boolean" ||
+        !Number.isSafeInteger(entry.at) || entry.at < 0) {
+      throw new TypeError("attempt entries must carry a valid id, correct flag and timestamp");
+    }
+    totalAttempts++;
+    if (entry.correct) totalCorrect++;
+    const day = trajectoryLocalDayNumber(entry.at);
+    activeDays.add(day);
+    if (day < startDay || day > endDay) continue;
+    dailyCounts[day - startDay]++;
+    const category = categoryOf(entry.id);
+    if (typeof category !== "string" || !category) {
+      uncategorizedAttempts++;
+      continue;
+    }
+    let bucket = categoryWeeks.get(category);
+    if (!bucket) {
+      bucket = {
+        total: 0,
+        weeks: Array.from({ length: TRAJECTORY_WINDOW_WEEKS }, () => ({ attempts: 0, correct: 0 }))
+      };
+      categoryWeeks.set(category, bucket);
+    }
+    const weekIndex = Math.floor((day - startDay) / 7);
+    bucket.total++;
+    bucket.weeks[weekIndex].attempts++;
+    if (entry.correct) bucket.weeks[weekIndex].correct++;
+  }
+
+  const sortedDays = [...activeDays].sort((a, b) => a - b);
+  let longestStreak = 0;
+  let runLength = 0;
+  let previousDay = null;
+  for (const day of sortedDays) {
+    runLength = previousDay !== null && day === previousDay + 1 ? runLength + 1 : 1;
+    if (runLength > longestStreak) longestStreak = runLength;
+    previousDay = day;
+  }
+  let currentStreak = 0;
+  const streakAnchor = activeDays.has(endDay) ? endDay : activeDays.has(endDay - 1) ? endDay - 1 : null;
+  if (streakAnchor !== null) {
+    let day = streakAnchor;
+    while (activeDays.has(day)) { currentStreak++; day--; }
+  }
+
+  const daily = dailyCounts.map((count, offset) => Object.freeze({
+    date: trajectoryDayKey(startDay + offset),
+    count
+  }));
+  const categories = [...categoryWeeks.entries()]
+    .map(([category, bucket]) => Object.freeze({
+      category,
+      totalAttempts: bucket.total,
+      weeks: Object.freeze(bucket.weeks.map((week, index) => {
+        const sufficient = week.attempts >= TRAJECTORY_MIN_WEEKLY_SAMPLE;
+        return Object.freeze({
+          weekStart: trajectoryDayKey(startDay + index * 7),
+          attempts: week.attempts,
+          correct: week.correct,
+          accuracy: sufficient ? trajectoryRound4(week.correct / week.attempts) : null,
+          sufficient
+        });
+      }))
+    }))
+    .sort((a, b) => b.totalAttempts - a.totalAttempts ||
+      (a.category < b.category ? -1 : a.category > b.category ? 1 : 0));
+
+  return Object.freeze({
+    windowWeeks: TRAJECTORY_WINDOW_WEEKS,
+    minWeeklySample: TRAJECTORY_MIN_WEEKLY_SAMPLE,
+    windowStart: trajectoryDayKey(startDay),
+    windowEnd: trajectoryDayKey(endDay),
+    totals: Object.freeze({
+      attempts: totalAttempts,
+      correct: totalCorrect,
+      accuracy: totalAttempts ? trajectoryRound4(totalCorrect / totalAttempts) : null,
+      activeDays: activeDays.size,
+      currentStreakDays: currentStreak,
+      longestStreakDays: longestStreak,
+      lastDay: sortedDays.length ? trajectoryDayKey(sortedDays[sortedDays.length - 1]) : null
+    }),
+    daily: Object.freeze(daily),
+    maxDailyCount: dailyCounts.reduce((max, count) => Math.max(max, count), 0),
+    categories: Object.freeze(categories),
+    uncategorizedAttempts
+  });
+}
