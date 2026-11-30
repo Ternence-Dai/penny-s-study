@@ -57,9 +57,9 @@
     <button onclick="Reader.stop()">■ 停止</button><button onclick="Reader.prev()">上一句</button><button onclick="Reader.next()">下一句</button>
   </div>
   <div class="reader-sliders">
-    <div class="r-slider"><label>语速</label><input type="range" id="rSpeed" min="0.6" max="1.8" step="0.05" value="1" oninput="Reader.setSpeed(this.value)"><span class="r-val" id="rSpeedVal">1.0x</span></div>
-    <div class="r-slider"><label>音量</label><input type="range" id="rVol" min="0.3" max="1" step="0.05" value="1" oninput="Reader.setVolume(this.value)"><span class="r-val" id="rVolVal">100%</span></div>
-    <div class="r-slider"><label>音调</label><input type="range" id="rPitch" min="0.7" max="1.4" step="0.05" value="1.05" oninput="Reader.setPitch(this.value)"><span class="r-val" id="rPitchVal">1.05</span></div>
+    <div class="r-slider"><label for="rSpeed">语速</label><input type="range" id="rSpeed" min="0.6" max="1.8" step="0.05" value="1" oninput="Reader.setSpeed(this.value)"><span class="r-val" id="rSpeedVal">1.0x</span></div>
+    <div class="r-slider"><label for="rVol">音量</label><input type="range" id="rVol" min="0.3" max="1" step="0.05" value="1" oninput="Reader.setVolume(this.value)"><span class="r-val" id="rVolVal">100%</span></div>
+    <div class="r-slider"><label for="rPitch">音调</label><input type="range" id="rPitch" min="0.7" max="1.4" step="0.05" value="1.05" oninput="Reader.setPitch(this.value)"><span class="r-val" id="rPitchVal">1.05</span></div>
   </div>
 </div>
 <footer id="developerAttribution" aria-label="开发者信息" style="position:fixed;right:12px;bottom:10px;z-index:10000;padding:7px 12px;border:1px solid #3b82f6;border-radius:8px;background:rgba(10,20,42,.96);color:#dbeafe;font:12px/1.5 system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.28)">开发者：戴煜 · <a href="mailto:ternence.dai@outlook.com" style="color:#93c5fd;text-decoration:underline">ternence.dai@outlook.com</a></footer>

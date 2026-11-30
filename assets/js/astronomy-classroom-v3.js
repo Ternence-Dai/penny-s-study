@@ -168,7 +168,7 @@
           '<div class="classroom-topic-card__meta"><span>'+row.uniqueLabel+'</span><span>'+row.accuracyLabel+'</span></div>' +
           '<div class="classroom-topic-card__track" role="img" aria-label="'+safe(row.category)+'，有作答记录题目覆盖 '+row.coveragePct+'%"><i style="width:'+row.coveragePct+'%"></i></div>' +
           '<div class="classroom-topic-card__foot"><span>'+(row.dueCount ? row.dueCount+' 道到期错题' : (row.stateKey === 'new' ? '等待首次作答' : '暂无到期错题'))+'</span>' +
-          '<button type="button" data-classroom-topic="'+safe(row.category)+'" aria-label="练习知识主题 '+safe(row.category)+'">专项练习 ↗</button></div>' +
+          '<button type="button" data-classroom-topic="'+safe(row.category)+'" aria-label="专项练习：'+safe(row.category)+'">专项练习 ↗</button></div>' +
         '</article>'
       ).join('') +
       '</div><p class="classroom-topic-map__note">覆盖率表示当前学段中至少作答过一次的题目比例；正确率按本机已批改作答次数计算，两者含义不同。</p></section>';
