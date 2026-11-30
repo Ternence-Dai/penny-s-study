@@ -35,6 +35,16 @@
 // never a silent pass. The audit's scope is the axe structural subset
 // only; it is not a conformance verdict. See docs/A11Y_AUDIT.md.
 //
+// A second harness step (wave 6, DOM structure snapshot, rolled out
+// from the EKPO pilot) diffs the jsdom-rendered DOM structure of the
+// main views against the baseline in docs/dom-snapshots/. It is
+// REPORT-ONLY for now: differences are written into the step's details
+// and never fail the gate (the same baseline-first rhythm the a11y
+// step started with). It captures structure and copy only — it sees
+// nothing visual (no colours, no layout, no computed styles) and must
+// never be described as visual regression testing. See
+// docs/DOM_SNAPSHOT.md.
+//
 // Every run writes a machine-readable summary to artifacts/verify-report.json
 // ({name, status, durationMs} per step) for downstream consumers such as the
 // release reconciliation ledger (wave 4, item 3). The report also carries a
@@ -157,7 +167,60 @@ steps.push(runStep('unit-tests', process.execPath, ['--test']));
   }
 }
 
-// 6. Full tier only: Playwright browser smoke, skipped (not passed) when
+// 6. DOM structure snapshot (wave 6, report-only). Same external
+//    harness as the a11y step; absent harness => skipped, never
+//    passed. The runner exits 0 when identical to the baseline, 3
+//    when differences were found (reported in details, NOT a gate
+//    failure in this phase), 2 when the run itself broke (a failure,
+//    like the a11y step). A missing baseline is exit 2: not a pass.
+{
+  const candidates = [];
+  if (process.env.A11Y_HARNESS_DIR) candidates.push(process.env.A11Y_HARNESS_DIR);
+  candidates.push(path.resolve(root, '..', 'goals',
+    'seven-repo-deep-optimization-and-app-releases', 'hidden_files', 'wave6-a11y-harness'));
+  const harnessDir = candidates.find(dir =>
+    fs.existsSync(path.join(dir, 'run-dom-snapshot.cjs')) &&
+    fs.existsSync(path.join(dir, 'node_modules', 'jsdom')));
+  if (!harnessDir) {
+    console.log('[verify] dom-snapshot: skipped (wave 6 harness not present on this machine)');
+    steps.push({ name: 'dom-snapshot', status: 'skipped', durationMs: 0 });
+  } else {
+    const outPath = path.join(root, 'artifacts', 'dom-snapshot-report.json');
+    const started = Date.now();
+    const result = spawnSync(process.execPath, [
+      path.join(harnessDir, 'run-dom-snapshot.cjs'),
+      '--repo', root,
+      '--baseline-dir', path.join(root, 'docs', 'dom-snapshots'),
+      '--out', outPath
+    ], { cwd: root, encoding: 'utf8', windowsHide: true, timeout: 600000 });
+    const durationMs = Date.now() - started;
+    if (result.stdout) process.stdout.write(result.stdout);
+    if (result.stderr) process.stderr.write(result.stderr);
+    if (result.error) console.error(`[verify] dom-snapshot: ${result.error.message}`);
+    const status = (result.status === 0 || result.status === 3) ? 'passed' : 'failed';
+    console.log(`[verify] dom-snapshot: ${status} (${durationMs} ms)`);
+    const step = { name: 'dom-snapshot', status, durationMs };
+    try {
+      const snap = JSON.parse(fs.readFileSync(outPath, 'utf8'));
+      step.details = {
+        scope: snap.scope,
+        mode: 'report-only',
+        viewsCompared: snap.comparison ? snap.comparison.viewsCompared : null,
+        viewsWithDiffs: snap.comparison ? snap.comparison.viewsWithDiffs : null,
+        totalDiffs: snap.comparison ? snap.comparison.totalDiffs : null,
+        totalDiffNodes: snap.comparison ? snap.comparison.totalDiffNodes : null,
+        perView: snap.comparison ? snap.comparison.perView.map(v => ({
+          view: v.view, status: v.status, diffNodes: v.diffNodes
+        })) : null
+      };
+    } catch {
+      step.details = { scope: null, note: 'dom snapshot report unreadable' };
+    }
+    steps.push(step);
+  }
+}
+
+// 7. Full tier only: Playwright browser smoke, skipped (not passed) when
 //    Playwright is not installed in the environment.
 if (full) {
   let playwrightAvailable = true;

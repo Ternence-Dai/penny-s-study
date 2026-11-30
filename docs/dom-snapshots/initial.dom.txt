@@ -1,0 +1,1052 @@
+body @data-ui="astronomy-observatory-classroom" @data-workspace="study"
+  a @class="skip-link" @href="#view"
+    #text "跳过导航，进入主要内容"
+  canvas @height="768" @id="starsBg" @style="width: 1024px; height: 768px;" @width="1024"
+  div @class="app"
+    header @class="navbar" @style="flex-wrap:wrap;row-gap:8px"
+      button @class="back-btn hidden" @id="backBtn"
+        #text "←"
+      h1 @id="navTitle"
+        #text "星赛通"
+      button @aria-controls="w5-command-dialog" @aria-expanded="false" @aria-haspopup="dialog" @class="w5-command-trigger" @type="button"
+        #text "⌘ 快速跳转"
+    main @aria-label="天文竞赛课程、题库训练与学习进度工作区" @class="view" @data-reference-mounted="v4" @id="view" @tabindex="-1"
+      section @aria-label="天文竞赛学习指挥台" @class="astronomy-classroom"
+        div @class="classroom-primary"
+          header @class="classroom-hero"
+            div @class="classroom-hero__copy"
+              span @class="classroom-kicker"
+                #text "ASTRONOMY / LEARN / PRACTICE / OBSERVE"
+              h2
+                #text "星赛通 · 天文学习指挥台"
+              p
+                #text "从知识地图到专项训练、竞赛模拟与错题复盘，围绕真实本机学习记录安排学习路径。"
+              div @class="classroom-hero__actions"
+                button @onclick="go('learn')" @type="button"
+                  #text "探索知识星图 ↗"
+                button @onclick="startExam('小学')" @type="button"
+                  #text "开始竞赛模拟"
+            div @aria-hidden="true" @class="classroom-hero__orb"
+              span @class="orbit orbit-a"
+              span @class="orbit orbit-b"
+              span @class="planet planet-main"
+                #text "✦"
+              span @class="planet planet-small"
+                #text "•"
+              b
+                #text "SKY"
+                br
+                #text "LAB"
+          section @aria-label="题库来源与事实核验状态" @class="classroom-evidence"
+            div @class="classroom-evidence__head"
+              div
+                span @class="classroom-kicker"
+                  #text "QUESTION BANK / EVIDENCE QUALITY"
+                h3
+                  #text "题库来源与事实核验"
+                p
+                  #text "题库条目不会因挂载了 NASA / IAU 链接就自动视为正确；必须逐题核对题干、答案和解析。"
+              span @class="classroom-evidence__state"
+                #text "INDEX LOADED · HUMAN REVIEW REQUIRED"
+            div @class="classroom-evidence__metrics"
+              article
+                span
+                  #text "题库总量"
+                strong
+                  #text "300"
+                small
+                  #text "小学组 + 初中组"
+              article
+                span
+                  #text "已人工复核"
+                strong
+                  #text "284"
+                small
+                  #text "可进入正式题库候选"
+              article
+                span
+                  #text "来源待终审"
+                strong
+                  #text "10"
+                small
+                  #text "含 300 条官方来源候选"
+              article
+                span
+                  #text "尚无来源"
+                strong
+                  #text "0"
+                small
+                  #text "须补权威出处或修订"
+            div @class="classroom-review-queue"
+              button @aria-expanded="false" @class="classroom-review-queue__toggle" @data-question-review-toggle="" @type="button"
+                span
+                  #text "打开逐题复核队列"
+                b
+                  #text "10 题待人工核验"
+                i @aria-hidden="true"
+                  #text "展开 +"
+            p @class="classroom-evidence__note"
+              b
+                #text "尚未达到正式题库验收标准"
+              #text "。在题目逐条复核完成前，练习结果只用于学习反馈，不作为正式竞赛成绩或知识认证。"
+          section @aria-label="NASA 官方系外行星数据" @class="nasa-exoplanet-explorer" @data-source-bound="true" @id="nasaExoplanetExplorer"
+            div @class="nasa-exoplanet-explorer__head"
+              div
+                span @class="classroom-kicker"
+                  #text "NASA EXOPLANET ARCHIVE / LIVE DATA"
+                h3
+                  #text "全球系外行星数据"
+                p
+                  #text "只读读取 NASA Exoplanet Archive 的行星综合参数表；数据源、查询时间和缺失值均保留，不作为题库答案。"
+              div @class="nasa-exoplanet-explorer__actions"
+                button @data-nasa-exoplanet-load="" @type="button"
+                  #text "读取最新公开数据"
+                a @href="https://exoplanetarchive.ipac.caltech.edu/" @rel="noopener noreferrer" @target="_blank"
+                  #text "NASA 官方数据站 ↗"
+            div @class="nasa-exoplanet-explorer__meta"
+              span @aria-live="polite" @data-nasa-exoplanet-state=""
+                #text "尚未请求数据 · 点击后从 NASA TAP 读取"
+              span
+                #text "来源：Planetary Systems Composite Parameters · 单位按官方列定义"
+            div @class="nasa-exoplanet-explorer__table-wrap" @data-nasa-exoplanet-results=""
+              div @class="nasa-exoplanet-explorer__empty"
+                #text "尚未载入外部数据。网络请求失败时可通过官方 CSV 链接下载；不会以样例数值填充。"
+            div @class="nasa-exoplanet-explorer__foot"
+              a @data-nasa-exoplanet-json="" @href="https://exoplanetarchive.ipac.caltech.edu/TAP/sync" @rel="noopener noreferrer" @target="_blank"
+                #text "打开 NASA TAP JSON 查询 ↗"
+              a @data-nasa-exoplanet-csv="" @href="https://exoplanetarchive.ipac.caltech.edu/TAP/sync" @rel="noopener noreferrer" @target="_blank"
+                #text "下载官方 CSV ↗"
+              span
+                #text "检索字段：行星、宿主恒星、发现方法、发现年份、半径、质量、轨道周期、距离"
+          section @class="classroom-control"
+            div @class="classroom-control__title"
+              div
+                span @class="classroom-kicker"
+                  #text "YOUR LEARNING PROFILE"
+                strong
+                  #text "学习计划与学段"
+                small
+                  #text "进度来自本机已保存作答；未作答知识点不会被标记为掌握。"
+              div @class="classroom-levels"
+                button @aria-pressed="true" @class="active classroom-level" @onclick="switchLevel('小学')" @type="button"
+                  #text "小学组"
+                button @aria-pressed="false" @class="classroom-level" @onclick="switchLevel('初中')" @type="button"
+                  #text "初中组"
+            div @class="classroom-metrics"
+              article @class="classroom-metric classroom-metric--0"
+                span
+                  #text "题库规模"
+                strong
+                  #text "150"
+                small
+                  #text "当前学段可用题目"
+              article @class="classroom-metric classroom-metric--1"
+                span
+                  #text "知识主题"
+                strong
+                  #text "12"
+                small
+                  #text "当前学段知识点"
+              article @class="classroom-metric classroom-metric--2"
+                span
+                  #text "已覆盖主题"
+                strong
+                  #text "0 / 12"
+                small
+                  #text "覆盖率 0%"
+              article @class="classroom-metric classroom-metric--3"
+                span
+                  #text "到期错题"
+                strong
+                  #text "0"
+                small
+                  #text "进入间隔复习队列"
+          section @class="classroom-resume is-idle"
+            div
+              span @class="classroom-kicker"
+                #text "NEXT STUDY SESSION"
+              strong
+                #text "开始今天的学习任务"
+              small
+                #text "按知识点掌握、答题统计和到期复习计划安排下一步。"
+            button @onclick="startPractice('小学','')" @type="button"
+              #text "开始练习 ↗"
+          section @aria-label="按真实作答记录计算的知识主题掌握地图" @class="classroom-topic-map"
+            div @class="classroom-section-head"
+              div
+                span @class="classroom-kicker"
+                  #text "TOPIC MASTERY / NEXT BEST ACTION"
+                h3
+                  #text "知识主题掌握地图"
+                p
+                  #text "按本机作答统计与到期错题安排下一步；未开始主题保持未知，不推算掌握度。"
+              div @class="classroom-topic-map__legend"
+                span @class="is-needs"
+                  #text "需要强化"
+                span @class="is-steady"
+                  #text "阶段稳定"
+                span @class="is-new"
+                  #text "尚未开始"
+            div @class="classroom-topic-map__grid"
+              article @class="classroom-topic-card new" @data-topic-state="new"
+                div @class="classroom-topic-card__top"
+                  strong
+                    #text "太阳系"
+                  span @class="classroom-topic-card__state"
+                    #text "尚未开始"
+                div @class="classroom-topic-card__meta"
+                  span
+                    #text "0 / 25 题有作答记录"
+                  span
+                    #text "正确率待积累"
+                div @aria-label="太阳系，有作答记录题目覆盖 0%" @class="classroom-topic-card__track" @role="img"
+                  i @style="width:0%"
+                div @class="classroom-topic-card__foot"
+                  span
+                    #text "等待首次作答"
+                  button @aria-label="专项练习：太阳系" @data-classroom-topic="太阳系" @type="button"
+                    #text "专项练习 ↗"
+              article @class="classroom-topic-card new" @data-topic-state="new"
+                div @class="classroom-topic-card__top"
+                  strong
+                    #text "月相"
+                  span @class="classroom-topic-card__state"
+                    #text "尚未开始"
+                div @class="classroom-topic-card__meta"
+                  span
+                    #text "0 / 15 题有作答记录"
+                  span
+                    #text "正确率待积累"
+                div @aria-label="月相，有作答记录题目覆盖 0%" @class="classroom-topic-card__track" @role="img"
+                  i @style="width:0%"
+                div @class="classroom-topic-card__foot"
+                  span
+                    #text "等待首次作答"
+                  button @aria-label="专项练习：月相" @data-classroom-topic="月相" @type="button"
+                    #text "专项练习 ↗"
+              article @class="classroom-topic-card new" @data-topic-state="new"
+                div @class="classroom-topic-card__top"
+                  strong
+                    #text "星座"
+                  span @class="classroom-topic-card__state"
+                    #text "尚未开始"
+                div @class="classroom-topic-card__meta"
+                  span
+                    #text "0 / 20 题有作答记录"
+                  span
+                    #text "正确率待积累"
+                div @aria-label="星座，有作答记录题目覆盖 0%" @class="classroom-topic-card__track" @role="img"
+                  i @style="width:0%"
+                div @class="classroom-topic-card__foot"
+                  span
+                    #text "等待首次作答"
+                  button @aria-label="专项练习：星座" @data-classroom-topic="星座" @type="button"
+                    #text "专项练习 ↗"
+              article @class="classroom-topic-card new" @data-topic-state="new"
+                div @class="classroom-topic-card__top"
+                  strong
+                    #text "恒星"
+                  span @class="classroom-topic-card__state"
+                    #text "尚未开始"
+                div @class="classroom-topic-card__meta"
+                  span
+                    #text "0 / 15 题有作答记录"
+                  span
+                    #text "正确率待积累"
+                div @aria-label="恒星，有作答记录题目覆盖 0%" @class="classroom-topic-card__track" @role="img"
+                  i @style="width:0%"
+                div @class="classroom-topic-card__foot"
+                  span
+                    #text "等待首次作答"
+                  button @aria-label="专项练习：恒星" @data-classroom-topic="恒星" @type="button"
+                    #text "专项练习 ↗"
+              article @class="classroom-topic-card new" @data-topic-state="new"
+                div @class="classroom-topic-card__top"
+                  strong
+                    #text "日食月食"
+                  span @class="classroom-topic-card__state"
+                    #text "尚未开始"
+                div @class="classroom-topic-card__meta"
+                  span
+                    #text "0 / 15 题有作答记录"
+                  span
+                    #text "正确率待积累"
+                div @aria-label="日食月食，有作答记录题目覆盖 0%" @class="classroom-topic-card__track" @role="img"
+                  i @style="width:0%"
+                div @class="classroom-topic-card__foot"
+                  span
+                    #text "等待首次作答"
+                  button @aria-label="专项练习：日食月食" @data-classroom-topic="日食月食" @type="button"
+                    #text "专项练习 ↗"
+              article @class="classroom-topic-card new" @data-topic-state="new"
+                div @class="classroom-topic-card__top"
+                  strong
+                    #text "天体运动"
+                  span @class="classroom-topic-card__state"
+                    #text "尚未开始"
+                div @class="classroom-topic-card__meta"
+                  span
+                    #text "0 / 15 题有作答记录"
+                  span
+                    #text "正确率待积累"
+                div @aria-label="天体运动，有作答记录题目覆盖 0%" @class="classroom-topic-card__track" @role="img"
+                  i @style="width:0%"
+                div @class="classroom-topic-card__foot"
+                  span
+                    #text "等待首次作答"
+                  button @aria-label="专项练习：天体运动" @data-classroom-topic="天体运动" @type="button"
+                    #text "专项练习 ↗"
+              article @class="classroom-topic-card new" @data-topic-state="new"
+                div @class="classroom-topic-card__top"
+                  strong
+                    #text "月球"
+                  span @class="classroom-topic-card__state"
+                    #text "尚未开始"
+                div @class="classroom-topic-card__meta"
+                  span
+                    #text "0 / 10 题有作答记录"
+                  span
+                    #text "正确率待积累"
+                div @aria-label="月球，有作答记录题目覆盖 0%" @class="classroom-topic-card__track" @role="img"
+                  i @style="width:0%"
+                div @class="classroom-topic-card__foot"
+                  span
+                    #text "等待首次作答"
+                  button @aria-label="专项练习：月球" @data-classroom-topic="月球" @type="button"
+                    #text "专项练习 ↗"
+              article @class="classroom-topic-card new" @data-topic-state="new"
+                div @class="classroom-topic-card__top"
+                  strong
+                    #text "星系"
+                  span @class="classroom-topic-card__state"
+                    #text "尚未开始"
+                div @class="classroom-topic-card__meta"
+                  span
+                    #text "0 / 10 题有作答记录"
+                  span
+                    #text "正确率待积累"
+                div @aria-label="星系，有作答记录题目覆盖 0%" @class="classroom-topic-card__track" @role="img"
+                  i @style="width:0%"
+                div @class="classroom-topic-card__foot"
+                  span
+                    #text "等待首次作答"
+                  button @aria-label="专项练习：星系" @data-classroom-topic="星系" @type="button"
+                    #text "专项练习 ↗"
+              article @class="classroom-topic-card new" @data-topic-state="new"
+                div @class="classroom-topic-card__top"
+                  strong
+                    #text "望远镜"
+                  span @class="classroom-topic-card__state"
+                    #text "尚未开始"
+                div @class="classroom-topic-card__meta"
+                  span
+                    #text "0 / 10 题有作答记录"
+                  span
+                    #text "正确率待积累"
+                div @aria-label="望远镜，有作答记录题目覆盖 0%" @class="classroom-topic-card__track" @role="img"
+                  i @style="width:0%"
+                div @class="classroom-topic-card__foot"
+                  span
+                    #text "等待首次作答"
+                  button @aria-label="专项练习：望远镜" @data-classroom-topic="望远镜" @type="button"
+                    #text "专项练习 ↗"
+              article @class="classroom-topic-card new" @data-topic-state="new"
+                div @class="classroom-topic-card__top"
+                  strong
+                    #text "流星"
+                  span @class="classroom-topic-card__state"
+                    #text "尚未开始"
+                div @class="classroom-topic-card__meta"
+                  span
+                    #text "0 / 5 题有作答记录"
+                  span
+                    #text "正确率待积累"
+                div @aria-label="流星，有作答记录题目覆盖 0%" @class="classroom-topic-card__track" @role="img"
+                  i @style="width:0%"
+                div @class="classroom-topic-card__foot"
+                  span
+                    #text "等待首次作答"
+                  button @aria-label="专项练习：流星" @data-classroom-topic="流星" @type="button"
+                    #text "专项练习 ↗"
+              article @class="classroom-topic-card new" @data-topic-state="new"
+                div @class="classroom-topic-card__top"
+                  strong
+                    #text "太阳"
+                  span @class="classroom-topic-card__state"
+                    #text "尚未开始"
+                div @class="classroom-topic-card__meta"
+                  span
+                    #text "0 / 5 题有作答记录"
+                  span
+                    #text "正确率待积累"
+                div @aria-label="太阳，有作答记录题目覆盖 0%" @class="classroom-topic-card__track" @role="img"
+                  i @style="width:0%"
+                div @class="classroom-topic-card__foot"
+                  span
+                    #text "等待首次作答"
+                  button @aria-label="专项练习：太阳" @data-classroom-topic="太阳" @type="button"
+                    #text "专项练习 ↗"
+              article @class="classroom-topic-card new" @data-topic-state="new"
+                div @class="classroom-topic-card__top"
+                  strong
+                    #text "天文单位"
+                  span @class="classroom-topic-card__state"
+                    #text "尚未开始"
+                div @class="classroom-topic-card__meta"
+                  span
+                    #text "0 / 5 题有作答记录"
+                  span
+                    #text "正确率待积累"
+                div @aria-label="天文单位，有作答记录题目覆盖 0%" @class="classroom-topic-card__track" @role="img"
+                  i @style="width:0%"
+                div @class="classroom-topic-card__foot"
+                  span
+                    #text "等待首次作答"
+                  button @aria-label="专项练习：天文单位" @data-classroom-topic="天文单位" @type="button"
+                    #text "专项练习 ↗"
+            p @class="classroom-topic-map__note"
+              #text "覆盖率表示当前学段中至少作答过一次的题目比例；正确率按本机已批改作答次数计算，两者含义不同。"
+          section @class="classroom-module-section"
+            div @class="classroom-section-head"
+              div
+                span @class="classroom-kicker"
+                  #text "LEARNING PATH"
+                h3
+                  #text "学习工作区"
+                p
+                  #text "选择当前需要执行的学习任务，所有入口连接现有题库、阅卷、模拟与学习记录。"
+              span @class="classroom-path-badge"
+                #text "0 个主题稳定掌握"
+            div @class="classroom-module-grid"
+              button @class="classroom-module classroom-module--sky" @data-classroom-module="learn" @onclick="go('learn')" @type="button"
+                span @class="classroom-module__number"
+                  #text "01"
+                span @class="classroom-module__icon"
+                  #text "✦"
+                strong
+                  #text "知识星图"
+                small
+                  #text "按知识主题进入概念、图示、天体运动与动态模拟"
+                b
+                  #text "进入知识地图 ↗"
+              button @class="classroom-module classroom-module--violet" @data-classroom-module="practice" @onclick="startPractice('小学','')" @type="button"
+                span @class="classroom-module__number"
+                  #text "02"
+                span @class="classroom-module__icon"
+                  #text "⌁"
+                strong
+                  #text "专项训练"
+                small
+                  #text "调用当前学段题库，按题型和知识点开展练习"
+                b
+                  #text "开始专项练习 ↗"
+              button @class="classroom-module classroom-module--amber" @data-classroom-module="exam" @onclick="startExam('小学')" @type="button"
+                span @class="classroom-module__number"
+                  #text "03"
+                span @class="classroom-module__icon"
+                  #text "◷"
+                strong
+                  #text "竞赛模拟"
+                small
+                  #text "计时作答、自动阅卷与成绩复盘"
+                b
+                  #text "进入模拟竞赛 ↗"
+              button @class="classroom-module classroom-module--mint" @data-classroom-module="wrong" @onclick="go('wrong')" @type="button"
+                span @class="classroom-module__number"
+                  #text "04"
+                span @class="classroom-module__icon"
+                  #text "↻"
+                strong
+                  #text "间隔复习"
+                small
+                  #text "0 道到期错题 · 按复习计划重新巩固"
+                b
+                  #text "复习薄弱知识 ↗"
+              button @class="classroom-module classroom-module--blue" @data-classroom-module="ai" @onclick="go('ai')" @type="button"
+                span @class="classroom-module__number"
+                  #text "05"
+                span @class="classroom-module__icon"
+                  #text "⌘"
+                strong
+                  #text "知识助教"
+                small
+                  #text "围绕本地知识库提问；答案仍需教材与可靠资料核对"
+                b
+                  #text "打开知识助教 ↗"
+              button @class="classroom-module classroom-module--rose" @data-classroom-module="news" @onclick="go('news')" @type="button"
+                span @class="classroom-module__number"
+                  #text "06"
+                span @class="classroom-module__icon"
+                  #text "◎"
+                strong
+                  #text "天文观测站"
+                small
+                  #text "天文资讯、读报与观测知识拓展"
+                b
+                  #text "进入观测站 ↗"
+          section @class="classroom-progress-panel"
+            div @class="classroom-section-head"
+              div
+                span @class="classroom-kicker"
+                  #text "LOCAL LEARNING RECORDS"
+                h3
+                  #text "学习表现与复习安排"
+                p
+                  #text "只展示本机已有作答记录；空白记录不作推断。"
+            div @class="classroom-progress-grid"
+              div
+                span
+                  #text "累计答题"
+                strong
+                  #text "0"
+                small
+                  #text "本机学习记录"
+              div
+                span
+                  #text "正确率"
+                strong
+                  #text "0%"
+                small
+                  #text "基于已批改答案"
+              div
+                span
+                  #text "学习天数"
+                strong
+                  #text "0"
+                small
+                  #text "本机活动记录"
+              div
+                span
+                  #text "需强化主题"
+                strong
+                  #text "0"
+                small
+                  #text "至少 3 次作答且正确率低于 80%"
+          section @aria-label="详细学习内容" @class="classroom-existing-learning"
+            section @class="w9-home-heading"
+              div
+                span
+                  #text "ASTRONOMY COMPETITION · LEARNING PLAN"
+                h2
+                  #text "学习指挥台"
+                p
+                  #text "小学组 · 150 道题 · 12 个知识点 · 从知识掌握到竞赛复盘的个人学习路径"
+              div @class="w9-home-heading__actions"
+                button @onclick="go('learn')" @type="button"
+                  #text "知识地图 ↗"
+                button @onclick="go('wrong')" @type="button"
+                  #text "错题复习 ↗"
+            section @aria-label="孩子专区" @style="margin:0 0 14px;padding:14px;border:1px solid rgba(47,123,255,.35);border-radius:14px;background:rgba(47,123,255,.08);"
+              div
+                b
+                  #text "🧒 孩子专区 · 只用已核验题目"
+                p @style="margin:6px 0 0;color:var(--sub);font-size:13px;"
+                  #text "孩子练习 144 题 · 天文启蒙 110 题，均为小学组已核验题目。孩子模式下练习、竞赛、出题与复习只会抽到小学组已核验题目，未核验题目绝不会出现。"
+              div @style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;"
+                button @class="btn btn-main" @onclick="startChildPractice()" @type="button"
+                  #text "孩子练习"
+                button @class="btn btn-main" @onclick="startAstronomyIntro('')" @type="button"
+                  #text "🔭 天文启蒙"
+                button @class="btn btn-ghost btn-sm" @onclick="startAstronomyIntro('行星常识')" @type="button"
+                  #text "行星常识（23 题）"
+                button @class="btn btn-ghost btn-sm" @onclick="startAstronomyIntro('月相与月球')" @type="button"
+                  #text "月相与月球（22 题）"
+                button @class="btn btn-ghost btn-sm" @onclick="startAstronomyIntro('太阳与食象')" @type="button"
+                  #text "太阳与食象（20 题）"
+                button @class="btn btn-ghost btn-sm" @onclick="startAstronomyIntro('四季与昼夜')" @type="button"
+                  #text "四季与昼夜（13 题）"
+                button @class="btn btn-ghost btn-sm" @onclick="startAstronomyIntro('观测基础')" @type="button"
+                  #text "观测基础（32 题）"
+                button @class="btn btn-ghost" @onclick="enterChildMode()" @type="button"
+                  #text "进入孩子模式浏览"
+            div @class="level-switch" @style="display:flex;background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:5px;margin-bottom:14px;"
+              button @onclick="switchLevel('小学')" @style="flex:1;padding:10px 0;border:none;background:linear-gradient(135deg,#2F7BFF,#4FA8FF);cursor:pointer;border-radius:999px;color:#fff;font-size:14px;font-family:inherit;font-weight:600;"
+                #text "小学组"
+              button @onclick="switchLevel('初中')" @style="flex:1;padding:10px 0;border:none;background:transparent;cursor:pointer;border-radius:999px;color:var(--sub);font-size:14px;font-family:inherit;font-weight:600;"
+                #text "初中组"
+            div @class="progress-overview"
+              div @class="po-row"
+                div @class="po-circle"
+                  svg @height="64" @viewBox="0 0 64 64" @width="64"
+                    circle @cx="32" @cy="32" @fill="none" @r="26" @stroke="rgba(79,168,255,.15)" @stroke-width="6"
+                    circle @cx="32" @cy="32" @fill="none" @r="26" @stroke="url(#pg1)" @stroke-dasharray="0 200" @stroke-linecap="round" @stroke-width="6"
+                    defs
+                      lineargradient @id="pg1"
+                        stop @offset="0" @stop-color="#2F7BFF"
+                        stop @offset="1" @stop-color="#4FA8FF"
+                  div @class="po-num"
+                    #text "0%"
+                div @class="po-info"
+                  h4
+                    #text "学习进度 · 小学组"
+                  p
+                    #text "共"
+                    b
+                      #text "150"
+                    #text "道题 ·"
+                    b
+                      #text "12"
+                    #text "个知识点"
+                    br
+                    #text "累计答题"
+                    b
+                      #text "0"
+                    #text "题 · 正确率"
+                    b
+                      #text "0%"
+                    br
+                    #text "学习"
+                    b
+                      #text "0"
+                    #text "天 · 错题"
+                    b
+                      #text "0"
+                    #text "道"
+                  div @class="home-action-row"
+                    button @class="btn btn-main" @onclick="startPractice('小学','')"
+                      #text "开始专项练习"
+                    button @class="btn btn-ghost" @onclick="startExam('小学')"
+                      #text "参加模拟竞赛"
+                    button @class="btn btn-ghost" @onclick="go('wrong')"
+                      #text "复习错题"
+            section @aria-label="备赛学习指挥台" @class="w9-study-command" @data-level="小学"
+              div @class="w9-study-command__head"
+                div
+                  span @class="w9-study-command__eyebrow"
+                    #text "STUDY READINESS · LOCAL RECORDS"
+                  h3
+                    #text "备赛学习指挥台"
+                  p
+                    #text "依据本机答题统计和错题间隔计划，定位下一步最值得投入的知识点。"
+                span @class="w9-study-command__level"
+                  #text "小学组 · 实际学习记录"
+              div @class="w9-study-command__metrics"
+                article @data-learning-metric="topic-coverage" @data-total="12" @data-value="0"
+                  span
+                    #text "已开始知识点"
+                  strong
+                    #text "0"
+                    small
+                      #text "/ 12"
+                  small
+                    #text "覆盖 0%"
+                article @data-learning-metric="mastered-topics" @data-value="0"
+                  span
+                    #text "稳定掌握"
+                  strong
+                    #text "0"
+                  small
+                    #text "至少 3 次作答且正确率 ≥80%"
+                article @data-learning-metric="weak-topics" @data-value="0"
+                  span
+                    #text "需强化知识点"
+                  strong
+                    #text "0"
+                  small
+                    #text "至少 3 次作答且正确率低于 80%"
+                article @data-learning-metric="due-review" @data-value="0"
+                  span
+                    #text "到期待复习错题"
+                  strong
+                    #text "0"
+                  small
+                    #text "含尚未排期的旧错题"
+              div @class="w9-study-command__coverage"
+                div
+                  span
+                    #text "当前学段知识点覆盖"
+                  b
+                    #text "0%"
+                i
+                  b @style="width:0%"
+              div @class="w9-study-command__lower"
+                div @class="w9-study-command__focus"
+                  div @class="w9-study-command__section"
+                    strong
+                      #text "优先强化"
+                    small
+                      #text "按正确率和错题量排序 · 最多 3 项"
+                  div @class="w9-study-command__empty"
+                    strong
+                      #text "暂未发现有足够作答样本的薄弱知识点"
+                    span
+                      #text "完成至少 3 次作答后，系统会依据实际正确率生成强化建议。"
+                aside @class="w9-study-command__review"
+                  span @class="w9-study-command__review-icon"
+                    #text "⏱"
+                  strong
+                    #text "间隔复习计划"
+                  b @class="w9-study-command__review-count"
+                    #text "0"
+                    small
+                      #text "道到期错题"
+                  p
+                    #text "旧错题和到期题目按计划优先安排；未到期错题不会提前混入本次复习。"
+                  button @disabled="" @onclick="startDueWrongReview()" @type="button"
+                    #text "按计划开始复习"
+            div @class="sec-title"
+              #text "🚀 快速开始"
+            div @class="quick-grid"
+              div @class="q-blue quick-card" @onclick="startPractice('小学','')"
+                span @class="qi"
+                  #text "📝"
+                div @class="qt"
+                  #text "开始练习"
+                div @class="qs"
+                  #text "5 种题型"
+              div @class="q-purple quick-card" @onclick="startExam('小学')"
+                span @class="qi"
+                  #text "⏱️"
+                div @class="qt"
+                  #text "模拟竞赛"
+                div @class="qs"
+                  #text "限时倒扣分"
+              div @class="q-cyan quick-card" @onclick="go('learn')"
+                span @class="qi"
+                  #text "📚"
+                div @class="qt"
+                  #text "知识学习"
+                div @class="qs"
+                  #text "动态模拟"
+              div @class="q-green quick-card" @onclick="go('news')"
+                span @class="qi"
+                  #text "📰"
+                div @class="qt"
+                  #text "天文读报"
+                div @class="qs"
+                  #text "语音播报"
+              div @class="q-amber quick-card" @onclick="go('ai')"
+                span @class="qi"
+                  #text "🤖"
+                div @class="qt"
+                  #text "AI 模型"
+                div @class="qs"
+                  #text "智能问答"
+              div @class="q-pink quick-card" @onclick="go('wrong')"
+                span @class="qi"
+                  #text "📕"
+                div @class="qt"
+                  #text "错题归纳"
+                div @class="qs"
+                  #text "0 道"
+            div @class="sec-title"
+              #text "📅 每日一题"
+            div @class="card"
+              div @style="font-size:12px;color:var(--blue);font-weight:700;margin-bottom:8px;"
+                #text "恒星"
+                span @class="green type-badge"
+                  #text "判断"
+              div @style="font-size:15.5px;line-height:1.6;margin-bottom:10px;font-weight:500;"
+                #text "恒星自身能够发光发热。"
+              div @id="dailyHint" @style="display:none;margin-top:11px;padding:10px;background:rgba(79,168,255,.08);border-radius:9px;font-size:13px;line-height:1.7;"
+                div @style="color:var(--green);font-weight:700;margin-bottom:4px;"
+                  #text "✅ 正确答案：正确"
+                div @style="color:var(--sub);font-size:12.5px;"
+                  #text "恒星内部核聚变发光发热。"
+              button @class="btn btn-ghost" @id="dailyBtn" @onclick="toggleDaily()" @style="margin-top:12px;padding:9px;font-size:13.5px;"
+                #text "查看答案"
+            div @class="sec-title"
+              #text "🗺️ 知识点地图（12 个）"
+            div @class="map-grid"
+              div @class="map-card" @onclick="openLearn('太阳系')"
+                div @class="map-top"
+                  div @class="map-ico"
+                    #text "🪐"
+                  div @class="map-name"
+                    #text "太阳系"
+                div @class="map-bar"
+                  i @style="width:0%;background:var(--red);"
+                div @class="map-info"
+                  span
+                    #text "24 题 · 未开始"
+              div @class="map-card" @onclick="openLearn('月相')"
+                div @class="map-top"
+                  div @class="map-ico"
+                    #text "🌙"
+                  div @class="map-name"
+                    #text "月相"
+                div @class="map-bar"
+                  i @style="width:0%;background:var(--red);"
+                div @class="map-info"
+                  span
+                    #text "15 题 · 未开始"
+              div @class="map-card" @onclick="openLearn('星座')"
+                div @class="map-top"
+                  div @class="map-ico"
+                    #text "⭐"
+                  div @class="map-name"
+                    #text "星座"
+                div @class="map-bar"
+                  i @style="width:0%;background:var(--red);"
+                div @class="map-info"
+                  span
+                    #text "20 题 · 未开始"
+              div @class="map-card" @onclick="openLearn('恒星')"
+                div @class="map-top"
+                  div @class="map-ico"
+                    #text "☀️"
+                  div @class="map-name"
+                    #text "恒星"
+                div @class="map-bar"
+                  i @style="width:0%;background:var(--red);"
+                div @class="map-info"
+                  span
+                    #text "15 题 · 未开始"
+              div @class="map-card" @onclick="openLearn('日食月食')"
+                div @class="map-top"
+                  div @class="map-ico"
+                    #text "🌑"
+                  div @class="map-name"
+                    #text "日食月食"
+                div @class="map-bar"
+                  i @style="width:0%;background:var(--red);"
+                div @class="map-info"
+                  span
+                    #text "15 题 · 未开始"
+              div @class="map-card" @onclick="openLearn('天体运动')"
+                div @class="map-top"
+                  div @class="map-ico"
+                    #text "🌍"
+                  div @class="map-name"
+                    #text "天体运动"
+                div @class="map-bar"
+                  i @style="width:0%;background:var(--red);"
+                div @class="map-info"
+                  span
+                    #text "14 题 · 未开始"
+              div @class="map-card" @onclick="openLearn('月球')"
+                div @class="map-top"
+                  div @class="map-ico"
+                    #text "🌕"
+                  div @class="map-name"
+                    #text "月球"
+                div @class="map-bar"
+                  i @style="width:0%;background:var(--red);"
+                div @class="map-info"
+                  span
+                    #text "10 题 · 未开始"
+              div @class="map-card" @onclick="openLearn('星系')"
+                div @class="map-top"
+                  div @class="map-ico"
+                    #text "🌌"
+                  div @class="map-name"
+                    #text "星系"
+                div @class="map-bar"
+                  i @style="width:0%;background:var(--red);"
+                div @class="map-info"
+                  span
+                    #text "9 题 · 未开始"
+              div @class="map-card" @onclick="openLearn('望远镜')"
+                div @class="map-top"
+                  div @class="map-ico"
+                    #text "🔭"
+                  div @class="map-name"
+                    #text "望远镜"
+                div @class="map-bar"
+                  i @style="width:0%;background:var(--red);"
+                div @class="map-info"
+                  span
+                    #text "10 题 · 未开始"
+              div @class="map-card" @onclick="openLearn('流星')"
+                div @class="map-top"
+                  div @class="map-ico"
+                    #text "☄️"
+                  div @class="map-name"
+                    #text "流星"
+                div @class="map-bar"
+                  i @style="width:0%;background:var(--red);"
+                div @class="map-info"
+                  span
+                    #text "5 题 · 未开始"
+              div @class="map-card" @onclick="openLearn('太阳')"
+                div @class="map-top"
+                  div @class="map-ico"
+                    #text "☀️"
+                  div @class="map-name"
+                    #text "太阳"
+                div @class="map-bar"
+                  i @style="width:0%;background:var(--red);"
+                div @class="map-info"
+                  span
+                    #text "5 题 · 未开始"
+              div @class="map-card" @onclick="openLearn('天文单位')"
+                div @class="map-top"
+                  div @class="map-ico"
+                    #text "📏"
+                  div @class="map-name"
+                    #text "天文单位"
+                div @class="map-bar"
+                  i @style="width:0%;background:var(--red);"
+                div @class="map-info"
+                  span
+                    #text "5 题 · 未开始"
+            div @class="version" @style="margin-top:26px;"
+              #text "星赛通 v6.0 · 网页版"
+              br
+              #text "出品：星赛通"
+              br
+              #text "开发者：戴煜"
+              br
+              #text "邮箱："
+              a @href="mailto:ternence.dai@outlook.com"
+                #text "ternence.dai@outlook.com"
+              br
+              #text "题库 300 题 · 知识卡 26 张 · 动态模拟 16 个 · 读报 10 条"
+        aside @aria-label="本机学习上下文与题库证据检查器" @class="classroom-inspector"
+          section @class="classroom-inspector-card"
+            span @class="classroom-kicker"
+              #text "LEARNING CONTEXT / LOCAL RECORDS"
+            h3
+              #text "当前学习上下文"
+            div @class="classroom-inspector-level"
+              #text "小学组 · 本机记录"
+            div @class="classroom-inspector-stat"
+              span
+                #text "累计答题"
+              strong
+                #text "0"
+            div @class="classroom-inspector-stat"
+              span
+                #text "已覆盖知识主题"
+              strong
+                #text "0 / 12"
+            div @class="classroom-inspector-stat"
+              span
+                #text "到期错题"
+              strong
+                #text "0"
+            div @class="classroom-inspector-stat"
+              span
+                #text "当前练习"
+              strong
+                #text "未开始"
+            p
+              #text "未作答的知识主题保持未知，不自动记为掌握；进度仅来自当前浏览器保存的作答记录。"
+          section @class="classroom-inspector-card"
+            span @class="classroom-kicker"
+              #text "QUESTION BANK / REVIEW GATE"
+            h3
+              #text "题库质量闸门"
+            div @class="classroom-inspector-status"
+              #text "尚未达到正式题库验收标准"
+            div @class="classroom-inspector-stat"
+              span
+                #text "题目总量"
+              strong
+                #text "300"
+            div @class="classroom-inspector-stat"
+              span
+                #text "人工复核完成"
+              strong
+                #text "284"
+            div @class="classroom-inspector-stat"
+              span
+                #text "待核验"
+              strong
+                #text "10"
+            p
+              #text "INDEX LOADED · HUMAN REVIEW REQUIRED。官方来源链接不等于题干、答案和解析已经过审。"
+          section @class="classroom-inspector-card"
+            span @class="classroom-kicker"
+              #text "QUICK ACTIONS"
+            h3
+              #text "继续学习"
+            button @class="classroom-inspector-action" @onclick="startPractice('小学','')" @type="button"
+              #text "＋ 开始专项练习"
+              b
+                #text "↗"
+            button @class="classroom-inspector-action" @onclick="startExam('小学')" @type="button"
+              #text "计时竞赛模拟"
+              b
+                #text "↗"
+            button @class="classroom-inspector-action" @onclick="go('wrong')" @type="button"
+              #text "到期错题复习"
+              b
+                #text "↗"
+            a @class="classroom-inspector-action" @href="#nasaExoplanetExplorer"
+              #text "NASA 系外行星数据 ↗"
+          section @class="classroom-inspector-card classroom-inspector-card--note"
+            span @class="classroom-kicker"
+              #text "DATA BOUNDARY"
+            h3
+              #text "数据来源边界"
+            p
+              #text "个人学习数据来自本机记录；NASA TAP 仅提供公开天文数据查询，不作为题库答案正确性的自动证明。"
+    nav @aria-label="学习中心主导航" @class="tabbar" @id="tabbar"
+      button @aria-current="page" @class="active" @data-tab="home"
+        span @class="ico"
+          #text "🏠"
+        #text "首页"
+      button @data-tab="learn"
+        span @class="ico"
+          #text "📚"
+        #text "学习"
+      button @data-tab="ai"
+        span @class="ico"
+          #text "🤖"
+        #text "知识库"
+      button @data-tab="news"
+        span @class="ico"
+          #text "📰"
+        #text "读报"
+      button @data-tab="wrong"
+        span @class="ico"
+          #text "📕"
+        #text "错题"
+      button @data-tab="profile"
+        span @class="ico"
+          #text "👤"
+        #text "我的"
+  div @class="reader-panel" @id="readerPanel"
+    div @class="reader-head"
+      div @class="reader-title" @id="readerTitle"
+        #text "未选择"
+      div @id="readerStatus"
+        #text "就绪"
+    div @class="reader-text" @id="readerText"
+    div @class="reader-row"
+      button @class="main" @id="readerPlay" @onclick="Reader.toggle()"
+        #text "▶ 播放"
+      button @onclick="Reader.stop()"
+        #text "■ 停止"
+      button @onclick="Reader.prev()"
+        #text "上一句"
+      button @onclick="Reader.next()"
+        #text "下一句"
+    div @class="reader-sliders"
+      div @class="r-slider"
+        label @for="rSpeed"
+          #text "语速"
+        input @id="rSpeed" @max="1.8" @min="0.6" @oninput="Reader.setSpeed(this.value)" @step="0.05" @type="range" @value="1"
+        span @class="r-val" @id="rSpeedVal"
+          #text "1.0x"
+      div @class="r-slider"
+        label @for="rVol"
+          #text "音量"
+        input @id="rVol" @max="1" @min="0.3" @oninput="Reader.setVolume(this.value)" @step="0.05" @type="range" @value="1"
+        span @class="r-val" @id="rVolVal"
+          #text "100%"
+      div @class="r-slider"
+        label @for="rPitch"
+          #text "音调"
+        input @id="rPitch" @max="1.4" @min="0.7" @oninput="Reader.setPitch(this.value)" @step="0.05" @type="range" @value="1.05"
+        span @class="r-val" @id="rPitchVal"
+          #text "1.05"
+  footer @aria-label="开发者信息" @id="developerAttribution" @style="position:fixed;right:12px;bottom:10px;z-index:10000;padding:7px 12px;border:1px solid #3b82f6;border-radius:8px;background:rgba(10,20,42,.96);color:#dbeafe;font:12px/1.5 system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.28)"
+    #text "开发者：戴煜 ·"
+    a @href="mailto:ternence.dai@outlook.com" @style="color:#93c5fd;text-decoration:underline"
+      #text "ternence.dai@outlook.com"
+  div @class="w5-command-backdrop" @hidden=""
+    section @aria-labelledby="w5-command-title" @aria-modal="true" @class="w5-command-panel" @id="w5-command-dialog" @role="dialog"
+      div @class="w5-command-heading"
+        div
+          small
+            #text "WORKSPACE COMMAND"
+          strong @id="w5-command-title"
+            #text "快速打开模块"
+        button @aria-label="关闭" @class="w5-command-close" @type="button"
+          #text "Esc"
+      input @aria-autocomplete="list" @aria-controls="w5-command-list" @aria-expanded="false" @aria-label="筛选模块" @autocomplete="off" @class="w5-command-input" @id="w5-command-input" @placeholder="输入模块名称进行筛选…" @role="combobox" @type="search"
+      div @aria-label="可打开的模块" @class="w5-command-list" @id="w5-command-list" @role="listbox"
+      div @class="w5-command-hint"
+        #text "↑ ↓ 选择 · Enter 打开 · Esc 关闭 · Ctrl/⌘ K 呼出"

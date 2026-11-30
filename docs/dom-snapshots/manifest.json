@@ -1,0 +1,124 @@
+{
+  "scope": "DOM 结构快照 (jsdom rendered DOM structure only; NOT visual regression)",
+  "tool": {
+    "name": "run-dom-snapshot",
+    "jsdom": "31.0.1",
+    "license": "jsdom MIT (plus W3C/Unicode data notices)"
+  },
+  "generatedAt": "2026-11-30T06:07:01.086Z",
+  "strippingRules": [
+    {
+      "id": "scope-body-only",
+      "rule": "Only <body> is serialized; <head> is excluded.",
+      "reason": "The head carries asset references with cache-busting ?v= tokens that churn on every release (release metadata, not rendered structure) plus the stylesheet <style>/<link> payloads, which are out of scope for a structure snapshot."
+    },
+    {
+      "id": "skip-script-style-template",
+      "rule": "script, style and template subtrees are skipped entirely.",
+      "reason": "script/style are code and stylesheet text, not rendered structure (script src also carries ?v= cache tokens); template content is inert and not rendered. This is also what makes a pure CSS-value change produce zero diff — the documented boundary of this tool."
+    },
+    {
+      "id": "skip-comments",
+      "rule": "HTML comments are dropped.",
+      "reason": "Comments are not rendered and churn with build tooling."
+    },
+    {
+      "id": "drop-wallclock-attrs",
+      "rule": "Attributes named data-timestamp, data-time, data-date or data-now are dropped.",
+      "reason": "Their values are derived from the wall clock at render time and differ on every run without any code change."
+    },
+    {
+      "id": "mask-date-attr-values",
+      "rule": "An attribute value that starts with an ISO date/datetime (YYYY-MM-DD…) or is a 13-digit epoch-millis number is replaced by <volatile-value>.",
+      "reason": "Same wall-clock problem as drop-wallclock-attrs, for values carried in ordinary attributes (datetime, value, data-*)."
+    },
+    {
+      "id": "mask-generated-ids",
+      "rule": "An id containing a run of 6 or more digits is replaced by <generated-id>.",
+      "reason": "Auto-generated ids embed counters or timestamps; semantic ids (filter-gas-year and friends) contain no such run and are kept verbatim because they ARE structure."
+    },
+    {
+      "id": "strip-url-query",
+      "rule": "href/src/action values are cut at the first \"?\" (query string removed, path and #fragment kept).",
+      "reason": "Query strings on asset URLs are cache-busting tokens (?v=…) that change per release; the path identity is the structural fact."
+    },
+    {
+      "id": "sort-class-tokens",
+      "rule": "class values are de-duplicated and sorted alphabetically.",
+      "reason": "Class token order can vary with JS execution order (classList appends); the token SET is the structural fact."
+    },
+    {
+      "id": "mask-text-dates-times",
+      "rule": "In text: ISO dates/datetimes and YYYY年M月D日 dates become <date>; HH:MM(:SS) times become <time>; relative phrases (刚刚, N秒/分钟/小时/天/周/个月/年前) become <relative-time>; 13-digit epoch numbers become <ts>.",
+      "reason": "Seed/demo data and clocks render wall-clock-derived strings that change between runs (and across days) without any code change. Other numbers are kept verbatim: counts from fixed seed data are structural signal. Accepted trade-off: a literal time-looking string in static copy (e.g. \"3:25\") is also masked."
+    },
+    {
+      "id": "attributes-not-properties",
+      "rule": "Only authored/set attributes are serialized, never live DOM properties (current input values, checked/selected state set via property, scroll positions).",
+      "reason": "Properties reflect transient interaction state, not structure; attribute state is what the markup and render code actually produced."
+    },
+    {
+      "id": "whitespace-normalized",
+      "rule": "Text and attribute values have whitespace runs collapsed to one space and are trimmed; whitespace-only text nodes are dropped.",
+      "reason": "Pretty-printing and indentation differences are not structure."
+    }
+  ],
+  "views": [
+    {
+      "view": "initial",
+      "file": "initial.dom.txt",
+      "nodes": 1052,
+      "lines": 1052,
+      "bytes": 50714,
+      "sha256": "eadc0736c24d7c12858fed28b984d642aa4ebac8499d434e816fe74c9a9bd9ce"
+    },
+    {
+      "view": "tab:home",
+      "file": "tab-home.dom.txt",
+      "nodes": 1052,
+      "lines": 1052,
+      "bytes": 50714,
+      "sha256": "eadc0736c24d7c12858fed28b984d642aa4ebac8499d434e816fe74c9a9bd9ce"
+    },
+    {
+      "view": "tab:learn",
+      "file": "tab-learn.dom.txt",
+      "nodes": 292,
+      "lines": 292,
+      "bytes": 12005,
+      "sha256": "92b51ca41d0f5a4c4bd155152de98e6f212bba84fd6c883aaab233d31d327789"
+    },
+    {
+      "view": "tab:ai",
+      "file": "tab-ai.dom.txt",
+      "nodes": 155,
+      "lines": 155,
+      "bytes": 7297,
+      "sha256": "44191d66b1667da9ef273617be2df54d350d6becf31326947c88ccf391859873"
+    },
+    {
+      "view": "tab:news",
+      "file": "tab-news.dom.txt",
+      "nodes": 259,
+      "lines": 259,
+      "bytes": 13888,
+      "sha256": "69606731aae0d524c82532dc301567c5964d0acccbdbcb8936e1b738b7b26ed0"
+    },
+    {
+      "view": "tab:wrong",
+      "file": "tab-wrong.dom.txt",
+      "nodes": 100,
+      "lines": 100,
+      "bytes": 4693,
+      "sha256": "4506581259ec70cf49821b77ad62dfc67a116614f2bcc49b5342d7e4b7be7a64"
+    },
+    {
+      "view": "tab:profile",
+      "file": "tab-profile.dom.txt",
+      "nodes": 215,
+      "lines": 215,
+      "bytes": 9027,
+      "sha256": "bc40b2f820907456b0adb4ee2e88c63ba2f2e19acc5b1e6c9826ca853b071c95"
+    }
+  ]
+}
