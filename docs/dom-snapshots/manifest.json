@@ -5,7 +5,7 @@
     "jsdom": "31.0.1",
     "license": "jsdom MIT (plus W3C/Unicode data notices)"
   },
-  "generatedAt": "2026-11-30T08:56:24.488Z",
+  "generatedAt": "2026-11-30T09:29:49.082Z",
   "strippingRules": [
     {
       "id": "scope-body-only",
@@ -115,10 +115,10 @@
     {
       "view": "tab:profile",
       "file": "tab-profile.dom.txt",
-      "nodes": 222,
-      "lines": 222,
-      "bytes": 9515,
-      "sha256": "51c36a984ed38b9df8bf3253867963c66dbca7750533d7c9c898dd92acd9669b"
+      "nodes": 228,
+      "lines": 228,
+      "bytes": 9840,
+      "sha256": "b8ad790afa746c103a1d80153e6a7ad0bd7b0c8b85461855ea1b9efd7c6ad57b"
     }
   ]
 }

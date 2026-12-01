@@ -81,7 +81,7 @@ var KEY = {wrong:'a_w_v6',record:'a_r_v6',days:'a_d_v6',qstats:'a_q_v6',ai:'a_ai
 var ATTEMPT_LOG_KEY = 'a_attempts_v1';
 var ATTEMPT_LOG_LIMIT = 2000;
 // FSRS 影子日志：与作答流水同级的旁路派生数据——独立键、只追加、滚动上限与流水同为 2000 条；
-// 只记录「现行调度实际间隔 vs FSRS-5 影子估算间隔」的对照，现行调度从不读它；
+// 只记录「现行调度实际间隔 vs FSRS-6 影子估算间隔」的对照，现行调度从不读它；
 // 写入失败静默跳过，绝不影响答题与调度。键名与上限在 src/domain 的迁移登记表（STORAGE_REGISTRY）另有声明，两边保持一致。
 var FSRS_SHADOW_KEY = 'a_fsrs_shadow_v1';
 var FSRS_SHADOW_LIMIT = 2000;
@@ -451,7 +451,7 @@ function loadPennyBackupDomain(){
   if(window.PennyDomain && typeof window.PennyDomain.buildUnifiedBackupEnvelope === 'function'){
     return Promise.resolve(window.PennyDomain);
   }
-  return import('../../src/domain/index.js?v=20261130-trajectory-v1').then(function(domain){
+  return import('../../src/domain/index.js?v=20261130-fsrs6-v1').then(function(domain){
     window.PennyDomain = domain;
     return domain;
   });
@@ -711,14 +711,51 @@ function fsrsShadowSummaryText(){
   if(!s.sufficient)return '样本不足：已积累 '+s.comparedCount+' 条可比记录（共 '+s.totalRecords+' 条），满 '+s.minSample+' 条才汇总分歧，先不下结论';
   var signed=function(v){return (v>0?'+':'')+v;};
   var pct=function(v){return Math.round(v*100)+'%';};
-  return '样本 '+s.comparedCount+' 条：FSRS 建议间隔平均 '+signed(s.meanDeltaDays)+' 天 / 中位 '+signed(s.medianDeltaDays)+' 天；更长 '+pct(s.fsrsLongerShare)+' · 更短 '+pct(s.fsrsShorterShare)+'（影子估算，参数为公开默认值，未切换）';
+  return '样本 '+s.comparedCount+' 条：FSRS-6 建议间隔平均 '+signed(s.meanDeltaDays)+' 天 / 中位 '+signed(s.medianDeltaDays)+' 天；更长 '+pct(s.fsrsLongerShare)+' · 更短 '+pct(s.fsrsShorterShare)+'（影子估算，参数为公开默认值，未切换）';
+}
+/* ---------------- FSRS-6 预测校准（回放现算，不落盘） ----------------
+ * Canonical computation lives in src/domain
+ * (summarizeFsrsShadowCalibration): it replays the attempt log
+ * through FSRS-6 and scores predicted retrievability against the
+ * actual outcomes (Log Loss / RMSE(bins), srs-benchmark 口径).
+ * The FSRS computation is not mirrored here, so unlike the
+ * divergence summary this text is filled in asynchronously once
+ * the domain module is available; until then the row shows a
+ * placeholder. Read-only: nothing is stored, scheduling is never
+ * touched. */
+function fsrsShadowCalibrationText(c){
+  if(!c||!c.sampleCount)return '暂无可校准样本 · 同一道题有第二次作答后开始积累';
+  if(!c.sufficient)return '样本不足：已积累 '+c.sampleCount+' 条校准样本，满 '+c.minSample+' 条才给出指标，先不下结论';
+  return '样本 '+c.sampleCount+' 条：Log Loss '+c.logLoss+' · RMSE(bins) '+c.rmseBins+'（越低越准；影子预测保持率 vs 实际对错，参数为公开默认值、未拟合个人数据）';
+}
+function refreshFsrsShadowCalibration(){
+  if(typeof document==='undefined')return;
+  var el=document.getElementById('fsrsCalibrationSummary');
+  if(!el)return;
+  var done=function(domain){
+    try{
+      el.textContent=fsrsShadowCalibrationText(domain.summarizeFsrsShadowCalibration(readAttemptLog()));
+    }catch(e){
+      el.textContent='暂不可用（计算失败，原始记录未受影响）';
+    }
+  };
+  if(window.PennyDomain&&typeof window.PennyDomain.summarizeFsrsShadowCalibration==='function'){done(window.PennyDomain);return;}
+  // Domain not loaded yet: load it in the background (the
+  // loadPennyBackupDomain pattern) and fill in when it arrives. On
+  // failure the placeholder is deliberately left untouched — the
+  // rendered structure must stay stable for the DOM snapshot, whose
+  // harness cannot load the module and must always see the
+  // placeholder.
+  import('../../src/domain/index.js?v=20261130-fsrs6-v1').then(function(domain){
+    window.PennyDomain=domain;done(domain);
+  }).catch(function(){});
 }
 function exportFsrsShadowLog(){
   try{
     var log=readFsrsShadowLog();
     if(!log||!log.length){alert('暂无 FSRS 影子记录。完成错题复习后，每次调度都会自动记一条对照。');return;}
     // version is FSRS_SHADOW_DECLARED_VERSION in the src/domain registry (literal kept in step).
-    var payload={format:'penny-s-study-fsrs-shadow',version:1,model:'FSRS-5',parameters:'public defaults (shadow estimate, not fitted to this learner)',exportedAt:new Date().toISOString(),count:log.length,records:log};
+    var payload={format:'penny-s-study-fsrs-shadow',version:1,model:'FSRS-6',parameters:'public defaults (shadow estimate, not fitted to this learner)',exportedAt:new Date().toISOString(),count:log.length,records:log};
     var blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'});
     var url=URL.createObjectURL(blob);
     var link=document.createElement('a');
@@ -3075,6 +3112,7 @@ function render(){
   };
   var fn = map[state.page] || renderHome;
   view.innerHTML = fn();
+  if (state.page === 'profile' && typeof refreshFsrsShadowCalibration === 'function') refreshFsrsShadowCalibration();
   if(storageRecoveryRequired) view.insertAdjacentHTML('afterbegin', renderStorageRecoveryBanner());
   if (state.page === 'exam' && state.exam && state.exam.running) startExamTimer();
   if (state.page === 'learnDetail') setTimeout(function(){ SimEngine.startAll(); }, 30);
@@ -3762,7 +3800,7 @@ function pFinish(){
 
 var reviewSchedulerPromise = null;
 function loadReviewScheduler(){
-  if(!reviewSchedulerPromise) reviewSchedulerPromise = import('../../src/domain/index.js?v=20261130-trajectory-v1').then(function(domain){ window.PennyDomain = domain; return domain; });
+  if(!reviewSchedulerPromise) reviewSchedulerPromise = import('../../src/domain/index.js?v=20261130-fsrs6-v1').then(function(domain){ window.PennyDomain = domain; return domain; });
   return reviewSchedulerPromise;
 }
 async function recordQuestionOutcome(id, correct){
@@ -4514,6 +4552,8 @@ function renderProfile(){
     '<div class="row-item" onclick="exportFsrsShadowLog()"><span style="color:var(--sub);">📤 导出 FSRS 影子日志</span><span class="arrow">JSON ›</span></div>' +
     '<div style="height:1px;background:var(--line);margin:0 16px;"></div>' +
     '<div class="row-item"><span style="color:var(--sub);">🧪 FSRS 影子对照</span><span class="arrow" style="white-space:normal;text-align:right;">' + esc(fsrsShadowSummaryText()) + '</span></div>' +
+    '<div style="height:1px;background:var(--line);margin:0 16px;"></div>' +
+    '<div class="row-item"><span style="color:var(--sub);">📐 FSRS-6 预测校准</span><span class="arrow" id="fsrsCalibrationSummary" style="white-space:normal;text-align:right;">计算中…</span></div>' +
     '<div style="height:1px;background:var(--line);margin:0 16px;"></div>' +
     '<div class="row-item" onclick="exportErrorLog()"><span style="color:var(--sub);">📤 导出错误日志</span><span class="arrow">JSON ›</span></div>' +
     '<div style="height:1px;background:var(--line);margin:0 16px;"></div>' +

@@ -10,6 +10,7 @@
 
 ### Added（新增）
 
+- (fsrs) 影子实现对齐 FSRS-6（21 个公开默认权重、可训练遗忘曲线衰减 w20、同日复习 S^(−w19) 因子；影子记录形状不变、对齐前记录保留 FSRS-5 间隔）+ 影子对照新增预测校准：作答流水按 FSRS-6 回放，预测保持率 vs 实际对错算 Log Loss 与 RMSE(bins)（srs-benchmark 口径），样本不足 30 只报数不下结论；现行调度零改动（本提交）
 - (profile) 学习轨迹可视化（家长视图）：近 12 周每日练习活跃热力图、各主题按周正确率趋势（样本不足只标注不画率）、连续/最长连续/活跃天数汇总；数据源为逐次作答流水只读聚合，孩子模式不可见（本提交）
 - (verify) add DOM structure snapshot step with baseline (wave 6 rollout from EKPO pilot) (`2990be8`)
 - (verify) add axe a11y structural audit step with baseline (wave 6 rollout) (`6c0c2fd`)

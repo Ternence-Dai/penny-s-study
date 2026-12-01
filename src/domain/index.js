@@ -149,7 +149,7 @@ export function nextReviewDate({ reviewedAt, quality, previousIntervalDays = 0 }
  * FSRS shadow mode (follows the revlog above: revlog landed first,
  * at 19765f7a, because the order cannot be swapped — evidence before
  * any switch). Switching the live scheduler to FSRS is NOT approved;
- * this section only computes what FSRS-5 WOULD suggest, so divergence
+ * this section only computes what FSRS-6 WOULD suggest, so divergence
  * evidence can accumulate for that future decision. Nothing here is
  * ever read by the scheduling path: nextReviewDate stays the only
  * scheduling authority, and a shadow record is written only after
@@ -158,30 +158,35 @@ export function nextReviewDate({ reviewedAt, quality, previousIntervalDays = 0 }
  * Why self-implemented instead of vendored ts-fsrs: ts-fsrs ships as
  * a multi-module TypeScript npm package and this app is a no-build
  * static site, so there is no honest single-file vendoring path.
- * The formulas below follow the public FSRS-5 algorithm as published
+ * The formulas below follow the public FSRS-6 algorithm as published
  * in the open-spaced-repetition awesome-fsrs wiki ("The Algorithm":
- * FSRS-5 section, with the remaining formulas inherited from
- * FSRS-4.5), using the published default weights and a target
- * retention of 0.9. This is a SHADOW ESTIMATE: the parameters are
- * public defaults, never fitted to this learner's data (no
- * review_duration or any other field without an honest source is
- * recorded), and results must be presented as estimates, not as a
- * fitted model's verdict.
+ * FSRS-6 section), using the published 21 default weights and a
+ * target retention of 0.9. This shadow began as FSRS-5 (117b818f)
+ * and was aligned to FSRS-6 in wave 8; the two formula changes are
+ * the trainable forgetting-curve decay (w20, below) and the
+ * S^(-w19) factor in the same-day stability branch — everything
+ * else is structurally unchanged from FSRS-5. Shadow records
+ * written before the alignment carry FSRS-5 intervals; the log is
+ * derived data and is never rewritten in place. This is a SHADOW
+ * ESTIMATE: the parameters are public defaults, never fitted to
+ * this learner's data (no review_duration or any other field
+ * without an honest source is recorded), and results must be
+ * presented as estimates, not as a fitted model's verdict.
  *
  * Replay model: a card's FSRS state is rebuilt from its rated
  * attempt-log entries (the revlog fields above), in log order.
  * Legacy entries without a rating cannot be replayed and are the
  * caller's job to filter out; elapsed time is the wall-clock gap
  * between consecutive rated reviews, so same-day reviews (< 1 day)
- * take the FSRS-5 short-term stability branch.
+ * take the FSRS-6 short-term stability branch.
  * ------------------------------------------------------------------ */
 
-export const FSRS_SHADOW_MODEL = "FSRS-5";
+export const FSRS_SHADOW_MODEL = "FSRS-6";
 export const FSRS_SHADOW_REQUEST_RETENTION = 0.9;
 export const FSRS_SHADOW_DEFAULT_WEIGHTS = Object.freeze([
-  0.40255, 1.18385, 3.173, 15.69105, 7.1949, 0.5345, 1.4604, 0.0046,
-  1.54575, 0.1192, 1.01925, 1.9395, 0.11, 0.29605, 2.2698, 0.2315,
-  2.9898, 0.51655, 0.6621
+  0.212, 1.2931, 2.3065, 8.2956, 6.4133, 0.8334, 3.0194, 0.001,
+  1.8722, 0.1666, 0.796, 1.4835, 0.0614, 0.2629, 1.6483, 0.6014,
+  1.8729, 0.5425, 0.0912, 0.0658, 0.1542
 ]);
 // Same rolling cap as the attempt log: one shadow record per scored
 // review the live scheduler acted on, oldest first off the end.
@@ -193,8 +198,14 @@ export const FSRS_SHADOW_DECLARED_VERSION = 1;
 const FSRS_SHADOW_MAX_INTERVAL_DAYS = 36500;
 const FSRS_SHADOW_MIN_STABILITY = 0.01;
 const FSRS_SHADOW_MAX_STABILITY = 36500;
-const FSRS_CURVE_FACTOR = 19 / 81;
-const FSRS_CURVE_DECAY = -0.5;
+// FSRS-6 forgetting curve: R(t, S) = (1 + factor * t / S) ^ (-w20)
+// with factor = 0.9 ^ (-1 / w20) - 1, so R(S, S) = 0.9 holds for any
+// w20. FSRS-5 was the special case w20 = 0.5 (factor 19/81,
+// decay -0.5); FSRS-6 makes the decay itself a weight (w20 = 0.1542
+// in the public defaults), so the curve shape varies per learner
+// once parameters are fitted.
+const FSRS_CURVE_DECAY = -FSRS_SHADOW_DEFAULT_WEIGHTS[20];
+const FSRS_CURVE_FACTOR = Math.pow(0.9, 1 / FSRS_CURVE_DECAY) - 1;
 
 function clampFsrsShadow(value, min, max) {
   return Math.min(max, Math.max(min, value));
@@ -242,9 +253,8 @@ export function fsrsShadowInitialState(rating) {
   });
 }
 
-// FSRS-5 difficulty update: linear damping, then mean reversion
-// toward D0(4) (the FSRS-5 change; earlier versions reverted to
-// D0(3)).
+// Difficulty update (structurally unchanged from FSRS-5): linear
+// damping, then mean reversion toward D0(4).
 export function fsrsShadowNextDifficulty(difficulty, rating) {
   if (!Number.isFinite(difficulty) || difficulty < 1 || difficulty > 10) {
     throw new RangeError("difficulty must be a finite number within [1, 10]");
@@ -265,10 +275,13 @@ export function fsrsShadowNextState(state, rating, elapsedDays) {
   const difficulty = fsrsShadowNextDifficulty(state.difficulty, rating);
   let stability;
   if (elapsedDays < 1) {
-    // FSRS-5 same-day (short-term) stability.
-    stability = state.stability * Math.exp(w[17] * (rating - 3 + w[18]));
+    // FSRS-6 same-day (short-term) stability. The S^(-w19) factor is
+    // new in FSRS-6: a card already held for long gains less from a
+    // same-day pass than FSRS-5 credited it with.
+    stability = state.stability * Math.exp(w[17] * (rating - 3 + w[18])) *
+      Math.pow(state.stability, -w[19]);
   } else if (rating === 1) {
-    // Post-lapse stability (FSRS-4.5 formula, inherited by FSRS-5).
+    // Post-lapse stability (unchanged from FSRS-5).
     const r = fsrsShadowRetrievability(elapsedDays, state.stability);
     stability = w[11] * Math.pow(difficulty, -w[12]) *
       (Math.pow(state.stability + 1, w[13]) - 1) * Math.exp(w[14] * (1 - r));
@@ -301,7 +314,7 @@ export function fsrsShadowIntervalDays(stability, retention = FSRS_SHADOW_REQUES
 }
 
 // Replay one card's rated reviews ([{ at, rating }], chronological,
-// at = epoch ms) through FSRS-5. Pure. Returns null for an empty
+// at = epoch ms) through FSRS-6. Pure. Returns null for an empty
 // history; otherwise the state after the last review, the interval
 // FSRS would schedule from it, and the last review's elapsed days
 // (null when the history has a single review).
@@ -476,6 +489,158 @@ export function summarizeFsrsShadowDivergence(records) {
     equalShare: share(equalCount),
     minSample: FSRS_SHADOW_MIN_SAMPLE,
     sufficient: comparedCount >= FSRS_SHADOW_MIN_SAMPLE
+  });
+}
+
+/* ------------------------------------------------------------------
+ * Prediction calibration (wave 8). The divergence summary above
+ * compares the intervals two schedulers would choose; this scores
+ * how accurate the shadow's own probability predictions are. The
+ * attempt log is replayed through FSRS-6 (the same replay the
+ * shadow records are built from); before every review after a
+ * card's first, the retrievability the model assigns at that
+ * moment is the prediction, and the review's outcome — rating 1
+ * (Again) counts as forgotten, ratings 2-4 as recalled — is the
+ * ground truth.
+ *
+ * Metrics follow open-spaced-repetition/srs-benchmark (definitions
+ * only; that repository carries no root licence, so no code is
+ * reused):
+ * - Log Loss: mean binary cross-entropy, predictions clipped to
+ *   [eps, 1 - eps] with eps = Number.EPSILON (the clipping
+ *   sklearn's log_loss, which the benchmark uses, applies), so a
+ *   confident miss stays finite instead of poisoning the mean.
+ * - RMSE(bins): reviews are binned by the benchmark's three
+ *   log-quantized axes — elapsed days, review index within the
+ *   card's history, prior lapses — never by the prediction itself;
+ *   each bin contributes (mean predicted - mean recalled)^2
+ *   weighted by its size. The interval and review-count quantizers
+ *   are the published rounding formulas from the fsrs4anki wiki
+ *   ("The Metric"). Two local adaptations, stated rather than
+ *   hidden: the lapse axis applies the same count quantizer to
+ *   lapses + 1 (zero lapses is the common case and log(0) is
+ *   undefined), and the interval axis floors elapsed days at 1
+ *   (the benchmark's headline table excludes same-day reviews;
+ *   this summary keeps them, in the smallest interval bin).
+ * Below FSRS_SHADOW_MIN_SAMPLE samples the summary still reports
+ * its counts but flags sufficient=false — the same refusal to
+ * conclude as the divergence summary. Pure and read-only: the
+ * calibration is computed on demand and never stored.
+ * ------------------------------------------------------------------ */
+
+const FSRS_CALIBRATION_LOG_LOSS_EPSILON = Number.EPSILON;
+
+function fsrsCalibrationIntervalBin(elapsedDays) {
+  const value = Math.max(elapsedDays, 1);
+  return Math.round(2.48 * Math.pow(2.57,
+    Math.floor(Math.log(value) / Math.log(2.57))) * 100) / 100;
+}
+
+function fsrsCalibrationCountBin(count) {
+  const value = Math.max(count, 1);
+  return Math.round(1.52 * Math.pow(1.58,
+    Math.floor(Math.log(value) / Math.log(1.58))));
+}
+
+// One calibration sample per review that has a prior state to
+// predict from: the model's retrievability just before the review,
+// the binary outcome, and the three binning axes. Pure.
+export function fsrsShadowCalibrationSamples(attempts) {
+  if (!Array.isArray(attempts)) throw new TypeError("attempts must be an array");
+  const histories = new Map();
+  for (const entry of attempts) {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+      throw new TypeError("attempt entries must be records");
+    }
+    // Entries written before the revlog fields existed carry no
+    // rating; they cannot be replayed and are skipped, never
+    // reconstructed or guessed (the revlogCsvFromAttemptLog rule).
+    if (entry.rating === undefined) continue;
+    if (typeof entry.id !== "string" || !entry.id.trim() || entry.id.length > 120) {
+      throw new TypeError("attempt entry id must be a non-empty string of at most 120 characters");
+    }
+    if (!Number.isSafeInteger(entry.at) || entry.at < 0) {
+      throw new RangeError("attempt entry at must be a safe integer epoch millisecond timestamp");
+    }
+    assertFsrsRating(entry.rating);
+    if (!histories.has(entry.id)) histories.set(entry.id, []);
+    histories.get(entry.id).push(entry);
+  }
+  const samples = [];
+  for (const history of histories.values()) {
+    let state = null;
+    let lastAt = null;
+    let priorLapses = 0;
+    history.forEach((entry, index) => {
+      if (state === null) {
+        state = fsrsShadowInitialState(entry.rating);
+      } else {
+        const elapsedDays = (entry.at - lastAt) / 86400000;
+        if (!(elapsedDays >= 0)) {
+          throw new RangeError("attempt entries per card must be in chronological order");
+        }
+        samples.push(Object.freeze({
+          predicted: fsrsShadowRetrievability(elapsedDays, state.stability),
+          recalled: entry.rating >= 2,
+          elapsedDays,
+          reviewIndex: index + 1,
+          priorLapses
+        }));
+        state = fsrsShadowNextState(state, entry.rating, elapsedDays);
+      }
+      if (entry.rating === 1) priorLapses += 1;
+      lastAt = entry.at;
+    });
+  }
+  return Object.freeze(samples);
+}
+
+export function summarizeFsrsShadowCalibration(attempts) {
+  const samples = fsrsShadowCalibrationSamples(attempts);
+  const sampleCount = samples.length;
+  if (sampleCount === 0) {
+    return Object.freeze({
+      sampleCount: 0, logLoss: null, rmseBins: null,
+      meanPredicted: null, recallRate: null, binCount: 0,
+      minSample: FSRS_SHADOW_MIN_SAMPLE, sufficient: false
+    });
+  }
+  let logLossTotal = 0;
+  let predictedTotal = 0;
+  let recalledTotal = 0;
+  const bins = new Map();
+  for (const sample of samples) {
+    const clipped = Math.min(1 - FSRS_CALIBRATION_LOG_LOSS_EPSILON,
+      Math.max(FSRS_CALIBRATION_LOG_LOSS_EPSILON, sample.predicted));
+    logLossTotal += sample.recalled ? -Math.log(clipped) : -Math.log(1 - clipped);
+    predictedTotal += sample.predicted;
+    recalledTotal += sample.recalled ? 1 : 0;
+    const key = fsrsCalibrationIntervalBin(sample.elapsedDays) + "|" +
+      fsrsCalibrationCountBin(sample.reviewIndex) + "|" +
+      fsrsCalibrationCountBin(sample.priorLapses + 1);
+    let bin = bins.get(key);
+    if (!bin) {
+      bin = { count: 0, predicted: 0, recalled: 0 };
+      bins.set(key, bin);
+    }
+    bin.count += 1;
+    bin.predicted += sample.predicted;
+    bin.recalled += sample.recalled ? 1 : 0;
+  }
+  let weightedSquares = 0;
+  for (const bin of bins.values()) {
+    const diff = bin.predicted / bin.count - bin.recalled / bin.count;
+    weightedSquares += bin.count * diff * diff;
+  }
+  return Object.freeze({
+    sampleCount,
+    logLoss: roundFsrsShadow(logLossTotal / sampleCount),
+    rmseBins: roundFsrsShadow(Math.sqrt(weightedSquares / sampleCount)),
+    meanPredicted: roundFsrsShadow(predictedTotal / sampleCount),
+    recallRate: roundFsrsShadow(recalledTotal / sampleCount),
+    binCount: bins.size,
+    minSample: FSRS_SHADOW_MIN_SAMPLE,
+    sufficient: sampleCount >= FSRS_SHADOW_MIN_SAMPLE
   });
 }
 
@@ -726,7 +891,7 @@ export const STORAGE_REGISTRY = Object.freeze([
   Object.freeze({ id: "attempts", key: "a_attempts_v1", declaredVersion: ATTEMPT_LOG_DECLARED_VERSION, versionField: null, note: "作答流水：裸数组，isAttemptLogStorage 探测；无 FSRS 三件套的旧条目是登记在案的 legacy 条目形状，与当前条目并存读取，不迁移、不改写" }),
   Object.freeze({ id: "practice", key: "a_active_practice_v1", declaredVersion: PRACTICE_SESSION_CURRENT_VERSION, versionField: "version", note: "练习会话：唯一带数据内版本字段的数据集，版本判定走 classifyPracticeSessionVersion；高版本明确拒绝（与损坏区分），缺失/非整数印记按无效形状拒绝，与登记前行为一致" }),
   Object.freeze({ id: "error-events", key: "penny-error-events-v1", declaredVersion: ERROR_EVENT_LOG_SCHEMA_VERSION, versionField: null, note: "错误事件账：裸数组，条目由 isErrorEvent 校验；版本只出现在导出信封的 schemaVersion" }),
-  Object.freeze({ id: "fsrs-shadow", key: "a_fsrs_shadow_v1", declaredVersion: FSRS_SHADOW_DECLARED_VERSION, versionField: null, note: "FSRS 影子日志：裸数组，条目由 isFsrsShadowRecord 校验；只算不改——现行调度从不读它，影子写入失败静默跳过、不锁定主流程；内容可由作答流水的 FSRS 字段重放再生，故不进恢复包" })
+  Object.freeze({ id: "fsrs-shadow", key: "a_fsrs_shadow_v1", declaredVersion: FSRS_SHADOW_DECLARED_VERSION, versionField: null, note: "FSRS 影子日志：裸数组，条目由 isFsrsShadowRecord 校验，条目形状自登记以来未变（第八波模型对齐 FSRS-6 只换公式与默认权重、不动记录字段；对齐前条目携 FSRS-5 间隔，日志为派生数据不原地改写）；只算不改——现行调度从不读它，影子写入失败静默跳过、不锁定主流程；内容可由作答流水的 FSRS 字段重放再生，故不进恢复包；预测校准（Log Loss / RMSE(bins)）由作答流水按 FSRS-6 回放现算、不落盘" })
 ]);
 
 // Registry self-check (spec §3.6): unique ids and keys, declared
