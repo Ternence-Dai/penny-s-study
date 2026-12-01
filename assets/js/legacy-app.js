@@ -649,6 +649,12 @@ function appendFsrsShadowLog(record){
   try{
     var log=readFsrsShadowLog();
     if(log===null)return false;
+    // Mirror the domain appendFsrsShadowRecord contract: retries or
+    // duplicate delivery for one card at one timestamp replace the
+    // projection rather than inflating the divergence sample.
+    log=log.filter(function(existing){
+      return existing.id!==record.id||existing.at!==record.at;
+    });
     log.push(record);
     if(log.length>FSRS_SHADOW_LIMIT)log=log.slice(log.length-FSRS_SHADOW_LIMIT);
     localStorage.setItem(FSRS_SHADOW_KEY,JSON.stringify(log));
