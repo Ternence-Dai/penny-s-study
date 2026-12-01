@@ -430,6 +430,22 @@ test("ui wiring: shadow append/read round-trip in its own key, cap rolls", () =>
   assert.equal(rolled[rolled.length - 1].id, "newest");
 });
 
+test("ui wiring: duplicate card-and-timestamp shadow events replace the prior projection", () => {
+  const { storage } = mapStorage({});
+  const api = makeContext(storage);
+  assert.equal(api.appendFsrsShadowLog(validRecord()), true);
+  assert.equal(api.appendFsrsShadowLog(validRecord({
+    fsrsIntervalDays: 13,
+    stability: 12.5
+  })), true);
+
+  const log = api.readFsrsShadowLog();
+  assert.equal(log.length, 1, "one review event must contribute one shadow sample");
+  assert.equal(log[0].fsrsIntervalDays, 13,
+    "a retried projection replaces the previous projection for the same card and timestamp");
+  assert.equal(log[0].stability, 12.5);
+});
+
 test("ui wiring: calibration text states, and the refresh hook is a no-op without a document", () => {
   const { storage } = mapStorage({});
   const api = makeContext(storage);
