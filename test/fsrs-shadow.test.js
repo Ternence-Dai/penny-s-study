@@ -391,10 +391,22 @@ function mapStorage(seed = {}) {
   return { data, calls, storage };
 }
 
-function makeContext(storage, withReview = false) {
+function makeContext(storage, withReview = false, clockOptions = {}) {
   const listeners = {};
+  const clockStart = Number.isSafeInteger(clockOptions.nowMs) ? clockOptions.nowMs : null;
+  const clockStep = Number.isSafeInteger(clockOptions.tickMs) && clockOptions.tickMs > 0
+    ? clockOptions.tickMs : 10;
+  let clockTicks = 0;
+  // Make multiple real review outcomes in the same test deterministically
+  // distinct. The domain/UI append contract intentionally deduplicates
+  // retries sharing the same card ID and epoch millisecond.
+  class TestDate extends Date {
+    static now() {
+      return clockStart === null ? Date.now() : clockStart + clockTicks++ * clockStep;
+    }
+  }
   const sandbox = {
-    localStorage: storage, listeners,
+    localStorage: storage, listeners, Date: TestDate,
     window: { addEventListener(type, listener) { listeners[type] = listener; } },
     console: { warn() {}, error() {} },
     alert() {}, showLocalFileNotice() {},
@@ -428,6 +440,22 @@ test("ui wiring: shadow append/read round-trip in its own key, cap rolls", () =>
   const rolled = api2.readFsrsShadowLog();
   assert.equal(rolled.length, 2000);
   assert.equal(rolled[rolled.length - 1].id, "newest");
+});
+
+test("ui wiring: duplicate card-and-timestamp shadow events replace the prior projection", () => {
+  const { storage } = mapStorage({});
+  const api = makeContext(storage);
+  assert.equal(api.appendFsrsShadowLog(validRecord()), true);
+  assert.equal(api.appendFsrsShadowLog(validRecord({
+    fsrsIntervalDays: 13,
+    stability: 12.5
+  })), true);
+
+  const log = api.readFsrsShadowLog();
+  assert.equal(log.length, 1, "one review event must contribute one shadow sample");
+  assert.equal(log[0].fsrsIntervalDays, 13,
+    "a retried projection replaces the previous projection for the same card and timestamp");
+  assert.equal(log[0].stability, 12.5);
 });
 
 test("ui wiring: calibration text states, and the refresh hook is a no-op without a document", () => {
@@ -479,7 +507,7 @@ test("ui wiring: the segment summary mirror agrees with the domain summary", () 
 test("ui wiring end-to-end: scheduling is unchanged and one shadow record lands per outcome", async () => {
   const domain = await import("../src/domain/index.js");
   const { data, storage } = mapStorage({});
-  const api = makeContext(storage, true);
+  const api = makeContext(storage, true, { nowMs: T0, tickMs: 1000 });
   api.injectDomain(domain);
   // First wrong answer: live scheduler assigns 1 day (golden path),
   // FSRS rates it Again (rating 1) from the same revlog input.
