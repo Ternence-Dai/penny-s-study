@@ -39,7 +39,7 @@ body[data-workspace="study"] .w9-practice-resume__actions{
   display:flex;align-items:center;gap:9px;flex-wrap:wrap
 }
 body[data-workspace="study"] .w9-practice-resume__actions .btn{
-  min-height:36px;padding:8px 14px;font-size:11px
+  min-height:44px;padding:8px 14px;font-size:11px
 }
 body[data-workspace="study"] .w9-practice-resume__actions .btn-main{
   border:0;background:linear-gradient(120deg,#57aaf0,#8777ef);
