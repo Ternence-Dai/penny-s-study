@@ -57,6 +57,21 @@ for (const asset of requiredAssets) {
       'offline app shell entry must exactly match a page asset reference: ' + asset);
   }
 }
+// Regression guard (2026-12-09): every icon the manifest advertises must be
+// precached. The three PNG icons were missing from the offline shell while
+// only the SVG was cached, so Chrome's offline install check could not fetch
+// an icon and refused install. Derive from the manifest so a future icon is
+// covered without touching this list. PNG icons are not referenced by
+// index.html, so they are deliberately not part of requiredAssets above.
+for (const icon of manifest.icons) {
+  assert.ok(worker.includes("'" + icon.src + "'"),
+    'offline app shell must precache manifest icon ' + icon.src);
+}
+// The precached PNG icons must also pass the runtime static-asset allowlist:
+// without '.png' there the fetch handler never serves them from cache offline
+// and precaching alone would not fix the install check.
+assert.ok(worker.includes("'.png'"),
+  'service worker static-asset allowlist must cover PNG icons so precached icons are served cache-first');
 assert.ok(worker.includes('request.method !== \'GET\''),
   'service worker must not intercept mutations');
 assert.ok(worker.includes('const isStaticAsset') && worker.includes('if (!isStaticAsset) return;'),
