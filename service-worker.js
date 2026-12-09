@@ -1,11 +1,14 @@
 'use strict';
 
-const CACHE_NAME = 'penny-study-shell-v41';
+const CACHE_NAME = 'penny-study-shell-v42';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
   './assets/icons/app-icon.svg',
+  './assets/icons/icon-192.png',
+  './assets/icons/icon-512.png',
+  './assets/icons/maskable-512.png',
   './assets/css/legacy-app.css',
   './assets/css/reference-platform-v4.css?v=20261022-reference-v8',
   './assets/css/nasa-exoplanet-explorer-v1.css?v=20261022-nasa-tap-v1',
@@ -85,7 +88,7 @@ self.addEventListener('fetch', event => {
   // Do not cache arbitrary same-origin GETs such as API or user-data responses.
   const isAssetDirectory = ['/assets/css/', '/assets/js/', '/assets/icons/', '/assets/data/']
     .some(prefix => url.pathname.includes(prefix));
-  const isAssetExtension = ['.css', '.js', '.svg', '.json']
+  const isAssetExtension = ['.css', '.js', '.svg', '.png', '.json']
     .some(extension => url.pathname.endsWith(extension));
   const isStaticAsset = (isAssetDirectory && isAssetExtension) ||
     url.pathname.endsWith('/manifest.webmanifest');
