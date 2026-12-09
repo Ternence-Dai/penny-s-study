@@ -1,8 +1,6 @@
 name: Reference UI and domain regression
 
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main, 'fix/**']
   workflow_dispatch:
