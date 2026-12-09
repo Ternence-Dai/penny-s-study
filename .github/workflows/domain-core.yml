@@ -1,7 +1,5 @@
 name: Domain core checks
 on:
-  push:
-    branches: [main, rebuild/platform-v2]
   pull_request:
     branches: [main, 'fix/**']
 concurrency:
