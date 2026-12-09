@@ -1,7 +1,5 @@
 name: Validate standalone app
 on:
-  push:
-    branches: [main]
   pull_request:
   workflow_dispatch:
 concurrency:
