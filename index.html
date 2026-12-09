@@ -30,7 +30,12 @@
 <link rel="stylesheet" href="./assets/css/readability-accessibility-v10.css?v=20261021-v10">
 
 </head>
-<body data-workspace="study" data-ui="astronomy-observatory-classroom"><a class="skip-link" href="#view">跳过导航，进入主要内容</a>
+<body data-workspace="study" data-ui="astronomy-observatory-classroom"><!-- PWA install prompt: first in <body> so the one-shot
+     beforeinstallprompt listener in pwa-install-prompt.js registers at
+     load, before legacy-app.js. Parent-page only, never in child mode,
+     once per session. (It cannot live in <head>: validate-readability
+     requires the readability stylesheet to close the head.) -->
+<script src="./assets/js/pwa-install-prompt.js"></script><a class="skip-link" href="#view">跳过导航，进入主要内容</a>
 <canvas id="starsBg"></canvas>
 <div class="app">
   <header class="navbar" style="flex-wrap:wrap;row-gap:8px">
