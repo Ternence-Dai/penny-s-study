@@ -35,6 +35,17 @@ const requiredAssets = [
   './assets/js/astronomy-classroom-v3.js?v=20261023-topic-map-v1'
 ];
 
+// Keep the install-time shell complete as index.html evolves. Static assets
+// referenced by the page must be available from the first offline launch,
+// not merely after a successful runtime network fetch.
+const pageAssets = new Set(
+  [...html.matchAll(/(?:src|href)=["'](\\.\\/assets\\/[^"']+)["']/g)].map(match => match[1])
+);
+for (const asset of pageAssets) {
+  assert.ok(worker.includes("'" + asset + "'"),
+    'every local page asset must be in the install-time offline shell: ' + asset);
+}
+
 assert.ok(html.includes('rel="manifest" href="./manifest.webmanifest"'),
   'index must link the PWA manifest');
 assert.ok(html.includes('href="./assets/icons/app-icon.svg"'),
