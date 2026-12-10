@@ -26,6 +26,7 @@ const requiredAssets = [
   './assets/css/readability-accessibility-v10.css?v=20261021-v10',
   './assets/js/question-bank.js',
   './assets/js/question-grading.js',
+  './assets/js/pwa-install-prompt.js',
   './assets/data/question-evidence.json?v=20261106-evidence-index-v5',
   './assets/js/legacy-app.js?v=20261130-fsrs6-v1',
   './assets/js/nasa-exoplanet-explorer-v1.js?v=20261022-nasa-tap-v1',
@@ -33,6 +34,17 @@ const requiredAssets = [
   './assets/css/astronomy-classroom-v3.css?v=20261022-classroom-v5-workspace-v1',
   './assets/js/astronomy-classroom-v3.js?v=20261023-topic-map-v1'
 ];
+
+// Keep the install-time shell complete as index.html evolves. Static assets
+// referenced by the page must be available from the first offline launch,
+// not merely after a successful runtime network fetch.
+const pageAssets = new Set(
+  [...html.matchAll(/(?:src|href)=["'](\.\/assets\/[^"']+)["']/g)].map(match => match[1])
+);
+for (const asset of pageAssets) {
+  assert.ok(worker.includes("'" + asset + "'"),
+    'every local page asset must be in the install-time offline shell: ' + asset);
+}
 
 assert.ok(html.includes('rel="manifest" href="./manifest.webmanifest"'),
   'index must link the PWA manifest');
@@ -72,6 +84,8 @@ for (const icon of manifest.icons) {
 // and precaching alone would not fix the install check.
 assert.ok(worker.includes("'.png'"),
   'service worker static-asset allowlist must cover PNG icons so precached icons are served cache-first');
+assert.match(worker, /const CACHE_NAME = 'penny-study-shell-v43'/,
+  'install-prompt asset change must invalidate the previous offline shell cache');
 assert.ok(worker.includes('request.method !== \'GET\''),
   'service worker must not intercept mutations');
 assert.ok(worker.includes('const isStaticAsset') && worker.includes('if (!isStaticAsset) return;'),
