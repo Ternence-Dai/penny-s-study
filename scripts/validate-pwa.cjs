@@ -39,7 +39,7 @@ const requiredAssets = [
 // referenced by the page must be available from the first offline launch,
 // not merely after a successful runtime network fetch.
 const pageAssets = new Set(
-  [...html.matchAll(/(?:src|href)=["'](\\.\\/assets\\/[^"']+)["']/g)].map(match => match[1])
+  [...html.matchAll(/(?:src|href)=["'](\.\/assets\/[^"']+)["']/g)].map(match => match[1])
 );
 for (const asset of pageAssets) {
   assert.ok(worker.includes("'" + asset + "'"),
