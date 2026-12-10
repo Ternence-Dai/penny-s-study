@@ -159,8 +159,10 @@ test('pwa install prompt: index wires the module before the app scripts', () => 
   const legacyAt = indexHtml.indexOf('assets/js/legacy-app.js');
   assert.ok(promptAt >= 0 && legacyAt > promptAt,
     'the install-prompt listener must register before legacy-app.js loads');
-  assert.ok(!workerSource.includes('pwa-install-prompt'),
-    'the new module is runtime-cached as a static asset; it needs no service-worker precache entry or cache-version bump');
+  assert.ok(workerSource.includes("'./assets/js/pwa-install-prompt.js'"),
+    'the install-prompt module must be included in the install-time offline shell');
+  assert.match(workerSource, /const CACHE_NAME = 'penny-study-shell-v43'/,
+    'precache changes must invalidate the previous offline shell cache');
   assert.match(indexHtml, /readability-accessibility-v10\.css[^"']*["'][^>]*>\s*<\/head>/s,
     'the prompt script must not sit after the readability stylesheet: validate-readability requires it to close the head');
 });
