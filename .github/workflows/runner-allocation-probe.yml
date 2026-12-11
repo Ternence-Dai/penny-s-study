@@ -1,0 +1,21 @@
+name: Runner allocation probe
+
+on:
+  push:
+    branches:
+      - diagnostics/runner-allocation-probe-20261211
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Confirm hosted runner allocation
+        shell: bash
+        run: |
+          echo "runner-assigned"
+          echo "runner-os=$RUNNER_OS"
+          echo "runner-arch=$RUNNER_ARCH"
