@@ -39,7 +39,10 @@
     const evidenceStatus = evidence.loadState === 'ready'
       ? (evidence.verified === evidence.total ? '已完成人工来源复核' : '尚未达到正式题库验收标准')
       : '来源索引暂不可用 · 所有题目按待核验处理';
-    const pendingQuestions = evidence.loadState === 'ready'
+    // 孩子模式硬隔离（2026-12-11）：复核队列只服务家长人工核验，展示
+    // 待核验题目的题干、标准答案与解析；孩子模式下整个队列不渲染、不取数。
+    const isChildMode = !!(state && state.childMode);
+    const pendingQuestions = !isChildMode && evidence.loadState === 'ready'
       ? questions.filter(question => questionEvidenceById[question.id] &&
           questionEvidenceById[question.id].status === 'review-needed')
       : [];
@@ -56,7 +59,7 @@
         '<p><strong>现有解析（待核对）：</strong>'+safe(question.explanation)+'</p>'+
         '<div class="classroom-review-item__sources"><strong>来源候选（不代表已验证）</strong>'+sourceLinks+'</div></div></details>';
     }).join('');
-    const reviewQueue = '<div class="classroom-review-queue">' +
+    const reviewQueue = isChildMode ? '' : '<div class="classroom-review-queue">' +
       '<button type="button" class="classroom-review-queue__toggle" data-question-review-toggle aria-expanded="'+
         String(reviewQueueExpanded)+'"><span>打开逐题复核队列</span><b>'+evidence.reviewNeeded+' 题待人工核验</b>'+
         '<i aria-hidden="true">'+(reviewQueueExpanded?'收起 −':'展开 +')+'</i></button>'+

@@ -20,6 +20,7 @@
 
 ### Fixed（修复）
 
+- (child-pool) 教室首页逐题复核队列在孩子模式下整个隐藏：该队列展示待核验题目的题干、标准答案与解析，小学组 3 道待核验题（p044 / p068 / p109）不在已核验题池内，此前无 childMode 检查、展开后可直接看到；现孩子模式不渲染队列、不取待核验数据，通用模式队列不变；新增 test/child-review-queue.test.js（5 个测试，孩子模式三路均无队列与待核验内容、通用模式仍列出 3 题）（本提交）
 - (a11y) clear all 15 axe baseline violations, baseline to zero (`c00cd9a`)
 
 ## 2026-11-23 ~ 2026-11-29
