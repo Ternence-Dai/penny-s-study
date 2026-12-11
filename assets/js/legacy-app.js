@@ -2889,6 +2889,221 @@ function getMastery(level, category){
 }
 
 /* ==========================================
+   学习流程三段视图（2026-12-11）
+   首页“原始输入 → 整理理解 → 主动备考”三栏区，只读聚合既有真实机制：
+   题库与证据闸门、知识卡与主题掌握、备赛指挥台与错题间隔复习、家长轨迹。
+   红线：孩子模式只经孩子池 getter（getChildQuestions /
+   getAstronomyIntroQuestions）取数，禁止直读 Q 与证据清单全量；无真实
+   数据处一律显示“未记录 / 暂无作答记录”，不造数、不设输入框、不做导入。
+   主题口径与 getMastery 同算式（total/answered/correct/rate/wrongCount），
+   但不用 getMastery 本身——孩子模式下 state.introGroup 非空时会把
+   getQuestions 收窄到单个启蒙分组，分母不再是孩子池；这里始终以孩子池
+   （或当前学段通用池）为全集逐主题聚合。
+   ========================================== */
+function learningWorkflowTopicStats(universe, category){
+  var st = Store.getQStats();
+  var wrongIds = {};
+  Store.getWrong().forEach(function(w){ wrongIds[w.id] = true; });
+  var total = 0, attemptedQuestions = 0, t = 0, c = 0, wc = 0;
+  universe.forEach(function(q){
+    if (q.category !== category) return;
+    total++;
+    var s = st[q.id];
+    if (s){ t += s.t; c += s.c; if (s.t > 0) attemptedQuestions++; }
+    if (wrongIds[q.id]) wc++;
+  });
+  return {
+    total: total,
+    attemptedQuestions: attemptedQuestions,
+    coveragePct: total ? Math.round(attemptedQuestions / total * 100) : 0,
+    answered: t, correct: c,
+    rate: t ? Math.round(c / t * 100) : 0,
+    wrongCount: wc
+  };
+}
+function learningWorkflowData(){
+  var child = !!state.childMode;
+  var level = state.level;
+  var evidence = null;
+  if (typeof window !== 'undefined' && window && typeof window.getQuestionEvidenceSummary === 'function'){
+    evidence = window.getQuestionEvidenceSummary();
+  }
+  var evidenceReady = !!evidence && evidence.loadState === 'ready';
+  var newsCount = (typeof NEWS !== 'undefined' && Array.isArray(NEWS)) ? NEWS.length : 0;
+
+  /* 阶段 1 · 原始输入：题库与素材。孩子模式只显示孩子池口径。 */
+  var stage1 = {ready: evidenceReady, notesState: '未记录', newsCount: newsCount};
+  if (child){
+    stage1.childPool = getChildQuestions().length;
+    stage1.introGroups = ASTRONOMY_INTRO_GROUPS.map(function(g){
+      return {name: g.name, count: getAstronomyIntroQuestions(g.name).length};
+    });
+    stage1.introTotal = getAstronomyIntroQuestions('').length;
+  } else if (evidenceReady){
+    stage1.total = evidence.total;
+    stage1.verified = evidence.verified;
+    stage1.reviewNeeded = evidence.reviewNeeded;
+    stage1.rejected = evidence.rejected;
+    stage1.childPool = getChildQuestions().length;
+    stage1.introTotal = getAstronomyIntroQuestions('').length;
+  }
+
+  /* 阶段 2 · 整理理解：知识卡 + 主题掌握。分母始终是当前模式的题池。 */
+  var universe = child ? getChildQuestions() : getQuestions(level);
+  var categories = [];
+  universe.forEach(function(q){ if (categories.indexOf(q.category) < 0) categories.push(q.category); });
+  var topics = categories.map(function(category){
+    var m = learningWorkflowTopicStats(universe, category);
+    var status = 'new';
+    if (m.answered >= 3 && m.rate < 80) status = 'needs-work';
+    else if (m.answered >= 3 && m.rate >= 80) status = 'steady';
+    else if (m.answered > 0) status = 'warming';
+    return {
+      category: category, total: m.total,
+      attemptedQuestions: m.attemptedQuestions, coveragePct: m.coveragePct,
+      answered: m.answered, correct: m.correct, rate: m.rate,
+      wrongCount: m.wrongCount, status: status
+    };
+  });
+  var knowledgeCount = KNOWLEDGE.filter(function(k){ return k.level === level; }).length;
+  var stage2 = {
+    knowledgeCount: knowledgeCount, topicCount: topics.length, topics: topics,
+    startedCount: topics.filter(function(t){ return t.answered > 0; }).length,
+    steadyCount: topics.filter(function(t){ return t.status === 'steady'; }).length,
+    needsWorkCount: topics.filter(function(t){ return t.status === 'needs-work'; }).length
+  };
+
+  /* 阶段 3 · 主动备考：指挥台四指标 + 错题间隔复习 + 自测入口。
+     到期错题只计当前模式题池内的题目（孩子模式下自动排除未核验题）。 */
+  var universeIds = {};
+  universe.forEach(function(q){ universeIds[q.id] = true; });
+  var now = Date.now();
+  var wrongTotal = 0, dueReview = 0;
+  Store.getWrong().forEach(function(row){
+    if (!universeIds[row.id]) return;
+    wrongTotal++;
+    if (!Number.isFinite(row.nextReviewAt) || row.nextReviewAt <= now) dueReview++;
+  });
+  Store.getGraduated().forEach(function(row){
+    if (!universeIds[row.id]) return;
+    if (row.nextReviewAt <= now) dueReview++;
+  });
+  var weakTopics = topics.filter(function(t){ return t.status === 'needs-work'; })
+    .sort(function(a, b){
+      return a.rate - b.rate || b.wrongCount - a.wrongCount || b.answered - a.answered;
+    }).slice(0, 3);
+  var stage3 = {
+    startedTopics: stage2.startedCount,
+    masteredTopics: stage2.steadyCount,
+    weakTopics: weakTopics,
+    wrongTotal: wrongTotal,
+    dueReview: dueReview,
+    hasAttempts: topics.some(function(t){ return t.answered > 0; })
+  };
+
+  /* 家长轨迹摘要只在非孩子模式出现；孩子模式下整行不渲染。 */
+  var trajectory = null;
+  if (!child && typeof summarizeLearningTrajectory === 'function' && typeof readAttemptLog === 'function'){
+    var categoryById = {};
+    getQuestions(null).forEach(function(q){ categoryById[q.id] = q.category; });
+    trajectory = summarizeLearningTrajectory(readAttemptLog(), {nowMs: Date.now(), categoryById: categoryById});
+  }
+
+  return {
+    childMode: child, level: level, evidenceReady: evidenceReady,
+    stage1: stage1, stage2: stage2, stage3: stage3, trajectory: trajectory
+  };
+}
+function renderLearningWorkflowSection(){
+  var d = learningWorkflowData();
+  var h = '<section class="learning-workflow" aria-label="学习流程：原始输入、整理理解、主动备考">';
+  h += '<div class="learning-workflow__head"><div><span class="classroom-kicker">LEARNING WORKFLOW</span>' +
+    '<h3>学习流程</h3><p>从真实题库与本机作答记录出发：先有输入，再整理成知识地图，最后用练习与复习备考。没有记录的地方如实写“未记录”，不推算、不补数。</p></div>' +
+    '<span class="learning-workflow__mode">' + (d.childMode ? '孩子模式 · 只用已核验题' : esc(d.level) + '组') + '</span></div>';
+  h += '<div class="learning-workflow__grid">';
+
+  /* 阶段 1 · 原始输入 */
+  h += '<article class="learning-workflow__stage"><div class="learning-workflow__stage-head">' +
+    '<span class="learning-workflow__step">第 1 步</span><h4>原始输入</h4></div>' +
+    '<p class="learning-workflow__desc">题库与读报素材是学习的输入来源。</p>';
+  if (!d.evidenceReady){
+    h += '<div class="learning-workflow__metric"><span>题目来源清单</span><strong>加载中</strong></div>' +
+      '<p class="learning-workflow__note">题目来源清单加载完成前，题数按未核验处理，不展示、不抽题。</p>';
+  } else if (d.childMode){
+    h += '<div class="learning-workflow__metric"><span>孩子练习题池</span><strong>' + d.stage1.childPool + ' 题</strong></div>' +
+      '<p class="learning-workflow__note">全部为小学组已核验题目；未核验题目不会出现。</p>' +
+      '<div class="learning-workflow__metric"><span>天文启蒙子集</span><strong>' + d.stage1.introTotal + ' 题</strong></div>' +
+      '<ul class="learning-workflow__list">' + d.stage1.introGroups.map(function(g){
+        return '<li><span>' + esc(g.name) + '</span><b>' + g.count + ' 题</b></li>';
+      }).join('') + '</ul>';
+  } else {
+    h += '<div class="learning-workflow__metric"><span>题库总量</span><strong>' + d.stage1.total + ' 题</strong></div>' +
+      '<div class="learning-workflow__metric"><span>已复核</span><strong>' + d.stage1.verified + ' 题</strong></div>' +
+      '<div class="learning-workflow__metric"><span>待核验</span><strong>' + d.stage1.reviewNeeded + ' 题</strong></div>' +
+      '<div class="learning-workflow__metric"><span>已拒绝</span><strong>' + d.stage1.rejected + ' 题</strong></div>' +
+      '<div class="learning-workflow__metric"><span>孩子练习 / 天文启蒙</span><strong>' + d.stage1.childPool + ' / ' + d.stage1.introTotal + ' 题</strong></div>';
+  }
+  h += '<div class="learning-workflow__metric"><span>读报素材</span><strong>' + d.stage1.newsCount + ' 条</strong></div>' +
+    '<div class="learning-workflow__metric"><span>我的笔记</span><strong>未记录</strong></div>' +
+    '<p class="learning-workflow__note">暂无笔记采集功能；这里只作占位，不设输入框、不导入外部笔记。</p>' +
+    '<button type="button" class="learning-workflow__action" onclick="go(\'learn\')">去知识库看看 ↗</button></article>';
+
+  /* 阶段 2 · 整理理解 */
+  h += '<article class="learning-workflow__stage"><div class="learning-workflow__stage-head">' +
+    '<span class="learning-workflow__step">第 2 步</span><h4>整理理解</h4></div>' +
+    '<p class="learning-workflow__desc">知识卡按主题组织，掌握度只按本机作答记录算。</p>' +
+    '<div class="learning-workflow__metric"><span>知识卡</span><strong>' + d.stage2.knowledgeCount + ' 张</strong></div>' +
+    '<div class="learning-workflow__metric"><span>知识主题</span><strong>' + d.stage2.topicCount + ' 个</strong></div>' +
+    '<div class="learning-workflow__metric"><span>已开始 / 阶段稳定 / 需要强化</span><strong>' +
+      d.stage2.startedCount + ' / ' + d.stage2.steadyCount + ' / ' + d.stage2.needsWorkCount + '</strong></div>';
+  if (!d.stage2.topics.length){
+    h += '<p class="learning-workflow__note">当前模式下暂无可用主题。</p>';
+  } else {
+    h += '<ul class="learning-workflow__list">' + d.stage2.topics.map(function(t){
+      var label = t.status === 'new' ? '尚未开始' :
+        t.status === 'steady' ? '阶段稳定' :
+        t.status === 'needs-work' ? '需要强化' : '继续积累';
+      var acc = t.answered === 0 ? '尚未开始' : (t.answered < 3 ? '样本不足' : '正确率 ' + t.rate + '%');
+      return '<li><span>' + esc(t.category) + ' · ' + t.coveragePct + '% 已作答</span><b>' + label + ' · ' + acc + '</b></li>';
+    }).join('') + '</ul>';
+  }
+  h += '<p class="learning-workflow__note">覆盖率 = 至少作答过一次的题目占比；正确率结论需至少 3 次作答，否则只写“样本不足”，不推算掌握度。</p>' +
+    '<button type="button" class="learning-workflow__action" onclick="go(\'learn\')">打开知识地图 ↗</button></article>';
+
+  /* 阶段 3 · 主动备考 */
+  h += '<article class="learning-workflow__stage"><div class="learning-workflow__stage-head">' +
+    '<span class="learning-workflow__step">第 3 步</span><h4>主动备考</h4></div>' +
+    '<p class="learning-workflow__desc">按指挥台与错题复习安排下一步，先做最值得投入的主题。</p>';
+  if (!d.stage3.hasAttempts){
+    h += '<p class="learning-workflow__note">暂无作答记录。完成一次练习或模拟竞赛后，这里会给出已开始知识点、稳定掌握与需强化主题。</p>';
+  } else {
+    h += '<div class="learning-workflow__metric"><span>已开始知识点</span><strong>' + d.stage3.startedTopics + ' 个</strong></div>' +
+      '<div class="learning-workflow__metric"><span>稳定掌握</span><strong>' + d.stage3.masteredTopics + ' 个</strong></div>' +
+      '<div class="learning-workflow__metric"><span>需要强化</span><strong>' + d.stage3.weakTopics.length + ' 个</strong></div>';
+    if (d.stage3.weakTopics.length){
+      h += '<ul class="learning-workflow__list">' + d.stage3.weakTopics.map(function(t){
+        return '<li><span>' + esc(t.category) + '</span><b>正确率 ' + t.rate + '%</b></li>';
+      }).join('') + '</ul>';
+    }
+  }
+  h += '<div class="learning-workflow__metric"><span>错题本</span><strong>' + d.stage3.wrongTotal + ' 道</strong></div>' +
+    '<div class="learning-workflow__metric"><span>到期待复习</span><strong>' + d.stage3.dueReview + ' 道</strong></div>';
+  if (!d.childMode && d.trajectory){
+    h += '<div class="learning-workflow__metric"><span>学习轨迹 · 近 12 周</span><strong>' +
+      (d.trajectory.totals.attempts
+        ? '累计 ' + d.trajectory.totals.attempts + ' 题 · 正确率 ' + Math.round(d.trajectory.totals.accuracy * 100) + '% · 连续 ' + d.trajectory.totals.currentStreakDays + ' 天'
+        : '暂无作答记录') + '</strong></div>';
+  }
+  h += '<div class="learning-workflow__actions">' +
+    '<button type="button" class="learning-workflow__action" onclick="startPractice(\'' + esc(d.level) + '\',\'\')">开始专项练习 ↗</button>' +
+    '<button type="button" class="learning-workflow__action" onclick="startExam(\'' + esc(d.level) + '\')">模拟竞赛 ↗</button>' +
+    '<button type="button" class="learning-workflow__action" onclick="go(\'wrong\')">错题复习 ↗</button></div></article>';
+
+  h += '</div></section>';
+  return h;
+}
+
+/* ==========================================
    状态与路由
    ========================================== */
 var state = {

@@ -229,6 +229,7 @@
       '<div class="classroom-metrics">'+metrics+'</div></section>' +
       session +
       topicMap +
+      (typeof renderLearningWorkflowSection === 'function' ? renderLearningWorkflowSection() : '') +
       '<section class="classroom-module-section"><div class="classroom-section-head"><div><span class="classroom-kicker">LEARNING PATH</span><h3>学习工作区</h3><p>选择当前需要执行的学习任务，所有入口连接现有题库、阅卷、模拟与学习记录。</p></div><span class="classroom-path-badge">'+mastered+' 个主题稳定掌握</span></div>' +
       '<div class="classroom-module-grid">'+moduleHtml+'</div></section>' +
       '<section class="classroom-progress-panel"><div class="classroom-section-head"><div><span class="classroom-kicker">LOCAL LEARNING RECORDS</span><h3>学习表现与复习安排</h3><p>只展示本机已有作答记录；空白记录不作推断。</p></div></div>' +
