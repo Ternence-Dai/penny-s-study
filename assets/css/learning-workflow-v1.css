@@ -1,0 +1,77 @@
+/* 学习流程三段视图（2026-12-11）：首页原始输入 → 整理理解 → 主动备考。
+   复用 topic-mastery-map-v1.css 的深蓝课堂卡片 token 与
+   study-command-center.css 的 --study-* 墨色 token；不引入新字体、不改全局样式。
+   三栏只在桌面端横排，窄屏单列堆叠；栏间箭头只作视觉连接，不承载信息。 */
+body[data-workspace="study"] .learning-workflow{
+  display:flex;flex-direction:column;gap:12px;min-width:0;padding:17px 18px;
+  border:1px solid #3a4d74;border-radius:13px;background:linear-gradient(145deg,#111e3d,#142443);
+  box-shadow:0 8px 24px #02081742
+}
+body[data-workspace="study"] .learning-workflow__head{
+  display:flex;align-items:flex-start;justify-content:space-between;gap:12px
+}
+body[data-workspace="study"] .learning-workflow__head h3{margin:4px 0;color:#edf3ff;font-size:17px}
+body[data-workspace="study"] .learning-workflow__head p{max-width:720px;color:#9cafcf;font-size:10px;line-height:1.65;margin:0}
+body[data-workspace="study"] .learning-workflow__mode{
+  flex:0 0 auto;padding:4px 7px;border:1px solid #445775;border-radius:6px;
+  background:#182a49;color:#aebfdb;font-size:9px;font-weight:800;white-space:nowrap
+}
+body[data-workspace="study"] .learning-workflow__grid{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px
+}
+body[data-workspace="study"] .learning-workflow__stage{
+  position:relative;display:flex;flex-direction:column;gap:8px;min-width:0;
+  padding:12px;border:1px solid #35496d;border-radius:9px;background:#0e1b36
+}
+body[data-workspace="study"] .learning-workflow__stage + .learning-workflow__stage::before{
+  content:"→";position:absolute;left:-11px;top:14px;z-index:1;
+  color:#62c5c9;font-size:13px;font-weight:800
+}
+body[data-workspace="study"] .learning-workflow__stage-head{
+  display:flex;align-items:baseline;gap:8px
+}
+body[data-workspace="study"] .learning-workflow__step{
+  flex:0 0 auto;color:#8c9ee0;font-size:9px;font-weight:800;letter-spacing:.08em
+}
+body[data-workspace="study"] .learning-workflow__stage-head h4{
+  margin:0;color:#edf3ff;font-size:13px;font-weight:850
+}
+body[data-workspace="study"] .learning-workflow__desc{
+  margin:0;color:#9aaccd;font-size:10px;line-height:1.6
+}
+body[data-workspace="study"] .learning-workflow__metric{
+  display:flex;align-items:baseline;justify-content:space-between;gap:8px;
+  padding:6px 0;border-top:1px solid #22365a
+}
+body[data-workspace="study"] .learning-workflow__metric span{
+  min-width:0;color:#9aaccd;font-size:10px
+}
+body[data-workspace="study"] .learning-workflow__metric strong{
+  flex:0 0 auto;color:#edf3ff;font-size:11px;font-weight:850;text-align:right
+}
+body[data-workspace="study"] .learning-workflow__list{
+  margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px
+}
+body[data-workspace="study"] .learning-workflow__list li{
+  display:flex;align-items:baseline;justify-content:space-between;gap:8px;
+  color:#9aaccd;font-size:10px;line-height:1.5
+}
+body[data-workspace="study"] .learning-workflow__list li span{min-width:0}
+body[data-workspace="study"] .learning-workflow__list li b{
+  flex:0 0 auto;color:#d8e8ff;font-size:10px;font-weight:700;text-align:right
+}
+body[data-workspace="study"] .learning-workflow__note{
+  margin:0;color:#92a5c6;font-size:9px;line-height:1.6
+}
+body[data-workspace="study"] .learning-workflow__actions{
+  display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:4px
+}
+body[data-workspace="study"] .learning-workflow__action{
+  min-height:31px;padding:6px 9px;border:1px solid #536f9a;border-radius:6px;
+  background:#223b68;color:#d8e8ff;font-size:10px;font-weight:850;cursor:pointer
+}
+@media(max-width:760px){
+  body[data-workspace="study"] .learning-workflow__grid{grid-template-columns:minmax(0,1fr)}
+  body[data-workspace="study"] .learning-workflow__stage + .learning-workflow__stage::before{display:none}
+  body[data-workspace="study"] .learning-workflow__head{flex-direction:column}
+}
