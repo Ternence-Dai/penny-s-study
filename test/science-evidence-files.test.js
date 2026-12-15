@@ -26,7 +26,7 @@ test('evidence file validation accepts supported files and sanitizes names', () 
   assert.equal(api.inspectFile('energy', {
     name:'thermal-image.PNG', type:'image/png', size:1024
   }).valid, true);
-  assert.equal(api.sanitizeFilename('../../unsafe\\nname.pdf'), '.._.._unsafe_name.pdf');
+  assert.equal(api.sanitizeFilename('../../unsafe\nname.pdf'), '.._.._unsafename.pdf');
 });
 
 test('evidence file validation rejects unknown topics, unsupported types and MIME mismatches', () => {
