@@ -533,3 +533,78 @@ test('learning portfolio aggregates, filters, exports and reopens course artifac
     await context.close();
   }
 });
+
+
+test('local evidence attachments persist in IndexedDB, download byte-for-byte and delete', async (t) => {
+  const session = await openWorkbench(t);
+  if (!session) return;
+  const { context, page } = session;
+  const csv = 'time_s,position_m\n0,0.00\n1,0.42\n2,1.68\n';
+  try {
+    await page.locator('#tabbar button[data-tab="science"]').click();
+    await page.waitForSelector('.science-knowledge-platform');
+    await page.locator('[data-skp-subject="physics"]').click();
+    await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').click();
+
+    const manager = page.locator('[data-skp-evidence-files][data-skp-evidence-topic="mechanics"]').first();
+    await manager.waitFor();
+    await manager.locator('[data-skp-evidence-upload]').setInputFiles({
+      name:'position-data.csv',
+      mimeType:'text/csv',
+      buffer:Buffer.from(csv,'utf8')
+    });
+    await page.waitForFunction(() =>
+      document.querySelector('[data-skp-evidence-files][data-skp-evidence-topic="mechanics"] [data-skp-evidence-id]')
+    );
+    const stored = await page.evaluate(async () => {
+      const db = await new Promise((resolve,reject) => {
+        const request = indexedDB.open('penny-science-evidence-v1',1);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const rows = await new Promise((resolve,reject) => {
+        const tx = db.transaction('attachments','readonly');
+        const request = tx.objectStore('attachments').index('topicId').getAll('mechanics');
+        request.onsuccess = () => resolve(request.result || []);
+        request.onerror = () => reject(request.error);
+      });
+      db.close();
+      return {
+        count:rows.length,
+        name:rows[0]?.name,
+        topicId:rows[0]?.topicId,
+        text:rows[0]?.blob ? await rows[0].blob.text() : null
+      };
+    });
+    assert.equal(stored.count,1);
+    assert.equal(stored.name,'position-data.csv');
+    assert.equal(stored.topicId,'mechanics');
+    assert.equal(stored.text,csv);
+
+    await page.reload({waitUntil:'networkidle'});
+    await page.locator('#tabbar button[data-tab="science"]').click();
+    await page.waitForSelector('.science-knowledge-platform');
+    await page.locator('[data-skp-subject="physics"]').click();
+    await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').click();
+    const restoredManager = page.locator('[data-skp-evidence-files][data-skp-evidence-topic="mechanics"]').first();
+    await restoredManager.locator('.skp-evidence-file-row').waitFor();
+    assert.match(await restoredManager.innerText(),/position-data\\.csv/);
+
+    const downloadPromise = page.waitForEvent('download');
+    await restoredManager.locator('[data-skp-evidence-action="download"]').click();
+    const download = await downloadPromise;
+    assert.equal(download.suggestedFilename(),'position-data.csv');
+    const downloadPath = await download.path();
+    assert.ok(downloadPath,'browser must materialize the evidence download');
+    assert.equal(await readFile(downloadPath,'utf8'),csv,'downloaded source bytes must match the original upload');
+
+    await restoredManager.locator('[data-skp-evidence-action="delete"]').click();
+    await page.waitForFunction(() =>
+      document.querySelector('[data-skp-evidence-files][data-skp-evidence-topic="mechanics"] [data-skp-evidence-count]')?.textContent.includes('0 / 5')
+    );
+    assert.equal(await restoredManager.locator('.skp-evidence-file-row').count(),0);
+    assertClean(session);
+  } finally {
+    await context.close();
+  }
+});
