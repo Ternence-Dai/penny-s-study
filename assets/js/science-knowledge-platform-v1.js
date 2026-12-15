@@ -1000,6 +1000,7 @@
         anchor.remove();
         window.setTimeout(()=>URL.revokeObjectURL(url),30000);
         if(status)status.textContent='已生成附件下载：'+record.name+'。';
+        if(button.isConnected)button.disabled=false;
       }else if(button.dataset.skpEvidenceAction==='delete'){
         const removed=await EVIDENCE_FILES.remove(id,host.dataset.skpEvidenceTopic);
         if(!removed)throw new Error('附件不存在，或不属于当前学习主题。');
