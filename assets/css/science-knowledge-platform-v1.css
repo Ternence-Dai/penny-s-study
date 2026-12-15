@@ -375,3 +375,30 @@ body[data-workspace="study"] .science-knowledge-platform{--skp-ink:#f0f5ff;--skp
 @media(max-width:760px){.skp-portfolio-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.skp-portfolio-record-list{grid-template-columns:1fr}.skp-portfolio-filters{grid-template-columns:1fr 1fr}.skp-portfolio-filters label:first-child{grid-column:1/-1}}
 @media(max-width:560px){.skp-portfolio-hero{align-items:flex-start;flex-direction:column}.skp-portfolio-hero>button{width:100%}.skp-portfolio-subjects>header,.skp-portfolio-library>header{align-items:flex-start;flex-direction:column}.skp-portfolio-library>header>button{width:100%}.skp-portfolio-filters{grid-template-columns:1fr}.skp-portfolio-filters label:first-child{grid-column:auto}.skp-portfolio-record{padding:12px}}
 @media(prefers-reduced-motion:reduce){.skp-portfolio-page *{scroll-behavior:auto!important;transition:none!important}}
+
+
+/* Local evidence attachments: binary files live in IndexedDB, not the learning ledger. */
+.skp-evidence-file-manager{display:grid;gap:10px;margin:4px 0;padding:13px;border:1px solid #365c61;border-radius:10px;background:linear-gradient(145deg,#102e39,#152e3b)}
+.skp-evidence-file-manager>header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.skp-evidence-file-manager>header>div{display:grid;gap:4px;min-width:0}
+.skp-evidence-file-manager>header b{color:#d9f0e8;font-size:11px}
+.skp-evidence-file-manager>header small{color:#99b9b3;font-size:9px;line-height:1.6}
+.skp-evidence-file-manager>header>span{flex:0 0 auto;color:#b9dfd4;font-size:9px;font-variant-numeric:tabular-nums}
+.skp-evidence-file-picker{position:relative;display:inline-flex;align-items:center;justify-content:center;width:max-content;max-width:100%;min-height:38px;padding:8px 13px;border:1px solid #548e86;border-radius:7px;background:#1a4649;color:#d5f4e9;font-size:10px;font-weight:800;cursor:pointer}
+.skp-evidence-file-picker input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.skp-evidence-file-picker:focus-within{outline:3px solid #8adbc8;outline-offset:2px}
+.skp-evidence-file-status{margin:0;color:#91b5b0;font-size:9px;line-height:1.7;overflow-wrap:anywhere}
+.skp-evidence-file-list{display:grid;gap:7px}
+.skp-evidence-file-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px;border:1px solid #35575f;border-radius:7px;background:#102630}
+.skp-evidence-file-row>div:first-child{display:grid;gap:4px;min-width:0}
+.skp-evidence-file-row b{color:#d9eae5;font-size:9px;overflow-wrap:anywhere}
+.skp-evidence-file-row small{color:#8eaaa8;font-size:8px;line-height:1.5}
+.skp-evidence-file-row>div:last-child{display:flex;flex:0 0 auto;gap:5px}
+.skp-evidence-file-row button{min-height:30px;padding:5px 9px;border:1px solid #52766f;border-radius:6px;background:#183a40;color:#c5e8dc;font:inherit;font-size:8px;font-weight:800;cursor:pointer}
+.skp-evidence-file-row button[data-skp-evidence-action="delete"]{border-color:#765e56;color:#e9c5b8}
+.skp-evidence-file-row button:disabled{opacity:.45;cursor:wait}
+.skp-evidence-file-empty,.skp-evidence-file-error{margin:0;padding:10px;border:1px dashed #47676c;border-radius:7px;color:#9db6b4;font-size:9px;line-height:1.7}
+.skp-evidence-file-error{border-color:#966a60;color:#f0c2b5}
+.skp-portfolio-record .skp-evidence-file-manager{margin:0}
+.skp-portfolio-record .skp-evidence-file-manager>header b{font-size:10px}
+@media(max-width:520px){.skp-evidence-file-row{align-items:flex-start;flex-direction:column}.skp-evidence-file-row>div:last-child{width:100%}.skp-evidence-file-row button{flex:1;min-height:36px}}
