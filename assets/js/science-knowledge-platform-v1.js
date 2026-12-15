@@ -16,6 +16,7 @@
   let openDataFetchQueue = Promise.resolve();
   let lastOpenDataRequestAt = 0;
   const DOMAIN = window.PennyScienceDomain;
+  const EVIDENCE = window.PennyScienceEvidence;
   const REVIEW_DOMAIN_URL = '../../src/domain/index.js?v=20261215-science-review-v1';
   let reviewDomainPromise = null;
   let stateStorageLocked = false;
@@ -736,7 +737,7 @@
       '<form class="skp-research-form" id="skp-research-form"><label for="skp-research-query">搜索研究主题、论文关键词或科学问题</label><div><input id="skp-research-query" type="search" maxlength="160" placeholder="例如：solid state batteries / climate change / cell biology" required><button type="submit">检索科研文献 ↗</button></div><small>直接访问 OpenAlex 公共 API；无登录密钥。网络不可用时，仍可使用下方开放资源目录。</small></form><div id="skp-research-results" class="skp-research-results" aria-live="polite"><div class="skp-empty">输入一个科学问题，开始发现相关研究。</div></div></section>'+
       '<section class="skp-section"><div class="skp-section-heading"><div><span class="skp-eyebrow">04 / OPEN DATA & VIRTUAL LABS</span><h3>从数据到实验</h3><p>不是只读知识：连接可下载、可分析、可重复验证的开放科学资源。</p></div></div>'+
       '<div class="skp-source-grid">'+sources.map(source=>'<a class="skp-source" href="'+escapeHtml(source.url)+'" target="_blank" rel="noopener noreferrer"><span>'+escapeHtml(source.kind)+'</span><strong>'+escapeHtml(source.name)+'</strong><p>'+escapeHtml(source.desc)+'</p><small>'+escapeHtml(source.license)+'</small><b>访问资源 ↗</b></a>').join('')+'</div></section>'+
-      '<section class="skp-section skp-integrity"><div><span class="skp-eyebrow">05 / EVIDENCE & INTEGRITY</span><h3>科学学习，必须尊重证据。</h3><p>每个知识条目逐步增加来源、版本、适用范围、单位、数据日期和审核状态。生成式 AI 的建议与经核验的知识分开呈现；模型答案不自动成为标准答案。</p></div><ul><li>区分事实、假设、模型与观点</li><li>数据保留原始出处和许可信息</li><li>动态数据标注时间、单位和口径</li><li>实验结论报告误差与可重复性</li></ul></section>'+
+      '<section class="skp-section skp-integrity"><div><span class="skp-eyebrow">05 / EVIDENCE & INTEGRITY</span><h3>科学学习，必须尊重证据。</h3><p>16 个入门主题已登记学习目标、参考来源、内容版本与来源检查日期；当前全部明确标记为“待人工审核”。来源链接不代表本平台正文和练习已经逐条核验。生成式 AI 的建议与已审校知识分开呈现；模型答案不自动成为标准答案。</p></div><ul><li>区分事实、假设、模型与观点</li><li>数据保留原始出处和许可信息</li><li>动态数据标注时间、单位和口径</li><li>实验结论报告误差与可重复性</li></ul></section>'+
       '<footer class="skp-footer">PENNY SCIENCE LAB · 本地学习进度保存在当前浏览器设备 · 外部数据按来源许可使用</footer></div>';
     if (stateStorageLocked) {
       const warning=document.createElement('section');
@@ -771,6 +772,14 @@
     const nextReviewText=lastReview
       ? '下次排期 '+new Date(lastReview.dueAt).toLocaleString()+' · 已自评 '+topicReviews.length+' 次'
       : '尚无复习记录；完成主动回忆后建立个人复习计划。';
+    const evidence = EVIDENCE && EVIDENCE.get(id);
+    const evidenceUi = evidence
+      ? '<aside class="skp-topic-evidence" aria-label="主题来源和审核状态"><div class="skp-topic-evidence-heading"><b>学习目标与知识来源</b><span class="skp-evidence-pending">待人工审核</span></div>'+
+        '<p><strong>学习目标：</strong>'+escapeHtml(evidence.learningGoal)+'</p>'+
+        '<a href="'+escapeHtml(evidence.sourceUrl)+'" target="_blank" rel="noopener noreferrer">'+escapeHtml(evidence.publisher+' · '+evidence.sourceTitle)+' ↗</a>'+
+        '<small>内容版本 '+escapeHtml(evidence.contentVersion)+' · 来源链接核验 '+escapeHtml(evidence.sourceCheckedAt)+' · '+escapeHtml(evidence.sourceType)+'</small>'+
+        '<small class="skp-evidence-note">'+escapeHtml(evidence.reviewNote)+'</small></aside>'
+      : '<aside class="skp-topic-evidence skp-topic-evidence--missing" role="alert"><b>来源登记缺失</b><small>本主题暂未建立来源记录；请勿将其视为已审核知识。</small></aside>';
     const reviewUi='<div class="skp-review-card"><b>主动回忆自评</b><p>先合上材料，尝试复述或推导本主题，再选择真实的回忆难度。自评不是客观考试成绩。</p><div class="skp-review-buttons">'+
       '<button type="button" data-skp-review="0">忘记了</button><button type="button" data-skp-review="3">很困难</button><button type="button" data-skp-review="4">良好</button><button type="button" data-skp-review="5">轻松</button></div>'+
       '<small data-skp-review-status>'+escapeHtml(nextReviewText)+(lastReview&&Number.isSafeInteger(lastReview.fsrsShadowIntervalDays)?' · FSRS-6 影子估算 '+lastReview.fsrsShadowIntervalDays+' 天（不参与排期）':'')+'</small></div>';
@@ -781,7 +790,7 @@
     }).join('')+'</div></div>':'';
     const modal = document.createElement('div');
     modal.className = 'skp-modal-backdrop';
-    modal.innerHTML = '<section class="skp-modal" role="dialog" aria-modal="true" aria-labelledby="skp-modal-title"><button class="skp-modal-close" type="button" data-skp-close aria-label="关闭">×</button><span class="skp-eyebrow">'+escapeHtml(subject.name)+' / '+escapeHtml(topic.level)+'</span><h3 id="skp-modal-title">'+escapeHtml(topic.name)+'</h3><p class="skp-modal-question">'+escapeHtml(topic.question)+'</p><div class="skp-modal-body">'+escapeHtml(topic.body)+'</div><div class="skp-practice-prompt"><b>实践任务</b><p>'+escapeHtml(topic.practice)+'</p></div>'+relatedHtml+reviewUi+'<div class="skp-modal-actions"><button type="button" class="skp-secondary" data-skp-close>稍后学习</button><button type="button" class="skp-primary" data-skp-complete="'+escapeHtml(id)+'">'+(done?'取消完成标记':'标记已学完')+'</button></div><small>学习完成标记仅表示你主动记录了本主题，不代表通过考试或获得知识认证。</small></section>';
+    modal.innerHTML = '<section class="skp-modal" role="dialog" aria-modal="true" aria-labelledby="skp-modal-title"><button class="skp-modal-close" type="button" data-skp-close aria-label="关闭">×</button><span class="skp-eyebrow">'+escapeHtml(subject.name)+' / '+escapeHtml(topic.level)+'</span><h3 id="skp-modal-title">'+escapeHtml(topic.name)+'</h3><p class="skp-modal-question">'+escapeHtml(topic.question)+'</p><div class="skp-modal-body">'+escapeHtml(topic.body)+'</div><div class="skp-practice-prompt"><b>实践任务</b><p>'+escapeHtml(topic.practice)+'</p></div>'+evidenceUi+relatedHtml+reviewUi+'<div class="skp-modal-actions"><button type="button" class="skp-secondary" data-skp-close>稍后学习</button><button type="button" class="skp-primary" data-skp-complete="'+escapeHtml(id)+'">'+(done?'取消完成标记':'标记已学完')+'</button></div><small>学习完成标记仅表示你主动记录了本主题，不代表通过考试或获得知识认证。</small></section>';
     document.body.appendChild(modal);
     modal.querySelector('.skp-modal-close').focus();
     modal.addEventListener('click', event => {
