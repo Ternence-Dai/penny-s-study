@@ -19,6 +19,7 @@
   const EVIDENCE = window.PennyScienceEvidence;
   const PRACTICE = window.PennySciencePractice;
   const LESSONS = window.PennyScienceLessons;
+  const ARTIFACTS = window.PennyScienceArtifacts;
   const MAX_TOPIC_QUIZ_ATTEMPTS = 500;
   const REVIEW_DOMAIN_URL = '../../src/domain/index.js?v=20261215-science-review-v1';
   let reviewDomainPromise = null;
@@ -836,6 +837,82 @@
     renderOpenDataLab(root);
     renderExperimentLab(root);
   }
+  function readLearningArtifacts(state = readState()) {
+    if (state.learningArtifacts === undefined) return [];
+    const rows = state.learningArtifacts;
+    const validation = ARTIFACTS && ARTIFACTS.validate(rows, allTopics().map(topic => topic.id));
+    if (!validation || !validation.valid) {
+      stateStorageLocked = true;
+      stateRecoveryReason = 'learning-artifact-ledger-invalid';
+      return [];
+    }
+    return rows;
+  }
+
+  function getLearningArtifact(topicId) {
+    return readLearningArtifacts().find(record => record.topicId === topicId) || null;
+  }
+
+  function saveLearningArtifact(topicId, values, submit) {
+    if (stateStorageLocked) throw new Error('科学学习记录已进入保护模式，请先导出原始记录。');
+    const lesson = LESSONS && LESSONS.get(topicId);
+    if (!lesson) throw new Error('当前主题没有有效课程，无法保存学习成果。');
+    const state = readState();
+    if (stateStorageLocked) throw new Error('科学学习记录已进入保护模式，请先导出原始记录。');
+    const records = readLearningArtifacts(state);
+    if (stateStorageLocked) throw new Error('学习成果记录结构异常，已停止写入以保护原始数据。');
+    const previous = records.find(record => record.topicId === topicId) || null;
+    const now = new Date().toISOString();
+    const record = ARTIFACTS.normalize(values, {
+      topicId,
+      lessonVersion:LESSONS.version,
+      title:lesson.title,
+      now,
+      previous,
+      submit:submit === true
+    });
+    const next = records.filter(item => item.topicId !== topicId).concat(record);
+    const validation = ARTIFACTS.validate(next, allTopics().map(topic => topic.id));
+    if (!validation.valid) throw new Error('学习成果未通过结构校验：' + validation.errors.join('、'));
+    state.learningArtifacts = next;
+    state.updatedAt = now;
+    if (!writeState(state)) throw new Error('学习成果未能写入本机存储；页面内容仍在，请先复制备份。');
+    return record;
+  }
+
+  function renderLearningArtifact(topicId, lesson) {
+    const record = getLearningArtifact(topicId);
+    const scores = record ? record.selfAssessment : {};
+    const scoreOptions = value => '<option value="0"'+(Number(value)===0?' selected':'')+'>未评价</option>'+
+      '<option value="1"'+(Number(value)===1?' selected':'')+'>需要改进</option>'+
+      '<option value="2"'+(Number(value)===2?' selected':'')+'>达到预期</option>';
+    const criteria = ARTIFACTS.criteria.map(item =>
+      '<label class="skp-artifact-rubric-item"><span><strong>'+escapeHtml(item.label)+'</strong><small>'+escapeHtml(item.description)+'</small></span>'+
+      '<select name="score_'+escapeHtml(item.id)+'" aria-label="'+escapeHtml(item.label)+'自评">'+scoreOptions(scores[item.id] || 0)+'</select></label>'
+    ).join('');
+    const recordState = record ? (record.status === 'submitted' ? '已提交' : '草稿已保存') : '尚未保存';
+    const timestamp = record
+      ? (record.status === 'submitted' ? '提交于 '+new Date(record.submittedAt).toLocaleString() : '最近保存于 '+new Date(record.updatedAt).toLocaleString())
+      : '尚无本机学习成果记录';
+    const lockNote = stateStorageLocked ? '本机学习档案处于保护锁定状态；为保护原始记录，当前不可写入。' : '记录仅保存在当前浏览器与设备，不会自动上传或同步到其他设备。';
+    return '<section class="skp-lesson-artifact" data-skp-artifact-section data-artifact-status="'+(record?record.status:'empty')+'" aria-label="实践成果提交与自评">'+
+      '<header class="skp-artifact-header"><div><span class="skp-eyebrow">LEARNING PORTFOLIO / 本机学习档案</span><h5>实践成果 · 保存、提交与自评</h5></div>'+
+      '<span class="skp-artifact-state" data-skp-artifact-badge>'+recordState+'</span></header>'+
+      '<p class="skp-artifact-guide">将本课实践任务形成可复查的学习成果。提交代表你完成了学习者提交动作，不代表导师评分、专家审核或课程认证。</p>'+
+      '<form data-skp-artifact-form data-skp-artifact-topic="'+escapeHtml(topicId)+'">'+
+      '<label class="skp-artifact-field"><span>成果说明 <b>必填提交项 · 30 字以上</b></span><textarea name="workSummary" maxlength="5000" rows="5" placeholder="写明你实际完成了什么：方法、数据处理、计算或模型、关键结果与可复现步骤。">'+escapeHtml(record?record.workSummary:'')+'</textarea></label>'+
+      '<label class="skp-artifact-field"><span>证据与来源 <b>必填提交项 · 10 字以上</b></span><textarea name="evidence" maxlength="2000" rows="3" placeholder="记录原始数据文件名、公开数据集/URL、视频帧号、仪器记录或可供复查的证据位置。">'+escapeHtml(record?record.evidence:'')+'</textarea></label>'+
+      '<label class="skp-artifact-field"><span>反思与待解决问题 <b>必填提交项 · 10 字以上</b></span><textarea name="reflection" maxlength="1500" rows="3" placeholder="写明结果的局限、误差来源、尚未验证的假设，以及下一步如何改进。">'+escapeHtml(record?record.reflection:'')+'</textarea></label>'+
+      '<fieldset class="skp-artifact-rubric"><legend>学习者自评量表</legend><p>每项选择“需要改进”或“达到预期”后才可提交；这只是本人自评，不是第三方评分。</p>'+criteria+'</fieldset>'+
+      '<div class="skp-artifact-actions"><button type="button" class="skp-primary" data-skp-artifact-action="save" '+(stateStorageLocked?'disabled':'')+'>保存草稿</button>'+
+      '<button type="button" class="skp-secondary" data-skp-artifact-action="submit" '+(stateStorageLocked?'disabled':'')+'>提交学习成果</button>'+
+      '<button type="button" class="skp-secondary" data-skp-artifact-action="export" '+(!record?'disabled':'')+'>导出 JSON</button></div>'+
+      '<p class="skp-artifact-status" data-skp-artifact-status role="status" aria-live="polite">'+escapeHtml(timestamp)+'</p>'+
+      '<p class="skp-artifact-review-note" data-skp-artifact-review-note>人工审核状态：尚未审核。'+escapeHtml(lockNote)+'</p>'+
+      '<small class="skp-artifact-edit-note">保存草稿会将当前记录置为“草稿”；再次提交会更新时间。当前版本保留每个主题最新成果，不生成虚构的历史版本。</small>'+
+      '</form></section>';
+  }
+
   function renderTopicLesson(topicId) {
     const lesson = LESSONS && LESSONS.get(topicId);
     if (!lesson) {
@@ -848,6 +925,7 @@
     ).join('');
     const example = lesson.example;
     const activity = lesson.activity;
+    const artifactUi = renderLearningArtifact(topicId, lesson);
     return '<article class="skp-full-lesson" data-skp-lesson="'+escapeHtml(lesson.topicId)+'" data-lesson-version="'+escapeHtml(LESSONS.version)+'">'+
       '<header class="skp-lesson-header"><div><span class="skp-eyebrow">FULL LESSON / '+escapeHtml(LESSONS.version)+'</span><h4>'+escapeHtml(lesson.title)+'</h4></div><span class="skp-lesson-duration">'+escapeHtml(lesson.duration)+'</span></header>'+
       '<div class="skp-lesson-objectives"><strong>本课学习目标</strong><ul>'+objectives+'</ul>'+
@@ -855,6 +933,7 @@
       '<div class="skp-lesson-body">'+sections+'</div>'+
       '<section class="skp-lesson-example"><span class="skp-eyebrow">WORKED EXAMPLE / 逐步推导</span><h5>'+escapeHtml(example.title)+'</h5><p class="skp-lesson-question">'+escapeHtml(example.question)+'</p><ol>'+example.steps.map(step=>'<li>'+escapeHtml(step)+'</li>').join('')+'</ol><p class="skp-lesson-result"><strong>结论：</strong>'+escapeHtml(example.result)+'</p></section>'+
       '<section class="skp-lesson-activity"><span class="skp-eyebrow">HANDS-ON / 实践任务</span><h5>'+escapeHtml(activity.title)+'</h5><p>'+escapeHtml(activity.purpose)+'</p><ol>'+activity.steps.map(step=>'<li>'+escapeHtml(step)+'</li>').join('')+'</ol><p><strong>应提交的学习成果：</strong>'+escapeHtml(activity.deliverable)+'</p><p class="skp-lesson-caution"><strong>实验与数据边界：</strong>'+escapeHtml(activity.caution)+'</p></section>'+
+      artifactUi+
       '<details class="skp-lesson-summary"><summary>展开本课知识总结</summary><ul>'+lesson.summary.map(item=>'<li>'+escapeHtml(item)+'</li>').join('')+'</ul></details>'+
       '</article>';
   }
@@ -904,6 +983,41 @@
       if (returnTarget && typeof returnTarget.focus === 'function') returnTarget.focus();
     };
     modal.addEventListener('click', event => {
+      const artifactAction=event.target.closest('[data-skp-artifact-action]');
+      if(artifactAction){
+        const form=artifactAction.closest('[data-skp-artifact-form]');
+        const section=artifactAction.closest('[data-skp-artifact-section]');
+        if(!form||!section)return;
+        const topicId=form.dataset.skpArtifactTopic;
+        const action=artifactAction.dataset.skpArtifactAction;
+        const status=section.querySelector('[data-skp-artifact-status]');
+        if(action==='export'){
+          const record=getLearningArtifact(topicId);
+          if(!record){if(status)status.textContent='请先保存草稿或提交学习成果，再导出档案。';return;}
+          const payload={format:'penny-science-learning-artifact',schemaVersion:1,exportedAt:new Date().toISOString(),artifact:record};
+          const ok=downloadRawText('penny-science-artifact-'+topicId+'.json',JSON.stringify(payload,null,2));
+          if(status)status.textContent=ok?'JSON 学习成果档案已生成。':'浏览器未能创建导出文件。';
+          return;
+        }
+        const values=Object.fromEntries(new FormData(form).entries());
+        try{
+          const record=saveLearningArtifact(topicId,values,action==='submit');
+          const badge=section.querySelector('[data-skp-artifact-badge]');
+          const meta=record.status==='submitted'
+            ? '提交于 '+new Date(record.submittedAt).toLocaleString()
+            : '最近保存于 '+new Date(record.updatedAt).toLocaleString();
+          section.dataset.artifactStatus=record.status;
+          if(badge)badge.textContent=record.status==='submitted'?'已提交':'草稿已保存';
+          if(status)status.textContent=meta+' · 已写入当前设备。';
+          const note=section.querySelector('[data-skp-artifact-review-note]');
+          if(note)note.textContent='人工审核状态：尚未审核。提交仅表示学习者本人已提交，不代表导师评分、专家审校或课程认证。';
+          const exportButton=section.querySelector('[data-skp-artifact-action="export"]');
+          if(exportButton)exportButton.disabled=false;
+        }catch(error){
+          if(status)status.textContent='未能保存：'+error.message;
+        }
+        return;
+      }
       const quizSubmit=event.target.closest('[data-skp-quiz-submit]');
       if(quizSubmit){
         const section=quizSubmit.closest('[data-skp-topic-quiz]');
