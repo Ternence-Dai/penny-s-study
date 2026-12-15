@@ -147,3 +147,18 @@ test('pairwise Pearson correlation uses aligned complete observations and reject
   assert.equal(sparse.pairs[0].count, 2);
   assert.equal(sparse.pairs[0].coefficient, null, 'fewer than three complete pairs are insufficient');
 });
+
+
+test('numeric identifier fields are excluded from correlation candidates', () => {
+  const matrix = wb.correlationMatrix(
+    ['Latitude', 'Longitude', 'GBIF record key', 'PubChem CID', 'Run ID'],
+    [
+      ['1', '2', '1001', '2244', '1'],
+      ['2', '4', '1002', '2245', '2'],
+      ['3', '6', '1003', '2246', '3']
+    ]
+  );
+  assert.deepEqual(matrix.fields, ['Latitude', 'Longitude']);
+  assert.equal(matrix.pairs.length, 1);
+  assert.equal(matrix.pairs[0].coefficient, 1);
+});

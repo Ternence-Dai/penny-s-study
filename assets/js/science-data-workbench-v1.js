@@ -340,12 +340,13 @@
 
   function correlationMatrix(headers, rows) {
     const analysis = analyzeDataset(headers, rows);
-    const numeric = analysis.columns.filter(column => {
+    const numericCandidates = analysis.columns.filter(column => {
       if (column.type !== 'numeric') return false;
       // Numeric-looking identifiers are labels, not measurements; correlating
       // record keys/CIDs can create mathematically valid but meaningless results.
       return !/(^|\\b)(id|key|cid|code|identifier|accession|record\\s*(?:id|key|number)|run\\s*id)(\\b|$)/i.test(column.name);
-    }).slice(0, 8);
+    });
+    const numeric = numericCandidates.slice(0, 8);
     const pairs = [];
     for (let left = 0; left < numeric.length; left += 1) {
       for (let right = left + 1; right < numeric.length; right += 1) {
@@ -380,7 +381,7 @@
         });
       }
     }
-    return { fields: numeric.map(column => column.name), pairs, truncated: analysis.columns.filter(column => column.type === 'numeric').length > 8 };
+    return { fields: numeric.map(column => column.name), pairs, truncated: numericCandidates.length > 8 };
   }
 
   function toCsv(headers, rows, stats) {
@@ -767,7 +768,7 @@
   function renderCorrelation(parent, rows) {
     const matrix = correlationMatrix(dataset.headers, rows);
     const panel = el('section', 'pdw-panel pdw-correlation-panel');
-    panel.append(el('h4', '', '多变量相关性分析'), el('p', 'pdw-panel-note', '采用成对完整观测的 Pearson 相关系数；至少需要 3 组有效配对，零方差字段不计算系数。相关不代表因果。'));
+    panel.append(el('h4', '', '多变量相关性分析'), el('p', 'pdw-panel-note', '采用成对完整观测的 Pearson 相关系数；至少需要 3 组有效配对，零方差字段不计算系数；ID、Key、CID 等数字标识符自动排除。相关不代表因果。'));
     if (matrix.fields.length < 2) {
       panel.appendChild(el('p', 'pdw-empty', '当前筛选结果不足以形成两个数值字段；导入包含多个数值变量的数据后，这里会生成成对相关性表。'));
     } else {
