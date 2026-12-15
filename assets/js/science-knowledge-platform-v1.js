@@ -1,0 +1,228 @@
+/* Penny Science Knowledge Platform v1
+ * A cross-disciplinary learning layer: concept pathways, evidence discovery,
+ * local mastery tracking and open-data labs. Astronomy practice remains intact.
+ */
+(function () {
+  'use strict';
+
+  const STORE_KEY = 'penny-science-hub-v1';
+  const subjects = [
+    {id:'math',icon:'∑',name:'数学与统计',group:'形式科学',color:'violet',summary:'从数与结构到概率、统计推断和数学建模。',topics:[
+      {id:'functions',name:'函数与变化',level:'基础 → 进阶',time:'25 min',question:'如何用一个函数描述现实世界中的变化？',body:'函数把输入与输出之间的确定关系形式化。学习时先识别变量、定义域和值域，再观察图像、斜率与变化率。线性模型适合恒定变化率；指数模型适合比例增长；真实数据需要检验模型假设。',practice:'选取一天的气温记录，分别尝试线性拟合与分段拟合，比较残差。'},
+      {id:'statistics',name:'统计推断',level:'进阶',time:'35 min',question:'样本结果能在多大程度上代表总体？',body:'统计推断用样本信息估计总体参数或检验假设。必须区分描述统计与推断统计，并报告样本量、抽样方式、效应量和不确定性。p 值不是“假设为真的概率”。',practice:'对一组公开数据计算均值、中位数、标准差和置信区间，并解释各指标的局限。'}
+    ]},
+    {id:'physics',icon:'⚛',name:'物理学',group:'自然科学',color:'cyan',summary:'用实验、模型和守恒定律理解自然现象。',topics:[
+      {id:'mechanics',name:'力学与运动',level:'基础 → 进阶',time:'30 min',question:'如何从位置数据推导速度、加速度与受力？',body:'运动学描述位置、速度和加速度随时间的变化；动力学进一步用牛顿定律把合力与加速度联系起来。建立模型时明确参考系、正方向、初始条件和忽略的作用。',practice:'用视频逐帧记录小球位置，绘制 x-t、v-t 图，并估算加速度。'},
+      {id:'energy',name:'能量与热力学',level:'基础 → 进阶',time:'30 min',question:'能量如何在系统边界内外传递与转化？',body:'能量守恒是分析系统的核心。热力学需要明确系统、环境、状态量与过程量；温度、热量和内能不是同一个概念。实验测量必须说明热损失与不确定度。',practice:'设计简易量热实验，记录质量、温度变化并估算能量收支。'}
+    ]},
+    {id:'chemistry',icon:'⚗',name:'化学',group:'自然科学',color:'amber',summary:'从原子、分子到反应动力学与材料性质。',topics:[
+      {id:'reactions',name:'化学反应与计量',level:'基础 → 进阶',time:'30 min',question:'如何用守恒关系预测反应物与产物的量？',body:'化学方程式表达反应物与产物的化学计量关系。配平遵循元素原子守恒和电荷守恒；摩尔、摩尔质量与限量试剂把微观粒子数连接到可测量的宏观质量。',practice:'用给定反应式计算理论产量，再用实验产量计算百分产率。'},
+      {id:'electrochem',name:'电化学基础',level:'进阶',time:'35 min',question:'电子流动与离子迁移如何共同构成电化学回路？',body:'氧化还原反应涉及电子转移。原电池把自发化学反应转化为电能；电解池由外部电源驱动非自发反应。分析时标出阳极、阴极、电子方向和离子迁移方向。',practice:'比较不同电极材料与电解质条件下的电压变化，并记录温度与负载。'}
+    ]},
+    {id:'biology',icon:'🧬',name:'生命科学',group:'自然科学',color:'green',summary:'从分子、细胞到生态系统与演化。',topics:[
+      {id:'cell',name:'细胞与遗传',level:'基础 → 进阶',time:'30 min',question:'遗传信息如何从 DNA 传递并影响性状？',body:'中心法则概括 DNA 复制、转录与翻译的信息流。基因表达受调控网络和环境影响；基因型与表型并非简单的一对一决定关系。',practice:'绘制 DNA → RNA → 蛋白质流程图，并标出转录与翻译发生的位置。'},
+      {id:'ecosystem',name:'生态系统',level:'基础 → 进阶',time:'25 min',question:'能量流动和物质循环为何具有不同规律？',body:'能量沿食物网传递并逐级耗散，物质则通过生物地球化学循环在环境与生物之间迁移。分析生态数据时要考虑尺度、季节性和采样偏差。',practice:'选取一个地区的公开物种观测记录，比较季节变化与栖息地差异。'}
+    ]},
+    {id:'computer',icon:'⌘',name:'计算机与人工智能',group:'形式科学 / 工程',color:'blue',summary:'算法、软件、数据、机器学习与可信 AI。',topics:[
+      {id:'algorithms',name:'算法与复杂度',level:'基础 → 进阶',time:'30 min',question:'输入规模增长时，算法的计算成本如何变化？',body:'算法分析关注时间与空间复杂度。大 O 表示渐近增长上界，不等于实际运行时间。比较算法还要考虑常数因子、内存、数据分布和实现细节。',practice:'实现线性搜索与二分搜索，记录不同规模输入下的比较次数。'},
+      {id:'ml',name:'机器学习基础',level:'进阶',time:'40 min',question:'模型如何从训练数据中学习可泛化的规律？',body:'机器学习通过目标函数、模型参数和训练数据建立预测关系。训练集、验证集和测试集必须隔离；检查数据泄漏、偏差、方差、校准与分布漂移。',practice:'在 UCI 数据集上建立基线模型，报告划分策略、指标和错误案例。'}
+    ]},
+    {id:'earth',icon:'🌍',name:'地球与环境科学',group:'自然科学',color:'teal',summary:'气候、海洋、地质、遥感与可持续发展。',topics:[
+      {id:'climate',name:'气候系统',level:'基础 → 进阶',time:'35 min',question:'天气变化与长期气候趋势如何区分？',body:'天气描述短时间大气状态，气候描述长期统计特征。气候分析需要明确基准期、时间尺度、观测不确定性和自然变率，不能把单次天气事件等同于气候趋势。',practice:'下载公开温度时间序列，比较年际波动与长期趋势，并标注数据来源。'},
+      {id:'remote',name:'遥感与地理数据',level:'进阶',time:'35 min',question:'卫星传感器如何把地表信息转换为可分析的数据？',body:'遥感测量电磁辐射并形成不同波段影像。空间分辨率、光谱分辨率、时间分辨率和辐射分辨率共同决定数据适用范围；云、几何畸变和大气影响需要处理。',practice:'比较同一地点不同日期的卫星影像，记录云量和地表变化。'}
+    ]},
+    {id:'engineering',icon:'⚙',name:'工程与材料',group:'应用科学',color:'orange',summary:'把科学原理转化为可验证的工程系统。',topics:[
+      {id:'materials',name:'材料结构与性能',level:'基础 → 进阶',time:'35 min',question:'微观结构如何影响宏观材料性能？',body:'材料性能由成分、晶体结构、缺陷、微观组织和加工历史共同决定。强度、韧性、导电性和耐腐蚀性之间常存在权衡，必须在工况下测试。',practice:'制作材料性能对比矩阵，记录测试条件、数据来源和不确定度。'},
+      {id:'systems',name:'系统建模与控制',level:'进阶',time:'40 min',question:'如何用模型描述系统动态并设计反馈控制？',body:'系统建模明确输入、状态、输出和扰动。反馈控制利用测量误差调整输入；模型精度、传感器延迟、执行器限制和稳定性决定控制效果。',practice:'建立一阶热过程模型，改变控制参数并观察响应时间与超调。'}
+    ]},
+    {id:'space',icon:'🪐',name:'天文学与空间科学',group:'自然科学',color:'purple',summary:'延续原有天文竞赛题库、星图与系外行星探索。',topics:[
+      {id:'solar',name:'太阳系与行星科学',level:'基础 → 进阶',time:'30 min',question:'行星轨道、尺度与观测证据如何联系？',body:'太阳系研究结合轨道力学、光谱、成像与航天器测量。轨道参数必须注明历元和参考系；天体数量、任务状态等动态事实必须标注数据日期。',practice:'在 NASA Exoplanet Archive 查询一颗系外行星，记录参数、单位、来源和更新时间。'},
+      {id:'stars',name:'恒星演化',level:'进阶',time:'35 min',question:'恒星质量如何影响其演化路径？',body:'恒星演化由引力、压力平衡、核聚变和质量损失共同决定。赫罗图把光度与表面温度联系起来；恒星年龄和距离估计依赖模型与观测误差。',practice:'使用公开星表绘制简化赫罗图，观察主序带与巨星分支。'}
+    ]}
+  ];
+
+  const sources = [
+    {name:'OpenStax',kind:'开放教材',desc:'同行评审的大学与基础科学开放教材',url:'https://openstax.org/',license:'按各教材许可条款使用'},
+    {name:'Jupyter Book',kind:'可计算知识',desc:'把 Markdown、公式、引用与 Notebook 组织成可复现的数字教材',url:'https://jupyterbook.org/',license:'BSD-3-Clause'},
+    {name:'PhET Interactive Simulations',kind:'交互实验',desc:'物理、化学、数学与生物交互模拟',url:'https://phet.colorado.edu/',license:'按各模拟项目许可使用'},
+    {name:'OpenAlex',kind:'科研文献图谱',desc:'开放学术作品、作者、机构与主题元数据',url:'https://openalex.org/',license:'CC0 元数据'},
+    {name:'NASA Exoplanet Archive',kind:'天文数据',desc:'系外行星与恒星参数，可通过 TAP 查询',url:'https://exoplanetarchive.ipac.caltech.edu/',license:'遵循 NASA/IPAC 使用与引用要求'},
+    {name:'PubChem',kind:'化学数据库',desc:'化合物、性质、文献与生物活性数据',url:'https://pubchem.ncbi.nlm.nih.gov/',license:'数据记录需核对来源与使用条款'},
+    {name:'GBIF',kind:'生物多样性',desc:'全球物种分布与观测记录',url:'https://www.gbif.org/',license:'逐条遵循记录的 CC 许可'},
+    {name:'Our World in Data',kind:'全球数据',desc:'健康、能源、环境、人口与经济可视化数据',url:'https://ourworldindata.org/',license:'多数内容 CC BY，逐项核对'}
+  ];
+
+  function readState() {
+    try {
+      const value = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+      return value && typeof value === 'object' ? value : {};
+    } catch (_) { return {}; }
+  }
+  function writeState(state) {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); return true; }
+    catch (_) { return false; }
+  }
+  function escapeHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, c =>
+      ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function allTopics() { return subjects.flatMap(subject => subject.topics.map(topic => Object.assign({subjectId:subject.id,subjectName:subject.name}, topic))); }
+  function progress() {
+    const state = readState();
+    const completed = Array.isArray(state.completed) ? state.completed : [];
+    const reviewed = Array.isArray(state.reviewed) ? state.reviewed : [];
+    return {completed,reviewed,streak:Number.isFinite(state.streak) ? state.streak : 0};
+  }
+  function topicCard(subject, topic) {
+    const done = progress().completed.includes(topic.id);
+    return '<article class="skp-topic-card"><div class="skp-topic-meta"><span>'+escapeHtml(subject.group)+'</span><span>'+escapeHtml(topic.time)+'</span></div>'+
+      '<h4>'+escapeHtml(topic.name)+'</h4><p>'+escapeHtml(topic.question)+'</p>'+
+      '<div class="skp-topic-foot"><span>'+escapeHtml(topic.level)+'</span><button type="button" data-skp-topic="'+escapeHtml(topic.id)+'">'+(done?'复习主题':'开始学习')+' ↗</button></div></article>';
+  }
+  function render() {
+    const root = document.getElementById('view');
+    if (!root) return;
+    const p = progress();
+    const total = allTopics().length;
+    const percent = total ? Math.round(p.completed.length / total * 100) : 0;
+    root.innerHTML = '<div class="science-knowledge-platform">'+
+      '<header class="skp-hero"><div class="skp-hero-copy"><span class="skp-eyebrow">PENNY SCIENCE LAB / OPEN KNOWLEDGE NETWORK</span>'+
+      '<h2>把好奇心，变成<br><em>可验证的科学能力。</em></h2>'+
+      '<p>跨学科知识地图、开放教材、科研文献、真实数据与交互实验。沿着问题学习，用证据检验理解，再把知识变成自己的项目。</p>'+
+      '<div class="skp-hero-actions"><button type="button" class="skp-primary" data-skp-scroll="subjects">探索学科地图</button><button type="button" class="skp-secondary" data-skp-scroll="research">发现科研文献 ↗</button></div></div>'+
+      '<div class="skp-orbit" aria-hidden="true"><div class="skp-orbit-ring ring-a"></div><div class="skp-orbit-ring ring-b"></div><div class="skp-orbit-core">SCI<br>LAB</div><i>∑</i><b>⚛</b><small>DNA</small></div></header>'+
+      '<section class="skp-stats" aria-label="学习概况"><article><span>知识主题</span><strong>'+total+'</strong><small>8 个学科领域 · 可持续扩展</small></article><article><span>已完成主题</span><strong>'+p.completed.length+'</strong><small>本设备保存 · 不虚构学习记录</small></article><article><span>学习覆盖率</span><strong>'+percent+'%</strong><small>按已完成主题计算</small></article><article><span>开放数据源</span><strong>'+sources.length+'</strong><small>外部来源 · 许可逐项核对</small></article></section>'+
+      '<section class="skp-section" id="skp-subjects"><div class="skp-section-heading"><div><span class="skp-eyebrow">01 / KNOWLEDGE ATLAS</span><h3>跨学科知识地图</h3><p>从基础概念出发，连接数学方法、自然规律、工程应用和前沿研究。</p></div><span class="skp-section-index">8 DOMAINS</span></div>'+
+      '<div class="skp-subject-grid">'+subjects.map(subject=>'<article class="skp-subject skp-'+subject.color+'"><div class="skp-subject-top"><span class="skp-subject-icon">'+subject.icon+'</span><span>'+escapeHtml(subject.group)+'</span></div><h4>'+escapeHtml(subject.name)+'</h4><p>'+escapeHtml(subject.summary)+'</p><div class="skp-subject-bottom"><span>'+subject.topics.length+' 个入门主题</span><button type="button" data-skp-subject="'+subject.id+'">打开知识路径 →</button></div></article>').join('')+'</div></section>'+
+      '<section class="skp-section skp-learning-path"><div class="skp-section-heading"><div><span class="skp-eyebrow">02 / LEARNING SCIENCE</span><h3>一条真正有效的学习闭环</h3><p>把学习过程拆成可观察、可复盘的动作，而不是只累计浏览时长。</p></div></div>'+
+      '<div class="skp-cycle">'+[['01','提出问题','把模糊好奇心转成可回答的问题'],['02','建立模型','阅读教材、定义变量与核心概念'],['03','主动回忆','不看答案，先解释、推导或作答'],['04','实验验证','用模拟器、代码或真实数据检验'],['05','间隔复习','按遗忘与掌握情况安排复习'],['06','公开成果','记录方法、数据、误差与结论']].map((item,i)=>'<article><b>'+item[0]+'</b><strong>'+item[1]+'</strong><p>'+item[2]+'</p>'+(i<5?'<i aria-hidden="true">→</i>':'')+'</article>').join('')+'</div></section>'+
+      '<section class="skp-section" id="skp-research"><div class="skp-section-heading"><div><span class="skp-eyebrow">03 / RESEARCH DISCOVERY</span><h3>连接全球科研知识</h3><p>通过 OpenAlex 检索真实学术作品元数据；文献摘要与结论需回到原文核查。</p></div><span class="skp-open-label">OPENALEX · CC0 METADATA</span></div>'+
+      '<form class="skp-research-form" id="skp-research-form"><label for="skp-research-query">搜索研究主题、论文关键词或科学问题</label><div><input id="skp-research-query" type="search" maxlength="160" placeholder="例如：solid state batteries / climate change / cell biology" required><button type="submit">检索科研文献 ↗</button></div><small>直接访问 OpenAlex 公共 API；无登录密钥。网络不可用时，仍可使用下方开放资源目录。</small></form><div id="skp-research-results" class="skp-research-results" aria-live="polite"><div class="skp-empty">输入一个科学问题，开始发现相关研究。</div></div></section>'+
+      '<section class="skp-section"><div class="skp-section-heading"><div><span class="skp-eyebrow">04 / OPEN DATA & VIRTUAL LABS</span><h3>从数据到实验</h3><p>不是只读知识：连接可下载、可分析、可重复验证的开放科学资源。</p></div></div>'+
+      '<div class="skp-source-grid">'+sources.map(source=>'<a class="skp-source" href="'+escapeHtml(source.url)+'" target="_blank" rel="noopener noreferrer"><span>'+escapeHtml(source.kind)+'</span><strong>'+escapeHtml(source.name)+'</strong><p>'+escapeHtml(source.desc)+'</p><small>'+escapeHtml(source.license)+'</small><b>访问资源 ↗</b></a>').join('')+'</div></section>'+
+      '<section class="skp-section skp-integrity"><div><span class="skp-eyebrow">05 / EVIDENCE & INTEGRITY</span><h3>科学学习，必须尊重证据。</h3><p>每个知识条目逐步增加来源、版本、适用范围、单位、数据日期和审核状态。生成式 AI 的建议与经核验的知识分开呈现；模型答案不自动成为标准答案。</p></div><ul><li>区分事实、假设、模型与观点</li><li>数据保留原始出处和许可信息</li><li>动态数据标注时间、单位和口径</li><li>实验结论报告误差与可重复性</li></ul></section>'+
+      '<footer class="skp-footer">PENNY SCIENCE LAB · 本地学习进度保存在当前浏览器设备 · 外部数据按来源许可使用</footer></div>';
+  }
+  function showTopic(id) {
+    const topic = allTopics().find(item => item.id === id);
+    if (!topic) return;
+    const subject = subjects.find(item => item.id === topic.subjectId);
+    const p = progress();
+    const done = p.completed.includes(id);
+    const modal = document.createElement('div');
+    modal.className = 'skp-modal-backdrop';
+    modal.innerHTML = '<section class="skp-modal" role="dialog" aria-modal="true" aria-labelledby="skp-modal-title"><button class="skp-modal-close" type="button" aria-label="关闭">×</button><span class="skp-eyebrow">'+escapeHtml(subject.name)+' / '+escapeHtml(topic.level)+'</span><h3 id="skp-modal-title">'+escapeHtml(topic.name)+'</h3><p class="skp-modal-question">'+escapeHtml(topic.question)+'</p><div class="skp-modal-body">'+escapeHtml(topic.body)+'</div><div class="skp-practice-prompt"><b>实践任务</b><p>'+escapeHtml(topic.practice)+'</p></div><div class="skp-modal-actions"><button type="button" class="skp-secondary" data-skp-close>稍后学习</button><button type="button" class="skp-primary" data-skp-complete="'+escapeHtml(id)+'">'+(done?'取消完成标记':'标记已学完')+'</button></div><small>学习完成标记仅表示你主动记录了本主题，不代表通过考试或获得知识认证。</small></section>';
+    document.body.appendChild(modal);
+    modal.querySelector('.skp-modal-close').focus();
+    modal.addEventListener('click', event => {
+      if (event.target === modal || event.target.closest('[data-skp-close]')) modal.remove();
+      const complete = event.target.closest('[data-skp-complete]');
+      if (!complete) return;
+      const state = readState();
+      state.completed = Array.isArray(state.completed) ? state.completed : [];
+      state.completed = state.completed.includes(id) ? state.completed.filter(value=>value!==id) : state.completed.concat(id);
+      state.updatedAt = new Date().toISOString();
+      writeState(state);
+      modal.remove();
+      render();
+    });
+    modal.addEventListener('keydown', event => { if (event.key === 'Escape') modal.remove(); });
+  }
+  function showSubject(id) {
+    const subject = subjects.find(item=>item.id===id);
+    if (!subject) return;
+    const root = document.getElementById('view');
+    const section = root && root.querySelector('#skp-subjects');
+    if (!section) return;
+    const old = root.querySelector('.skp-subject-detail');
+    if (old) old.remove();
+    const detail = document.createElement('section');
+    detail.className = 'skp-subject-detail';
+    detail.innerHTML = '<div class="skp-section-heading"><div><span class="skp-eyebrow">LEARNING PATH / '+escapeHtml(subject.group)+'</span><h3>'+subject.icon+' '+escapeHtml(subject.name)+'</h3><p>'+escapeHtml(subject.summary)+'</p></div><button type="button" data-skp-close-subject>收起 ×</button></div><div class="skp-topic-grid">'+subject.topics.map(topic=>topicCard(subject,topic)).join('')+'</div>';
+    section.after(detail);
+    detail.scrollIntoView({behavior:'smooth',block:'start'});
+  }
+  async function searchResearch(query) {
+    const target = document.getElementById('skp-research-results');
+    if (!target) return;
+    target.textContent = '正在连接 OpenAlex 检索学术作品…';
+    const url = 'https://api.openalex.org/works?search='+encodeURIComponent(query)+'&per-page=6&sort=relevance_score:desc&select=id,doi,title,publication_year,type,authorships,primary_location,open_access';
+    try {
+      const response = await fetch(url, {headers:{Accept:'application/json'}});
+      if (!response.ok) throw new Error('OpenAlex 返回 HTTP '+response.status);
+      const data = await response.json();
+      const results = Array.isArray(data.results) ? data.results : [];
+      target.replaceChildren();
+      if (!results.length) { target.textContent = '没有找到匹配结果。可尝试更短的英文关键词或同义词。'; return; }
+      results.forEach(item => {
+        const card = document.createElement('article');
+        card.className = 'skp-paper';
+        const title = document.createElement('h4');
+        title.textContent = item.title || '未提供标题';
+        const meta = document.createElement('p');
+        const authors = Array.isArray(item.authorships) ? item.authorships.slice(0,3).map(author=>author.author && author.author.display_name).filter(Boolean).join(', ') : '';
+        meta.textContent = [item.publication_year || '年份未知', item.type || '类型未知', authors].filter(Boolean).join(' · ');
+        const link = document.createElement('a');
+        link.href = item.doi || item.id || 'https://openalex.org/';
+        link.target = '_blank'; link.rel = 'noopener noreferrer';
+        link.textContent = item.doi ? '查看 DOI 原文 ↗' : '查看 OpenAlex 记录 ↗';
+        card.append(title,meta,link);
+        target.appendChild(card);
+      });
+      const note = document.createElement('small');
+      note.className = 'skp-result-note';
+      note.textContent = '结果来自 OpenAlex 公共 API。元数据为 CC0；开放获取状态不等于所有全文均可自由再分发。';
+      target.appendChild(note);
+    } catch (error) {
+      target.textContent = '暂时无法连接科研文献接口：'+error.message+'。请稍后重试，或直接访问 OpenAlex。';
+    }
+  }
+  function activate() {
+    document.querySelectorAll('#tabbar button[data-tab]').forEach(button=>button.classList.toggle('active',button.dataset.tab==='science'));
+    const title = document.getElementById('navTitle');
+    if (title) title.textContent = 'Penny Science Lab';
+    render();
+  }
+  function restoreTab(button) {
+    document.querySelectorAll('#tabbar button[data-tab]').forEach(item=>item.classList.toggle('active',item===button));
+    const title = document.getElementById('navTitle');
+    if (title) title.textContent = button.textContent.trim();
+  }
+  function init() {
+    const nav = document.getElementById('tabbar');
+    if (!nav || nav.querySelector('[data-tab="science"]')) return;
+    const button = document.createElement('button');
+    button.type = 'button'; button.dataset.tab = 'science';
+    button.innerHTML = '<span class="ico">🧪</span>科学平台';
+    nav.appendChild(button);
+    nav.addEventListener('click', event => {
+      const target = event.target.closest('button[data-tab]');
+      if (!target) return;
+      if (target.dataset.tab === 'science') {
+        event.preventDefault(); event.stopImmediatePropagation();
+        activate();
+      } else if (document.querySelector('.science-knowledge-platform')) {
+        restoreTab(target);
+      }
+    }, true);
+    document.addEventListener('click', event => {
+      const topic = event.target.closest('[data-skp-topic]');
+      if (topic) { showTopic(topic.dataset.skpTopic); return; }
+      const subject = event.target.closest('[data-skp-subject]');
+      if (subject) { showSubject(subject.dataset.skpSubject); return; }
+      const close = event.target.closest('[data-skp-close-subject]');
+      if (close) { const detail=close.closest('.skp-subject-detail'); if(detail)detail.remove(); return; }
+      const scroll = event.target.closest('[data-skp-scroll]');
+      if (scroll) { const id=scroll.dataset.skpScroll==='subjects'?'skp-subjects':'skp-research'; const node=document.getElementById(id); if(node)node.scrollIntoView({behavior:'smooth'}); }
+    });
+    document.addEventListener('submit', event => {
+      if (event.target.id !== 'skp-research-form') return;
+      event.preventDefault();
+      const input = document.getElementById('skp-research-query');
+      if (input && input.value.trim()) searchResearch(input.value.trim());
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+  window.PennyScienceHub = {activate,render,subjects,sources,searchResearch};
+})();
