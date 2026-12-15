@@ -7,6 +7,7 @@ const html = fs.readFileSync('index.html', 'utf8');
 const manifest = JSON.parse(fs.readFileSync('manifest.webmanifest', 'utf8'));
 const worker = fs.readFileSync('service-worker.js', 'utf8');
 const runtime = fs.readFileSync('assets/js/legacy-app.js', 'utf8');
+const scienceRuntime = fs.readFileSync('assets/js/science-knowledge-platform-v1.js', 'utf8');
 assert.doesNotThrow(() => new vm.Script(worker, { filename: 'service-worker.js' }),
   'service worker must parse before the browser attempts registration');
 const requiredAssets = [
@@ -26,6 +27,7 @@ const requiredAssets = [
   './assets/css/science-knowledge-platform-v1.css?v=20261215-science-v1',
   './assets/css/readability-accessibility-v10.css?v=20261021-v10',
   './assets/js/question-bank.js',
+  './src/domain/index.js?v=20261215-science-review-v1',
   './assets/js/science-domain-v1.js?v=20261215-domain-v1',
   './assets/js/question-grading.js',
   './assets/js/pwa-install-prompt.js',
@@ -87,7 +89,7 @@ for (const icon of manifest.icons) {
 // and precaching alone would not fix the install check.
 assert.ok(worker.includes("'.png'"),
   'service worker static-asset allowlist must cover PNG icons so precached icons are served cache-first');
-assert.match(worker, /const CACHE_NAME = 'penny-study-shell-v47'/,
+assert.match(worker, /const CACHE_NAME = 'penny-study-shell-v48'/,
   'install-prompt asset change must invalidate the previous offline shell cache');
 assert.ok(worker.includes('request.method !== \'GET\''),
   'service worker must not intercept mutations');
@@ -102,6 +104,10 @@ assert.ok(worker.includes("request.mode === 'navigate'") &&
   'offline navigation must use the cached app shell with an app-root base so deep-link assets resolve correctly');
 assert.match(worker, /const CACHE_NAME = 'penny-study-shell-v\d+'/,
   'service worker cache must use a versioned shell key so old offline assets can be invalidated');
+assert.ok(worker.includes("'/src/domain/'"),
+  'service worker must allow the local review domain module through its static asset policy');
+assert.ok(scienceRuntime.includes("import(REVIEW_DOMAIN_URL)"),
+  'science topic review must load the existing shared review scheduler');
 assert.ok(worker.includes('self.clients.claim()'),
   'service worker must claim clients after activation');
 const icon = fs.readFileSync('assets/icons/app-icon.svg', 'utf8');
