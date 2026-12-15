@@ -47,7 +47,7 @@ assert.ok(worker.includes("'./assets/js/science-lesson-content-v1.js?v=20261215-
 assert.ok(worker.includes("'./assets/js/science-learning-artifacts-v1.js?v=20261215-learning-artifacts-v1'"),'learning artifact model must be precached for offline study');
 assert.ok(worker.includes("'./assets/css/science-data-workbench-v1.css?v=20261215-data-workbench-v6'"),'data workbench stylesheet must be precached');
 assert.ok(worker.includes("'./assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v6'"),'data workbench module must be precached');
-assert.match(worker,/const CACHE_NAME = 'penny-study-shell-v65'/,'new offline shell version must invalidate stale platform shell');
+assert.match(worker,/const CACHE_NAME = 'penny-study-shell-v66'/,'new offline shell version must invalidate stale platform shell');
 assert.ok(worker.includes("'./src/domain/index.js?v=20261215-science-review-v1'"),'existing review scheduler must be cached for offline learning');
 assert.ok(worker.includes("'/src/domain/'"),'service worker must serve the local review domain path');
 assert.match(manifest.name,/Penny Science Lab/,'installable app name must reflect the cross-disciplinary platform');
