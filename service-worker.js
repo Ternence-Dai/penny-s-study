@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'penny-study-shell-v45';
+const CACHE_NAME = 'penny-study-shell-v46';
 const APP_SHELL = [
   './',
   './index.html',
@@ -14,6 +14,7 @@ const APP_SHELL = [
   './assets/css/nasa-exoplanet-explorer-v1.css?v=20261022-nasa-tap-v1',
   './assets/css/topic-mastery-map-v1.css?v=20261023-topic-map-v1',
   './assets/css/learning-workflow-v1.css?v=20261211-workflow-v1',
+  './assets/css/science-knowledge-platform-v1.css?v=20261215-science-v1',
   './assets/css/product-system.css?v=20261019-v8',
   './assets/css/workspace-v5.css?v=20261019-v5',
   './assets/css/practice-session-v9.css?v=20261019-v9',
@@ -31,6 +32,7 @@ const APP_SHELL = [
   './assets/js/reference-shell-v4-boot.js?v=20261022-reference-v6',
   './assets/js/nasa-exoplanet-explorer-v1.js?v=20261022-nasa-tap-v1',
   './assets/js/workspace-v5.js?v=20261019-v52',
+  './assets/js/science-knowledge-platform-v1.js?v=20261215-science-v1',
 
 ];
 const PRECACHED_URLS = new Set(APP_SHELL.map(asset => new URL(asset, self.location.href).href));
