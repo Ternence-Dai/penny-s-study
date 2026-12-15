@@ -83,7 +83,12 @@
   function writeState(state) {
     if (stateStorageLocked) return false;
     try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); return true; }
-    catch (_) { return false; }
+    catch (_) {
+      stateStorageLocked = true;
+      stateRecoveryReason = 'storage-write-failed';
+      try { stateRecoveryRaw = localStorage.getItem(STORE_KEY); } catch (_) { stateRecoveryRaw = null; }
+      return false;
+    }
   }
   function loadReviewDomain() {
     if (!reviewDomainPromise) {
@@ -336,7 +341,14 @@
       const warning=document.createElement('section');
       warning.className='skp-storage-warning';
       warning.setAttribute('role','alert');
-      warning.innerHTML='<strong>科学学习记录已锁定保护。</strong>'+(stateRecoveryRaw!==null?'检测到本地记录格式异常，新增和修改已暂停。<button type="button" data-skp-export-state-recovery>导出原始记录</button>':'浏览器本地存储当前不可读取；写入已暂停，无法生成空白备份冒充原始数据。');
+      const recoveryMessage=stateRecoveryReason==='review-ledger-invalid'||stateRecoveryReason==='review-entry-invalid'
+        ? '检测到复习历史结构异常，新增和修改已暂停。'
+        : stateRecoveryReason==='storage-write-failed'
+          ? '浏览器存储写入失败，已锁定后续修改。'
+          : stateRecoveryReason==='storage-unavailable'
+            ? '浏览器本地存储当前不可读取，无法生成空白备份冒充原始数据。'
+            : '检测到本地记录格式异常，新增和修改已暂停。';
+      warning.innerHTML='<strong>科学学习记录已锁定保护。</strong>'+escapeHtml(recoveryMessage)+(stateRecoveryRaw!==null?' <button type="button" data-skp-export-state-recovery>导出原始记录</button>':'');
       root.querySelector('.science-knowledge-platform').prepend(warning);
     }
     renderKnowledgeGraph(root);
