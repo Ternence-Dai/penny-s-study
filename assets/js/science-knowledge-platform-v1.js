@@ -17,6 +17,8 @@
   let lastOpenDataRequestAt = 0;
   const DOMAIN = window.PennyScienceDomain;
   const EVIDENCE = window.PennyScienceEvidence;
+  const PRACTICE = window.PennySciencePractice;
+  const MAX_TOPIC_QUIZ_ATTEMPTS = 500;
   const REVIEW_DOMAIN_URL = '../../src/domain/index.js?v=20261215-science-review-v1';
   let reviewDomainPromise = null;
   let stateStorageLocked = false;
@@ -181,6 +183,60 @@
     if (!writeState(state)) throw new Error('保存复习记录失败：浏览器存储不可用或空间不足。');
     return {live,shadow,reviewCount:history.length,reviewedAt};
   }
+  function readTopicQuizAttempts(state=readState()) {
+    if(state.topicQuizAttempts===undefined)return [];
+    const rows=state.topicQuizAttempts;
+    const valid=Array.isArray(rows)&&rows.length<=MAX_TOPIC_QUIZ_ATTEMPTS&&rows.every(row=>
+      row&&typeof row==='object'&&
+      PRACTICE.get(row.topicId)&&
+      row.questionId===PRACTICE.get(row.topicId).questionId&&
+      ['a','b','c','d'].includes(row.selectedOptionId)&&
+      typeof row.correct==='boolean'&&
+      typeof row.at==='string'&&Number.isFinite(Date.parse(row.at))
+    );
+    if(!valid){
+      stateStorageLocked=true;
+      stateRecoveryReason='topic-quiz-ledger-invalid';
+      return [];
+    }
+    return rows;
+  }
+  function recordTopicQuizAttempt(topicId,selectedOptionId) {
+    if(stateStorageLocked)throw new Error('科学学习记录已进入保护模式，答题记录未保存。');
+    const question=PRACTICE.get(topicId);
+    if(!question||!question.options.some(option=>option.id===selectedOptionId))throw new Error('题目或选项无效。');
+    const state=readState();
+    if(stateStorageLocked)throw new Error('科学学习记录已进入保护模式，答题记录未保存。');
+    const attempts=readTopicQuizAttempts(state);
+    if(stateStorageLocked)throw new Error('检测到答题历史结构异常，已停止写入以保护原始记录。');
+    if(attempts.length>=MAX_TOPIC_QUIZ_ATTEMPTS)throw new Error('答题记录已达到本机 500 条上限。请先导出学习档案，再清理记录后继续。');
+    const attempt={
+      topicId,
+      questionId:question.questionId,
+      selectedOptionId,
+      correct:selectedOptionId===question.answerId,
+      at:new Date().toISOString()
+    };
+    state.topicQuizAttempts=attempts.concat(attempt);
+    state.updatedAt=attempt.at;
+    if(!writeState(state))throw new Error('本次答题未能保存到本机。');
+    return attempt;
+  }
+  function renderTopicQuiz(topicId) {
+    const question=PRACTICE&&PRACTICE.get(topicId);
+    if(!question)return '<section class="skp-topic-quiz skp-topic-quiz--missing"><b>知识检验尚未配置</b><p>当前主题没有可验证的练习题，不会以空白练习冒充完成。</p></section>';
+    const history=readTopicQuizAttempts().filter(row=>row.topicId===topicId);
+    const correct=history.filter(row=>row.correct).length;
+    return '<section class="skp-topic-quiz" aria-labelledby="skp-quiz-title-'+escapeHtml(topicId)+'">'+
+      '<div class="skp-quiz-heading"><div><span class="skp-eyebrow">FORMATIVE CHECK / '+escapeHtml(question.questionVersion)+'</span><h4 id="skp-quiz-title-'+escapeHtml(topicId)+'">知识检验</h4></div><span class="skp-quiz-review-state">题目待审校</span></div>'+
+      '<p class="skp-quiz-prompt">'+escapeHtml(question.prompt)+'</p>'+
+      '<form data-skp-topic-quiz data-skp-topic-id="'+escapeHtml(topicId)+'"><fieldset><legend>选择一个答案</legend>'+
+      question.options.map(option=>'<label class="skp-quiz-option" for="skp-quiz-'+escapeHtml(topicId)+'-'+option.id+'"><input id="skp-quiz-'+escapeHtml(topicId)+'-'+option.id+'" type="radio" name="skp-quiz-answer" value="'+option.id+'"><span>'+escapeHtml(option.label)+'</span></label>').join('')+
+      '</fieldset><div class="skp-quiz-actions"><button type="button" class="skp-primary" data-skp-quiz-submit>检查答案</button><button type="button" class="skp-secondary" data-skp-quiz-retry hidden>再练一次</button><span>'+history.length+' 次答题 · '+correct+' 次答对</span></div>'+
+      '<p class="skp-quiz-feedback" data-skp-quiz-feedback role="status" aria-live="polite">答题后显示解释。该练习不替代正式考试或专业判断。</p></form>'+
+      '</section>';
+  }
+
   function downloadRawText(filename, raw) {
     try {
       const blob = new Blob([String(raw == null ? '' : raw)],{type:'application/json;charset=utf-8'});
@@ -203,7 +259,8 @@
     const completed = Array.isArray(state.completed) ? Array.from(new Set(state.completed.filter(id => validIds.has(id)))) : [];
     const reviewed = Array.isArray(state.reviewed) ? Array.from(new Set(state.reviewed.filter(id => validIds.has(id)))) : [];
     const reviews = reviewSummary(state);
-    return {completed,reviewed,streak:Number.isFinite(state.streak) ? Math.max(0, state.streak) : 0,reviewSummary:reviews};
+    const quizAttempts = readTopicQuizAttempts(state);
+    return {completed,reviewed,quizAttempts,streak:Number.isFinite(state.streak) ? Math.max(0, state.streak) : 0,reviewSummary:reviews};
   }
   function readExperimentStore() {
     let raw=null;
@@ -772,6 +829,7 @@
     const nextReviewText=lastReview
       ? '下次排期 '+new Date(lastReview.dueAt).toLocaleString()+' · 已自评 '+topicReviews.length+' 次'
       : '尚无复习记录；完成主动回忆后建立个人复习计划。';
+    const quizUi=renderTopicQuiz(id);
     const evidence = EVIDENCE && EVIDENCE.get(id);
     const evidenceUi = evidence
       ? '<aside class="skp-topic-evidence" aria-label="主题来源和审核状态"><div class="skp-topic-evidence-heading"><b>学习目标与知识来源</b><span class="skp-evidence-pending">待人工审核</span></div>'+
@@ -790,10 +848,46 @@
     }).join('')+'</div></div>':'';
     const modal = document.createElement('div');
     modal.className = 'skp-modal-backdrop';
-    modal.innerHTML = '<section class="skp-modal" role="dialog" aria-modal="true" aria-labelledby="skp-modal-title"><button class="skp-modal-close" type="button" data-skp-close aria-label="关闭">×</button><span class="skp-eyebrow">'+escapeHtml(subject.name)+' / '+escapeHtml(topic.level)+'</span><h3 id="skp-modal-title">'+escapeHtml(topic.name)+'</h3><p class="skp-modal-question">'+escapeHtml(topic.question)+'</p><div class="skp-modal-body">'+escapeHtml(topic.body)+'</div><div class="skp-practice-prompt"><b>实践任务</b><p>'+escapeHtml(topic.practice)+'</p></div>'+evidenceUi+relatedHtml+reviewUi+'<div class="skp-modal-actions"><button type="button" class="skp-secondary" data-skp-close>稍后学习</button><button type="button" class="skp-primary" data-skp-complete="'+escapeHtml(id)+'">'+(done?'取消完成标记':'标记已学完')+'</button></div><small>学习完成标记仅表示你主动记录了本主题，不代表通过考试或获得知识认证。</small></section>';
+    modal.innerHTML = '<section class="skp-modal" role="dialog" aria-modal="true" aria-labelledby="skp-modal-title"><button class="skp-modal-close" type="button" data-skp-close aria-label="关闭">×</button><span class="skp-eyebrow">'+escapeHtml(subject.name)+' / '+escapeHtml(topic.level)+'</span><h3 id="skp-modal-title">'+escapeHtml(topic.name)+'</h3><p class="skp-modal-question">'+escapeHtml(topic.question)+'</p><div class="skp-modal-body">'+escapeHtml(topic.body)+'</div><div class="skp-practice-prompt"><b>实践任务</b><p>'+escapeHtml(topic.practice)+'</p></div>'+quizUi+evidenceUi+relatedHtml+reviewUi+'<div class="skp-modal-actions"><button type="button" class="skp-secondary" data-skp-close>稍后学习</button><button type="button" class="skp-primary" data-skp-complete="'+escapeHtml(id)+'">'+(done?'取消完成标记':'标记已学完')+'</button></div><small>学习完成标记仅表示你主动记录了本主题，不代表通过考试或获得知识认证。</small></section>';
     document.body.appendChild(modal);
     modal.querySelector('.skp-modal-close').focus();
     modal.addEventListener('click', event => {
+      const quizSubmit=event.target.closest('[data-skp-quiz-submit]');
+      if(quizSubmit){
+        const form=quizSubmit.closest('[data-skp-topic-quiz]');
+        const quizTopicId=form&&form.dataset.skpTopicId;
+        const question=quizTopicId&&PRACTICE.get(quizTopicId);
+        const selected=form&&form.querySelector('input[name="skp-quiz-answer"]:checked');
+        const feedback=form&&form.querySelector('[data-skp-quiz-feedback]');
+        if(!question||!selected){if(feedback)feedback.textContent='请先选择一个答案。';return;}
+        const isCorrect=selected.value===question.answerId;
+        form.querySelectorAll('input[name="skp-quiz-answer"]').forEach(input=>{input.disabled=true;});
+        quizSubmit.disabled=true;
+        const retry=form.querySelector('[data-skp-quiz-retry]');
+        if(retry)retry.hidden=false;
+        let saved=true;
+        try{recordTopicQuizAttempt(quizTopicId,selected.value);}catch(error){saved=false;stateStorageLocked=true;}
+        if(feedback){
+          feedback.textContent=(isCorrect?'回答正确。':'这次没有答对。')+question.explanation+
+            (saved?' 本次答题已保存到本机。':' 本次结果未保存：本机记录处于保护或写入失败状态。');
+          feedback.dataset.result=isCorrect?'correct':'incorrect';
+        }
+        return;
+      }
+      const quizRetry=event.target.closest('[data-skp-quiz-retry]');
+      if(quizRetry){
+        const form=quizRetry.closest('[data-skp-topic-quiz]');
+        if(form){
+          form.reset();
+          form.querySelectorAll('input[name="skp-quiz-answer"]').forEach(input=>{input.disabled=false;});
+          const submit=form.querySelector('[data-skp-quiz-submit]');
+          if(submit)submit.disabled=false;
+          const feedback=form.querySelector('[data-skp-quiz-feedback]');
+          if(feedback){feedback.textContent='已重置。重新选择答案后检查。';delete feedback.dataset.result;}
+          quizRetry.hidden=true;
+        }
+        return;
+      }
       if (event.target === modal || event.target.closest('[data-skp-close]')) modal.remove();
       const reviewButton=event.target.closest('[data-skp-review]');
       if(reviewButton){
