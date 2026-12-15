@@ -79,6 +79,7 @@ assert.ok(js.includes('document.querySelectorAll(\'.skp-modal-backdrop\').forEac
 assert.ok(dataWorkbenchCss.includes('.pdw-workbench') && dataWorkbenchCss.includes('.pdw-metrics') && dataWorkbenchCss.includes('.pdw-bar-fill') && dataWorkbenchCss.includes('@media(max-width:700px)'), 'local data workbench must include responsive dataset, chart and metric styles');
 assert.ok(dataWorkbenchSource.includes('function parseCsv') && dataWorkbenchSource.includes('function parseJson') && dataWorkbenchSource.includes('function analyzeDataset') && dataWorkbenchSource.includes('function buildHistogram') && dataWorkbenchSource.includes('function toCsv'), 'local workbench must parse, validate, analyze, visualize and export datasets');
 assert.ok(dataWorkbenchSource.includes('LOCAL ONLY') && dataWorkbenchSource.includes('file.text()') && !dataWorkbenchSource.includes('fetch('), 'local imported datasets must not be uploaded or sent to remote APIs');
+assert.ok(dataWorkbenchSource.includes('加载模拟示例数据') && dataWorkbenchSource.includes('不是实测数据或官方数据库记录'), 'empty data workspace must offer a clearly labelled synthetic sample walkthrough');
 assert.ok(css.includes('.skp-subject-grid') && css.includes('.skp-research-form') &&
   css.includes('.skp-edge-list') && css.includes('.skp-experiment-record') &&
   css.includes('.skp-review-buttons') && css.includes('.skp-due-topic') &&

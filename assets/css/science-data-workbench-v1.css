@@ -55,3 +55,5 @@
 .pdw-numeric-stats b{color:#dff7ed;font-variant-numeric:tabular-nums}
 @media(max-width:700px){.pdw-import-row{grid-template-columns:1fr}.pdw-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.pdw-dataset-head{align-items:flex-start;flex-direction:column}.pdw-actions{width:100%}.pdw-action{flex:1}.pdw-heading{flex-direction:column}.pdw-local-mark{order:-1}.pdw-chart-header{align-items:flex-start;flex-direction:column}.pdw-select{max-width:100%;width:100%}}
 @media(prefers-reduced-motion:reduce){.pdw-upload{transition:none}}
+
+.pdw-demo-warning{display:block;max-width:720px;margin-top:7px;padding:7px 9px;border-left:3px solid #d1a15c;border-radius:4px;background:#3e3428;color:#f3ddb4!important;font-size:9px!important;line-height:1.65}
