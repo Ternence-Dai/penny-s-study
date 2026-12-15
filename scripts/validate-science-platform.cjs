@@ -41,7 +41,7 @@ assert.ok(js.includes('select top 12 pl_name,hostname,pl_rade,pl_masse,ra,dec fr
 assert.ok(js.includes("url.searchParams.set('hasCoordinate','true')") && js.includes("url.searchParams.set('limit','12')"),'GBIF search must constrain coordinates and result volume');
 assert.ok(js.includes('MolecularFormula,MolecularWeight,IUPACName'),'PubChem query must select defined chemical properties');
 assert.ok(js.includes('DATA_CACHE_TTL = 6 * 60 * 60 * 1000'),'scientific API results must use bounded six-hour caching');
-assert.ok(js.includes('td.textContent=value===null||value===undefined||value===\'\'?'—':String(value)'),'external dataset values must be rendered as text, not HTML');
+assert.ok(js.includes("td.textContent=value===null||value===undefined||value===''?'—':String(value)"),"external dataset values must be rendered as text, not HTML");
 assert.ok(js.includes('data-skp-export-open-data') && js.includes('exportOpenDataCsv'),'live query results must be exportable as CSV');
 assert.ok(js.includes('openDataRequestId') && js.includes('requestId===openDataRequestId'),'only the latest open-data query may update the result panel');
 assert.ok(js.includes('function safeOpenDataHref') && js.includes("url.protocol==='https:'") && js.includes('allowedHosts.includes(url.hostname)'),'cached data-source links must be HTTPS and host allowlisted');
