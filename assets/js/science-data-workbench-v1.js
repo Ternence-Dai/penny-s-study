@@ -882,7 +882,7 @@
     const panel = el('section', 'pdw-panel pdw-diagnostics-panel');
     panel.append(
       el('h4', '', '缺失值与异常值诊断'),
-      el('p', 'pdw-panel-note', '数值缺失可按列中位数填补，或删除含缺失值的整行。异常值采用 Tukey IQR 围栏识别，仅作标记；是否剔除由你决定。')
+      el('p', 'pdw-panel-note', '以下诊断针对完整工作副本，不受上方筛选条件影响。数值缺失可按列中位数填补，或删除含缺失值的整行；异常值采用 Tukey IQR 围栏识别，仅作标记，是否剔除由你决定。')
     );
     const summary = el('div', 'pdw-diagnostic-summary');
     summary.append(
@@ -1108,6 +1108,10 @@
       sampleButton.type = 'button';
       sampleButton.dataset.pdwAction = 'sample';
       empty.appendChild(sampleButton);
+      const qualitySampleButton = el('button', 'pdw-action', '加载缺失值与异常值诊断示例（模拟）');
+      qualitySampleButton.type = 'button';
+      qualitySampleButton.dataset.pdwAction = 'quality-sample';
+      empty.appendChild(qualitySampleButton);
       content.appendChild(empty);
       return;
     }
@@ -1130,7 +1134,7 @@
 
     renderProvenance(content);
     renderFilterAndCleaning(content, analysis, rows.length, dataset.rows.length);
-    renderDataDiagnostics(content, rows);
+    renderDataDiagnostics(content, dataset.rows);
     renderMetrics(content, analysis);
     renderChart(content, analysis, rows);
     renderCorrelation(content, rows);
@@ -1260,6 +1264,35 @@
       renderDataset();
       const status = document.getElementById('pdw-status');
       if (status) status.textContent = '已从原始导入副本恢复；之前的清洗变更已撤销。';
+    } else if (action.dataset.pdwAction === 'quality-sample') {
+      dataset = {
+        headers: ['Run ID', 'Voltage (V)', 'Current (A)', 'Batch'],
+        rows: [
+          ['R-001', '9.8', '1.02', 'A'],
+          ['R-002', '10.0', '1.05', 'A'],
+          ['R-003', '10.1', '1.04', 'A'],
+          ['R-004', '9.9', '1.01', 'B'],
+          ['R-005', '10.2', '1.06', 'B'],
+          ['R-006', '10.0', '1.03', 'B'],
+          ['R-007', '', '1.07', 'A'],
+          ['R-008', '45.0', '1.05', 'A'],
+          ['R-009', '10.1', '1.02', '']
+        ],
+        originalRows: null,
+        filename: '数据质量诊断示例（模拟）',
+        importedAt: new Date().toISOString(),
+        provenance: null,
+        transformations: [],
+        demo: true
+      };
+      dataset.originalRows = cloneRows(dataset.rows);
+      activeFilter = null;
+      selectedChartField = 'Voltage (V)';
+      storageMessage = '已加载质量诊断模拟数据：包含 1 个数值缺失、1 个分类缺失和 1 个明显偏高值；不是实测数据。';
+      saveDataset();
+      renderDataset();
+      const status = document.getElementById('pdw-status');
+      if (status) status.textContent = storageMessage + '；可分别试用中位数填补、删除缺失行和 IQR 异常行剔除。原始行可恢复。';
     } else if (action.dataset.pdwAction === 'sample') {
       dataset = {
         headers: ['Run ID', 'Temperature (°C)', 'Resistance (Ω)', 'Batch'],
