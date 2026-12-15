@@ -1,17 +1,17 @@
-# Rebuild plan — 天文竞赛智能学习平台
+# Rebuild plan — Penny Science Lab 全方位科学知识学习平台
 
 ## Product intent
 
-An evidence-based astronomy learning environment combining structured curriculum, question banks, worked solutions, spaced practice, learner progress, and an AI tutor grounded in curated content.
+Build a cross-disciplinary scientific learning environment where learners move from questions and concepts to active recall, experiments, data analysis, research evidence, and reproducible projects. Preserve the existing astronomy competition system as a first-class domain rather than discarding its question bank, grading rules, review ledger, simulator, or offline capability.
 
 ## Target capabilities
 
-1. Curriculum map and astronomy knowledge graph
-2. Versioned question bank with difficulty and topic tags
-3. Timed practice, answer sheets, and review workflows
-4. Step-by-step explanations with source references
-5. Adaptive practice and spaced repetition
-6. Learner progress, weak-topic diagnosis, and teacher tools
+1. Cross-disciplinary knowledge graph spanning mathematics, physics, chemistry, life sciences, computing and AI, earth and environmental science, engineering and materials, and astronomy
+2. Versioned, source-backed learning content with difficulty, prerequisites, units, and review status
+3. Interactive practice, worked explanations, active recall, and adaptive spaced review
+4. Open research discovery and provenance-aware scientific datasets
+5. Reproducible experiments using simulations, code notebooks, and real-world data
+6. Learner progress, evidence-based mastery diagnosis, accessible teacher workflows, and privacy-safe synchronization
 
 ## Non-negotiable correctness and safety gates
 
