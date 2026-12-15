@@ -325,7 +325,13 @@
       const wait=Math.max(0,spacing-(Date.now()-lastOpenDataRequestAt));
       if(wait)await new Promise(resolve=>setTimeout(resolve,wait));
       lastOpenDataRequestAt=Date.now();
-      return fetch(endpoint,{headers:{Accept:'application/json'}});
+      const controller=new AbortController();
+      const timeout=setTimeout(()=>controller.abort(),20000);
+      try {
+        return await fetch(endpoint,{headers:{Accept:'application/json'},signal:controller.signal});
+      } finally {
+        clearTimeout(timeout);
+      }
     });
     openDataFetchQueue=run.then(()=>undefined,()=>undefined);
     return run;
