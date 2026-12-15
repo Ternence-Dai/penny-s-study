@@ -11,6 +11,7 @@
   const DATA_CACHE_KEY = 'penny-science-open-data-cache-v1';
   const DATA_CACHE_TTL = 6 * 60 * 60 * 1000;
   let lastOpenDataResult = null;
+  let lastResearchResult = null;
   let openDataRequestId = 0;
   let openDataFetchQueue = Promise.resolve();
   let lastOpenDataRequestAt = 0;
@@ -477,6 +478,10 @@
       exportButton.type='button';exportButton.className='skp-secondary';exportButton.dataset.skpExportOpenData='true';
       exportButton.textContent='导出当前结果 CSV';
       target.appendChild(exportButton);
+      const importButton=document.createElement('button');
+      importButton.type='button';importButton.className='skp-secondary';importButton.dataset.skpImportOpenData='true';
+      importButton.textContent='导入数据工作台 ↗';
+      target.appendChild(importButton);
     }
     const provenance=document.createElement('p');provenance.className='skp-data-provenance';
     provenance.textContent='来源：'+result.sourceName+' · 查询时间：'+new Date(result.fetchedAt).toISOString()+' · 端点：';
@@ -499,6 +504,12 @@
       target.appendChild(note);
     }
   }
+  function emitWorkbenchImport(detail) {
+    if (!detail || !Array.isArray(detail.rows) || !detail.rows.length) return false;
+    window.dispatchEvent(new CustomEvent('penny-science:import-dataset', { detail }));
+    return true;
+  }
+
   function exportOpenDataCsv() {
     if(!lastOpenDataResult||!lastOpenDataResult.rows.length)return false;
     const columns=Object.keys(lastOpenDataResult.rows[0]);
@@ -759,6 +770,35 @@
     const ageMinutes=Math.max(0,Math.round((Date.now()-fetchedAt)/60000));
     note.textContent='元数据来自 OpenAlex；'+(cached?'使用本地缓存，约 '+ageMinutes+' 分钟前更新。':'刚刚查询。')+'开放获取标记不等于所有全文均可自由再分发。';
     target.appendChild(note);
+    lastResearchResult = {
+      source: 'openalex',
+      sourceName: 'OpenAlex Works API',
+      query: cleanQuery,
+      endpoint: 'https://api.openalex.org/works?search=' + encodeURIComponent(cleanQuery) + '&per-page=6',
+      docs: 'https://openalex.org/',
+      fetchedAt: new Date(fetchedAt).toISOString(),
+      cached: !!cached,
+      recordCount: results.length,
+      rows: results.map(item => ({
+        'OpenAlex ID': item.id || '',
+        'Title': item.title || '',
+        'Publication year': item.publication_year || '',
+        'Work type': item.type || '',
+        'DOI': item.doi || '',
+        'Authors (first 5)': Array.isArray(item.authorships)
+          ? item.authorships.slice(0, 5).map(author => author.author && author.author.display_name).filter(Boolean).join('; ')
+          : '',
+        'Open access flag': item.open_access && item.open_access.is_oa ? 'Yes' : 'No / not flagged',
+        'OA status': item.open_access && item.open_access.oa_status || '',
+        'OA landing page': item.open_access && item.open_access.oa_url || ''
+      }))
+    };
+    const importButton=document.createElement('button');
+    importButton.type='button';
+    importButton.className='skp-secondary';
+    importButton.dataset.skpImportResearch='true';
+    importButton.textContent='导入这组文献元数据到数据工作台 ↗';
+    target.appendChild(importButton);
   }
   function activate() {
     document.querySelectorAll('#tabbar button[data-tab]').forEach(button=>button.classList.toggle('active',button.dataset.tab==='science'));
@@ -812,6 +852,31 @@
       const exportOpenData=event.target.closest('[data-skp-export-open-data]');
       if(exportOpenData){
         if(!exportOpenDataCsv())alert('当前没有可导出的数据记录。');
+        return;
+      }
+      const importOpenData=event.target.closest('[data-skp-import-open-data]');
+      if(importOpenData){
+        if(lastOpenDataResult && !lastOpenDataResult.externalOnly){
+          const imported=emitWorkbenchImport({
+            source:lastOpenDataResult.source,
+            sourceName:lastOpenDataResult.sourceName,
+            query:lastOpenDataResult.term,
+            endpoint:lastOpenDataResult.endpoint,
+            docs:lastOpenDataResult.docs,
+            fetchedAt:new Date(lastOpenDataResult.fetchedAt).toISOString(),
+            cached:lastOpenDataResult.cached,
+            recordCount:lastOpenDataResult.recordCount,
+            rows:lastOpenDataResult.rows
+          });
+          if(!imported)alert('当前查询没有可导入记录。');
+        }
+        return;
+      }
+      const importResearch=event.target.closest('[data-skp-import-research]');
+      if(importResearch){
+        if(lastResearchResult && !emitWorkbenchImport(lastResearchResult)){
+          alert('当前 OpenAlex 查询没有可导入的文献元数据。');
+        }
         return;
       }
       const deleteExperiment=event.target.closest('[data-skp-delete-experiment]');
