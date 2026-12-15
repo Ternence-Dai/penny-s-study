@@ -405,7 +405,7 @@
 
   function imputeMissingWithMedian(headers, rows) {
     const analysis = analyzeDataset(headers, rows);
-    const numericColumns = analysis.columns.filter(column => column.type === 'numeric' && column.count > 0);
+    const numericColumns = analysis.columns.filter(column => column.type === 'numeric' && column.count > 0 && !isNumericIdentifier(column.name));
     const medians = new Map();
     numericColumns.forEach(column => {
       const values = rows.map(row => String(row[column.index] == null ? '' : row[column.index]).trim())
@@ -924,8 +924,9 @@
     const impute = el('button', 'pdw-action pdw-action-primary', '数值缺失按中位数填补');
     impute.type = 'button';
     impute.dataset.pdwAction = 'impute-median';
-    impute.disabled = analysis.missingCells === 0 || !report.fields.length &&
-      !analysis.columns.some(column => column.type === 'numeric' && column.count > 0);
+    impute.disabled = !analysis.columns.some(column =>
+      column.type === 'numeric' && column.count > 0 && column.missing > 0 && !isNumericIdentifier(column.name)
+    );
     const drop = el('button', 'pdw-action', '删除含缺失值的行');
     drop.type = 'button';
     drop.dataset.pdwAction = 'drop-missing';
