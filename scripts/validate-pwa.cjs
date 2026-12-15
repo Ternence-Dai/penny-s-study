@@ -30,7 +30,7 @@ const requiredAssets = [
   './src/domain/index.js?v=20261215-science-review-v1',
   './assets/js/science-domain-v1.js?v=20261215-daily-plan-v1',
   './assets/js/science-topic-evidence-v1.js?v=20261215-evidence-registry-v1',
-  './assets/js/science-practice-bank-v1.js?v=20261215-practice-bank-v1',
+  './assets/js/science-practice-bank-v1.js?v=20261215-practice-bank-v2',
   './assets/js/science-lesson-content-v1.js?v=20261215-lessons-v1',
   './assets/js/question-grading.js',
   './assets/js/pwa-install-prompt.js',
@@ -92,7 +92,7 @@ for (const icon of manifest.icons) {
 // and precaching alone would not fix the install check.
 assert.ok(worker.includes("'.png'"),
   'service worker static-asset allowlist must cover PNG icons so precached icons are served cache-first');
-assert.match(worker, /const CACHE_NAME = 'penny-study-shell-v62'/,
+assert.match(worker, /const CACHE_NAME = 'penny-study-shell-v63'/,
   'install-prompt asset change must invalidate the previous offline shell cache');
 assert.ok(worker.includes('request.method !== \'GET\''),
   'service worker must not intercept mutations');
