@@ -88,7 +88,7 @@ assert.ok(dataWorkbenchSource.includes('function filterRows') && dataWorkbenchSo
 assert.ok(dataWorkbenchSource.includes('function correlationMatrix') && dataWorkbenchSource.includes('Pearson r'), 'workbench must provide pairwise multivariate correlation analysis');
 assert.ok(dataWorkbenchSource.includes('Record licence') || js.includes('Record licence'), 'GBIF record licence metadata must be preserved on import');
 assert.ok(dataWorkbenchSource.includes('function detectOutliers') && dataWorkbenchSource.includes('function imputeMissingWithMedian') && dataWorkbenchSource.includes('function dropRowsWithMissing'), 'workbench must provide explicit missing-value and IQR diagnostic policies');
-assert.ok(dataWorkbenchSource.includes('data-pdw-action = \'quality-sample\'') && dataWorkbenchSource.includes('数据质量诊断示例（模拟）'), 'the workbench must provide a clearly labelled synthetic quality-diagnostics walkthrough');
+assert.ok(dataWorkbenchSource.includes("qualitySampleButton.dataset.pdwAction = 'quality-sample'") && dataWorkbenchSource.includes('数据质量诊断示例（模拟）'), 'the workbench must provide a clearly labelled synthetic quality-diagnostics walkthrough');
 assert.ok(dataWorkbenchSource.includes('完整工作副本，不受上方筛选条件影响'), 'data cleaning scope must be explicit and consistent with its apply-to-working-copy actions');
 
 assert.ok(dataWorkbenchSource.includes('Tukey 1.5×IQR / 3×IQR') && dataWorkbenchSource.includes('IQR 标记异常行'), 'outlier detection must explain its Tukey fences and distinguish flags from automatic deletion');
