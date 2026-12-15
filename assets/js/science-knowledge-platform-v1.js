@@ -12,6 +12,8 @@
   const DATA_CACHE_TTL = 6 * 60 * 60 * 1000;
   let lastOpenDataResult = null;
   let openDataRequestId = 0;
+  let openDataFetchQueue = Promise.resolve();
+  let lastOpenDataRequestAt = 0;
   const DOMAIN = window.PennyScienceDomain;
   const REVIEW_DOMAIN_URL = '../../src/domain/index.js?v=20261215-science-review-v1';
   let reviewDomainPromise = null;
@@ -315,6 +317,19 @@
       localStorage.setItem(DATA_CACHE_KEY,JSON.stringify(Object.fromEntries(keep)));
     } catch (_) {}
   }
+  function requestOpenDataJson(endpoint, source) {
+    const run=openDataFetchQueue.then(async()=>{
+      // PubChem's official usage policy asks clients to stay at or below
+      // five requests per second. A one-second client-side spacing is safer.
+      const spacing=source==='pubchem'?1000:500;
+      const wait=Math.max(0,spacing-(Date.now()-lastOpenDataRequestAt));
+      if(wait)await new Promise(resolve=>setTimeout(resolve,wait));
+      lastOpenDataRequestAt=Date.now();
+      return fetch(endpoint,{headers:{Accept:'application/json'}});
+    });
+    openDataFetchQueue=run.then(()=>undefined,()=>undefined);
+    return run;
+  }
   async function fetchOpenData(source, rawTerm) {
     const term=String(rawTerm||'').trim();
     const definitions={
@@ -367,7 +382,7 @@
         emptyMessage:'NASA 官方 TAP 查询已生成。此静态页面不会假设 NASA 服务允许跨源 JavaScript 读取；请打开官方查询链接查看 JSON 结果。要在页面内直接展示表格，需要受控的同源代理。'
       };
     }
-    const response=await fetch(endpoint,{headers:{Accept:'application/json'}});
+    const response=await requestOpenDataJson(endpoint,source);
     if(!response.ok)throw new Error(definition.name+' 返回 HTTP '+response.status+'；请降低查询频率后重试。');
     const payload=await response.json();
     const rows=normalizeOpenDataRows(source,payload);
