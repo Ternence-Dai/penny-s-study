@@ -21,6 +21,7 @@
   const LESSONS = window.PennyScienceLessons;
   const ARTIFACTS = window.PennyScienceArtifacts;
   const EVIDENCE_FILES = window.PennyScienceEvidenceFiles;
+  const ZIP_ARCHIVE = window.PennyScienceZipArchive;
   const MAX_TOPIC_QUIZ_ATTEMPTS = 500;
   const REVIEW_DOMAIN_URL = '../../src/domain/index.js?v=20261215-science-review-v1';
   let reviewDomainPromise = null;
@@ -1100,7 +1101,7 @@
       '<section class="skp-portfolio-subjects"><header><div><span class="skp-eyebrow">SUBJECT OVERVIEW</span><h3>八大学科成果分布</h3></div><small>自评分数只反映学习者自我评价</small></header>'+
       '<div class="skp-portfolio-table-wrap"><table><thead><tr><th scope="col">学科</th><th scope="col">有记录主题</th><th scope="col">已提交</th><th scope="col">自评均值</th></tr></thead><tbody>'+subjectSummary+'</tbody></table></div></section>'+
       '<section class="skp-portfolio-library"><header><div><span class="skp-eyebrow">PORTFOLIO LIBRARY</span><h3>成果档案</h3><p>按关键词、学科和提交状态筛选；可回到课程继续修改。</p></div>'+
-      '<button type="button" class="skp-secondary" data-skp-export-portfolio '+(records.length&&!portfolioLocked?'':'disabled')+'>导出全部作品集 JSON</button></header>'+
+      '<div class="skp-portfolio-export-actions"><button type="button" class="skp-secondary" data-skp-export-portfolio '+(records.length&&!portfolioLocked?'':'disabled')+'>导出作品集 JSON</button><button type="button" class="skp-primary" data-skp-export-backup '+(portfolioLocked?'disabled':'')+'>完整备份 ZIP ↗</button></div></header>'+
       '<div class="skp-portfolio-filters"><label>搜索成果<input type="search" data-skp-portfolio-search maxlength="120" placeholder="课程、主题、结果、数据来源或反思"></label>'+
       '<label>学科<select data-skp-portfolio-filter="subject"><option value="">全部学科</option>'+subjectOptions+'</select></label>'+
       '<label>状态<select data-skp-portfolio-filter="status"><option value="">全部状态</option><option value="draft">草稿</option><option value="submitted">已提交</option></select></label></div>'+
@@ -1169,6 +1170,77 @@
       }))
     };
     return downloadRawText('penny-science-learning-portfolio-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(payload,null,2));
+  }
+
+  function downloadBlobFile(filename,blob){
+    try{
+      const url=URL.createObjectURL(blob);
+      const link=document.createElement('a');
+      link.href=url;
+      link.download=filename;
+      link.hidden=true;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(()=>URL.revokeObjectURL(url),30000);
+      return true;
+    }catch(_){return false;}
+  }
+
+  async function exportLearningBackup(){
+    if(stateStorageLocked)throw new Error('学习档案处于保护模式，已停止完整备份以避免导出不一致数据。');
+    if(!ZIP_ARCHIVE||!EVIDENCE_FILES)throw new Error('本机 ZIP 备份组件尚未加载。');
+    const records=readLearningArtifacts();
+    if(stateStorageLocked)throw new Error('学习档案校验失败，已停止备份。');
+    const topics=allTopics();
+    const topicIndex=new Map(topics.map(topic=>[topic.id,topic]));
+    const attachmentManifest=[];
+    const archiveEntries=[];
+    let attachmentCount=0;
+    for(const topic of topics){
+      const files=await EVIDENCE_FILES.list(topic.id);
+      const manifestFiles=[];
+      for(const metadata of files){
+        const record=await EVIDENCE_FILES.get(metadata.id);
+        if(!record||!record.blob)throw new Error('附件缺失或不可读取：'+metadata.name);
+        const archivePath='attachments/'+topic.id+'/'+record.id+'-'+record.name;
+        ZIP_ARCHIVE.safePath(archivePath);
+        archiveEntries.push({
+          name:archivePath,
+          data:record.blob,
+          lastModified:record.createdAt
+        });
+        manifestFiles.push({...metadata,archivePath});
+        attachmentCount++;
+      }
+      attachmentManifest.push({topicId:topic.id,subjectName:topic.subjectName,topicName:topic.name,files:manifestFiles});
+    }
+    const exportedAt=new Date().toISOString();
+    const payload={
+      format:'penny-science-learning-backup',
+      schemaVersion:1,
+      exportedAt,
+      scope:'current-browser-device',
+      recordCount:records.length,
+      attachmentCount,
+      summary:portfolioMetrics(records),
+      records:records.map(record=>({
+        ...record,
+        subjectName:(topicIndex.get(record.topicId)||{}).subjectName||null,
+        topicName:(topicIndex.get(record.topicId)||{}).name||null
+      })),
+      attachmentManifest,
+      restorationNote:'本 ZIP 包含学习成果 JSON 与所有列出的原始附件。附件路径位于 attachments/；导入前请核对文件清单。该文件不包含登录凭据或云端同步状态。'
+    };
+    archiveEntries.unshift({
+      name:'backup.json',
+      data:JSON.stringify(payload,null,2),
+      lastModified:exportedAt
+    });
+    const archive=await ZIP_ARCHIVE.create(archiveEntries);
+    const ok=downloadBlobFile('penny-science-learning-backup-'+exportedAt.slice(0,10)+'.zip',archive);
+    if(!ok)throw new Error('浏览器未能创建 ZIP 下载文件。');
+    return {recordCount:records.length,attachmentCount,archiveBytes:archive.size};
   }
 
   function renderTopicLesson(topicId) {
@@ -1532,6 +1604,18 @@
       if (portfolioOpen) { renderPortfolioPage(); return; }
       const portfolioBack = event.target.closest('[data-skp-back-portfolio]');
       if (portfolioBack) { activate(); return; }
+      const backupExport=event.target.closest('[data-skp-export-backup]');
+      if(backupExport){
+        const status=document.querySelector('.skp-portfolio-disclaimer');
+        backupExport.disabled=true;
+        if(status)status.textContent='正在读取 16 个主题的本机附件、生成清单并构建 ZIP…';
+        exportLearningBackup().then(result=>{
+          if(status)status.textContent='完整备份已生成：'+result.recordCount+' 份学习成果、'+result.attachmentCount+' 个原始附件，ZIP '+formatEvidenceFileSize(result.archiveBytes)+'。文件仅下载到本机，不会上传。';
+        }).catch(error=>{
+          if(status)status.textContent='完整备份失败：'+error.message;
+        }).finally(()=>{if(backupExport.isConnected)backupExport.disabled=false;});
+        return;
+      }
       const portfolioExport = event.target.closest('[data-skp-export-portfolio]');
       if (portfolioExport) {
         const status = document.querySelector('.skp-portfolio-disclaimer');
