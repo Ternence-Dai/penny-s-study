@@ -21,14 +21,14 @@ assert.ok(html.includes('Penny Science Lab · 全科学知识学习平台'),'doc
 assert.ok(html.includes('./assets/css/science-knowledge-platform-v1.css?v=20261215-science-v1'),'page must load the platform stylesheet');
 assert.ok(html.includes('./assets/js/science-domain-v1.js?v=20261215-domain-v1'),'page must load the domain module');
 assert.ok(html.includes('./assets/js/science-knowledge-platform-v1.js?v=20261215-science-v1'),'page must load the platform module');
-assert.ok(html.includes('./assets/css/science-data-workbench-v1.css?v=20261215-data-workbench-v4'),'page must load local data workbench styles');
-assert.ok(html.includes('./assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v4'),'page must load the local data workbench module');
+assert.ok(html.includes('./assets/css/science-data-workbench-v1.css?v=20261215-data-workbench-v5'),'page must load local data workbench styles');
+assert.ok(html.includes('./assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v5'),'page must load the local data workbench module');
 assert.ok(worker.includes("'./assets/css/science-knowledge-platform-v1.css?v=20261215-science-v1'"),'science stylesheet must be precached');
 assert.ok(worker.includes("'./assets/js/science-domain-v1.js?v=20261215-domain-v1'"),'science domain module must be precached');
 assert.ok(worker.includes("'./assets/js/science-knowledge-platform-v1.js?v=20261215-science-v1'"),'science module must be precached');
-assert.ok(worker.includes("'./assets/css/science-data-workbench-v1.css?v=20261215-data-workbench-v4'"),'data workbench stylesheet must be precached');
-assert.ok(worker.includes("'./assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v4'"),'data workbench module must be precached');
-assert.match(worker,/const CACHE_NAME = 'penny-study-shell-v55'/,'new offline shell version must invalidate stale platform shell');
+assert.ok(worker.includes("'./assets/css/science-data-workbench-v1.css?v=20261215-data-workbench-v5'"),'data workbench stylesheet must be precached');
+assert.ok(worker.includes("'./assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v5'"),'data workbench module must be precached');
+assert.match(worker,/const CACHE_NAME = 'penny-study-shell-v56'/,'new offline shell version must invalidate stale platform shell');
 assert.ok(worker.includes("'./src/domain/index.js?v=20261215-science-review-v1'"),'existing review scheduler must be cached for offline learning');
 assert.ok(worker.includes("'/src/domain/'"),'service worker must serve the local review domain path');
 assert.match(manifest.name,/Penny Science Lab/,'installable app name must reflect the cross-disciplinary platform');
@@ -76,7 +76,7 @@ assert.ok(js.includes('DOMAIN.normalizeExperiment') && js.includes('EXPERIMENT_K
 assert.ok(js.includes('store.locked'),'invalid experiment records must be write-protected');
 assert.ok(js.includes('data-skp-export-experiments'),'experiment records must have an export path');
 assert.ok(js.includes('document.querySelectorAll(\'.skp-modal-backdrop\').forEach'),'opening a related concept must not stack stale dialogs');
-assert.ok(dataWorkbenchCss.includes('.pdw-workbench') && dataWorkbenchCss.includes('.pdw-metrics') && dataWorkbenchCss.includes('.pdw-bar-fill') && dataWorkbenchCss.includes('.pdw-filter-row') && dataWorkbenchCss.includes('.pdw-provenance-list') && dataWorkbenchCss.includes('.pdw-correlation-table') && dataWorkbenchCss.includes('@media(max-width:520px)'), 'local data workbench must include responsive dataset, chart and metric styles');
+assert.ok(dataWorkbenchCss.includes('.pdw-workbench') && dataWorkbenchCss.includes('.pdw-metrics') && dataWorkbenchCss.includes('.pdw-bar-fill') && dataWorkbenchCss.includes('.pdw-filter-row') && dataWorkbenchCss.includes('.pdw-provenance-list') && dataWorkbenchCss.includes('.pdw-correlation-table') && dataWorkbenchCss.includes('.pdw-diagnostics-panel') && dataWorkbenchCss.includes('.pdw-diagnostic-table') && dataWorkbenchCss.includes('@media(max-width:520px)'), 'local data workbench must include responsive dataset, chart and metric styles');
 assert.ok(dataWorkbenchSource.includes('function parseCsv') && dataWorkbenchSource.includes('function parseJson') && dataWorkbenchSource.includes('function analyzeDataset') && dataWorkbenchSource.includes('function buildHistogram') && dataWorkbenchSource.includes('function toCsv'), 'local workbench must parse, validate, analyze, visualize and export datasets');
 assert.ok(dataWorkbenchSource.includes('LOCAL ONLY') && dataWorkbenchSource.includes('file.text()') && !dataWorkbenchSource.includes('fetch('), 'local imported datasets must not be uploaded or sent to remote APIs');
 assert.ok(dataWorkbenchSource.includes('加载模拟示例数据') && dataWorkbenchSource.includes('不是实测数据或官方数据库记录'), 'empty data workspace must offer a clearly labelled synthetic sample walkthrough');
@@ -87,6 +87,13 @@ assert.ok(js.includes('data-skp-import-open-data') && js.includes('data-skp-impo
 assert.ok(dataWorkbenchSource.includes('function filterRows') && dataWorkbenchSource.includes('function removeDuplicateRows') && dataWorkbenchSource.includes('function trimRows'), 'workbench must filter data and provide reversible cleaning primitives');
 assert.ok(dataWorkbenchSource.includes('function correlationMatrix') && dataWorkbenchSource.includes('Pearson r'), 'workbench must provide pairwise multivariate correlation analysis');
 assert.ok(dataWorkbenchSource.includes('Record licence') || js.includes('Record licence'), 'GBIF record licence metadata must be preserved on import');
+assert.ok(dataWorkbenchSource.includes('function detectOutliers') && dataWorkbenchSource.includes('function imputeMissingWithMedian') && dataWorkbenchSource.includes('function dropRowsWithMissing'), 'workbench must provide explicit missing-value and IQR diagnostic policies');
+assert.ok(dataWorkbenchSource.includes('Tukey 1.5×IQR / 3×IQR') && dataWorkbenchSource.includes('IQR 标记异常行'), 'outlier detection must explain its Tukey fences and distinguish flags from automatic deletion');
+assert.ok(dataWorkbenchSource.includes('isNumericIdentifier(column.name)'), 'identifier-like columns must be excluded from median imputation and outlier analysis');
+assert.ok(js.includes('data-skp-gbif-next') && js.includes('data-skp-gbif-batch') && js.includes('pageLimit'), 'GBIF search must expose paging and bounded batch collection');
+assert.ok(js.includes('Math.min(300,100000-offset') && js.includes('Math.min(1000,5000'), 'GBIF retrieval must respect the per-page API limit and bounded workbench batch cap');
+assert.ok(js.includes('result.rows.length<5000') && js.includes('offset+result.rows.length>=100000'), 'GBIF result collection must respect the workbench row cap and API offset ceiling');
+
 
 assert.ok(css.includes('.skp-subject-grid') && css.includes('.skp-research-form') &&
   css.includes('.skp-edge-list') && css.includes('.skp-experiment-record') &&

@@ -162,3 +162,45 @@ test('numeric identifier fields are excluded from correlation candidates', () =>
   assert.equal(matrix.pairs.length, 1);
   assert.equal(matrix.pairs[0].coefficient, 1);
 });
+
+
+test('IQR diagnostics flag isolated measurement outliers but ignore numeric record identifiers', () => {
+  const rows = [
+    ['1', '1001'], ['2', '1002'], ['2', '1003'],
+    ['3', '1004'], ['3', '1005'], ['4', '1006'], ['100', '1007']
+  ];
+  const report = wb.detectOutliers(['reading', 'GBIF record key'], rows);
+  assert.deepEqual(report.fields.map(field => field.name), ['reading']);
+  assert.equal(report.fields[0].outlierCount, 1);
+  assert.equal(report.fields[0].extremeCount, 1);
+  assert.deepEqual(report.flaggedRows, [{ rowIndex: 6, fields: ['reading'] }]);
+  assert.equal(report.flaggedRowCount, 1);
+  const cleaned = wb.removeOutlierRows(['reading', 'GBIF record key'], rows);
+  assert.equal(cleaned.removed, 1);
+  assert.equal(cleaned.rows.length, 6);
+  assert.deepEqual(rows[6], ['100', '1007'], 'outlier removal must not mutate original source rows');
+});
+
+test('median imputation only fills missing measurement values and never fabricates identifiers', () => {
+  const headers = ['voltage', 'batch', 'PubChem CID'];
+  const rows = [
+    ['10', 'A', '2244'],
+    ['', '', '2245'],
+    ['20', 'B', '2246'],
+    ['30', 'C', '2247']
+  ];
+  const result = wb.imputeMissingWithMedian(headers, rows);
+  assert.equal(result.filledCells, 1);
+  assert.deepEqual(result.rows[1], ['20', '', '2245']);
+  assert.equal(result.untouchedMissing, 1, 'categorical missing values remain explicit');
+  assert.deepEqual(rows[1], ['', '', '2245'], 'imputation must preserve source rows');
+});
+
+test('drop-missing policy removes any row with one or more blank cells', () => {
+  const headers = ['reading', 'batch'];
+  const rows = [['1', 'A'], ['2', ''], ['', 'B'], ['4', 'D']];
+  const result = wb.dropRowsWithMissing(headers, rows);
+  assert.equal(result.removed, 2);
+  assert.deepEqual(result.rows, [['1', 'A'], ['4', 'D']]);
+  assert.equal(rows.length, 4, 'drop-missing must not mutate source rows');
+});
