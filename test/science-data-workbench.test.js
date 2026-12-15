@@ -81,3 +81,69 @@ test('dataset limits and shape validation fail closed', () => {
   assert.equal(wb.LIMITS.rows, 5000);
   assert.equal(wb.LIMITS.columns, 50);
 });
+
+
+test('public API records are normalized into a stable local table without losing source fields', () => {
+  const parsed = wb.normalizeRecords([
+    { 'Scientific name': 'Panthera leo', 'Record licence': 'CC_BY_4_0', 'Latitude': 1.2 },
+    { 'Scientific name': 'Panthera leo', 'Record licence': 'CC0_1_0', 'Longitude': 2.4 }
+  ]);
+  assert.deepEqual(parsed.headers, ['Scientific name', 'Record licence', 'Latitude', 'Longitude']);
+  assert.deepEqual(parsed.rows[0], ['Panthera leo', 'CC_BY_4_0', '1.2', '']);
+  assert.deepEqual(parsed.rows[1], ['Panthera leo', 'CC0_1_0', '', '2.4']);
+  assert.throws(() => wb.normalizeRecords([]), /没有可导入/);
+  assert.throws(() => wb.normalizeRecords([{ a: 1 }, null]), /不是对象记录/);
+});
+
+test('filters operate on a view and support text, empty and numeric comparisons', () => {
+  const headers = ['name', 'temperature', 'note'];
+  const rows = [
+    ['alpha', '10', ''],
+    ['beta', '20', 'ok'],
+    ['alphabet', '30', 'ok']
+  ];
+  assert.deepEqual(wb.filterRows(headers, rows, { columnIndex: 0, operator: 'contains', value: 'alpha' }), [
+    ['alpha', '10', ''], ['alphabet', '30', 'ok']
+  ]);
+  assert.deepEqual(wb.filterRows(headers, rows, { columnIndex: 1, operator: 'gte', value: '20' }), [
+    ['beta', '20', 'ok'], ['alphabet', '30', 'ok']
+  ]);
+  assert.deepEqual(wb.filterRows(headers, rows, { columnIndex: 2, operator: 'empty', value: '' }), [
+    ['alpha', '10', '']
+  ]);
+  assert.equal(rows.length, 3, 'filtering must not mutate the original row set');
+  assert.throws(() => wb.filterRows(headers, rows, { columnIndex: 1, operator: 'gt', value: '' }), /输入筛选值/);
+});
+
+test('deduplication and whitespace trimming return reversible transformation results', () => {
+  const source = [[' A ', '1'], [' A ', '1'], ['B', ' 2 ']];
+  const unique = wb.removeDuplicateRows(source);
+  assert.equal(unique.removed, 1);
+  assert.deepEqual(unique.rows, [[' A ', '1'], ['B', ' 2 ']]);
+  const trimmed = wb.trimRows(unique.rows);
+  assert.equal(trimmed.changedCells, 2);
+  assert.deepEqual(trimmed.rows, [['A', '1'], ['B', '2']]);
+  assert.deepEqual(source, [[' A ', '1'], [' A ', '1'], ['B', ' 2 ']], 'cleaning helpers must preserve the imported source rows');
+});
+
+test('pairwise Pearson correlation uses aligned complete observations and rejects underpowered pairs', () => {
+  const matrix = wb.correlationMatrix(
+    ['voltage', 'current', 'constant', 'batch'],
+    [
+      ['1', '2', '5', 'A'],
+      ['2', '4', '5', 'A'],
+      ['3', '6', '5', 'B'],
+      ['4', '8', '5', 'B']
+    ]
+  );
+  assert.deepEqual(matrix.fields, ['voltage', 'current', 'constant']);
+  const voltageCurrent = matrix.pairs.find(pair => pair.left === 'voltage' && pair.right === 'current');
+  const voltageConstant = matrix.pairs.find(pair => pair.left === 'voltage' && pair.right === 'constant');
+  assert.equal(voltageCurrent.count, 4);
+  assert.equal(voltageCurrent.coefficient, 1);
+  assert.equal(voltageConstant.coefficient, null, 'zero-variance variables must not produce a fabricated coefficient');
+
+  const sparse = wb.correlationMatrix(['x', 'y'], [['1', '2'], ['2', '4'], ['', '6']]);
+  assert.equal(sparse.pairs[0].count, 2);
+  assert.equal(sparse.pairs[0].coefficient, null, 'fewer than three complete pairs are insufficient');
+});
