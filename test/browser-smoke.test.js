@@ -363,3 +363,73 @@ test('all four mechanics practice levels can be completed and tracked independen
     await context.close();
   }
 });
+
+
+
+test('practical learning artifacts persist as drafts, submit with self-review and export', async (t) => {
+  const session = await openWorkbench(t);
+  if (!session) return;
+  const { context, page } = session;
+  try {
+    await page.locator('#tabbar button[data-tab="science"]').click();
+    await page.waitForSelector('.science-knowledge-platform');
+    await page.locator('[data-skp-subject="physics"]').click();
+    await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').click();
+    const form = page.locator('[data-skp-artifact-form][data-skp-artifact-topic="mechanics"]');
+    await form.waitFor();
+    assert.match(await form.locator('..').innerText(), /学习者自评量表/);
+    await form.locator('textarea[name="workSummary"]').fill(
+      '已整理小车运动的原始位置数据，完成时间标定、速度计算、加速度拟合，并保留逐步计算过程与结果。'
+    );
+    await form.locator('textarea[name="evidence"]').fill(
+      '证据：本机原始位置数据表、视频帧号 001-120、标尺校准记录和计算工作表。'
+    );
+    await form.locator('textarea[name="reflection"]').fill(
+      '反思：视频帧率和像素标定可能引入误差，下一轮将用独立距离测量复核。'
+    );
+    for (const [key,value] of [['accuracy','2'],['method','2'],['evidence','1'],['limitations','2']]) {
+      await form.locator('select[name="score_' + key + '"]').selectOption(value);
+    }
+    await form.locator('[data-skp-artifact-action="save"]').click();
+    await page.waitForFunction(() =>
+      document.querySelector('[data-skp-artifact-status]')?.textContent.includes('已写入当前设备')
+    );
+    const draft = await page.evaluate(() => {
+      const state = JSON.parse(localStorage.getItem('penny-science-hub-v1') || '{}');
+      return Array.isArray(state.learningArtifacts) ? state.learningArtifacts.find(row => row.topicId === 'mechanics') : null;
+    });
+    assert.ok(draft);
+    assert.equal(draft.status, 'draft');
+    assert.equal(draft.reviewerStatus, 'not-reviewed');
+    assert.equal(draft.selfAssessment.accuracy, 2);
+
+    await page.reload({waitUntil:'networkidle'});
+    await page.locator('#tabbar button[data-tab="science"]').click();
+    await page.waitForSelector('.science-knowledge-platform');
+    await page.locator('[data-skp-subject="physics"]').click();
+    await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').click();
+    const restoredForm = page.locator('[data-skp-artifact-form][data-skp-artifact-topic="mechanics"]');
+    await restoredForm.waitFor();
+    assert.match(await restoredForm.locator('textarea[name="workSummary"]').inputValue(), /加速度拟合/);
+    assert.equal(await restoredForm.locator('select[name="score_accuracy"]').inputValue(), '2');
+    await restoredForm.locator('[data-skp-artifact-action="submit"]').click();
+    await page.waitForFunction(() =>
+      document.querySelector('[data-skp-artifact-badge]')?.textContent === '已提交'
+    );
+    const submitted = await page.evaluate(() => {
+      const state = JSON.parse(localStorage.getItem('penny-science-hub-v1') || '{}');
+      return Array.isArray(state.learningArtifacts) ? state.learningArtifacts.find(row => row.topicId === 'mechanics') : null;
+    });
+    assert.ok(submitted?.submittedAt);
+    assert.equal(submitted.status, 'submitted');
+    assert.equal(submitted.reviewerStatus, 'not-reviewed');
+    assert.match(await page.locator('[data-skp-artifact-review-note]').innerText(), /尚未审核/);
+    const downloadPromise = page.waitForEvent('download');
+    await restoredForm.locator('[data-skp-artifact-action="export"]').click();
+    const download = await downloadPromise;
+    assert.equal(download.suggestedFilename(), 'penny-science-artifact-mechanics.json');
+    assertClean(session);
+  } finally {
+    await context.close();
+  }
+});
