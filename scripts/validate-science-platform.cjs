@@ -23,6 +23,8 @@ assert.ok(js.includes('https://api.openalex.org/works?search='),'research discov
 assert.ok(js.includes('target.replaceChildren()') && js.includes('title.textContent = item.title'),'untrusted research metadata must be inserted as text, not HTML');
 assert.ok(js.includes("parsedUrl.protocol === 'https:'"),'external research result links must reject non-HTTPS protocols');
 assert.ok(js.includes('localStorage.setItem(STORE_KEY'),'learning progress must persist locally');
+assert.ok(js.includes('validIds.has(id)'),'local mastery records must reject unknown topic identifiers');
+assert.ok(js.includes('class="skp-modal-close" type="button" data-skp-close'),'topic dialog must expose a working close control');
 assert.ok(js.includes('data-skp-complete'),'learner can record topic completion');
 assert.ok(css.includes('.skp-subject-grid') && css.includes('.skp-research-form') && css.includes('@media(max-width:520px)'),'platform must provide distinct subject, research and mobile layouts');
 console.log('Penny Science Platform integration, evidence-source, local-progress and offline-shell checks passed.');
