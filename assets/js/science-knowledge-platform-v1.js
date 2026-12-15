@@ -93,8 +93,11 @@
     return reviewDomainPromise;
   }
   function readTopicReviews(topicId, state = readState()) {
-    const store = state.topicReviews && typeof state.topicReviews === 'object' && !Array.isArray(state.topicReviews)
-      ? state.topicReviews : {};
+    if (state.topicReviews !== undefined && (!state.topicReviews || typeof state.topicReviews !== 'object' || Array.isArray(state.topicReviews))) {
+      stateStorageLocked = true;
+      return [];
+    }
+    const store = state.topicReviews || {};
     if (store[topicId] === undefined) return [];
     const rows = store[topicId];
     const valid = Array.isArray(rows) && rows.every(row => row &&
