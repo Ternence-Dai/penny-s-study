@@ -866,7 +866,14 @@
         const retry=form.querySelector('[data-skp-quiz-retry]');
         if(retry)retry.hidden=false;
         let saved=true;
-        try{recordTopicQuizAttempt(quizTopicId,selected.value);}catch(error){saved=false;stateStorageLocked=true;}
+        try{recordTopicQuizAttempt(quizTopicId,selected.value);}catch(error){saved=false;}
+        if(saved){
+          const summary=form.querySelector('[data-skp-quiz-summary]');
+          if(summary){
+            const attempts=readTopicQuizAttempts().filter(row=>row.topicId===quizTopicId);
+            summary.textContent=attempts.length+' 次答题 · '+attempts.filter(row=>row.correct).length+' 次答对';
+          }
+        }
         if(feedback){
           feedback.textContent=(isCorrect?'回答正确。':'这次没有答对。')+question.explanation+
             (saved?' 本次答题已保存到本机。':' 本次结果未保存：本机记录处于保护或写入失败状态。');
