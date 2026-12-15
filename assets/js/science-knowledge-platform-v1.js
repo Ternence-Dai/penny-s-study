@@ -13,6 +13,7 @@
   let reviewDomainPromise = null;
   let stateStorageLocked = false;
   let stateRecoveryRaw = null;
+  let stateRecoveryReason = null;
   const subjects = [
     {id:'math',icon:'∑',name:'数学与统计',group:'形式科学',color:'violet',summary:'从数与结构到概率、统计推断和数学建模。',topics:[
       {id:'functions',name:'函数与变化',level:'基础 → 进阶',time:'25 min',question:'如何用一个函数描述现实世界中的变化？',body:'函数把输入与输出之间的确定关系形式化。学习时先识别变量、定义域和值域，再观察图像、斜率与变化率。线性模型适合恒定变化率；指数模型适合比例增长；真实数据需要检验模型假设。',practice:'选取一天的气温记录，分别尝试线性拟合与分段拟合，比较残差。'},
@@ -75,6 +76,7 @@
     } catch (_) {
       stateStorageLocked = true;
       stateRecoveryRaw = raw;
+      stateRecoveryReason = raw === null ? 'storage-unavailable' : 'json-invalid';
       return {};
     }
   }
@@ -95,6 +97,7 @@
   function readTopicReviews(topicId, state = readState()) {
     if (state.topicReviews !== undefined && (!state.topicReviews || typeof state.topicReviews !== 'object' || Array.isArray(state.topicReviews))) {
       stateStorageLocked = true;
+      stateRecoveryReason = 'review-ledger-invalid';
       return [];
     }
     const store = state.topicReviews || {};
@@ -109,6 +112,7 @@
       (row.fsrsShadowStability === undefined || (Number.isFinite(row.fsrsShadowStability) && row.fsrsShadowStability > 0)));
     if (!valid) {
       stateStorageLocked = true;
+      stateRecoveryReason = 'review-entry-invalid';
       return [];
     }
     return rows;
@@ -127,7 +131,7 @@
       const last = rows[rows.length - 1];
       const dueTime = Date.parse(last.dueAt);
       if (dueTime <= now) due.push({topic,last});
-      if (nextDueAt === null || dueTime < Date.parse(nextDueAt)) nextDueAt = last.dueAt;
+      else if (nextDueAt === null || dueTime < Date.parse(nextDueAt)) nextDueAt = last.dueAt;
     });
     return {due,reviewedTopics,totalReviews,nextDueAt};
   }
@@ -243,11 +247,13 @@
     const dueRows=summary.due.map(({topic,last})=>
       '<article class="skp-due-topic"><div><small>'+escapeHtml(topic.subjectName)+'</small><strong>'+escapeHtml(topic.name)+'</strong><span>上次自评 '+escapeHtml(last.at.slice(0,10))+' · 已到期</span></div><button type="button" data-skp-topic="'+escapeHtml(topic.id)+'">开始主动回忆 ↗</button></article>'
     ).join('');
-    const next=summary.nextDueAt
-      ? '下一次计划复习：'+escapeHtml(new Date(summary.nextDueAt).toLocaleString())
-      : '还没有复习记录；打开任意主题，完成主动回忆自评后会生成复习计划。';
+    const next=summary.due.length
+      ? '当前有 '+summary.due.length+' 个主题已经到期，请先处理上方复习队列。'
+      : summary.nextDueAt
+        ? '下一次计划复习：'+escapeHtml(new Date(summary.nextDueAt).toLocaleString())
+        : '还没有复习记录；打开任意主题，完成主动回忆自评后会生成复习计划。';
     section.innerHTML='<div class="skp-section-heading"><div><span class="skp-eyebrow">03 / SPACED RETRIEVAL</span><h3>主动回忆与间隔复习</h3><p>自评结果用于安排下次复习；FSRS-6 同时计算影子估算，但不会取代现行排期规则。</p></div><span class="skp-open-label">'+summary.due.length+' DUE · '+summary.totalReviews+' REVIEWS</span></div>'+
-      '<div class="skp-review-summary"><article><span>已建立复习计划</span><strong>'+summary.reviewedTopics+'</strong></article><article><span>累计自评次数</span><strong>'+summary.totalReviews+'</strong></article><article><span>今日到期主题</span><strong>'+summary.due.length+'</strong></article></div>'+
+      '<div class="skp-review-summary"><article><span>已建立复习计划</span><strong>'+summary.reviewedTopics+'</strong></article><article><span>累计自评次数</span><strong>'+summary.totalReviews+'</strong></article><article><span>到期主题</span><strong>'+summary.due.length+'</strong></article></div>'+
       '<div class="skp-due-list">'+(dueRows||'<div class="skp-empty">当前没有到期主题。继续学习新主题或按上次计划复习。</div>')+'</div>'+
       '<p class="skp-review-next">'+next+'</p><small class="skp-review-disclaimer">复习间隔沿用项目现行 nextReviewDate 排期函数。FSRS-6 影子值使用公开默认参数，不是根据个人数据拟合的模型；只用于对比研究。</small>';
     const anchor=root.querySelector('#skp-knowledge-graph');
@@ -330,7 +336,7 @@
       const warning=document.createElement('section');
       warning.className='skp-storage-warning';
       warning.setAttribute('role','alert');
-      warning.innerHTML='<strong>科学学习记录已锁定保护。</strong>检测到本地记录无法读取，新增和修改已暂停。<button type="button" data-skp-export-state-recovery>导出原始记录</button>';
+      warning.innerHTML='<strong>科学学习记录已锁定保护。</strong>'+(stateRecoveryRaw!==null?'检测到本地记录格式异常，新增和修改已暂停。<button type="button" data-skp-export-state-recovery>导出原始记录</button>':'浏览器本地存储当前不可读取；写入已暂停，无法生成空白备份冒充原始数据。');
       root.querySelector('.science-knowledge-platform').prepend(warning);
     }
     renderKnowledgeGraph(root);
@@ -532,6 +538,7 @@
       }
       const exportStateRecovery=event.target.closest('[data-skp-export-state-recovery]');
       if(exportStateRecovery){
+        if(stateRecoveryRaw===null){alert('浏览器未能读取原始记录，不能生成空白恢复文件。');return;}
         const ok=downloadRawText('penny-science-original-state-'+new Date().toISOString().slice(0,10)+'.json',stateRecoveryRaw);
         if(!ok)alert('原始记录导出失败，请检查浏览器下载权限。');
         return;
