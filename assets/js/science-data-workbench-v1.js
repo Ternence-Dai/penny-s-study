@@ -271,7 +271,7 @@
     function quote(value, column) {
       let text = asCell(value);
       const trimmed = text.trim();
-      const formulaLike = /^[=+\-@]/.test(trimmed) || /^[\t\r]/.test(trimmed);
+      const formulaLike = /^[=+\-@]/.test(trimmed) || /^[\t\r\n]/.test(text);
       const numericText = trimmed !== '' && Number.isFinite(Number(trimmed));
       if (typeof value === 'string' && formulaLike && !numericColumns.has(column) && !numericText) text = "'" + text;
       return '"' + text.replace(/"/g, '""') + '"';
@@ -546,7 +546,7 @@
     fileName.append(el('strong', '', dataset.filename), el('small', '', '载入时间：' + new Date(dataset.importedAt).toLocaleString()));
     if (dataset.demo) fileName.appendChild(el('small', 'pdw-demo-warning', '演示数据声明：以下数值为内置模拟数据，不是实测结果，也不是官方数据库记录。'));
     const actions = el('div', 'pdw-actions');
-    const exportButton = el('button', 'pdw-action pdw-action-primary', '导出清洗后 CSV');
+    const exportButton = el('button', 'pdw-action pdw-action-primary', '安全导出 CSV');
     exportButton.type = 'button';
     exportButton.dataset.pdwAction = 'export';
     const clearButton = el('button', 'pdw-action', '清除本机数据');

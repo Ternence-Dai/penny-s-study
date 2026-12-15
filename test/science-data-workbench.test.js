@@ -70,6 +70,7 @@ test('CSV export quotes content and mitigates spreadsheet formula injection', ()
   const csv = wb.toCsv(['name', 'value'], [['=HYPERLINK("https://bad")', '-2']]);
   assert.match(csv, /"'=HYPERLINK\(""https:\/\/bad""\)"/);
   assert.match(csv, /"-2"/);
+  assert.match(wb.toCsv(['note'], [['\t=1+1']]), /"'\t=1\+1"/);
   assert.match(csv, /^\uFEFF/);
   assert.throws(() => wb.toCsv(['a'], [['one', 'extra']]), /字段数量/);
 });
