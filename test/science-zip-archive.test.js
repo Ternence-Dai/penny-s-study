@@ -4,17 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const source=fs.readFileSync(new URL('../assets/js/science-zip-archive-v1.js',import.meta.url),'utf8');
-const sandbox={
-  window:{},
-  Blob,
-  TextEncoder,
-  Uint8Array,
-  Uint32Array,
-  DataView,
-  ArrayBuffer,
-  Date,
-  Promise
-};
+const sandbox={window:{Blob,TextEncoder,Uint8Array,Uint32Array,DataView,ArrayBuffer,Date,Promise}};
 vm.runInNewContext(source,sandbox,{filename:'science-zip-archive-v1.js'});
 const api=sandbox.window.PennyScienceZipArchive;
 
