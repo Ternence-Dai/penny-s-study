@@ -18,6 +18,7 @@
   const DOMAIN = window.PennyScienceDomain;
   const EVIDENCE = window.PennyScienceEvidence;
   const PRACTICE = window.PennySciencePractice;
+  const LESSONS = window.PennyScienceLessons;
   const MAX_TOPIC_QUIZ_ATTEMPTS = 500;
   const REVIEW_DOMAIN_URL = '../../src/domain/index.js?v=20261215-science-review-v1';
   let reviewDomainPromise = null;
@@ -769,9 +770,13 @@
   }
   function topicCard(subject, topic) {
     const done = progress().completed.includes(topic.id);
-    return '<article class="skp-topic-card"><div class="skp-topic-meta"><span>'+escapeHtml(subject.group)+'</span><span>'+escapeHtml(topic.time)+'</span></div>'+
-      '<h4>'+escapeHtml(topic.name)+'</h4><p>'+escapeHtml(topic.question)+'</p>'+
-      '<div class="skp-topic-foot"><span>'+escapeHtml(topic.level)+'</span><button type="button" data-skp-topic="'+escapeHtml(topic.id)+'">'+(done?'复习主题':'开始学习')+' ↗</button></div></article>';
+    const lesson = LESSONS && LESSONS.get(topic.id);
+    const duration = lesson ? lesson.duration : topic.time;
+    const preview = lesson ? lesson.objectives[0] : topic.question;
+    return '<article class="skp-topic-card" data-course-unit="'+escapeHtml(topic.id)+'"><div class="skp-topic-meta"><span>'+escapeHtml(subject.group)+'</span><span>'+escapeHtml(duration)+'</span></div>'+
+      '<h4>'+escapeHtml(topic.name)+'</h4><p>'+escapeHtml(preview)+'</p>'+
+      '<div class="skp-course-unit-details"><span>'+(lesson?lesson.sections.length+' 节系统讲解':'课程内容待编写')+'</span><span>'+(lesson?'逐步例题 · 实践任务 · 答案检查':'暂无完整课程')+'</span></div>'+
+      '<div class="skp-topic-foot"><span>'+escapeHtml(topic.level)+'</span><button type="button" data-skp-topic="'+escapeHtml(topic.id)+'">'+(done?'继续复习':'进入完整课程')+' ↗</button></div></article>';
   }
   function render() {
     const root = document.getElementById('view');
@@ -816,6 +821,29 @@
     renderOpenDataLab(root);
     renderExperimentLab(root);
   }
+  function renderTopicLesson(topicId) {
+    const lesson = LESSONS && LESSONS.get(topicId);
+    if (!lesson) {
+      return '<section class="skp-full-lesson skp-full-lesson--missing" role="alert"><h4>课程内容尚未建立</h4><p>该主题当前没有结构化课程，不能用简介或完成标记代替教学内容。</p></section>';
+    }
+    const objectives = lesson.objectives.map(item => '<li>'+escapeHtml(item)+'</li>').join('');
+    const sections = lesson.sections.map((section,index) =>
+      '<section class="skp-lesson-section"><div class="skp-lesson-section-heading"><span>'+String(index+1).padStart(2,'0')+'</span><h5>'+escapeHtml(section.heading)+'</h5></div>'+
+      section.paragraphs.map(paragraph=>'<p>'+escapeHtml(paragraph)+'</p>').join('')+'</section>'
+    ).join('');
+    const example = lesson.example;
+    const activity = lesson.activity;
+    return '<article class="skp-full-lesson" data-skp-lesson="'+escapeHtml(lesson.topicId)+'" data-lesson-version="'+escapeHtml(LESSONS.version)+'">'+
+      '<header class="skp-lesson-header"><div><span class="skp-eyebrow">FULL LESSON / '+escapeHtml(LESSONS.version)+'</span><h4>'+escapeHtml(lesson.title)+'</h4></div><span class="skp-lesson-duration">'+escapeHtml(lesson.duration)+'</span></header>'+
+      '<div class="skp-lesson-objectives"><strong>本课学习目标</strong><ul>'+objectives+'</ul>'+
+      '<small>难度：'+escapeHtml(lesson.level)+' · 学习内容版本：'+escapeHtml(LESSONS.version)+' · 状态：待学科审校</small></div>'+
+      '<div class="skp-lesson-body">'+sections+'</div>'+
+      '<section class="skp-lesson-example"><span class="skp-eyebrow">WORKED EXAMPLE / 逐步推导</span><h5>'+escapeHtml(example.title)+'</h5><p class="skp-lesson-question">'+escapeHtml(example.question)+'</p><ol>'+example.steps.map(step=>'<li>'+escapeHtml(step)+'</li>').join('')+'</ol><p class="skp-lesson-result"><strong>结论：</strong>'+escapeHtml(example.result)+'</p></section>'+
+      '<section class="skp-lesson-activity"><span class="skp-eyebrow">HANDS-ON / 实践任务</span><h5>'+escapeHtml(activity.title)+'</h5><p>'+escapeHtml(activity.purpose)+'</p><ol>'+activity.steps.map(step=>'<li>'+escapeHtml(step)+'</li>').join('')+'</ol><p><strong>应提交的学习成果：</strong>'+escapeHtml(activity.deliverable)+'</p><p class="skp-lesson-caution"><strong>实验与数据边界：</strong>'+escapeHtml(activity.caution)+'</p></section>'+
+      '<details class="skp-lesson-summary"><summary>展开本课知识总结</summary><ul>'+lesson.summary.map(item=>'<li>'+escapeHtml(item)+'</li>').join('')+'</ul></details>'+
+      '</article>';
+  }
+
   function showTopic(id) {
     const focusReturnTarget = document.activeElement;
     const topic = allTopics().find(item => item.id === id);
@@ -830,6 +858,7 @@
     const nextReviewText=lastReview
       ? '下次排期 '+new Date(lastReview.dueAt).toLocaleString()+' · 已自评 '+topicReviews.length+' 次'
       : '尚无复习记录；完成主动回忆后建立个人复习计划。';
+    const lessonUi=renderTopicLesson(id);
     const quizUi=renderTopicQuiz(id);
     const evidence = EVIDENCE && EVIDENCE.get(id);
     const evidenceUi = evidence
@@ -849,7 +878,7 @@
     }).join('')+'</div></div>':'';
     const modal = document.createElement('div');
     modal.className = 'skp-modal-backdrop';
-    modal.innerHTML = '<section class="skp-modal" role="dialog" aria-modal="true" aria-labelledby="skp-modal-title"><button class="skp-modal-close" type="button" data-skp-close aria-label="关闭">×</button><span class="skp-eyebrow">'+escapeHtml(subject.name)+' / '+escapeHtml(topic.level)+'</span><h3 id="skp-modal-title">'+escapeHtml(topic.name)+'</h3><p class="skp-modal-question">'+escapeHtml(topic.question)+'</p><div class="skp-modal-body">'+escapeHtml(topic.body)+'</div><div class="skp-practice-prompt"><b>实践任务</b><p>'+escapeHtml(topic.practice)+'</p></div>'+quizUi+evidenceUi+relatedHtml+reviewUi+'<div class="skp-modal-actions"><button type="button" class="skp-secondary" data-skp-close>稍后学习</button><button type="button" class="skp-primary" data-skp-complete="'+escapeHtml(id)+'">'+(done?'取消完成标记':'标记已学完')+'</button></div><small>学习完成标记仅表示你主动记录了本主题，不代表通过考试或获得知识认证。</small></section>';
+    modal.innerHTML = '<section class="skp-modal" role="dialog" aria-modal="true" aria-labelledby="skp-modal-title"><button class="skp-modal-close" type="button" data-skp-close aria-label="关闭">×</button><span class="skp-eyebrow">'+escapeHtml(subject.name)+' / '+escapeHtml(topic.level)+'</span><h3 id="skp-modal-title">'+escapeHtml(topic.name)+'</h3><p class="skp-modal-question">'+escapeHtml(topic.question)+'</p><div class="skp-modal-body">'+escapeHtml(topic.body)+'</div>'+lessonUi+quizUi+evidenceUi+relatedHtml+reviewUi+'<div class="skp-modal-actions"><button type="button" class="skp-secondary" data-skp-close>稍后学习</button><button type="button" class="skp-primary" data-skp-complete="'+escapeHtml(id)+'">'+(done?'取消完成标记':'标记已学完')+'</button></div><small>学习完成标记仅表示你主动记录了本主题，不代表通过考试或获得知识认证。</small></section>';
     document.body.appendChild(modal);
     modal.querySelector('.skp-modal-close').focus();
     const closeTopicModal = () => {
@@ -971,7 +1000,14 @@
     if (old) old.remove();
     const detail = document.createElement('section');
     detail.className = 'skp-subject-detail';
-    detail.innerHTML = '<div class="skp-section-heading"><div><span class="skp-eyebrow">LEARNING PATH / '+escapeHtml(subject.group)+'</span><h3>'+subject.icon+' '+escapeHtml(subject.name)+'</h3><p>'+escapeHtml(subject.summary)+'</p></div><button type="button" data-skp-close-subject>收起 ×</button></div><div class="skp-topic-grid">'+subject.topics.map(topic=>topicCard(subject,topic)).join('')+'</div>';
+    const availableLessons = subject.topics.filter(topic=>LESSONS&&LESSONS.get(topic.id)).length;
+    const courseUnits = subject.topics.map((topic,index)=>{
+      const lesson=LESSONS&&LESSONS.get(topic.id);
+      return '<article class="skp-course-map-row"><span>'+String(index+1).padStart(2,'0')+'</span><div><strong>'+escapeHtml(topic.name)+'</strong><small>'+(lesson?escapeHtml(lesson.duration)+' · '+lesson.sections.length+' 节讲解 · '+lesson.objectives.length+' 项学习目标':'课程内容尚未建立')+'</small></div><b>'+(lesson?'可学习':'待建设')+'</b></article>';
+    }).join('');
+    detail.innerHTML = '<div class="skp-section-heading"><div><span class="skp-eyebrow">CURRICULUM / '+escapeHtml(subject.group)+'</span><h3>'+subject.icon+' '+escapeHtml(subject.name)+'</h3><p>'+escapeHtml(subject.summary)+'</p></div><button type="button" data-skp-close-subject>收起 ×</button></div>'+
+      '<section class="skp-subject-course-intro"><div><span class="skp-eyebrow">课程结构</span><strong>'+availableLessons+' / '+subject.topics.length+' 个完整课程已配置</strong><p>每个课程都包含学习目标、分节知识讲解、逐步推导例题、动手实践任务和形成性知识检查。点击下方课程进入完整学习内容。</p></div><div class="skp-course-map">'+courseUnits+'</div></section>'+
+      '<div class="skp-topic-grid">'+subject.topics.map(topic=>topicCard(subject,topic)).join('')+'</div>';
     section.after(detail);
     detail.scrollIntoView({behavior:'smooth',block:'start'});
   }
