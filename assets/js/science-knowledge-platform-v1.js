@@ -929,11 +929,15 @@
   function renderPortfolioPage() {
     const root = document.getElementById('view');
     if (!root) return;
-    const records = readLearningArtifacts().slice().sort((a,b) =>
+    const loadedRecords = readLearningArtifacts();
+    const portfolioLocked = stateStorageLocked;
+    const records = loadedRecords.slice().sort((a,b) =>
       Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
     const all = allTopics();
     const topicsById = new Map(all.map(topic => [topic.id, topic]));
-    const metrics = portfolioMetrics(records);
+    const metrics = portfolioLocked
+      ? {total:'—',drafts:'—',submitted:'—',ratedCriteria:0,meanScore:null}
+      : portfolioMetrics(records);
     const subjectRows = subjects.map(subject => {
       const topicIds = new Set(subject.topics.map(topic=>topic.id));
       const rows = records.filter(record=>topicIds.has(record.topicId));
@@ -945,9 +949,9 @@
     ).join('');
     const subjectSummary = subjectRows.map(row =>
       '<tr><th scope="row">'+escapeHtml(row.subject.name)+'</th>'+
-      '<td>'+row.metrics.total+' / '+row.subject.topics.length+'</td>'+
-      '<td>'+row.metrics.submitted+'</td>'+
-      '<td>'+(row.metrics.meanScore===null?'未自评':row.metrics.meanScore.toFixed(2)+'/2')+'</td></tr>'
+      '<td>'+(portfolioLocked?'暂不可读':row.metrics.total+' / '+row.subject.topics.length)+'</td>'+
+      '<td>'+(portfolioLocked?'—':row.metrics.submitted)+'</td>'+
+      '<td>'+(portfolioLocked?'—':(row.metrics.meanScore===null?'未自评':row.metrics.meanScore.toFixed(2)+'/2'))+'</td></tr>'
     ).join('');
     const cards = records.map(record => {
       const topic = topicsById.get(record.topicId);
@@ -987,12 +991,14 @@
       '<section class="skp-portfolio-subjects"><header><div><span class="skp-eyebrow">SUBJECT OVERVIEW</span><h3>八大学科成果分布</h3></div><small>自评分数只反映学习者自我评价</small></header>'+
       '<div class="skp-portfolio-table-wrap"><table><thead><tr><th scope="col">学科</th><th scope="col">有记录主题</th><th scope="col">已提交</th><th scope="col">自评均值</th></tr></thead><tbody>'+subjectSummary+'</tbody></table></div></section>'+
       '<section class="skp-portfolio-library"><header><div><span class="skp-eyebrow">PORTFOLIO LIBRARY</span><h3>成果档案</h3><p>按关键词、学科和提交状态筛选；可回到课程继续修改。</p></div>'+
-      '<button type="button" class="skp-secondary" data-skp-export-portfolio '+(records.length?'':'disabled')+'>导出全部作品集 JSON</button></header>'+
+      '<button type="button" class="skp-secondary" data-skp-export-portfolio '+(records.length&&!portfolioLocked?'':'disabled')+'>导出全部作品集 JSON</button></header>'+
       '<div class="skp-portfolio-filters"><label>搜索成果<input type="search" data-skp-portfolio-search maxlength="120" placeholder="课程、主题、结果、数据来源或反思"></label>'+
       '<label>学科<select data-skp-portfolio-filter="subject"><option value="">全部学科</option>'+subjectOptions+'</select></label>'+
       '<label>状态<select data-skp-portfolio-filter="status"><option value="">全部状态</option><option value="draft">草稿</option><option value="submitted">已提交</option></select></label></div>'+
       '<p class="skp-portfolio-result-count" data-skp-portfolio-result-count>显示 '+records.length+' / '+records.length+' 份成果</p>'+
-      '<div class="skp-portfolio-record-list" data-skp-portfolio-record-list>'+(cards||'<div class="skp-portfolio-empty"><b>作品集还没有成果记录</b><p>先进入任意一门课程，完成实践任务并保存草稿或提交成果。完成后，这里会自动汇集记录。</p><button type="button" class="skp-primary" data-skp-back-portfolio>去探索课程 ↗</button></div>')+'</div>'+
+      '<div class="skp-portfolio-record-list" data-skp-portfolio-record-list>'+(portfolioLocked
+        ? '<div class="skp-portfolio-empty skp-portfolio-locked" role="alert"><b>学习档案已进入保护模式</b><p>检测到本机学习记录结构异常。当前不显示为空作品集，也不会覆盖原始记录。请先导出原始数据恢复文件，再检查存储内容。</p><button type="button" class="skp-primary" data-skp-export-state-recovery>导出原始学习记录 ↗</button></div>'
+        : (cards||'<div class="skp-portfolio-empty"><b>作品集还没有成果记录</b><p>先进入任意一门课程，完成实践任务并保存草稿或提交成果。完成后，这里会自动汇集记录。</p><button type="button" class="skp-primary" data-skp-back-portfolio>去探索课程 ↗</button></div>'))+'</div>'+
       '<p class="skp-portfolio-disclaimer">数据范围：当前浏览器设备的 Penny Science 学习记录。不会自动同步到其他设备；自评不是导师评分、专业审查或课程认证。</p></section></div>';
     const title = document.getElementById('navTitle');
     if (title) title.textContent = '学习作品集';
