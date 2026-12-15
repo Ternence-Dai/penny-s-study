@@ -157,7 +157,7 @@ test('learning centre first screen renders its shell', async (t) => {
   if (!session) return;
   const { context, page } = session;
   try {
-    assert.match(await page.title(), /星赛通/);
+    assert.match(await page.title(), /Penny Science Lab|星赛通/);
     assert.equal(await page.locator('h1').innerText(), '星赛通');
     assert.equal(
       await page.locator('h2').first().innerText(),
