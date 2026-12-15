@@ -344,7 +344,7 @@
       if (column.type !== 'numeric') return false;
       // Numeric-looking identifiers are labels, not measurements; correlating
       // record keys/CIDs can create mathematically valid but meaningless results.
-      return !/(^|\\b)(id|key|cid|code|identifier|accession|record\\s*(?:id|key|number)|run\\s*id)(\\b|$)/i.test(column.name);
+      return !/(^|\b)(id|key|cid|code|identifier|accession|record\s*(?:id|key|number)|run\s*id)(\b|$)/i.test(column.name);
     });
     const numeric = numericCandidates.slice(0, 8);
     const pairs = [];
