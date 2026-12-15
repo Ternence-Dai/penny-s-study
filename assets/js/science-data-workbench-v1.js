@@ -263,6 +263,121 @@
       .slice(0, Math.max(1, Math.min(20, Number(limit) || 10)));
   }
 
+  function normalizeRecords(records) {
+    if (!Array.isArray(records) || !records.length) throw new TypeError('数据源没有可导入的记录。');
+    if (records.length > LIMITS.rows) throw new RangeError('数据记录超过 5000 行上限。');
+    const headers = [];
+    records.forEach((record, index) => {
+      if (!record || typeof record !== 'object' || Array.isArray(record)) {
+        throw new TypeError('第 ' + (index + 1) + ' 条数据不是对象记录。');
+      }
+      Object.keys(record).forEach(key => {
+        if (!headers.includes(key)) headers.push(key);
+      });
+    });
+    validateHeaders(headers);
+    const rows = records.map((record, rowIndex) => headers.map(key => {
+      const value = asCell(record[key]);
+      if (value.length > LIMITS.cellChars) throw new RangeError('第 ' + (rowIndex + 1) + ' 行存在超长字段。');
+      return value;
+    }));
+    return { headers, rows };
+  }
+
+  function filterRows(headers, rows, filter) {
+    if (!filter) return rows.slice();
+    const index = Number(filter.columnIndex);
+    if (!Number.isInteger(index) || index < 0 || index >= headers.length) {
+      throw new RangeError('筛选字段不存在。');
+    }
+    const operator = String(filter.operator || 'contains');
+    const needle = String(filter.value == null ? '' : filter.value).trim();
+    if (operator !== 'empty' && operator !== 'not-empty' && !needle) {
+      throw new TypeError('请先输入筛选值。');
+    }
+    return rows.filter(row => {
+      const value = String(row[index] == null ? '' : row[index]).trim();
+      if (operator === 'empty') return value === '';
+      if (operator === 'not-empty') return value !== '';
+      if (operator === 'contains') return value.toLocaleLowerCase().includes(needle.toLocaleLowerCase());
+      if (operator === 'equals') return value.toLocaleLowerCase() === needle.toLocaleLowerCase();
+      if (['gt', 'gte', 'lt', 'lte'].includes(operator)) {
+        const actual = Number(value);
+        const target = Number(needle);
+        if (!value || !Number.isFinite(actual) || !Number.isFinite(target)) return false;
+        if (operator === 'gt') return actual > target;
+        if (operator === 'gte') return actual >= target;
+        if (operator === 'lt') return actual < target;
+        return actual <= target;
+      }
+      throw new TypeError('不支持的筛选条件。');
+    });
+  }
+
+  function removeDuplicateRows(rows) {
+    const seen = new Set();
+    const unique = [];
+    (Array.isArray(rows) ? rows : []).forEach(row => {
+      const key = JSON.stringify(row);
+      if (!seen.has(key)) {
+        seen.add(key);
+        unique.push(row.slice());
+      }
+    });
+    return { rows: unique, removed: rows.length - unique.length };
+  }
+
+  function trimRows(rows) {
+    let changedCells = 0;
+    const normalized = (Array.isArray(rows) ? rows : []).map(row => row.map(value => {
+      if (typeof value !== 'string') return value;
+      const next = value.trim();
+      if (next !== value) changedCells += 1;
+      return next;
+    }));
+    return { rows: normalized, changedCells };
+  }
+
+  function correlationMatrix(headers, rows) {
+    const analysis = analyzeDataset(headers, rows);
+    const numeric = analysis.columns.filter(column => column.type === 'numeric').slice(0, 8);
+    const pairs = [];
+    for (let left = 0; left < numeric.length; left += 1) {
+      for (let right = left + 1; right < numeric.length; right += 1) {
+        const xIndex = numeric[left].index;
+        const yIndex = numeric[right].index;
+        const aligned = rows.map(row => ({
+          x: row[xIndex] === '' ? NaN : Number(row[xIndex]),
+          y: row[yIndex] === '' ? NaN : Number(row[yIndex])
+        })).filter(pair => Number.isFinite(pair.x) && Number.isFinite(pair.y));
+        let coefficient = null;
+        if (aligned.length >= 3) {
+          const meanX = aligned.reduce((sum, pair) => sum + pair.x, 0) / aligned.length;
+          const meanY = aligned.reduce((sum, pair) => sum + pair.y, 0) / aligned.length;
+          let covariance = 0;
+          let sumSquaresX = 0;
+          let sumSquaresY = 0;
+          aligned.forEach(pair => {
+            const dx = pair.x - meanX;
+            const dy = pair.y - meanY;
+            covariance += dx * dy;
+            sumSquaresX += dx * dx;
+            sumSquaresY += dy * dy;
+          });
+          const denominator = Math.sqrt(sumSquaresX * sumSquaresY);
+          if (denominator > 0) coefficient = covariance / denominator;
+        }
+        pairs.push({
+          left: numeric[left].name,
+          right: numeric[right].name,
+          count: aligned.length,
+          coefficient
+        });
+      }
+    }
+    return { fields: numeric.map(column => column.name), pairs, truncated: analysis.columns.filter(column => column.type === 'numeric').length > 8 };
+  }
+
   function toCsv(headers, rows, stats) {
     validateHeaders(headers);
     if (!Array.isArray(rows)) throw new TypeError('导出数据必须是二维数组。');
@@ -292,6 +407,11 @@
     analyzeDataset,
     buildHistogram,
     categoryCounts,
+    normalizeRecords,
+    filterRows,
+    removeDuplicateRows,
+    trimRows,
+    correlationMatrix,
     toCsv
   });
 
@@ -301,6 +421,7 @@
   let dataset = readSavedDataset();
   let storageMessage = dataset ? '已恢复本机保存的数据集。' : '当前没有导入数据。';
   let selectedChartField = '';
+  let activeFilter = null;
 
   function readSavedDataset() {
     try {
@@ -309,11 +430,17 @@
       const saved = JSON.parse(raw);
       if (!saved || !Array.isArray(saved.headers) || !Array.isArray(saved.rows)) return null;
       analyzeDataset(saved.headers, saved.rows);
+      const originalRows = Array.isArray(saved.originalRows) ? saved.originalRows : saved.rows;
+      analyzeDataset(saved.headers, originalRows);
       return {
         headers: saved.headers,
         rows: saved.rows,
+        originalRows: originalRows.map(row => row.slice()),
         filename: String(saved.filename || '本机数据集'),
-        importedAt: String(saved.importedAt || new Date().toISOString())
+        importedAt: String(saved.importedAt || new Date().toISOString()),
+        provenance: sanitizeProvenance(saved.provenance),
+        transformations: Array.isArray(saved.transformations) ? saved.transformations.slice(0, 20) : [],
+        demo: saved.demo === true
       };
     } catch (_) {
       return null;
