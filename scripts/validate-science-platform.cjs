@@ -33,6 +33,17 @@ for(const source of ['OpenStax','Jupyter Book','PhET Interactive Simulations','O
   assert.ok(js.includes(source),'missing open science source '+source);
 }
 assert.ok(js.includes('https://api.openalex.org/works?search='),'research discovery must query the public OpenAlex works API');
+assert.ok(js.includes('https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/'),'PubChem PUG REST must be integrated as a live public API');
+assert.ok(js.includes('https://api.gbif.org/v1/occurrence/search'),'GBIF occurrence search must be integrated as a live public API');
+assert.ok(js.includes('https://exoplanetarchive.ipac.caltech.edu/TAP/sync'),'NASA TAP query must be generated from the official service');
+assert.ok(js.includes('externalOnly:true') && js.includes('受控的同源代理'),'NASA TAP must remain an external link until a same-origin proxy is available');
+assert.ok(js.includes('select top 12 pl_name,hostname,pl_rade,pl_masse,ra,dec from ps where default_flag=1'),'NASA TAP query must be bounded and select the default parameter set');
+assert.ok(js.includes("url.searchParams.set('hasCoordinate','true')") && js.includes("url.searchParams.set('limit','12')"),'GBIF search must constrain coordinates and result volume');
+assert.ok(js.includes('MolecularFormula,MolecularWeight,IUPACName'),'PubChem query must select defined chemical properties');
+assert.ok(js.includes('DATA_CACHE_TTL = 6 * 60 * 60 * 1000'),'scientific API results must use bounded six-hour caching');
+assert.ok(js.includes('td.textContent=value===null||value===undefined||value===\'\'?'—':String(value)'),'external dataset values must be rendered as text, not HTML');
+assert.ok(js.includes('data-skp-export-open-data') && js.includes('exportOpenDataCsv'),'live query results must be exportable as CSV');
+assert.ok(js.includes('openDataRequestId') && js.includes('requestId===openDataRequestId'),'only the latest open-data query may update the result panel');
 assert.ok(js.includes('maxAgeMs=6*60*60*1000'),'research searches must be cached for six hours');
 assert.ok(js.includes('target.replaceChildren()') && js.includes('title.textContent = item.title'),'untrusted research metadata must be inserted as text, not HTML');
 assert.ok(js.includes("parsedUrl.protocol==='https:'"),'external research result links must reject non-HTTPS protocols');
