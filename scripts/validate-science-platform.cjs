@@ -21,6 +21,7 @@ for(const source of ['OpenStax','Jupyter Book','PhET Interactive Simulations','O
 }
 assert.ok(js.includes('https://api.openalex.org/works?search='),'research discovery must query the public OpenAlex works API');
 assert.ok(js.includes('target.replaceChildren()') && js.includes('title.textContent = item.title'),'untrusted research metadata must be inserted as text, not HTML');
+assert.ok(js.includes("parsedUrl.protocol === 'https:'"),'external research result links must reject non-HTTPS protocols');
 assert.ok(js.includes('localStorage.setItem(STORE_KEY'),'learning progress must persist locally');
 assert.ok(js.includes('data-skp-complete'),'learner can record topic completion');
 assert.ok(css.includes('.skp-subject-grid') && css.includes('.skp-research-form') && css.includes('@media(max-width:520px)'),'platform must provide distinct subject, research and mobile layouts');
