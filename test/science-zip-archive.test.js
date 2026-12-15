@@ -50,10 +50,10 @@ test('ZIP writer creates portable UTF-8 archives with valid CRC32 and stored fil
   const entries=readEntryMap(await archive.arrayBuffer());
   assert.deepEqual(Array.from(entries.keys()),['portfolio.json','attachments/mechanics/位置数据.csv']);
   assert.match(entries.get('portfolio.json'),/penny-science-learning-backup/);
-  assert.match(entries.get('attachments/mechanics/位置数据.csv'),/0\\.42/);
+  assert.match(entries.get('attachments/mechanics/位置数据.csv'),/0\.42/);
 });
 
-test('ZIP writer rejects duplicate paths, traversal, invalid entries and size overflow', async()=>{
+test('ZIP writer rejects duplicate paths, traversal, invalid entries and entry-count overflow', async()=>{
   await assert.rejects(api.create([
     {name:'same.txt',data:'a'},
     {name:'same.txt',data:'b'}
@@ -61,5 +61,8 @@ test('ZIP writer rejects duplicate paths, traversal, invalid entries and size ov
   await assert.rejects(api.create([{name:'../outside.txt',data:'x'}]),/目录穿越/);
   await assert.rejects(api.create([{name:'/absolute.txt',data:'x'}]),/相对路径/);
   await assert.rejects(api.create([{name:'bad.txt',data:null}]),/条目数据/);
-  await assert.rejects(api.create([{name:'large.bin',data:new Uint8Array(api.limits.maxTotalBytes+1)}]),/512 MiB/);
+  const tooMany=Array.from({length:api.limits.maxEntries+1},(_,index)=>({name:'entries/'+index+'.txt',data:''}));
+  await assert.rejects(api.create(tooMany),/1000 项上限/);
+  assert.throws(()=>api.safePath('nested/../escape.txt'),/目录穿越/);
+  assert.throws(()=>api.safePath('a'.repeat(api.limits.maxPathBytes+1)),/240 字节/);
 });
