@@ -246,43 +246,65 @@
     detail.scrollIntoView({behavior:'smooth',block:'start'});
   }
   async function searchResearch(query) {
-    const target = document.getElementById('skp-research-results');
-    if (!target) return;
-    target.textContent = '正在连接 OpenAlex 检索学术作品…';
-    const url = 'https://api.openalex.org/works?search='+encodeURIComponent(query)+'&per-page=6&sort=relevance_score:desc&select=id,doi,title,publication_year,type,authorships,primary_location,open_access';
-    try {
-      const response = await fetch(url, {headers:{Accept:'application/json'}});
-      if (!response.ok) throw new Error('OpenAlex 返回 HTTP '+response.status);
-      const data = await response.json();
-      const results = Array.isArray(data.results) ? data.results : [];
-      target.replaceChildren();
-      if (!results.length) { target.textContent = '没有找到匹配结果。可尝试更短的英文关键词或同义词。'; return; }
-      results.forEach(item => {
-        const card = document.createElement('article');
-        card.className = 'skp-paper';
-        const title = document.createElement('h4');
-        title.textContent = item.title || '未提供标题';
-        const meta = document.createElement('p');
-        const authors = Array.isArray(item.authorships) ? item.authorships.slice(0,3).map(author=>author.author && author.author.display_name).filter(Boolean).join(', ') : '';
-        meta.textContent = [item.publication_year || '年份未知', item.type || '类型未知', authors].filter(Boolean).join(' · ');
-        const link = document.createElement('a');
-        const candidateUrl = item.doi || item.id || 'https://openalex.org/';
-        try {
-          const parsedUrl = new URL(candidateUrl);
-          link.href = parsedUrl.protocol === 'https:' ? parsedUrl.href : 'https://openalex.org/';
-        } catch (_) { link.href = 'https://openalex.org/'; }
-        link.target = '_blank'; link.rel = 'noopener noreferrer';
-        link.textContent = item.doi ? '查看 DOI 原文 ↗' : '查看 OpenAlex 记录 ↗';
-        card.append(title,meta,link);
-        target.appendChild(card);
-      });
-      const note = document.createElement('small');
-      note.className = 'skp-result-note';
-      note.textContent = '结果来自 OpenAlex 公共 API。元数据为 CC0；开放获取状态不等于所有全文均可自由再分发。';
-      target.appendChild(note);
-    } catch (error) {
-      target.textContent = '暂时无法连接科研文献接口：'+error.message+'。请稍后重试，或直接访问 OpenAlex。';
+    const target=document.getElementById('skp-research-results');
+    if(!target)return;
+    const cleanQuery=String(query||'').trim().slice(0,160);
+    if(!cleanQuery)return;
+    const cacheKey=cleanQuery.toLowerCase();
+    const maxAgeMs=6*60*60*1000;
+    const now=Date.now();
+    let cached=null;
+    try{
+      const cache=JSON.parse(localStorage.getItem(SEARCH_CACHE_KEY)||'{}');
+      if(cache&&cache[cacheKey]&&Array.isArray(cache[cacheKey].results)&&now-cache[cacheKey].fetchedAt<maxAgeMs)cached=cache[cacheKey];
+    }catch(_){}
+    let results=[];
+    let fetchedAt=now;
+    if(cached){
+      results=cached.results;
+      fetchedAt=cached.fetchedAt;
+      target.textContent='正在读取 6 小时内的 OpenAlex 检索缓存…';
+    }else{
+      target.textContent='正在连接 OpenAlex 检索学术作品…';
+      const url='https://api.openalex.org/works?search='+encodeURIComponent(cleanQuery)+'&per-page=6&sort=relevance_score:desc&select=id,doi,title,publication_year,type,authorships,primary_location,open_access';
+      try{
+        const response=await fetch(url,{headers:{Accept:'application/json'}});
+        if(!response.ok)throw new Error('OpenAlex 返回 HTTP '+response.status);
+        const data=await response.json();
+        results=Array.isArray(data.results)?data.results:[];
+        fetchedAt=Date.now();
+        try{
+          const cache=JSON.parse(localStorage.getItem(SEARCH_CACHE_KEY)||'{}');
+          cache[cacheKey]={fetchedAt,results};
+          const entries=Object.entries(cache).sort((a,b)=>b[1].fetchedAt-a[1].fetchedAt).slice(0,12);
+          localStorage.setItem(SEARCH_CACHE_KEY,JSON.stringify(Object.fromEntries(entries)));
+        }catch(_){}
+      }catch(error){
+        target.textContent='暂时无法连接科研文献接口：'+error.message+'。请稍后重试，或直接访问 OpenAlex。';
+        return;
+      }
     }
+    target.replaceChildren();
+    if(!results.length){target.textContent='没有找到匹配结果。可尝试更短的英文关键词或同义词。';return;}
+    results.forEach(item=>{
+      const card=document.createElement('article');card.className='skp-paper';
+      const title=document.createElement('h4');title.textContent=item.title||'未提供标题';
+      const authors=Array.isArray(item.authorships)?item.authorships.slice(0,3).map(author=>author.author&&author.author.display_name).filter(Boolean).join(', '):'';
+      const isOpen=!!(item.open_access&&item.open_access.is_oa);
+      const meta=document.createElement('p');
+      meta.textContent=[item.publication_year||'年份未知',item.type||'类型未知',authors,isOpen?'开放获取标记':'未标记开放获取'].filter(Boolean).join(' · ');
+      const link=document.createElement('a');
+      const candidateUrl=item.doi||item.id||'https://openalex.org/';
+      try{const parsedUrl=new URL(candidateUrl);link.href=parsedUrl.protocol==='https:'?parsedUrl.href:'https://openalex.org/';}
+      catch(_){link.href='https://openalex.org/';}
+      link.target='_blank';link.rel='noopener noreferrer';
+      link.textContent=item.doi?'查看 DOI 原文 ↗':'查看 OpenAlex 记录 ↗';
+      card.append(title,meta,link);target.appendChild(card);
+    });
+    const note=document.createElement('small');note.className='skp-result-note';
+    const ageMinutes=Math.max(0,Math.round((Date.now()-fetchedAt)/60000));
+    note.textContent='元数据来自 OpenAlex；'+(cached?'使用本地缓存，约 '+ageMinutes+' 分钟前更新。':'刚刚查询。')+'开放获取标记不等于所有全文均可自由再分发。';
+    target.appendChild(note);
   }
   function activate() {
     document.querySelectorAll('#tabbar button[data-tab]').forEach(button=>button.classList.toggle('active',button.dataset.tab==='science'));
@@ -301,7 +323,9 @@
     const button = document.createElement('button');
     button.type = 'button'; button.dataset.tab = 'science';
     button.innerHTML = '<span class="ico">🧪</span>科学平台';
-    nav.appendChild(button);
+    nav.prepend(button);
+    const oldHome=nav.querySelector('button[data-tab="home"]');
+    if(oldHome)oldHome.innerHTML='<span class="ico">🪐</span>天文';
     nav.addEventListener('click', event => {
       const target = event.target.closest('button[data-tab]');
       if (!target) return;
@@ -319,17 +343,72 @@
       if (subject) { showSubject(subject.dataset.skpSubject); return; }
       const close = event.target.closest('[data-skp-close-subject]');
       if (close) { const detail=close.closest('.skp-subject-detail'); if(detail)detail.remove(); return; }
+      const pathButton=event.target.closest('[data-skp-build-path]');
+      if(pathButton){
+        const select=document.getElementById('skp-path-target');
+        const output=document.getElementById('skp-path-output');
+        const path=select&&output?DOMAIN.buildPath(select.value,allTopics()):{valid:false,error:'target-not-found',steps:[]};
+        if(output){
+          output.innerHTML=path.valid
+            ? '<div class="skp-path-steps">'+path.steps.map(step=>'<article class="skp-path-step '+(step.target?'is-target':'')+'"><span>'+String(step.order).padStart(2,'0')+'</span><div><small>'+escapeHtml(step.node.subjectName)+'</small><strong>'+escapeHtml(step.node.name)+'</strong></div><button type="button" data-skp-topic="'+escapeHtml(step.id)+'">打开主题 ↗</button></article>').join('')+'</div><p class="skp-path-note">共 '+path.steps.length+' 个节点；先修知识在前，目标知识点在最后。请结合教材和实测判断掌握程度。</p>'
+            : '<div class="skp-empty">知识图谱目前无法生成该路径：'+escapeHtml(path.error||'数据校验失败')+'</div>';
+        }
+        return;
+      }
+      const deleteExperiment=event.target.closest('[data-skp-delete-experiment]');
+      if(deleteExperiment){
+        const store=readExperimentStore();
+        if(store.locked)return;
+        const nextRecords=store.items.filter(item=>item.id!==deleteExperiment.dataset.skpDeleteExperiment);
+        if(writeExperiments(nextRecords))render();
+        return;
+      }
+      const exportExperiments=event.target.closest('[data-skp-export-experiments]');
+      if(exportExperiments){
+        const store=readExperimentStore();
+        const payload=store.locked
+          ? {schemaVersion:1,exportedAt:new Date().toISOString(),recoveryRequired:true,raw:store.raw}
+          : {schemaVersion:1,exportedAt:new Date().toISOString(),source:'penny-science-local-experiment-notebook',recordCount:store.items.length,records:store.items};
+        const status=document.getElementById('skp-experiment-status');
+        if(status)status.textContent=downloadJson('penny-science-experiments-'+new Date().toISOString().slice(0,10)+'.json',payload)?'已生成 JSON 导出文件。':'浏览器未能创建导出文件。';
+        return;
+      }
       const scroll = event.target.closest('[data-skp-scroll]');
       if (scroll) { const id=scroll.dataset.skpScroll==='subjects'?'skp-subjects':'skp-research'; const node=document.getElementById(id); if(node)node.scrollIntoView({behavior:'smooth'}); }
     });
     document.addEventListener('submit', event => {
-      if (event.target.id !== 'skp-research-form') return;
-      event.preventDefault();
-      const input = document.getElementById('skp-research-query');
-      if (input && input.value.trim()) searchResearch(input.value.trim());
+      if(event.target.id==='skp-research-form'){
+        event.preventDefault();
+        const input=document.getElementById('skp-research-query');
+        if(input&&input.value.trim())searchResearch(input.value.trim());
+        return;
+      }
+      if(event.target.id==='skp-experiment-form'){
+        event.preventDefault();
+        const status=document.getElementById('skp-experiment-status');
+        const store=readExperimentStore();
+        if(store.locked){if(status)status.textContent='实验记录处于保护锁定状态，拒绝覆盖原始数据。';return;}
+        const form=event.target;
+        const formData=Object.fromEntries(new FormData(form).entries());
+        const normalized=DOMAIN.normalizeExperiment(formData,subjects.map(subject=>subject.id),new Date().toISOString());
+        if(!normalized.valid){
+          if(status)status.textContent=normalized.fields?'请补全必填字段：'+normalized.fields.join('、'):'记录校验失败：'+normalized.error;
+          return;
+        }
+        const updated=store.items.concat(normalized.record).slice(-DOMAIN.MAX_EXPERIMENTS);
+        if(!writeExperiments(updated)){
+          if(status)status.textContent='保存失败：浏览器存储不可用或空间不足，表单内容仍保留，请先复制备份。';
+          return;
+        }
+        form.reset();
+        render();
+        const nextStatus=document.getElementById('skp-experiment-status');
+        if(nextStatus)nextStatus.textContent='实验记录已保存到当前设备；尚未同步到其他设备。';
+      }
     });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
-  window.PennyScienceHub = {activate,render,subjects,sources,searchResearch};
+  activate();
+  window.PennyScienceHub = {activate,render,subjects,sources,searchResearch,relationships:DOMAIN.RELATIONSHIPS};
 })();
