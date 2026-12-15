@@ -260,3 +260,21 @@ body[data-workspace="study"] .science-knowledge-platform{--skp-ink:#f0f5ff;--skp
 .skp-topic-card>p{min-height:40px}
 @media(max-width:720px){.skp-subject-course-intro{grid-template-columns:1fr}.skp-modal{max-height:94vh;padding:14px}.skp-lesson-section,.skp-lesson-example,.skp-lesson-activity{padding:12px}.skp-lesson-header{flex-direction:column}}
 @media(prefers-reduced-motion:reduce){.skp-lesson-section,.skp-course-map-row{scroll-behavior:auto}}
+
+/* Four-level topic practice set */
+.skp-quiz-guide{margin:8px 0 12px;color:#a9bfd0;font-size:10px;line-height:1.75}
+.skp-quiz-progress{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid #365970;border-radius:8px;background:#10263b;color:#a8c3d5;font-size:9px}
+.skp-quiz-progress strong{color:#b8eade;font-size:10px}
+.skp-quiz-question-list{display:grid;gap:10px;margin-top:10px}
+.skp-quiz-question-card{display:grid;gap:10px;padding:13px;border:1px solid #3b5c73;border-radius:10px;background:#122a40}
+.skp-quiz-question-heading{display:flex;align-items:center;justify-content:space-between;gap:9px}
+.skp-quiz-question-heading>span{color:#87a9bf;font-size:9px;font-weight:850}
+.skp-quiz-question-heading>b{padding:4px 8px;border:1px solid #477568;border-radius:999px;background:#173d42;color:#a8e2d5;font-size:9px}
+.skp-quiz-question-card .skp-quiz-prompt{margin:0;color:#e1edf6;font-size:11px}
+.skp-quiz-question-card fieldset{display:grid;gap:7px;margin:0;padding:0;border:0}
+.skp-quiz-question-card legend{margin-bottom:3px;color:#90adc2;font-size:9px}
+.skp-quiz-question-card .skp-quiz-actions{padding-top:2px}
+.skp-quiz-question-card .skp-quiz-feedback{min-height:36px}
+.skp-quiz-question-card .skp-quiz-feedback:not([data-result]){color:#91abc0}
+.skp-quiz-disclaimer{margin:10px 0 0;padding-top:9px;border-top:1px solid #344f67;color:#8fa8bc;font-size:9px;line-height:1.7}
+@media(max-width:620px){.skp-quiz-progress{align-items:flex-start;flex-direction:column;gap:5px}.skp-quiz-question-card{padding:10px}.skp-quiz-question-card .skp-quiz-actions{display:grid;grid-template-columns:1fr 1fr}.skp-quiz-question-card .skp-quiz-actions button{width:100%}}
