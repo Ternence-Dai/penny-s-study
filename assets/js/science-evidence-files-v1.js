@@ -119,19 +119,17 @@
         tx = db.transaction(STORE_NAME,'readonly');
         const request = tx.objectStore(STORE_NAME).index('topicId').getAll(topicId);
         request.onsuccess = () => { rows = request.result || []; };
-        request.onerror = () => reject(request.error || new Error('读取附件清单失败。'));
-        tx.oncomplete = () => resolve(rows.map(publicMetadata).sort((a,b) => a.createdAt.localeCompare(b.createdAt)));
-        tx.onerror = () => reject(tx.error || new Error('读取附件清单失败。'));
-        tx.onabort = () => reject(tx.error || new Error('读取附件清单已中止。'));
+        request.onerror = () => { db.close(); reject(request.error || new Error('读取附件清单失败。')); };
+        tx.oncomplete = () => {
+          db.close();
+          resolve(rows.map(publicMetadata).sort((a,b) => a.createdAt.localeCompare(b.createdAt)));
+        };
+        tx.onerror = () => { db.close(); reject(tx.error || new Error('读取附件清单失败。')); };
+        tx.onabort = () => { db.close(); reject(tx.error || new Error('读取附件清单已中止。')); };
       } catch (error) {
+        db.close();
         reject(error);
       }
-      tx && (tx.oncomplete = () => {
-        db.close();
-        resolve(rows.map(publicMetadata).sort((a,b) => a.createdAt.localeCompare(b.createdAt)));
-      });
-      tx && (tx.onerror = () => { db.close(); reject(tx.error || new Error('读取附件清单失败。')); });
-      tx && (tx.onabort = () => { db.close(); reject(tx.error || new Error('读取附件清单已中止。')); });
     }));
   }
 
