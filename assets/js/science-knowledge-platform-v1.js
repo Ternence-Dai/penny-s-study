@@ -264,7 +264,7 @@
     const anchor=root.querySelector('#skp-research');
     if(anchor)anchor.before(section);else root.querySelector('.science-knowledge-platform').appendChild(section);
   }
-  function normalizeOpenDataRows(source, payload) {
+  function normalizeOpenDataRows(source, payload, requestedLimit) {
     if(source==='exoplanet'){
       const rows=Array.isArray(payload)?payload:
         (payload&&Array.isArray(payload.data)?payload.data:(payload&&Array.isArray(payload.results)?payload.results:[]));
@@ -289,7 +289,7 @@
     }
     if(source==='gbif'){
       const rows=payload&&Array.isArray(payload.results)?payload.results:[];
-      return rows.slice(0,12).map(row=>({
+      return rows.slice(0,Math.max(1,Math.min(300,Number(requestedLimit)||100))).map(row=>({
         'Scientific name':row.scientificName,
         'Event date':row.eventDate,
         'Country':row.country,
@@ -337,8 +337,12 @@
     openDataFetchQueue=run.then(()=>undefined,()=>undefined);
     return run;
   }
-  async function fetchOpenData(source, rawTerm) {
+  async function fetchOpenData(source, rawTerm, paging) {
     const term=String(rawTerm||'').trim();
+    const requestedOffset=source==='gbif'&&paging?Number(paging.offset)||0:0;
+    const requestedLimit=source==='gbif'&&paging?Number(paging.limit)||100:100;
+    const offset=Math.max(0,Math.min(99999,Math.floor(requestedOffset)));
+    const limit=source==='gbif'?Math.max(1,Math.min(300,100000-offset,Math.floor(requestedLimit))):12;
     const definitions={
       exoplanet:{
         name:'NASA Exoplanet Archive',
@@ -365,8 +369,8 @@
           const url=new URL('https://api.gbif.org/v1/occurrence/search');
           url.searchParams.set('scientificName',value);
           url.searchParams.set('hasCoordinate','true');
-          url.searchParams.set('limit','12');
-          url.searchParams.set('offset','0');
+          url.searchParams.set('limit',String(limit));
+          url.searchParams.set('offset',String(offset));
           return url.href;
         }
       }
@@ -374,7 +378,7 @@
     const definition=definitions[source];
     if(!definition)throw new Error('未支持的数据源。');
     if(!definition.validate(term))throw new Error('查询关键词格式不符合该数据源要求；请使用英文名称、字母、数字和常见标点。');
-    const cacheKey=source+':'+term.toLowerCase();
+    const cacheKey=source==='gbif'?source+':'+term.toLowerCase()+':offset-'+offset+':limit-'+limit:source+':'+term.toLowerCase();
     const cached=getOpenDataCache(cacheKey);
     if(cached)return Object.assign({},cached,{cached:true});
     const endpoint=definition.endpoint(term);
@@ -392,7 +396,7 @@
     const response=await requestOpenDataJson(endpoint,source);
     if(!response.ok)throw new Error(definition.name+' 返回 HTTP '+response.status+'；请降低查询频率后重试。');
     const payload=await response.json();
-    const rows=normalizeOpenDataRows(source,payload);
+    const rows=normalizeOpenDataRows(source,payload,limit);
     const result={
       source,
       sourceName:definition.name,
@@ -402,7 +406,11 @@
       rows,
       recordCount:source==='gbif'&&Number.isFinite(payload.count)?payload.count:rows.length,
       fetchedAt:Date.now(),
-      cached:false
+      cached:false,
+      offset:source==='gbif'&&Number.isFinite(payload.offset)?payload.offset:offset,
+      pageLimit:source==='gbif'&&Number.isFinite(payload.limit)?payload.limit:limit,
+      endOfRecords:source==='gbif'?payload.endOfRecords===true||offset+rows.length>=(Number(payload.count)||0):true,
+      nextOffset:source==='gbif'?offset+rows.length:null
     };
     if(!rows.length){
       if(source==='pubchem'&&payload&&payload.Fault)throw new Error(payload.Fault.Message||'PubChem 没有找到该化合物。');
@@ -433,7 +441,8 @@
     const summary=document.createElement('p');
     summary.textContent=result.sourceName+' · 查询词：'+result.term+' · '+(result.cached?'使用本地缓存':'实时查询')+' · '+new Date(result.fetchedAt).toLocaleString();
     const count=document.createElement('strong');
-    count.textContent=result.externalOnly?'官方 TAP 查询':result.source==='gbif'?'本次显示 '+result.rows.length+' / '+result.recordCount+' 条':result.rows.length+' 条记录';
+    count.id='skp-data-result-count';
+    count.textContent=result.externalOnly?'官方 TAP 查询':result.source==='gbif'?'已加载 '+result.rows.length+' / '+result.recordCount+' 条':' '+result.rows.length+' 条记录';
     header.append(summary,count);target.appendChild(header);
     if(result.externalOnly){
       const note=document.createElement('div');note.className='skp-empty';note.textContent=result.emptyMessage;
@@ -468,20 +477,35 @@
       columns.forEach(column=>{const th=document.createElement('th');th.textContent=column;headRow.appendChild(th);});
       thead.appendChild(headRow);table.appendChild(thead);
       const tbody=document.createElement('tbody');
-      result.rows.forEach(row=>{
+      const previewRows=result.source==='gbif'?result.rows.slice(0,12):result.rows;
+      previewRows.forEach(row=>{
         const tr=document.createElement('tr');
         columns.forEach(column=>{const td=document.createElement('td');const value=row[column];td.textContent=value===null||value===undefined||value===''?'—':String(value);tr.appendChild(td);});
         tbody.appendChild(tr);
       });
       table.appendChild(tbody);wrap.appendChild(table);target.appendChild(wrap);
+      if(result.source==='gbif'&&result.rows.length>12){const previewNote=document.createElement('small');previewNote.className='skp-data-provenance';previewNote.textContent='为保持页面流畅，表格仅预览前 12 条；CSV 导出和工作台导入包含全部已采集的 '+result.rows.length+' 条记录。';target.appendChild(previewNote);}
       const exportButton=document.createElement('button');
       exportButton.type='button';exportButton.className='skp-secondary';exportButton.dataset.skpExportOpenData='true';
       exportButton.textContent='导出当前结果 CSV';
       target.appendChild(exportButton);
       const importButton=document.createElement('button');
       importButton.type='button';importButton.className='skp-secondary';importButton.dataset.skpImportOpenData='true';
-      importButton.textContent='导入数据工作台 ↗';
+      importButton.textContent=result.source==='gbif'?'导入已采集数据工作台（'+result.rows.length+' 条） ↗':'导入数据工作台 ↗';
       target.appendChild(importButton);
+      if(result.source==='gbif'){
+        const controls=document.createElement('div');controls.className='skp-data-pagination';
+        const next=document.createElement('button');next.type='button';next.className='skp-secondary';
+        next.dataset.skpGbifNext='true';next.textContent='加载下一页（'+result.pageLimit+' 条）';
+        next.disabled=!!result.endOfRecords||result.rows.length>=5000||result.offset+result.rows.length>=100000;
+        const batch=document.createElement('button');batch.type='button';batch.className='skp-secondary';
+        batch.dataset.skpGbifBatch='true';batch.textContent='批量采集至 1,000 条';
+        batch.disabled=!!result.endOfRecords||result.rows.length>=1000||result.rows.length>=5000||result.offset+result.rows.length>=100000;
+        controls.append(next,batch);target.appendChild(controls);
+        const policyNote=document.createElement('small');policyNote.className='skp-data-provenance';
+        policyNote.textContent='每页最多 300 条；本工作台批量采集上限为 1,000 条。GBIF 搜索接口总偏移上限为 100,000；更大规模或耗时采集应使用官方异步下载服务。';
+        target.appendChild(policyNote);
+      }
     }
     const provenance=document.createElement('p');provenance.className='skp-data-provenance';
     provenance.textContent='来源：'+result.sourceName+' · 查询时间：'+new Date(result.fetchedAt).toISOString()+' · 端点：';
@@ -508,6 +532,56 @@
     if (!detail || !Array.isArray(detail.rows) || !detail.rows.length) return false;
     window.dispatchEvent(new CustomEvent('penny-science:import-dataset', { detail }));
     return true;
+  }
+
+  async function loadMoreGbifResults(batchMode) {
+    const current=lastOpenDataResult;
+    const target=document.getElementById('skp-data-results');
+    if(!current||current.source!=='gbif'||!target)return;
+    const batchTarget=batchMode?Math.min(1000,5000,current.recordCount||1000):Math.min(5000,current.rows.length+current.pageLimit);
+    if(current.endOfRecords||current.rows.length>=batchTarget)return;
+    const requestId=++openDataRequestId;
+    const count=document.getElementById('skp-data-result-count');
+    const previous=target.querySelector('[data-skp-gbif-next]');
+    const batch=target.querySelector('[data-skp-gbif-batch]');
+    if(previous)previous.disabled=true;
+    if(batch)batch.disabled=true;
+    let result=current;
+    try{
+      while(result.rows.length<batchTarget&&!result.endOfRecords&&result.rows.length<5000){
+        const page=await fetchOpenData('gbif',result.term,{offset:result.rows.length,limit:result.pageLimit||100});
+        if(requestId!==openDataRequestId)return;
+        if(!page.rows.length){result=Object.assign({},result,{endOfRecords:true});break;}
+        result=Object.assign({},result,{
+          rows:result.rows.concat(page.rows),
+          recordCount:page.recordCount,
+          fetchedAt:page.fetchedAt,
+          cached:result.cached&&page.cached,
+          endOfRecords:page.endOfRecords,
+          nextOffset:page.nextOffset
+        });
+        lastOpenDataResult=result;
+        const progress=document.getElementById('skp-data-result-count');
+        if(progress)progress.textContent='正在采集 '+result.rows.length+' / '+result.recordCount+' 条…';
+        if(page.endOfRecords)break;
+      }
+      if(requestId===openDataRequestId){
+        renderOpenDataResult(result);
+        const message=document.createElement('small');
+        message.className='skp-data-provenance';
+        message.textContent=batchMode
+          ?'批量采集完成：已取得 '+result.rows.length+' 条记录；可将已采集数据整体导入工作台。'
+          :'分页采集完成：累计已取得 '+result.rows.length+' 条记录。';
+        target.appendChild(message);
+      }
+    }catch(error){
+      if(requestId!==openDataRequestId)return;
+      renderOpenDataResult(result);
+      const warning=document.createElement('small');
+      warning.className='skp-data-provenance';
+      warning.textContent='分页采集中断：'+error.message+'。已取得的 '+result.rows.length+' 条记录仍可导出或导入；可稍后继续。';
+      target.appendChild(warning);
+    }
   }
 
   function exportOpenDataCsv() {
@@ -854,6 +928,10 @@
         if(!exportOpenDataCsv())alert('当前没有可导出的数据记录。');
         return;
       }
+      const gbifNext=event.target.closest('[data-skp-gbif-next]');
+      if(gbifNext){loadMoreGbifResults(false);return;}
+      const gbifBatch=event.target.closest('[data-skp-gbif-batch]');
+      if(gbifBatch){loadMoreGbifResults(true);return;}
       const importOpenData=event.target.closest('[data-skp-import-open-data]');
       if(importOpenData){
         if(lastOpenDataResult && !lastOpenDataResult.externalOnly){
