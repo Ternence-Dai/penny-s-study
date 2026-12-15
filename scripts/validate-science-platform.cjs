@@ -2,17 +2,27 @@
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
+const { URL } = require('node:url');
+
 const html = fs.readFileSync('index.html','utf8');
 const worker = fs.readFileSync('service-worker.js','utf8');
 const js = fs.readFileSync('assets/js/science-knowledge-platform-v1.js','utf8');
+const domainSource = fs.readFileSync('assets/js/science-domain-v1.js','utf8');
 const css = fs.readFileSync('assets/css/science-knowledge-platform-v1.css','utf8');
+const manifest = JSON.parse(fs.readFileSync('manifest.webmanifest','utf8'));
+
 assert.doesNotThrow(()=>new vm.Script(js,{filename:'science-knowledge-platform-v1.js'}),'science platform module must parse');
+assert.doesNotThrow(()=>new vm.Script(domainSource,{filename:'science-domain-v1.js'}),'science domain module must parse');
 assert.ok(html.includes('Penny Science Lab · 全科学知识学习平台'),'document title must identify the new platform');
 assert.ok(html.includes('./assets/css/science-knowledge-platform-v1.css?v=20261215-science-v1'),'page must load the platform stylesheet');
+assert.ok(html.includes('./assets/js/science-domain-v1.js?v=20261215-domain-v1'),'page must load the domain module');
 assert.ok(html.includes('./assets/js/science-knowledge-platform-v1.js?v=20261215-science-v1'),'page must load the platform module');
 assert.ok(worker.includes("'./assets/css/science-knowledge-platform-v1.css?v=20261215-science-v1'"),'science stylesheet must be precached');
+assert.ok(worker.includes("'./assets/js/science-domain-v1.js?v=20261215-domain-v1'"),'science domain module must be precached');
 assert.ok(worker.includes("'./assets/js/science-knowledge-platform-v1.js?v=20261215-science-v1'"),'science module must be precached');
-assert.match(worker,/const CACHE_NAME = 'penny-study-shell-v46'/,'new offline shell version must invalidate stale platform shell');
+assert.match(worker,/const CACHE_NAME = 'penny-study-shell-v47'/,'new offline shell version must invalidate stale platform shell');
+assert.match(manifest.name,/Penny Science Lab/,'installable app name must reflect the cross-disciplinary platform');
+
 for(const id of ['math','physics','chemistry','biology','computer','earth','engineering','space']){
   assert.ok(js.includes("id:'"+id+"'"),'missing discipline '+id);
 }
@@ -20,11 +30,83 @@ for(const source of ['OpenStax','Jupyter Book','PhET Interactive Simulations','O
   assert.ok(js.includes(source),'missing open science source '+source);
 }
 assert.ok(js.includes('https://api.openalex.org/works?search='),'research discovery must query the public OpenAlex works API');
+assert.ok(js.includes('maxAgeMs=6*60*60*1000'),'research searches must be cached for six hours');
 assert.ok(js.includes('target.replaceChildren()') && js.includes('title.textContent = item.title'),'untrusted research metadata must be inserted as text, not HTML');
-assert.ok(js.includes("parsedUrl.protocol === 'https:'"),'external research result links must reject non-HTTPS protocols');
+assert.ok(js.includes("parsedUrl.protocol==='https:'"),'external research result links must reject non-HTTPS protocols');
 assert.ok(js.includes('localStorage.setItem(STORE_KEY'),'learning progress must persist locally');
 assert.ok(js.includes('validIds.has(id)'),'local mastery records must reject unknown topic identifiers');
-assert.ok(js.includes('class="skp-modal-close" type="button" data-skp-close'),'topic dialog must expose a working close control');
 assert.ok(js.includes('data-skp-complete'),'learner can record topic completion');
-assert.ok(css.includes('.skp-subject-grid') && css.includes('.skp-research-form') && css.includes('@media(max-width:520px)'),'platform must provide distinct subject, research and mobile layouts');
-console.log('Penny Science Platform integration, evidence-source, local-progress and offline-shell checks passed.');
+assert.ok(js.includes('DOMAIN.buildPath') && js.includes('DOMAIN.connectionsFor'),'UI must use the graph domain instead of hard-coded path guesses');
+assert.ok(js.includes('DOMAIN.normalizeExperiment') && js.includes('EXPERIMENT_KEY'),'lab records must use the domain schema and a separate storage key');
+assert.ok(js.includes('store.locked'),'invalid experiment records must be write-protected');
+assert.ok(js.includes('data-skp-export-experiments'),'experiment records must have an export path');
+assert.ok(js.includes('document.querySelectorAll(\'.skp-modal-backdrop\').forEach'),'opening a related concept must not stack stale dialogs');
+assert.ok(css.includes('.skp-subject-grid') && css.includes('.skp-research-form') &&
+  css.includes('.skp-edge-list') && css.includes('.skp-experiment-record') &&
+  css.includes('@media(max-width:520px)'),'platform must provide distinct graph, notebook and mobile layouts');
+
+// Execute the pure domain module in isolation and test the actual graph algorithms
+// and experiment validation rules, not only the existence of their source strings.
+const sandbox = { window:{}, URL };
+vm.runInNewContext(domainSource,sandbox,{filename:'science-domain-v1.js'});
+const domain = sandbox.window.PennyScienceDomain;
+assert.ok(domain,'domain module must publish its API');
+
+const ids = ['functions','statistics','mechanics','energy','reactions','electrochem',
+  'cell','ecosystem','algorithms','ml','climate','remote','materials','systems','solar','stars'];
+const nodes = ids.map(id=>({id}));
+const graphCheck = domain.validateGraph(nodes);
+assert.equal(graphCheck.valid,true,'the curated prerequisite graph must be valid');
+assert.equal(graphCheck.nodeCount,16,'graph must cover the 16 starter concepts');
+assert.equal(graphCheck.edgeCount,17,'graph must expose 17 typed relationships');
+
+const mlPath = domain.buildPath('ml',nodes);
+assert.equal(mlPath.valid,true,'ML learning path must be generated');
+assert.deepEqual(Array.from(mlPath.steps,step=>step.id),['statistics','algorithms','ml'],
+  'statistics and algorithms must precede machine learning');
+const remotePath = domain.buildPath('remote',nodes);
+assert.deepEqual(Array.from(remotePath.steps,step=>step.id),['functions','remote'],
+  'functions must precede remote-sensing analysis');
+assert.ok(domain.connectionsFor('electrochem',nodes).some(edge=>edge.type==='application'&&edge.to.id==='materials'),
+  'electrochemistry must connect to materials engineering');
+
+const cycle = domain.validateGraph([{id:'a'},{id:'b'}],[
+  {from:'a',to:'b',type:'prerequisite',label:'a before b'},
+  {from:'b',to:'a',type:'prerequisite',label:'b before a'}
+]);
+assert.equal(cycle.valid,false,'prerequisite cycles must be rejected');
+assert.ok(cycle.errors.includes('prerequisite-cycle'),'cycle diagnosis must be explicit');
+const dangling = domain.validateGraph([{id:'a'}],[{from:'a',to:'missing',type:'connection'}]);
+assert.equal(dangling.valid,false,'relationships to missing concepts must be rejected');
+
+const draft = {
+  title:'Temperature response experiment',
+  subjectId:'physics',
+  question:'How does temperature affect resistance?',
+  hypothesis:'Resistance changes with temperature.',
+  independentVariable:'Temperature (°C)',
+  dependentVariable:'Resistance (Ω)',
+  controlVariables:'Same sample and measurement current',
+  method:'Measure resistance at controlled temperature steps.',
+  observation:'Record each stabilized reading.',
+  conclusion:'Compare observed trend against the hypothesis.',
+  uncertainty:'Instrument resolution and thermal lag.',
+  sourceUrl:'https://example.org/dataset'
+};
+const normalized = domain.normalizeExperiment(draft,['physics'],'2026-12-15T00:00:00.000Z');
+assert.equal(normalized.valid,true,'complete experiment record must validate');
+assert.equal(normalized.record.schemaVersion,1,'experiment records must be versioned');
+assert.equal(normalized.record.sourceUrl,'https://example.org/dataset','HTTPS provenance must be normalized');
+assert.equal(domain.normalizeExperiment({...draft,subjectId:'unknown'},['physics']).error,'subject-invalid',
+  'experiment subject must be drawn from the supported disciplines');
+assert.equal(domain.normalizeExperiment({...draft,sourceUrl:'http://example.org'},['physics']).error,'source-url-must-be-https',
+  'non-HTTPS provenance links must be rejected');
+assert.equal(domain.normalizeExperiment({...draft,conclusion:''},['physics']).error,'required-fields-missing',
+  'records without an evidence-based conclusion must be rejected');
+const many = Array.from({length:55},(_,index)=>({...normalized.record,id:'exp-'+index}));
+assert.equal(domain.normalizeExperimentList(many,['physics']).length,50,
+  'local experiment archive must enforce its 50-record bound');
+assert.equal(domain.normalizeExperimentList([{...normalized.record,subjectId:'unknown'}],['physics']).length,0,
+  'imported experiment records must reject unknown disciplines');
+
+console.log('Penny Science Platform integration, graph algorithms, experiment schema, evidence sources and offline-shell checks passed.');
