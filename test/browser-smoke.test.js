@@ -588,7 +588,7 @@ test('local evidence attachments persist in IndexedDB, download byte-for-byte an
     await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').click();
     const restoredManager = page.locator('[data-skp-evidence-files][data-skp-evidence-topic="mechanics"]').first();
     await restoredManager.locator('.skp-evidence-file-row').waitFor();
-    assert.match(await restoredManager.innerText(),/position-data\\.csv/);
+    assert.match(await restoredManager.innerText(),/position-data\.csv/);
 
     const downloadPromise = page.waitForEvent('download');
     await restoredManager.locator('[data-skp-evidence-action="download"]').click();
