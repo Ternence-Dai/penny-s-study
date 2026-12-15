@@ -338,14 +338,121 @@
     return { rows: normalized, changedCells };
   }
 
+  function isNumericIdentifier(name) {
+    return /(^|\b)(id|key|cid|code|identifier|accession|record\s*(?:id|key|number)|run\s*id)(\b|$)/i.test(String(name || ''));
+  }
+
+  function quantile(values, fraction) {
+    const sorted = values.filter(Number.isFinite).slice().sort((a, b) => a - b);
+    if (!sorted.length) return null;
+    const position = (sorted.length - 1) * Math.max(0, Math.min(1, fraction));
+    const lower = Math.floor(position);
+    const upper = Math.ceil(position);
+    return sorted[lower] + (sorted[upper] - sorted[lower]) * (position - lower);
+  }
+
+  function detectOutliers(headers, rows) {
+    const analysis = analyzeDataset(headers, rows);
+    const columns = analysis.columns.filter(column =>
+      column.type === 'numeric' && !isNumericIdentifier(column.name) && column.count >= 4
+    );
+    const rowFlags = new Map();
+    const fields = columns.map(column => {
+      const values = rows.map((row, rowIndex) => ({
+        rowIndex,
+        value: String(row[column.index] == null ? '' : row[column.index]).trim()
+      })).filter(item => item.value !== '' && Number.isFinite(Number(item.value)));
+      const numeric = values.map(item => item.value).map(Number);
+      const q1 = quantile(numeric, 0.25);
+      const q3 = quantile(numeric, 0.75);
+      const iqr = q3 - q1;
+      const lowerFence = q1 - 1.5 * iqr;
+      const upperFence = q3 + 1.5 * iqr;
+      const lowerExtreme = q1 - 3 * iqr;
+      const upperExtreme = q3 + 3 * iqr;
+      let outlierCount = 0;
+      let extremeCount = 0;
+      values.forEach(item => {
+        const value = Number(item.value);
+        if (value < lowerFence || value > upperFence) {
+          outlierCount += 1;
+          const current = rowFlags.get(item.rowIndex) || { rowIndex: item.rowIndex, fields: [] };
+          current.fields.push(column.name);
+          rowFlags.set(item.rowIndex, current);
+        }
+        if (value < lowerExtreme || value > upperExtreme) extremeCount += 1;
+      });
+      return {
+        name: column.name,
+        count: values.length,
+        q1,
+        q3,
+        iqr,
+        lowerFence,
+        upperFence,
+        outlierCount,
+        extremeCount
+      };
+    });
+    return {
+      fields,
+      flaggedRows: Array.from(rowFlags.values()).sort((a, b) => a.rowIndex - b.rowIndex),
+      flaggedRowCount: rowFlags.size,
+      method: 'Tukey 1.5×IQR / 3×IQR',
+      minimumValues: 4
+    };
+  }
+
+  function imputeMissingWithMedian(headers, rows) {
+    const analysis = analyzeDataset(headers, rows);
+    const numericColumns = analysis.columns.filter(column => column.type === 'numeric' && column.count > 0);
+    const medians = new Map();
+    numericColumns.forEach(column => {
+      const values = rows.map(row => String(row[column.index] == null ? '' : row[column.index]).trim())
+        .filter(value => value !== '')
+        .map(Number)
+        .filter(Number.isFinite);
+      if (values.length) medians.set(column.index, median(values));
+    });
+    let filledCells = 0;
+    const filledByField = {};
+    const normalized = rows.map(row => row.map((value, index) => {
+      if (String(value == null ? '' : value).trim() !== '' || !medians.has(index)) return value;
+      filledCells += 1;
+      filledByField[headers[index]] = (filledByField[headers[index]] || 0) + 1;
+      return String(medians.get(index));
+    }));
+    return {
+      rows: normalized,
+      filledCells,
+      filledByField,
+      untouchedMissing: Math.max(0, analyzeDataset(headers, normalized).missingCells)
+    };
+  }
+
+  function dropRowsWithMissing(headers, rows) {
+    analyzeDataset(headers, rows);
+    const kept = rows.filter(row => row.every(value => String(value == null ? '' : value).trim() !== ''));
+    return { rows: kept.map(row => row.slice()), removed: rows.length - kept.length };
+  }
+
+  function removeOutlierRows(headers, rows) {
+    const report = detectOutliers(headers, rows);
+    const flagged = new Set(report.flaggedRows.map(item => item.rowIndex));
+    const kept = rows.filter((_, index) => !flagged.has(index));
+    return {
+      rows: kept.map(row => row.slice()),
+      removed: flagged.size,
+      fields: report.fields.filter(field => field.outlierCount > 0).map(field => field.name),
+      report
+    };
+  }
+
   function correlationMatrix(headers, rows) {
     const analysis = analyzeDataset(headers, rows);
-    const numericCandidates = analysis.columns.filter(column => {
-      if (column.type !== 'numeric') return false;
-      // Numeric-looking identifiers are labels, not measurements; correlating
-      // record keys/CIDs can create mathematically valid but meaningless results.
-      return !/(^|\b)(id|key|cid|code|identifier|accession|record\s*(?:id|key|number)|run\s*id)(\b|$)/i.test(column.name);
-    });
+    const numericCandidates = analysis.columns.filter(column =>
+      column.type === 'numeric' && !isNumericIdentifier(column.name)
+    );
     const numeric = numericCandidates.slice(0, 8);
     const pairs = [];
     for (let left = 0; left < numeric.length; left += 1) {
@@ -417,6 +524,10 @@
     filterRows,
     removeDuplicateRows,
     trimRows,
+    detectOutliers,
+    imputeMissingWithMedian,
+    dropRowsWithMissing,
+    removeOutlierRows,
     correlationMatrix,
     toCsv
   });
@@ -765,6 +876,70 @@
     parent.appendChild(panel);
   }
 
+  function renderDataDiagnostics(parent, rows) {
+    const report = detectOutliers(dataset.headers, rows);
+    const analysis = analyzeDataset(dataset.headers, rows);
+    const panel = el('section', 'pdw-panel pdw-diagnostics-panel');
+    panel.append(
+      el('h4', '', '缺失值与异常值诊断'),
+      el('p', 'pdw-panel-note', '数值缺失可按列中位数填补，或删除含缺失值的整行。异常值采用 Tukey IQR 围栏识别，仅作标记；是否剔除由你决定。')
+    );
+    const summary = el('div', 'pdw-diagnostic-summary');
+    summary.append(
+      el('span', '', '当前视图缺失单元格：' + analysis.missingCells),
+      el('span', '', 'IQR 标记异常行：' + report.flaggedRowCount),
+      el('span', '', '可检测数值字段：' + report.fields.length)
+    );
+    panel.appendChild(summary);
+    if (report.fields.length) {
+      const wrap = el('div', 'pdw-table-wrap');
+      const table = el('table', 'pdw-table pdw-diagnostic-table');
+      const head = el('tr');
+      ['测量字段', '有效值 n', 'Q1', 'Q3', 'IQR 下界', 'IQR 上界', '异常值', '极端异常'].forEach(label => head.appendChild(el('th', '', label)));
+      const thead = el('thead');
+      thead.appendChild(head);
+      table.appendChild(thead);
+      const body = el('tbody');
+      report.fields.forEach(field => {
+        const row = el('tr');
+        [
+          field.name,
+          field.count,
+          Number(field.q1).toPrecision(5),
+          Number(field.q3).toPrecision(5),
+          Number(field.lowerFence).toPrecision(5),
+          Number(field.upperFence).toPrecision(5),
+          field.outlierCount,
+          field.extremeCount
+        ].forEach(value => row.appendChild(el('td', '', value)));
+        body.appendChild(row);
+      });
+      table.appendChild(body);
+      wrap.appendChild(table);
+      panel.appendChild(wrap);
+    } else {
+      panel.appendChild(el('p', 'pdw-empty', '当前视图没有满足至少 4 个有效观测值的非标识符数值字段，暂不执行 IQR 异常值判定。'));
+    }
+    const actions = el('div', 'pdw-cleaning-row');
+    const impute = el('button', 'pdw-action pdw-action-primary', '数值缺失按中位数填补');
+    impute.type = 'button';
+    impute.dataset.pdwAction = 'impute-median';
+    impute.disabled = analysis.missingCells === 0 || !report.fields.length &&
+      !analysis.columns.some(column => column.type === 'numeric' && column.count > 0);
+    const drop = el('button', 'pdw-action', '删除含缺失值的行');
+    drop.type = 'button';
+    drop.dataset.pdwAction = 'drop-missing';
+    drop.disabled = analysis.missingCells === 0;
+    const removeOutliers = el('button', 'pdw-action', '剔除 IQR 异常行（' + report.flaggedRowCount + '）');
+    removeOutliers.type = 'button';
+    removeOutliers.dataset.pdwAction = 'remove-outliers';
+    removeOutliers.disabled = report.flaggedRowCount === 0;
+    actions.append(impute, drop, removeOutliers);
+    panel.appendChild(actions);
+    panel.appendChild(el('p', 'pdw-provenance-note', 'IQR 规则：低于 Q1−1.5×IQR 或高于 Q3+1.5×IQR 标记为异常；超过 3×IQR 围栏计为极端异常。数字标识符不会参加测量异常分析。异常标记不等于数据错误。'));
+    parent.appendChild(panel);
+  }
+
   function renderCorrelation(parent, rows) {
     const matrix = correlationMatrix(dataset.headers, rows);
     const panel = el('section', 'pdw-panel pdw-correlation-panel');
@@ -954,6 +1129,7 @@
 
     renderProvenance(content);
     renderFilterAndCleaning(content, analysis, rows.length, dataset.rows.length);
+    renderDataDiagnostics(content, rows);
     renderMetrics(content, analysis);
     renderChart(content, analysis, rows);
     renderCorrelation(content, rows);
@@ -1041,6 +1217,35 @@
       renderDataset();
       const status = document.getElementById('pdw-status');
       if (status) status.textContent = '空白修剪完成：调整 ' + result.changedCells + ' 个单元格；原始导入数据仍可恢复。';
+    } else if (action.dataset.pdwAction === 'impute-median') {
+      const result = imputeMissingWithMedian(dataset.headers, dataset.rows);
+      dataset.rows = result.rows;
+      recordTransformation('数值缺失中位数填补', '填补 ' + result.filledCells + ' 个单元格；仅处理识别为数值的字段');
+      activeFilter = null;
+      saveDataset();
+      renderDataset();
+      const status = document.getElementById('pdw-status');
+      if (status) status.textContent = result.filledCells
+        ? '已按各数值字段中位数填补 ' + result.filledCells + ' 个单元格；分类字段缺失值保持不变。原始数据仍可恢复。'
+        : '未填补任何单元格：没有可用的数值字段中位数，或没有数值缺失值。';
+    } else if (action.dataset.pdwAction === 'drop-missing') {
+      const result = dropRowsWithMissing(dataset.headers, dataset.rows);
+      dataset.rows = result.rows;
+      recordTransformation('删除含缺失值的行', '删除 ' + result.removed + ' 行；每个保留行均无空白单元格');
+      activeFilter = null;
+      saveDataset();
+      renderDataset();
+      const status = document.getElementById('pdw-status');
+      if (status) status.textContent = '已删除 ' + result.removed + ' 行含缺失值记录；原始数据仍可恢复。';
+    } else if (action.dataset.pdwAction === 'remove-outliers') {
+      const result = removeOutlierRows(dataset.headers, dataset.rows);
+      dataset.rows = result.rows;
+      recordTransformation('剔除 IQR 异常行', '删除 ' + result.removed + ' 行；涉及字段：' + (result.fields.join('、') || '无'));
+      activeFilter = null;
+      saveDataset();
+      renderDataset();
+      const status = document.getElementById('pdw-status');
+      if (status) status.textContent = '已根据 IQR 围栏剔除 ' + result.removed + ' 行；异常字段：' + (result.fields.join('、') || '无') + '。原始数据仍可恢复。';
     } else if (action.dataset.pdwAction === 'restore') {
       if (!dataset.originalRows) {
         const status = document.getElementById('pdw-status');
