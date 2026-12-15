@@ -377,7 +377,7 @@ test('practical learning artifacts persist as drafts, submit with self-review an
     await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').click();
     const form = page.locator('[data-skp-artifact-form][data-skp-artifact-topic="mechanics"]');
     await form.waitFor();
-    assert.match(await form.locator('..').innerText(), /学习者自评量表/);
+    assert.match(await form.locator('fieldset').innerText(), /学习者自评量表/);
     await form.locator('textarea[name="workSummary"]').fill(
       '已整理小车运动的原始位置数据，完成时间标定、速度计算、加速度拟合，并保留逐步计算过程与结果。'
     );
