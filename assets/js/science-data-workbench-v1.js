@@ -340,7 +340,12 @@
 
   function correlationMatrix(headers, rows) {
     const analysis = analyzeDataset(headers, rows);
-    const numeric = analysis.columns.filter(column => column.type === 'numeric').slice(0, 8);
+    const numeric = analysis.columns.filter(column => {
+      if (column.type !== 'numeric') return false;
+      // Numeric-looking identifiers are labels, not measurements; correlating
+      // record keys/CIDs can create mathematically valid but meaningless results.
+      return !/(^|\\b)(id|key|cid|code|identifier|accession|record\\s*(?:id|key|number)|run\\s*id)(\\b|$)/i.test(column.name);
+    }).slice(0, 8);
     const pairs = [];
     for (let left = 0; left < numeric.length; left += 1) {
       for (let right = left + 1; right < numeric.length; right += 1) {
