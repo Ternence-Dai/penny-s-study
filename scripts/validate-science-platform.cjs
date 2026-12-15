@@ -45,7 +45,7 @@ assert.ok(js.includes('https://api.gbif.org/v1/occurrence/search'),'GBIF occurre
 assert.ok(js.includes('https://exoplanetarchive.ipac.caltech.edu/TAP/sync'),'NASA TAP query must be generated from the official service');
 assert.ok(js.includes('externalOnly:true') && js.includes('受控的同源代理'),'NASA TAP must remain an external link until a same-origin proxy is available');
 assert.ok(js.includes('select top 12 pl_name,hostname,pl_rade,pl_masse,ra,dec from ps where default_flag=1'),'NASA TAP query must be bounded and select the default parameter set');
-assert.ok(js.includes("url.searchParams.set('hasCoordinate','true')") && js.includes("url.searchParams.set('limit','12')"),'GBIF search must constrain coordinates and result volume');
+assert.ok(js.includes("url.searchParams.set('hasCoordinate','true')") && js.includes("url.searchParams.set('limit',String(limit))") && js.includes("url.searchParams.set('offset',String(offset))") && js.includes('Math.min(300,100000-offset'),'GBIF search must constrain coordinates, dynamic page size, and safe offsets');
 assert.ok(js.includes('MolecularFormula,MolecularWeight,IUPACName'),'PubChem query must select defined chemical properties');
 assert.ok(js.includes('DATA_CACHE_TTL = 6 * 60 * 60 * 1000'),'scientific API results must use bounded six-hour caching');
 assert.ok(js.includes("const spacing=source==='pubchem'?1000:500") && js.includes('openDataFetchQueue'),'public data API requests must be serialized and rate spaced');
