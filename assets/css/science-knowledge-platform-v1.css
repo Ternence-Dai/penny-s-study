@@ -191,3 +191,26 @@ body[data-workspace="study"] .science-knowledge-platform{--skp-ink:#f0f5ff;--skp
 .skp-topic-evidence .skp-evidence-note{padding-top:7px;border-top:1px solid #335466;color:#c6b28d}
 .skp-topic-evidence--missing{border-color:#a65d56}
 @media(max-width:620px){.skp-topic-evidence{padding:11px}.skp-topic-evidence-heading{align-items:flex-start;flex-direction:column}}
+
+/* Formative topic checks: keyboard-usable, explicitly unreviewed content. */
+.skp-topic-quiz{display:grid;gap:11px;margin:15px 0;padding:15px;border:1px solid #4c7184;border-radius:11px;background:linear-gradient(145deg,#122e40,#17283e)}
+.skp-quiz-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.skp-quiz-heading h4{margin:3px 0 0;color:#eef7ff;font-size:15px}
+.skp-quiz-review-state{flex:0 0 auto;color:#f1d1a0;border:1px solid #826d50;border-radius:999px;padding:4px 8px;font-size:8px;font-weight:850}
+.skp-quiz-prompt{margin:0;color:#dbeaf4;font-size:12px;font-weight:750;line-height:1.7}
+.skp-topic-quiz fieldset{display:grid;gap:7px;margin:0;padding:0;border:0}
+.skp-topic-quiz legend{margin-bottom:6px;color:#9bb9cb;font-size:9px;font-weight:850}
+.skp-quiz-option{display:flex;align-items:flex-start;gap:9px;padding:10px;border:1px solid #3c596f;border-radius:8px;background:#142d42;color:#dbe8f1;font-size:10px;line-height:1.6;cursor:pointer}
+.skp-quiz-option:has(input:checked){border-color:#7bc9bb;background:#1b4050}
+.skp-quiz-option input{flex:0 0 auto;margin:2px 0 0;accent-color:#79c8b8}
+.skp-quiz-option:focus-within{outline:3px solid #8bd3c7;outline-offset:2px}
+.skp-quiz-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.skp-quiz-actions button{min-height:38px}
+.skp-quiz-actions>span{margin-left:auto;color:#9db4c8;font-size:9px}
+.skp-quiz-feedback{margin:0;padding:10px;border-left:3px solid #58788b;background:#102738;color:#a9c1d2;font-size:10px;line-height:1.7}
+.skp-quiz-feedback[data-result="correct"]{border-left-color:#68bca9;color:#b5e8da}
+.skp-quiz-feedback[data-result="incorrect"]{border-left-color:#c58a64;color:#f0d0b5}
+.skp-quiz-feedback:empty{display:none}
+.skp-topic-quiz--missing{border-color:#8c665b}
+.skp-topic-quiz [hidden]{display:none!important}
+@media(max-width:620px){.skp-topic-quiz{padding:11px}.skp-quiz-heading{align-items:flex-start;flex-direction:column}.skp-quiz-actions{align-items:stretch}.skp-quiz-actions button{flex:1}.skp-quiz-actions>span{width:100%;margin:0}}
