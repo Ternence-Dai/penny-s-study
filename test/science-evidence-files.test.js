@@ -18,7 +18,7 @@ test('evidence files expose bounded local-only attachment policy', () => {
 
 test('evidence file validation accepts supported files and sanitizes names', () => {
   const result = api.inspectFile('mechanics', {
-    name:'raw\u0000-position-data.csv', type:'text/csv', size:128
+    name:'raw' + String.fromCharCode(0) + '-position-data.csv', type:'text/csv', size:128
   });
   assert.equal(result.valid, true);
   assert.equal(result.metadata.name, 'raw-position-data.csv');
@@ -26,7 +26,7 @@ test('evidence file validation accepts supported files and sanitizes names', () 
   assert.equal(api.inspectFile('energy', {
     name:'thermal-image.PNG', type:'image/png', size:1024
   }).valid, true);
-  assert.equal(api.sanitizeFilename('../../unsafe\nname.pdf'), '.._.._unsafename.pdf');
+  assert.equal(api.sanitizeFilename('../../unsafe' + String.fromCharCode(10) + 'name.pdf'), '.._.._unsafename.pdf');
 });
 
 test('evidence file validation rejects unknown topics, unsupported types and MIME mismatches', () => {
