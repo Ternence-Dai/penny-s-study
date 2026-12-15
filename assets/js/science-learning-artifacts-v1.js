@@ -57,9 +57,9 @@
       }
       if (record.status === 'draft' && record.submittedAt !== null) errors.push(prefix + 'draft-cannot-have-submitted-at');
       if (record.status === 'submitted') {
-        if (record.workSummary.trim().length < 30) errors.push(prefix + 'submission-work-summary-too-short');
-        if (record.evidence.trim().length < 10) errors.push(prefix + 'submission-evidence-too-short');
-        if (record.reflection.trim().length < 10) errors.push(prefix + 'submission-reflection-too-short');
+        if (typeof record.workSummary !== 'string' || record.workSummary.trim().length < 30) errors.push(prefix + 'submission-work-summary-too-short');
+        if (typeof record.evidence !== 'string' || record.evidence.trim().length < 10) errors.push(prefix + 'submission-evidence-too-short');
+        if (typeof record.reflection !== 'string' || record.reflection.trim().length < 10) errors.push(prefix + 'submission-reflection-too-short');
         if (!record.submittedAt) errors.push(prefix + 'submission-timestamp-required');
         if (!scores || !SCORE_KEYS.every(key => Number.isInteger(scores[key]) && scores[key] >= 1 && scores[key] <= 2)) {
           errors.push(prefix + 'submission-self-assessment-incomplete');
