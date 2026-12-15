@@ -189,8 +189,7 @@
     const rows=state.topicQuizAttempts;
     const valid=Array.isArray(rows)&&rows.length<=MAX_TOPIC_QUIZ_ATTEMPTS&&rows.every(row=>
       row&&typeof row==='object'&&
-      PRACTICE.get(row.topicId)&&
-      row.questionId===PRACTICE.get(row.topicId).questionId&&
+      PRACTICE.getQuestion(row.topicId,row.questionId)&&
       ['a','b','c','d'].includes(row.selectedOptionId)&&
       typeof row.correct==='boolean'&&
       typeof row.at==='string'&&Number.isFinite(Date.parse(row.at))
@@ -202,9 +201,11 @@
     }
     return rows;
   }
-  function recordTopicQuizAttempt(topicId,selectedOptionId) {
+  function recordTopicQuizAttempt(topicId,questionIdOrOptionId,selectedOptionMaybe) {
     if(stateStorageLocked)throw new Error('科学学习记录已进入保护模式，答题记录未保存。');
-    const question=PRACTICE.get(topicId);
+    const legacyCall=selectedOptionMaybe===undefined;
+    const selectedOptionId=legacyCall?questionIdOrOptionId:selectedOptionMaybe;
+    const question=legacyCall?PRACTICE.get(topicId):PRACTICE.getQuestion(topicId,questionIdOrOptionId);
     if(!question||!question.options.some(option=>option.id===selectedOptionId))throw new Error('题目或选项无效。');
     const state=readState();
     if(stateStorageLocked)throw new Error('科学学习记录已进入保护模式，答题记录未保存。');
@@ -224,18 +225,32 @@
     return attempt;
   }
   function renderTopicQuiz(topicId) {
-    const question=PRACTICE&&PRACTICE.get(topicId);
-    if(!question)return '<section class="skp-topic-quiz skp-topic-quiz--missing"><b>知识检验尚未配置</b><p>当前主题没有可验证的练习题，不会以空白练习冒充完成。</p></section>';
+    const topic=PRACTICE&&PRACTICE.get(topicId);
+    const questions=topic&&Array.isArray(topic.questions)?topic.questions:[];
+    if(!topic||!questions.length)return '<section class="skp-topic-quiz skp-topic-quiz--missing"><b>知识检验尚未配置</b><p>当前主题没有可验证的练习题，不会用空白练习冒充完成。</p></section>';
     const history=readTopicQuizAttempts().filter(row=>row.topicId===topicId);
     const correct=history.filter(row=>row.correct).length;
-    return '<section class="skp-topic-quiz" aria-labelledby="skp-quiz-title-'+escapeHtml(topicId)+'">'+
-      '<div class="skp-quiz-heading"><div><span class="skp-eyebrow">FORMATIVE CHECK / '+escapeHtml(question.questionVersion)+'</span><h4 id="skp-quiz-title-'+escapeHtml(topicId)+'">知识检验</h4></div><span class="skp-quiz-review-state">题目待审校</span></div>'+
-      '<p class="skp-quiz-prompt">'+escapeHtml(question.prompt)+'</p>'+
-      '<form data-skp-topic-quiz data-skp-topic-id="'+escapeHtml(topicId)+'"><fieldset><legend>选择一个答案</legend>'+
-      question.options.map(option=>'<label class="skp-quiz-option" for="skp-quiz-'+escapeHtml(topicId)+'-'+option.id+'"><input id="skp-quiz-'+escapeHtml(topicId)+'-'+option.id+'" type="radio" name="skp-quiz-answer" value="'+option.id+'"><span>'+escapeHtml(option.label)+'</span></label>').join('')+
-      '</fieldset><div class="skp-quiz-actions"><button type="button" class="skp-primary" data-skp-quiz-submit>检查答案</button><button type="button" class="skp-secondary" data-skp-quiz-retry hidden>再练一次</button><span data-skp-quiz-summary>'+history.length+' 次答题 · '+correct+' 次答对</span></div>'+
-      '<p class="skp-quiz-feedback" data-skp-quiz-feedback role="status" aria-live="polite">答题后显示解释。该练习不替代正式考试或专业判断。</p></form>'+
-      '</section>';
+    const answeredIds=new Set(history.map(row=>row.questionId));
+    const labels={recall:'基础回忆',understand:'概念理解',apply:'应用计算',analyze:'分析诊断'};
+    const cards=questions.map((question,index)=>{
+      const ordinal=String(index+1).padStart(2,'0');
+      const inputPrefix=index===0?'skp-quiz-'+topicId:'skp-quiz-'+topicId+'-'+ordinal;
+      const attemptHistory=history.filter(row=>row.questionId===question.questionId);
+      const attemptCorrect=attemptHistory.filter(row=>row.correct).length;
+      return '<article class="skp-quiz-question-card" data-skp-question-id="'+escapeHtml(question.questionId)+'" data-question-level="'+escapeHtml(question.level)+'">'+
+        '<div class="skp-quiz-question-heading"><span>第 '+(index+1)+' / '+questions.length+' 题</span><b>'+escapeHtml(labels[question.level]||question.level)+'</b></div>'+
+        '<p class="skp-quiz-prompt">'+escapeHtml(question.prompt)+'</p>'+
+        '<fieldset><legend>选择一个答案</legend>'+
+        question.options.map(option=>'<label class="skp-quiz-option" for="'+inputPrefix+'-'+option.id+'"><input id="'+inputPrefix+'-'+option.id+'" type="radio" name="skp-quiz-answer-'+escapeHtml(question.questionId)+'" value="'+option.id+'"><span>'+escapeHtml(option.label)+'</span></label>').join('')+
+        '</fieldset><div class="skp-quiz-actions"><button type="button" class="skp-primary" data-skp-quiz-submit>检查答案</button><button type="button" class="skp-secondary" data-skp-quiz-retry hidden>重新作答</button><span>'+attemptHistory.length+' 次尝试 · '+attemptCorrect+' 次答对</span></div>'+
+        '<p class="skp-quiz-feedback" data-skp-quiz-feedback role="status" aria-live="polite">提交后显示正确答案与逐题解析。</p></article>';
+    }).join('');
+    return '<section class="skp-topic-quiz" data-skp-topic-quiz data-skp-topic-id="'+escapeHtml(topicId)+'" aria-labelledby="skp-quiz-title-'+escapeHtml(topicId)+'">'+
+      '<div class="skp-quiz-heading"><div><span class="skp-eyebrow">FORMATIVE CHECK / '+escapeHtml(topic.questionVersion)+'</span><h4 id="skp-quiz-title-'+escapeHtml(topicId)+'">分层知识检验 · '+questions.length+' 题</h4></div><span class="skp-quiz-review-state">题目待学科审校</span></div>'+
+      '<p class="skp-quiz-guide">按照基础回忆 → 概念理解 → 应用计算 → 分析诊断完成练习。每道题独立反馈并保存记录；练习正确率不等于正式考试成绩或课程掌握认证。</p>'+
+      '<div class="skp-quiz-progress"><span>已完成 '+answeredIds.size+' / '+questions.length+' 个不同题目</span><strong data-skp-quiz-summary>'+history.length+' 次答题 · '+correct+' 次答对</strong></div>'+
+      '<div class="skp-quiz-question-list">'+cards+'</div>'+
+      '<p class="skp-quiz-disclaimer">题库版本 '+escapeHtml(topic.questionVersion)+' · 所有题目当前均待人工审核。该练习不替代正式考试或专业判断。</p></section>';
   }
 
   function downloadRawText(filename, raw) {
@@ -891,29 +906,34 @@
     modal.addEventListener('click', event => {
       const quizSubmit=event.target.closest('[data-skp-quiz-submit]');
       if(quizSubmit){
-        const form=quizSubmit.closest('[data-skp-topic-quiz]');
-        const quizTopicId=form&&form.dataset.skpTopicId;
-        const question=quizTopicId&&PRACTICE.get(quizTopicId);
-        const selected=form&&form.querySelector('input[name="skp-quiz-answer"]:checked');
-        const feedback=form&&form.querySelector('[data-skp-quiz-feedback]');
+        const section=quizSubmit.closest('[data-skp-topic-quiz]');
+        const questionCard=quizSubmit.closest('[data-skp-question-id]');
+        const quizTopicId=section&&section.dataset.skpTopicId;
+        const questionId=questionCard&&questionCard.dataset.skpQuestionId;
+        const question=quizTopicId&&questionId&&PRACTICE.getQuestion(quizTopicId,questionId);
+        const selected=questionCard&&questionCard.querySelector('input:checked');
+        const feedback=questionCard&&questionCard.querySelector('[data-skp-quiz-feedback]');
         if(!question||!selected){if(feedback)feedback.textContent='请先选择一个答案。';return;}
         const isCorrect=selected.value===question.answerId;
-        form.querySelectorAll('input[name="skp-quiz-answer"]').forEach(input=>{input.disabled=true;});
+        questionCard.querySelectorAll('input[type="radio"]').forEach(input=>{input.disabled=true;});
         quizSubmit.disabled=true;
-        const retry=form.querySelector('[data-skp-quiz-retry]');
+        const retry=questionCard.querySelector('[data-skp-quiz-retry]');
         if(retry)retry.hidden=false;
         let saved=true;
         let saveError='';
-        try{recordTopicQuizAttempt(quizTopicId,selected.value);}catch(error){saved=false;saveError=error.message;}
+        try{recordTopicQuizAttempt(quizTopicId,questionId,selected.value);}catch(error){saved=false;saveError=error.message;}
         if(saved){
-          const summary=form.querySelector('[data-skp-quiz-summary]');
+          const summary=section.querySelector('[data-skp-quiz-summary]');
           if(summary){
             const attempts=readTopicQuizAttempts().filter(row=>row.topicId===quizTopicId);
+            const completedIds=new Set(attempts.map(row=>row.questionId));
             summary.textContent=attempts.length+' 次答题 · '+attempts.filter(row=>row.correct).length+' 次答对';
+            const progress=section.querySelector('.skp-quiz-progress>span');
+            if(progress)progress.textContent='已完成 '+completedIds.size+' / '+(PRACTICE.get(quizTopicId).questions||[]).length+' 个不同题目';
           }
         }
         if(feedback){
-          feedback.textContent=(isCorrect?'回答正确。':'这次没有答对。')+question.explanation+
+          feedback.textContent=(isCorrect?'回答正确。':'这次没有答对。')+'正确答案：'+question.options.find(option=>option.id===question.answerId).label+'。'+question.explanation+
             (saved?' 本次答题已保存到本机。':' 本次结果未保存：'+saveError);
           feedback.dataset.result=isCorrect?'correct':'incorrect';
         }
@@ -921,13 +941,12 @@
       }
       const quizRetry=event.target.closest('[data-skp-quiz-retry]');
       if(quizRetry){
-        const form=quizRetry.closest('[data-skp-topic-quiz]');
-        if(form){
-          form.reset();
-          form.querySelectorAll('input[name="skp-quiz-answer"]').forEach(input=>{input.disabled=false;});
-          const submit=form.querySelector('[data-skp-quiz-submit]');
+        const questionCard=quizRetry.closest('[data-skp-question-id]');
+        if(questionCard){
+          questionCard.querySelectorAll('input[type="radio"]').forEach(input=>{input.disabled=false;input.checked=false;});
+          const submit=questionCard.querySelector('[data-skp-quiz-submit]');
           if(submit)submit.disabled=false;
-          const feedback=form.querySelector('[data-skp-quiz-feedback]');
+          const feedback=questionCard.querySelector('[data-skp-quiz-feedback]');
           if(feedback){feedback.textContent='已重置。重新选择答案后检查。';delete feedback.dataset.result;}
           quizRetry.hidden=true;
         }
