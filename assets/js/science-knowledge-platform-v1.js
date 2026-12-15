@@ -69,9 +69,10 @@
   function allTopics() { return subjects.flatMap(subject => subject.topics.map(topic => Object.assign({subjectId:subject.id,subjectName:subject.name}, topic))); }
   function progress() {
     const state = readState();
-    const completed = Array.isArray(state.completed) ? state.completed : [];
-    const reviewed = Array.isArray(state.reviewed) ? state.reviewed : [];
-    return {completed,reviewed,streak:Number.isFinite(state.streak) ? state.streak : 0};
+    const validIds = new Set(subjects.flatMap(subject => subject.topics.map(topic => topic.id)));
+    const completed = Array.isArray(state.completed) ? Array.from(new Set(state.completed.filter(id => validIds.has(id)))) : [];
+    const reviewed = Array.isArray(state.reviewed) ? Array.from(new Set(state.reviewed.filter(id => validIds.has(id)))) : [];
+    return {completed,reviewed,streak:Number.isFinite(state.streak) ? Math.max(0, state.streak) : 0};
   }
   function topicCard(subject, topic) {
     const done = progress().completed.includes(topic.id);
@@ -111,7 +112,7 @@
     const done = p.completed.includes(id);
     const modal = document.createElement('div');
     modal.className = 'skp-modal-backdrop';
-    modal.innerHTML = '<section class="skp-modal" role="dialog" aria-modal="true" aria-labelledby="skp-modal-title"><button class="skp-modal-close" type="button" aria-label="关闭">×</button><span class="skp-eyebrow">'+escapeHtml(subject.name)+' / '+escapeHtml(topic.level)+'</span><h3 id="skp-modal-title">'+escapeHtml(topic.name)+'</h3><p class="skp-modal-question">'+escapeHtml(topic.question)+'</p><div class="skp-modal-body">'+escapeHtml(topic.body)+'</div><div class="skp-practice-prompt"><b>实践任务</b><p>'+escapeHtml(topic.practice)+'</p></div><div class="skp-modal-actions"><button type="button" class="skp-secondary" data-skp-close>稍后学习</button><button type="button" class="skp-primary" data-skp-complete="'+escapeHtml(id)+'">'+(done?'取消完成标记':'标记已学完')+'</button></div><small>学习完成标记仅表示你主动记录了本主题，不代表通过考试或获得知识认证。</small></section>';
+    modal.innerHTML = '<section class="skp-modal" role="dialog" aria-modal="true" aria-labelledby="skp-modal-title"><button class="skp-modal-close" type="button" data-skp-close aria-label="关闭">×</button><span class="skp-eyebrow">'+escapeHtml(subject.name)+' / '+escapeHtml(topic.level)+'</span><h3 id="skp-modal-title">'+escapeHtml(topic.name)+'</h3><p class="skp-modal-question">'+escapeHtml(topic.question)+'</p><div class="skp-modal-body">'+escapeHtml(topic.body)+'</div><div class="skp-practice-prompt"><b>实践任务</b><p>'+escapeHtml(topic.practice)+'</p></div><div class="skp-modal-actions"><button type="button" class="skp-secondary" data-skp-close>稍后学习</button><button type="button" class="skp-primary" data-skp-complete="'+escapeHtml(id)+'">'+(done?'取消完成标记':'标记已学完')+'</button></div><small>学习完成标记仅表示你主动记录了本主题，不代表通过考试或获得知识认证。</small></section>';
     document.body.appendChild(modal);
     modal.querySelector('.skp-modal-close').focus();
     modal.addEventListener('click', event => {
