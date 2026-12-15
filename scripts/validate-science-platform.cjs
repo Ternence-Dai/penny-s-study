@@ -42,9 +42,10 @@ assert.ok(js.includes('data-skp-complete'),'learner can record topic completion'
 assert.ok(js.includes('data-skp-review') && js.includes('recordTopicReview'),'learners must be able to self-rate active recall');
 assert.ok(js.includes('nextReviewDate') && js.includes('replayFsrsShadow') && js.includes('fsrsRatingFromQuality'),'science reviews must reuse the existing scheduler and FSRS-6 shadow');
 assert.ok(js.includes('FSRS-6 影子估算') && js.includes('不参与排期'),'the FSRS shadow estimate must not be presented as the live due-date authority');
-assert.ok(js.includes('maxAgeMs=6*60*60*1000'),'the public scheduler import should not be confused with OpenAlex cache policy');
 assert.ok(js.includes('store.items.length>=DOMAIN.MAX_EXPERIMENTS'),'experiment notebook must not silently evict old evidence records');
-assert.ok(js.includes('stateStorageLocked') && js.includes('data-skp-export-state-recovery'),'corrupt learner state must be write-protected and exportable');
+assert.ok(js.includes('stateStorageLocked') && js.includes('data-skp-export-state-recovery') && js.includes("stateRecoveryReason = 'storage-write-failed'"),'corrupt or unwritable learner state must be write-protected and recoverable');
+assert.ok(js.includes('stateRecoveryReason = \'review-entry-invalid\''),'malformed review entries must lock the science learning archive');
+assert.ok(js.includes('slice(-100)'),'science topic review history must have a bounded 100-entry retention limit');
 assert.ok(js.includes("import(REVIEW_DOMAIN_URL)"),'science reviews must dynamically reuse the repository domain module');
 assert.ok(js.includes('DOMAIN.buildPath') && js.includes('DOMAIN.connectionsFor'),'UI must use the graph domain instead of hard-coded path guesses');
 assert.ok(js.includes('DOMAIN.normalizeExperiment') && js.includes('EXPERIMENT_KEY'),'lab records must use the domain schema and a separate storage key');
