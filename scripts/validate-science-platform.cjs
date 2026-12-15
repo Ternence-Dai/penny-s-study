@@ -44,6 +44,10 @@ assert.ok(js.includes('DATA_CACHE_TTL = 6 * 60 * 60 * 1000'),'scientific API res
 assert.ok(js.includes('td.textContent=value===null||value===undefined||value===\'\'?'—':String(value)'),'external dataset values must be rendered as text, not HTML');
 assert.ok(js.includes('data-skp-export-open-data') && js.includes('exportOpenDataCsv'),'live query results must be exportable as CSV');
 assert.ok(js.includes('openDataRequestId') && js.includes('requestId===openDataRequestId'),'only the latest open-data query may update the result panel');
+assert.ok(js.includes('function safeOpenDataHref') && js.includes("url.protocol==='https:'") && js.includes('allowedHosts.includes(url.hostname)'),'cached data-source links must be HTTPS and host allowlisted');
+assert.ok(js.includes('openDataHostPolicy(result.source)'),'live API and documentation links must be selected from source-specific host policies');
+assert.ok(js.includes('https://techdocs.gbif.org/en/openapi/v1/occurrence') && js.includes('https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest'),'failed live queries must expose official source documentation');
+assert.ok(js.includes('浏览器跨源限制或数据源限流'),'failed live queries must explain browser/network/rate-limit failure modes');
 assert.ok(js.includes('maxAgeMs=6*60*60*1000'),'research searches must be cached for six hours');
 assert.ok(js.includes('target.replaceChildren()') && js.includes('title.textContent = item.title'),'untrusted research metadata must be inserted as text, not HTML');
 assert.ok(js.includes("parsedUrl.protocol==='https:'"),'external research result links must reject non-HTTPS protocols');
