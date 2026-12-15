@@ -597,6 +597,7 @@ test('local evidence attachments persist in IndexedDB, download byte-for-byte an
     const downloadPath = await download.path();
     assert.ok(downloadPath,'browser must materialize the evidence download');
     assert.equal(await readFile(downloadPath,'utf8'),csv,'downloaded source bytes must match the original upload');
+    assert.equal(await restoredManager.locator('[data-skp-evidence-action="download"]').isEnabled(),true,'download action must remain reusable after success');
 
     await restoredManager.locator('[data-skp-evidence-action="delete"]').click();
     await page.waitForFunction(() =>
