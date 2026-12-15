@@ -36,7 +36,7 @@ const APP_SHELL = [
   './src/domain/index.js?v=20261215-science-review-v1',
   './assets/js/science-domain-v1.js?v=20261215-domain-v1',
   './assets/js/science-knowledge-platform-v1.js?v=20261215-science-v1',
-  './assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v1'
+  './assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v2'
 ];
 const PRECACHED_URLS = new Set(APP_SHELL.map(asset => new URL(asset, self.location.href).href));
 
