@@ -785,9 +785,10 @@ const fs = require('node:fs');
         './assets/js/question-bank.js',
         './assets/js/legacy-app.js?v=20261130-fsrs6-v1',
         './assets/js/workspace-v5.js?v=20261019-v52',
-        './assets/css/science-knowledge-platform-v1.css?v=20261215-learning-artifacts-v2',
+        './assets/css/science-knowledge-platform-v1.css?v=20261215-learning-artifacts-v3',
         './assets/js/science-learning-artifacts-v1.js?v=20261215-learning-artifacts-v1',
-        './assets/js/science-knowledge-platform-v1.js?v=20261215-learning-artifacts-v2'
+        './assets/js/science-evidence-files-v1.js?v=20261215-evidence-files-v1',
+        './assets/js/science-knowledge-platform-v1.js?v=20261215-learning-artifacts-v3'
       ];
       const assets = await Promise.all(required.map(async path => ({
         path,
