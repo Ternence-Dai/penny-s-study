@@ -28,7 +28,7 @@ assert.ok(html.includes('./assets/css/science-knowledge-platform-v1.css?v=202612
 assert.ok(html.includes('./assets/js/science-domain-v1.js?v=20261215-daily-plan-v1'),'page must load the domain module');
 assert.ok(html.includes('./assets/js/science-knowledge-platform-v1.js?v=20261215-full-lessons-v1'),'page must load the platform module');
 assert.ok(html.includes('./assets/js/science-topic-evidence-v1.js?v=20261215-evidence-registry-v1'),'page must load the topic evidence registry before the platform UI');
-assert.ok(html.includes('./assets/js/science-practice-bank-v1.js?v=20261215-practice-bank-v1'),'page must load the formative practice bank before the platform UI');
+assert.ok(html.includes('./assets/js/science-practice-bank-v1.js?v=20261215-practice-bank-v2'),'page must load the formative practice bank before the platform UI');
 assert.ok(html.includes('./assets/js/science-lesson-content-v1.js?v=20261215-lessons-v1'),'page must load structured lesson content before the platform UI');
 assert.ok(html.includes('./assets/css/science-data-workbench-v1.css?v=20261215-data-workbench-v6'),'page must load local data workbench styles');
 assert.ok(html.includes('./assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v6'),'page must load the local data workbench module');
@@ -40,7 +40,7 @@ assert.ok(worker.includes("'./assets/js/science-practice-bank-v1.js?v=20261215-p
 assert.ok(worker.includes("'./assets/js/science-lesson-content-v1.js?v=20261215-lessons-v1'"),'full science lesson content must be precached for offline study');
 assert.ok(worker.includes("'./assets/css/science-data-workbench-v1.css?v=20261215-data-workbench-v6'"),'data workbench stylesheet must be precached');
 assert.ok(worker.includes("'./assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v6'"),'data workbench module must be precached');
-assert.match(worker,/const CACHE_NAME = 'penny-study-shell-v62'/,'new offline shell version must invalidate stale platform shell');
+assert.match(worker,/const CACHE_NAME = 'penny-study-shell-v63'/,'new offline shell version must invalidate stale platform shell');
 assert.ok(worker.includes("'./src/domain/index.js?v=20261215-science-review-v1'"),'existing review scheduler must be cached for offline learning');
 assert.ok(worker.includes("'/src/domain/'"),'service worker must serve the local review domain path');
 assert.match(manifest.name,/Penny Science Lab/,'installable app name must reflect the cross-disciplinary platform');
@@ -112,7 +112,16 @@ vm.runInNewContext(lessonSource, lessonSandbox, { filename:'science-lesson-conte
 assert.equal(lessonSandbox.window.PennyScienceLessons.validate().valid,true,lessonSandbox.window.PennyScienceLessons.validate().errors.join(', '));
 assert.equal(lessonSandbox.window.PennyScienceLessons.validate().count,16,'all 16 starter topics must have full lesson content');
 assert.ok(css.includes('.skp-full-lesson') && css.includes('.skp-lesson-example') && css.includes('.skp-lesson-activity'),'full lesson view must style explanations, worked examples and practical activities');
-assert.ok(practiceSource.includes('review-needed') && practiceSource.includes('exactly-four-options-required'),'formative question bank must be validated and remain explicitly unreviewed');
+assert.ok(practiceSource.includes('review-needed') && practiceSource.includes('exactly-four-options-required') && practiceSource.includes('all-four-cognitive-levels-required'),'formative question bank must validate four cognitive levels and remain explicitly unreviewed');
+const practiceSandbox={window:{}};
+vm.runInNewContext(evidenceSource,practiceSandbox,{filename:'science-topic-evidence-v1.js'});
+vm.runInNewContext(practiceSource,practiceSandbox,{filename:'science-practice-bank-v1.js'});
+const practiceValidation=practiceSandbox.window.PennySciencePractice.validate();
+assert.equal(practiceValidation.valid,true,practiceValidation.errors.join(', '));
+assert.equal(practiceValidation.count,16,'practice sets must cover all 16 topics');
+assert.equal(practiceValidation.questionCount,64,'each topic must contain four cognitive levels');
+assert.ok(js.includes('PRACTICE.getQuestion') && js.includes('data-skp-question-id') && js.includes('data-question-level'),'topic assessment must submit and track each question individually');
+assert.ok(css.includes('.skp-quiz-question-card') && css.includes('.skp-quiz-progress'),'four-level practice set must expose progress and per-question feedback');
 assert.ok(css.includes('.skp-topic-quiz') && css.includes('.skp-quiz-option:focus-within'),'topic quiz controls must have visible focus and responsive presentation');
 assert.ok(js.includes('DOMAIN.normalizeExperiment') && js.includes('EXPERIMENT_KEY'),'lab records must use the domain schema and a separate storage key');
 assert.ok(js.includes('store.locked'),'invalid experiment records must be write-protected');
