@@ -1,10 +1,14 @@
-# Astronomy Competition Learning Platform
+# Penny Science Lab — Scientific Knowledge Learning Platform
 
-> 天文竞赛智能学习平台
+> 全方位科学知识学习平台（保留星赛通天文竞赛学习能力）
 
 An evidence-based astronomy learning environment combining structured curriculum, question banks, worked solutions, spaced practice, learner progress, and an AI tutor grounded in curated content.
 
 ## Product modules
+
+- Cross-disciplinary knowledge atlas: mathematics, physics, chemistry, life sciences, computing & AI, earth & environment, engineering & materials, astronomy & space science
+- Structured concept pathways, practical tasks, local learning progress, and OpenAlex research discovery
+- Open education, interactive simulations, scientific datasets, and evidence-aware source directory
 
 - Curriculum map and astronomy knowledge graph
 - Versioned question bank with difficulty and topic tags
@@ -29,7 +33,7 @@ The modernization work is being applied directly to `main`. The verified grading
 
 Remaining delivery work includes source-backed review of the full astronomy question bank and answer explanations, broader timed-exam and teacher workflows, accessibility/browser testing, and a reviewed content-update process. Do not treat generated or unreviewed content as a verified answer key.
 
-See [the rebuild plan](docs/REBUILD_PLAN.md) and [domain rules, units and validation boundaries](docs/DOMAIN_CORE.md).
+See [the rebuild plan](docs/REBUILD_PLAN.md), [science platform architecture and open-source reuse policy](docs/SCIENCE_PLATFORM_ARCHITECTURE.md), and [domain rules, units and validation boundaries](docs/DOMAIN_CORE.md).
 
 
 ## 开源项目深度对标
