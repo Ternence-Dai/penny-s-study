@@ -839,7 +839,21 @@
         fetchOpenData(source.value,input.value).then(result=>{
           if(requestId===openDataRequestId)renderOpenDataResult(result);
         }).catch(error=>{
-          if(requestId===openDataRequestId)target.textContent='数据查询失败：'+error.message;
+          if(requestId!==openDataRequestId)return;
+          target.replaceChildren();
+          const message=document.createElement('p');
+          message.className='skp-empty';
+          message.textContent='数据查询失败：'+error.message+'。可能原因包括网络中断、浏览器跨源限制或数据源限流。';
+          const docsBySource={
+            pubchem:'https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest',
+            gbif:'https://techdocs.gbif.org/en/openapi/v1/occurrence',
+            exoplanet:'https://exoplanetarchive.ipac.caltech.edu/docs/TAP/usingTAP.html'
+          };
+          const help=document.createElement('a');
+          help.href=docsBySource[source.value]||'https://openalex.org/';
+          help.target='_blank';help.rel='noopener noreferrer';
+          help.textContent='打开该数据源的官方 API 文档 ↗';
+          target.append(message,help);
         });
         return;
       }
