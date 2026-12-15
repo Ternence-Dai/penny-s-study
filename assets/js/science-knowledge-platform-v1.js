@@ -8,6 +8,9 @@
   const STORE_KEY = 'penny-science-hub-v1';
   const EXPERIMENT_KEY = 'penny-science-experiments-v1';
   const SEARCH_CACHE_KEY = 'penny-science-openalex-cache-v1';
+  const DATA_CACHE_KEY = 'penny-science-open-data-cache-v1';
+  const DATA_CACHE_TTL = 6 * 60 * 60 * 1000;
+  let lastOpenDataResult = null;
   const DOMAIN = window.PennyScienceDomain;
   const REVIEW_DOMAIN_URL = '../../src/domain/index.js?v=20261215-science-review-v1';
   let reviewDomainPromise = null;
@@ -244,6 +247,195 @@
     const anchor=root.querySelector('#skp-research');
     if(anchor)anchor.before(section);else root.querySelector('.science-knowledge-platform').appendChild(section);
   }
+  function renderOpenDataLab(root) {
+    const section=document.createElement('section');
+    section.className='skp-section skp-open-data-lab';
+    section.id='skp-open-data-lab';
+    section.innerHTML='<div class="skp-section-heading"><div><span class="skp-eyebrow">04 / LIVE OPEN DATA</span><h3>全球科学数据实验台</h3><p>直接查询权威公共数据接口，把真实记录带入学习和实验；每次查询保留来源、口径和时间。</p></div><span class="skp-open-label">3 PUBLIC APIs</span></div>'+
+      '<form id="skp-data-query-form" class="skp-data-query-form"><label for="skp-data-source">选择数据集</label><select id="skp-data-source" name="source"><option value="exoplanet">NASA Exoplanet Archive · 系外行星</option><option value="pubchem">PubChem · 化合物性质</option><option value="gbif">GBIF · 物种观测记录</option></select>'+
+      '<label for="skp-data-term">查询关键词</label><div><input id="skp-data-term" name="term" maxlength="100" required placeholder="例如：Kepler-22 b / aspirin / Panthera leo"><button type="submit" class="skp-primary">查询真实数据 ↗</button></div>'+
+      '<small>每次只发起一个小型查询；结果本地缓存 6 小时。NASA TAP 的行星名称采用精确匹配；GBIF 每次最多取 12 条记录。</small></form>'+
+      '<div id="skp-data-results" class="skp-data-results" aria-live="polite"><div class="skp-empty">选择数据集并输入关键词，直接从公共科学数据库查询。</div></div>'+
+      '<div class="skp-data-policy"><span>数据使用边界</span><p>NASA Exoplanet Archive 使用时应按研究数据集要求引用；PubChem 建议不超过每秒 5 次请求；GBIF 搜索可能按服务器负载限流。导出不意味着可忽略各记录原始许可。</p></div>';
+    const anchor=root.querySelector('#skp-research');
+    if(anchor)anchor.before(section);else root.querySelector('.science-knowledge-platform').appendChild(section);
+  }
+  function normalizeOpenDataRows(source, payload) {
+    if(source==='exoplanet'){
+      const rows=Array.isArray(payload)?payload:
+        (payload&&Array.isArray(payload.data)?payload.data:(payload&&Array.isArray(payload.results)?payload.results:[]));
+      return rows.slice(0,12).map(row=>({
+        'Planet name':row.pl_name,
+        'Host star':row.hostname,
+        'Radius (Earth radii)':row.pl_rade,
+        'Mass (Earth masses)':row.pl_masse,
+        'Right ascension (deg)':row.ra,
+        'Declination (deg)':row.dec
+      }));
+    }
+    if(source==='pubchem'){
+      const rows=payload&&payload.PropertyTable&&Array.isArray(payload.PropertyTable.Properties)
+        ?payload.PropertyTable.Properties:[];
+      return rows.slice(0,12).map(row=>({
+        'PubChem CID':row.CID,
+        'Molecular formula':row.MolecularFormula,
+        'Molecular weight (g/mol)':row.MolecularWeight,
+        'IUPAC name':row.IUPACName
+      }));
+    }
+    if(source==='gbif'){
+      const rows=payload&&Array.isArray(payload.results)?payload.results:[];
+      return rows.slice(0,12).map(row=>({
+        'Scientific name':row.scientificName,
+        'Event date':row.eventDate,
+        'Country':row.country,
+        'Latitude':row.decimalLatitude,
+        'Longitude':row.decimalLongitude,
+        'Basis of record':row.basisOfRecord,
+        'Record licence':row.license,
+        'GBIF record key':row.key
+      }));
+    }
+    return [];
+  }
+  function getOpenDataCache(key) {
+    try {
+      const cache=JSON.parse(localStorage.getItem(DATA_CACHE_KEY)||'{}');
+      const entry=cache&&cache[key];
+      if(entry&&Number.isFinite(entry.fetchedAt)&&Date.now()-entry.fetchedAt<DATA_CACHE_TTL&&Array.isArray(entry.rows))return entry;
+    } catch (_) {}
+    return null;
+  }
+  function saveOpenDataCache(key, entry) {
+    try {
+      const cache=JSON.parse(localStorage.getItem(DATA_CACHE_KEY)||'{}');
+      cache[key]=entry;
+      const keep=Object.entries(cache).sort((a,b)=>b[1].fetchedAt-a[1].fetchedAt).slice(0,12);
+      localStorage.setItem(DATA_CACHE_KEY,JSON.stringify(Object.fromEntries(keep)));
+    } catch (_) {}
+  }
+  async function fetchOpenData(source, rawTerm) {
+    const term=String(rawTerm||'').trim();
+    const definitions={
+      exoplanet:{
+        name:'NASA Exoplanet Archive',
+        docs:'https://exoplanetarchive.ipac.caltech.edu/docs/TAP/usingTAP.html',
+        validate:value=>/^[A-Za-z0-9 .+_-]{2,80}$/.test(value),
+        endpoint:value=>{
+          const sql="select pl_name,hostname,pl_rade,pl_masse,ra,dec from ps where default_flag=1 and pl_name='"+value.replace(/'/g,"''")+"'";
+          const url=new URL('https://exoplanetarchive.ipac.caltech.edu/TAP/sync');
+          url.searchParams.set('query',sql);url.searchParams.set('format','json');
+          return url.href;
+        }
+      },
+      pubchem:{
+        name:'PubChem PUG REST',
+        docs:'https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest',
+        validate:value=>/^[A-Za-z0-9 .,+()_-]{1,80}$/.test(value),
+        endpoint:value=>'https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/'+encodeURIComponent(value)+'/property/MolecularFormula,MolecularWeight,IUPACName/JSON'
+      },
+      gbif:{
+        name:'GBIF Occurrence API',
+        docs:'https://techdocs.gbif.org/en/openapi/v1/occurrence',
+        validate:value=>/^[A-Za-z .'-]{2,80}$/.test(value),
+        endpoint:value=>{
+          const url=new URL('https://api.gbif.org/v1/occurrence/search');
+          url.searchParams.set('scientificName',value);
+          url.searchParams.set('hasCoordinate','true');
+          url.searchParams.set('limit','12');
+          url.searchParams.set('offset','0');
+          return url.href;
+        }
+      }
+    };
+    const definition=definitions[source];
+    if(!definition)throw new Error('未支持的数据源。');
+    if(!definition.validate(term))throw new Error('查询关键词格式不符合该数据源要求；请使用英文名称、字母、数字和常见标点。');
+    const cacheKey=source+':'+term.toLowerCase();
+    const cached=getOpenDataCache(cacheKey);
+    if(cached)return Object.assign({},cached,{cached:true});
+    const endpoint=definition.endpoint(term);
+    const response=await fetch(endpoint,{headers:{Accept:'application/json'}});
+    if(!response.ok)throw new Error(definition.name+' 返回 HTTP '+response.status+'；请降低查询频率后重试。');
+    const payload=await response.json();
+    const rows=normalizeOpenDataRows(source,payload);
+    const result={
+      source,
+      sourceName:definition.name,
+      docs:definition.docs,
+      endpoint,
+      term,
+      rows,
+      recordCount:source==='gbif'&&Number.isFinite(payload.count)?payload.count:rows.length,
+      fetchedAt:Date.now(),
+      cached:false
+    };
+    if(!rows.length){
+      if(source==='pubchem'&&payload&&payload.Fault)throw new Error(payload.Fault.Message||'PubChem 没有找到该化合物。');
+      result.emptyMessage='接口已响应，但没有找到匹配记录。请检查名称或尝试更精确的学名/化合物名。';
+    }
+    saveOpenDataCache(cacheKey,result);
+    return result;
+  }
+  function renderOpenDataResult(result) {
+    lastOpenDataResult=result;
+    const target=document.getElementById('skp-data-results');
+    if(!target)return;
+    target.replaceChildren();
+    const header=document.createElement('div');
+    header.className='skp-data-result-head';
+    const summary=document.createElement('p');
+    summary.textContent=result.sourceName+' · 查询词：'+result.term+' · '+(result.cached?'使用本地缓存':'实时查询')+' · '+new Date(result.fetchedAt).toLocaleString();
+    const count=document.createElement('strong');
+    count.textContent=result.source==='gbif'?'本次显示 '+result.rows.length+' / '+result.recordCount+' 条':result.rows.length+' 条记录';
+    header.append(summary,count);target.appendChild(header);
+    if(!result.rows.length){
+      const empty=document.createElement('div');empty.className='skp-empty';
+      empty.textContent=result.emptyMessage||'暂无匹配记录。';
+      target.appendChild(empty);
+    }else{
+      const columns=Object.keys(result.rows[0]);
+      const wrap=document.createElement('div');wrap.className='skp-data-table-wrap';
+      const table=document.createElement('table');table.className='skp-data-table';
+      const thead=document.createElement('thead');const headRow=document.createElement('tr');
+      columns.forEach(column=>{const th=document.createElement('th');th.textContent=column;headRow.appendChild(th);});
+      thead.appendChild(headRow);table.appendChild(thead);
+      const tbody=document.createElement('tbody');
+      result.rows.forEach(row=>{
+        const tr=document.createElement('tr');
+        columns.forEach(column=>{const td=document.createElement('td');const value=row[column];td.textContent=value===null||value===undefined||value===''?'—':String(value);tr.appendChild(td);});
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);wrap.appendChild(table);target.appendChild(wrap);
+      const exportButton=document.createElement('button');
+      exportButton.type='button';exportButton.className='skp-secondary';exportButton.dataset.skpExportOpenData='true';
+      exportButton.textContent='导出当前结果 CSV';
+      target.appendChild(exportButton);
+    }
+    const provenance=document.createElement('p');provenance.className='skp-data-provenance';
+    provenance.textContent='来源：'+result.sourceName+' · 查询时间：'+new Date(result.fetchedAt).toISOString()+' · 端点：';
+    const link=document.createElement('a');link.href=result.endpoint;link.target='_blank';link.rel='noopener noreferrer';link.textContent='查看原始 API 响应 ↗';
+    const docs=document.createElement('a');docs.href=result.docs;docs.target='_blank';docs.rel='noopener noreferrer';docs.textContent='接口文档 ↗';
+    provenance.append(link,document.createTextNode(' · '),docs);target.appendChild(provenance);
+    if(result.source==='gbif'){
+      const note=document.createElement('small');note.className='skp-data-provenance';
+      note.textContent='GBIF 每条观测记录可能有不同许可；导出前保留 Record licence、GBIF record key 和数据集归属。';
+      target.appendChild(note);
+    }
+  }
+  function exportOpenDataCsv() {
+    if(!lastOpenDataResult||!lastOpenDataResult.rows.length)return false;
+    const columns=Object.keys(lastOpenDataResult.rows[0]);
+    const quote=value=>'"'+String(value==null?'':value).replace(/"/g,'""')+'"';
+    const lines=[columns.map(quote).join(',')].concat(lastOpenDataResult.rows.map(row=>columns.map(column=>quote(row[column])).join(',')));
+    const blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+    const url=URL.createObjectURL(blob);
+    const link=document.createElement('a');link.href=url;
+    link.download='penny-science-'+lastOpenDataResult.source+'-'+new Date(lastOpenDataResult.fetchedAt).toISOString().slice(0,10)+'.csv';
+    link.hidden=true;document.body.appendChild(link);link.click();link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),0);
+    return true;
+  }
   function renderReviewQueue(root) {
     const summary=reviewSummary();
     const section=document.createElement('section');
@@ -353,6 +545,7 @@
     }
     renderKnowledgeGraph(root);
     renderReviewQueue(root);
+    renderOpenDataLab(root);
     renderExperimentLab(root);
   }
   function showTopic(id) {
@@ -540,6 +733,11 @@
         }
         return;
       }
+      const exportOpenData=event.target.closest('[data-skp-export-open-data]');
+      if(exportOpenData){
+        if(!exportOpenDataCsv())alert('当前没有可导出的数据记录。');
+        return;
+      }
       const deleteExperiment=event.target.closest('[data-skp-delete-experiment]');
       if(deleteExperiment){
         const store=readExperimentStore();
@@ -573,6 +771,18 @@
         event.preventDefault();
         const input=document.getElementById('skp-research-query');
         if(input&&input.value.trim())searchResearch(input.value.trim());
+        return;
+      }
+      if(event.target.id==='skp-data-query-form'){
+        event.preventDefault();
+        const source=document.getElementById('skp-data-source');
+        const input=document.getElementById('skp-data-term');
+        const target=document.getElementById('skp-data-results');
+        if(!source||!input||!target)return;
+        target.textContent='正在连接公共科学数据库…';
+        fetchOpenData(source.value,input.value).then(renderOpenDataResult).catch(error=>{
+          target.textContent='数据查询失败：'+error.message;
+        });
         return;
       }
       if(event.target.id==='skp-experiment-form'){
