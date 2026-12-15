@@ -2,7 +2,8 @@
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
-const { URL } = require('node:url');
+const { URL, pathToFileURL } = require('node:url');
+const path = require('node:path');
 
 const html = fs.readFileSync('index.html','utf8');
 const worker = fs.readFileSync('service-worker.js','utf8');
@@ -20,13 +21,15 @@ assert.ok(html.includes('./assets/js/science-knowledge-platform-v1.js?v=20261215
 assert.ok(worker.includes("'./assets/css/science-knowledge-platform-v1.css?v=20261215-science-v1'"),'science stylesheet must be precached');
 assert.ok(worker.includes("'./assets/js/science-domain-v1.js?v=20261215-domain-v1'"),'science domain module must be precached');
 assert.ok(worker.includes("'./assets/js/science-knowledge-platform-v1.js?v=20261215-science-v1'"),'science module must be precached');
-assert.match(worker,/const CACHE_NAME = 'penny-study-shell-v47'/,'new offline shell version must invalidate stale platform shell');
+assert.match(worker,/const CACHE_NAME = 'penny-study-shell-v48'/,'new offline shell version must invalidate stale platform shell');
+assert.ok(worker.includes("'./src/domain/index.js?v=20261215-science-review-v1'"),'existing review scheduler must be cached for offline learning');
+assert.ok(worker.includes("'/src/domain/'"),'service worker must serve the local review domain path');
 assert.match(manifest.name,/Penny Science Lab/,'installable app name must reflect the cross-disciplinary platform');
 
 for(const id of ['math','physics','chemistry','biology','computer','earth','engineering','space']){
   assert.ok(js.includes("id:'"+id+"'"),'missing discipline '+id);
 }
-for(const source of ['OpenStax','Jupyter Book','PhET Interactive Simulations','OpenAlex','NASA Exoplanet Archive','PubChem','GBIF','Our World in Data']){
+for(const source of ['OpenStax','Jupyter Book','PhET Interactive Simulations','OpenAlex','NASA Exoplanet Archive','PubChem','GBIF','Our World in Data','UCI Machine Learning Repository','NASA Earthdata Search','NOAA Climate Data Online','Materials Project','JupyterLite']){
   assert.ok(js.includes(source),'missing open science source '+source);
 }
 assert.ok(js.includes('https://api.openalex.org/works?search='),'research discovery must query the public OpenAlex works API');
@@ -36,6 +39,13 @@ assert.ok(js.includes("parsedUrl.protocol==='https:'"),'external research result
 assert.ok(js.includes('localStorage.setItem(STORE_KEY'),'learning progress must persist locally');
 assert.ok(js.includes('validIds.has(id)'),'local mastery records must reject unknown topic identifiers');
 assert.ok(js.includes('data-skp-complete'),'learner can record topic completion');
+assert.ok(js.includes('data-skp-review') && js.includes('recordTopicReview'),'learners must be able to self-rate active recall');
+assert.ok(js.includes('nextReviewDate') && js.includes('replayFsrsShadow') && js.includes('fsrsRatingFromQuality'),'science reviews must reuse the existing scheduler and FSRS-6 shadow');
+assert.ok(js.includes('FSRS-6 影子估算') && js.includes('不参与排期'),'the FSRS shadow estimate must not be presented as the live due-date authority');
+assert.ok(js.includes('maxAgeMs=6*60*60*1000'),'the public scheduler import should not be confused with OpenAlex cache policy');
+assert.ok(js.includes('store.items.length>=DOMAIN.MAX_EXPERIMENTS'),'experiment notebook must not silently evict old evidence records');
+assert.ok(js.includes('stateStorageLocked') && js.includes('data-skp-export-state-recovery'),'corrupt learner state must be write-protected and exportable');
+assert.ok(js.includes("import(REVIEW_DOMAIN_URL)"),'science reviews must dynamically reuse the repository domain module');
 assert.ok(js.includes('DOMAIN.buildPath') && js.includes('DOMAIN.connectionsFor'),'UI must use the graph domain instead of hard-coded path guesses');
 assert.ok(js.includes('DOMAIN.normalizeExperiment') && js.includes('EXPERIMENT_KEY'),'lab records must use the domain schema and a separate storage key');
 assert.ok(js.includes('store.locked'),'invalid experiment records must be write-protected');
@@ -43,7 +53,8 @@ assert.ok(js.includes('data-skp-export-experiments'),'experiment records must ha
 assert.ok(js.includes('document.querySelectorAll(\'.skp-modal-backdrop\').forEach'),'opening a related concept must not stack stale dialogs');
 assert.ok(css.includes('.skp-subject-grid') && css.includes('.skp-research-form') &&
   css.includes('.skp-edge-list') && css.includes('.skp-experiment-record') &&
-  css.includes('@media(max-width:520px)'),'platform must provide distinct graph, notebook and mobile layouts');
+  css.includes('.skp-review-buttons') && css.includes('.skp-due-topic') &&
+  css.includes('@media(max-width:520px)'),'platform must provide distinct graph, notebook, review and mobile layouts');
 
 // Execute the pure domain module in isolation and test the actual graph algorithms
 // and experiment validation rules, not only the existence of their source strings.
@@ -109,4 +120,38 @@ assert.equal(domain.normalizeExperimentList(many,['physics']).length,50,
 assert.equal(domain.normalizeExperimentList([{...normalized.record,subjectId:'unknown'}],['physics']).length,0,
   'imported experiment records must reject unknown disciplines');
 
-console.log('Penny Science Platform integration, graph algorithms, experiment schema, evidence sources and offline-shell checks passed.');
+(async function validateSharedReviewScheduler() {
+  const scheduler = await import(pathToFileURL(path.resolve('src/domain/index.js')).href);
+  const first = scheduler.nextReviewDate({
+    reviewedAt:'2026-12-15T00:00:00.000Z',
+    quality:4,
+    previousIntervalDays:0
+  });
+  assert.equal(first.intervalDays,1,'first successful science review must use the shared one-day starter interval');
+  const second = scheduler.nextReviewDate({
+    reviewedAt:'2026-12-16T00:00:00.000Z',
+    quality:4,
+    previousIntervalDays:first.intervalDays
+  });
+  assert.equal(second.intervalDays,3,'the shared live scheduler should expand a repeated good recall interval');
+  const lapse = scheduler.nextReviewDate({
+    reviewedAt:'2026-12-19T00:00:00.000Z',
+    quality:1,
+    previousIntervalDays:3
+  });
+  assert.equal(lapse.intervalDays,1,'a failed recall must return to the shared one-day interval');
+  assert.equal(scheduler.fsrsRatingFromQuality(1),1,'forgotten recall must map to FSRS Again');
+  assert.equal(scheduler.fsrsRatingFromQuality(3),2,'difficult recall must map to FSRS Hard');
+  assert.equal(scheduler.fsrsRatingFromQuality(4),3,'good recall must map to FSRS Good');
+  assert.equal(scheduler.fsrsRatingFromQuality(5),4,'easy recall must map to FSRS Easy');
+  const shadow = scheduler.replayFsrsShadow([
+    {at:Date.parse('2026-12-15T00:00:00.000Z'),rating:3},
+    {at:Date.parse('2026-12-16T00:00:00.000Z'),rating:4},
+    {at:Date.parse('2026-12-19T00:00:00.000Z'),rating:3}
+  ]);
+  assert.ok(shadow && shadow.intervalDays>=1,'FSRS-6 shadow replay must return a nonzero research estimate');
+  console.log('Penny Science Platform integration, prerequisite graph, experiment schema, shared live scheduler, FSRS-6 shadow and offline-shell checks passed.');
+})().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
