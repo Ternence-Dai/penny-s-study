@@ -700,7 +700,7 @@
   }
 
   function importExternalDataset(detail) {
-    if (!detail || !['openalex', 'pubchem', 'gbif'].includes(detail.source)) {
+    if (!detail || !['openalex', 'pubchem', 'gbif', 'exoplanet'].includes(detail.source)) {
       throw new TypeError('该数据源暂不支持导入工作台。');
     }
     const records = Array.isArray(detail.rows) ? detail.rows : [];

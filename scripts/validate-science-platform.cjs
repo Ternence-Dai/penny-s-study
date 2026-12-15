@@ -18,17 +18,17 @@ assert.doesNotThrow(()=>new vm.Script(js,{filename:'science-knowledge-platform-v
 assert.doesNotThrow(()=>new vm.Script(domainSource,{filename:'science-domain-v1.js'}),'science domain module must parse');
 assert.doesNotThrow(()=>new vm.Script(dataWorkbenchSource,{filename:'science-data-workbench-v1.js'}),'local data workbench must parse');
 assert.ok(html.includes('Penny Science Lab · 全科学知识学习平台'),'document title must identify the new platform');
-assert.ok(html.includes('./assets/css/science-knowledge-platform-v1.css?v=20261215-science-v1'),'page must load the platform stylesheet');
+assert.ok(html.includes('./assets/css/science-knowledge-platform-v1.css?v=20261215-science-v2'),'page must load the platform stylesheet');
 assert.ok(html.includes('./assets/js/science-domain-v1.js?v=20261215-domain-v1'),'page must load the domain module');
-assert.ok(html.includes('./assets/js/science-knowledge-platform-v1.js?v=20261215-science-v1'),'page must load the platform module');
+assert.ok(html.includes('./assets/js/science-knowledge-platform-v1.js?v=20261215-science-v2'),'page must load the platform module');
 assert.ok(html.includes('./assets/css/science-data-workbench-v1.css?v=20261215-data-workbench-v6'),'page must load local data workbench styles');
 assert.ok(html.includes('./assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v6'),'page must load the local data workbench module');
-assert.ok(worker.includes("'./assets/css/science-knowledge-platform-v1.css?v=20261215-science-v1'"),'science stylesheet must be precached');
+assert.ok(worker.includes("'./assets/css/science-knowledge-platform-v1.css?v=20261215-science-v2'"),'science stylesheet must be precached');
 assert.ok(worker.includes("'./assets/js/science-domain-v1.js?v=20261215-domain-v1'"),'science domain module must be precached');
-assert.ok(worker.includes("'./assets/js/science-knowledge-platform-v1.js?v=20261215-science-v1'"),'science module must be precached');
+assert.ok(worker.includes("'./assets/js/science-knowledge-platform-v1.js?v=20261215-science-v2'"),'science module must be precached');
 assert.ok(worker.includes("'./assets/css/science-data-workbench-v1.css?v=20261215-data-workbench-v6'"),'data workbench stylesheet must be precached');
 assert.ok(worker.includes("'./assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v6'"),'data workbench module must be precached');
-assert.match(worker,/const CACHE_NAME = 'penny-study-shell-v57'/,'new offline shell version must invalidate stale platform shell');
+assert.match(worker,/const CACHE_NAME = 'penny-study-shell-v58'/,'new offline shell version must invalidate stale platform shell');
 assert.ok(worker.includes("'./src/domain/index.js?v=20261215-science-review-v1'"),'existing review scheduler must be cached for offline learning');
 assert.ok(worker.includes("'/src/domain/'"),'service worker must serve the local review domain path');
 assert.match(manifest.name,/Penny Science Lab/,'installable app name must reflect the cross-disciplinary platform');
@@ -43,8 +43,25 @@ assert.ok(js.includes('https://api.openalex.org/works?search='),'research discov
 assert.ok(js.includes('https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/'),'PubChem PUG REST must be integrated as a live public API');
 assert.ok(js.includes('https://api.gbif.org/v1/occurrence/search'),'GBIF occurrence search must be integrated as a live public API');
 assert.ok(js.includes('https://exoplanetarchive.ipac.caltech.edu/TAP/sync'),'NASA TAP query must be generated from the official service');
-assert.ok(js.includes('externalOnly:true') && js.includes('受控的同源代理'),'NASA TAP must remain an external link until a same-origin proxy is available');
-assert.ok(js.includes('select top 12 pl_name,hostname,pl_rade,pl_masse,ra,dec from ps where default_flag=1'),'NASA TAP query must be bounded and select the default parameter set');
+assert.ok(js.includes('requestEndpoint=definition.endpoint(term)') && js.includes('metadata.map(column=>column&&column.name)'),'NASA TAP requests and result normalization must use the same-origin response and support structured TAP JSON tables');
+assert.ok(js.includes("'/api/exoplanet?name='") && js.includes('officialEndpoint'),'NASA Exoplanet Archive must be queried through the same-origin Pages Function while retaining the official TAP source URL');
+assert.ok(js.includes('select top 50 pl_name,hostname,pl_rade,pl_masse,ra,dec from ps where default_flag=1'),'NASA TAP query must be bounded and select the default parameter set');
+const syntaxRoots = fs.readFileSync('scripts/check-js-syntax.cjs','utf8');
+const nasaProxy = fs.readFileSync('functions/api/exoplanet.js','utf8');
+const pagesRoutes = JSON.parse(fs.readFileSync('_routes.json','utf8'));
+assert.equal(pagesRoutes.version,1,'Pages Functions route manifest must use version 1');
+assert.deepEqual(pagesRoutes.include,['/api/*'],'only the API route may invoke Pages Functions');
+assert.deepEqual(pagesRoutes.exclude,[],'static page paths must remain served as assets');
+assert.ok(nasaProxy.includes("https://exoplanetarchive.ipac.caltech.edu") && nasaProxy.includes('select top ') && nasaProxy.includes('MAX_ROWS = 100'),'NASA proxy must target only the fixed archive host and cap queries at 100 rows');
+assert.ok(nasaProxy.includes("request.method !== 'GET'") && nasaProxy.includes('MAX_RESPONSE_BYTES = 512 * 1024') && nasaProxy.includes('setTimeout(() => controller.abort(), 15000)'),'NASA proxy must be read-only and bound method, response size, and upstream duration');
+assert.ok(nasaProxy.includes('upper(pl_name) like upper(') && nasaProxy.includes('redirect: \'manual\''),'NASA proxy must validate bounded search terms and disallow upstream redirects');
+assert.ok(nasaProxy.includes('upper(hostname)=upper(') && nasaProxy.includes('upper(pl_name) like upper(\'') && nasaProxy.includes('buildNameFilter(name)'), 'NASA host-name searches must not mix similarly numbered systems into a single result set');
+assert.ok(js.includes('nameFilter=/^[A-Za-z][A-Za-z0-9. -]*\\d+$/.test(value)'), 'frontend provenance query and server-side ADQL must use the same exact-host matching semantics');
+
+assert.ok(nasaProxy.includes('cf: { cacheTtl: 300, cacheEverything: true }'),'NASA upstream queries must use a short, bounded edge cache');
+assert.ok(nasaProxy.includes('TextEncoder().encode(raw).byteLength'),'NASA proxy response size must be checked in UTF-8 bytes, not JavaScript character count');
+assert.ok(syntaxRoots.includes('"functions"'),'shared JS syntax gate must parse deployed Pages Functions');
+
 assert.ok(js.includes("url.searchParams.set('hasCoordinate','true')") && js.includes("url.searchParams.set('limit',String(limit))") && js.includes("url.searchParams.set('offset',String(offset))") && js.includes('Math.min(300,100000-offset'),'GBIF search must constrain coordinates, dynamic page size, and safe offsets');
 assert.ok(js.includes('MolecularFormula,MolecularWeight,IUPACName'),'PubChem query must select defined chemical properties');
 assert.ok(js.includes('DATA_CACHE_TTL = 6 * 60 * 60 * 1000'),'scientific API results must use bounded six-hour caching');
@@ -83,6 +100,7 @@ assert.ok(dataWorkbenchSource.includes('加载模拟示例数据') && dataWorkbe
 assert.ok(dataWorkbenchSource.includes('const formulaLike =') && dataWorkbenchSource.includes('test(text)'), 'CSV export must mitigate spreadsheet formulas and control-character prefixes');
 assert.ok(dataWorkbenchSource.includes('安全导出当前视图 CSV'), 'CSV export action must identify the filtered working view without claiming automatic data cleaning');
 assert.ok(dataWorkbenchSource.includes('penny-science:import-dataset') && dataWorkbenchSource.includes('function importExternalDataset'), 'local workbench must receive supported public API records via the dataset import event');
+assert.ok(dataWorkbenchSource.includes("['openalex', 'pubchem', 'gbif', 'exoplanet']"), 'NASA Exoplanet Archive must be an allowed source for local workbench import');
 assert.ok(js.includes('data-skp-import-open-data') && js.includes('data-skp-import-research') && js.includes("source: 'openalex'"), 'OpenAlex, PubChem and GBIF results must expose a workbench import action');
 assert.ok(dataWorkbenchSource.includes('function filterRows') && dataWorkbenchSource.includes('function removeDuplicateRows') && dataWorkbenchSource.includes('function trimRows'), 'workbench must filter data and provide reversible cleaning primitives');
 assert.ok(dataWorkbenchSource.includes('function correlationMatrix') && dataWorkbenchSource.includes('Pearson r'), 'workbench must provide pairwise multivariate correlation analysis');

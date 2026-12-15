@@ -8,7 +8,7 @@
   const STORE_KEY = 'penny-science-hub-v1';
   const EXPERIMENT_KEY = 'penny-science-experiments-v1';
   const SEARCH_CACHE_KEY = 'penny-science-openalex-cache-v1';
-  const DATA_CACHE_KEY = 'penny-science-open-data-cache-v1';
+  const DATA_CACHE_KEY = 'penny-science-open-data-cache-v2';
   const DATA_CACHE_TTL = 6 * 60 * 60 * 1000;
   let lastOpenDataResult = null;
   let lastResearchResult = null;
@@ -255,10 +255,10 @@
     const section=document.createElement('section');
     section.className='skp-section skp-open-data-lab';
     section.id='skp-open-data-lab';
-    section.innerHTML='<div class="skp-section-heading"><div><span class="skp-eyebrow">04 / LIVE OPEN DATA</span><h3>全球科学数据实验台</h3><p>直接查询权威公共数据接口，把真实记录带入学习和实验；每次查询保留来源、口径和时间。</p></div><span class="skp-open-label">2 LIVE APIs · 1 TAP LINK</span></div>'+
-      '<form id="skp-data-query-form" class="skp-data-query-form"><label for="skp-data-source">选择数据集</label><select id="skp-data-source" name="source"><option value="exoplanet">NASA Exoplanet Archive · 官方 TAP 查询链接</option><option value="pubchem">PubChem · 化合物性质</option><option value="gbif">GBIF · 物种观测记录</option></select>'+
+    section.innerHTML='<div class="skp-section-heading"><div><span class="skp-eyebrow">04 / LIVE OPEN DATA</span><h3>全球科学数据实验台</h3><p>直接查询权威公共数据接口，把真实记录带入学习和实验；每次查询保留来源、口径和时间。</p></div><span class="skp-open-label">4 LIVE DATA SOURCES</span></div>'+
+      '<form id="skp-data-query-form" class="skp-data-query-form"><label for="skp-data-source">选择数据集</label><select id="skp-data-source" name="source"><option value="exoplanet">NASA Exoplanet Archive · 行星参数检索</option><option value="pubchem">PubChem · 化合物性质</option><option value="gbif">GBIF · 物种观测记录</option></select>'+
       '<label for="skp-data-term">查询关键词</label><div><input id="skp-data-term" name="term" maxlength="100" required placeholder="例如：Kepler-22 b / aspirin / Panthera leo"><button type="submit" class="skp-primary">查询真实数据 ↗</button></div>'+
-      '<small>PubChem 与 GBIF 通过浏览器实时查询并本地缓存 6 小时；NASA TAP 生成官方查询链接，避免静态站跨源读取依赖。GBIF 每次最多取 12 条记录。</small></form>'+
+      '<small>OpenAlex、PubChem、GBIF 与 NASA Exoplanet Archive 均可查询并导入工作台；NASA TAP 通过受控同源接口读取，结果在本机缓存 6 小时。GBIF 支持分页采集。</small></form>'+
       '<div id="skp-data-results" class="skp-data-results" aria-live="polite"><div class="skp-empty">选择数据集并输入关键词，直接从公共科学数据库查询。</div></div>'+
       '<div class="skp-data-policy"><span>数据使用边界</span><p>NASA Exoplanet Archive 使用时应按研究数据集要求引用；PubChem 建议不超过每秒 5 次请求；GBIF 搜索可能按服务器负载限流。导出不意味着可忽略各记录原始许可。</p></div>';
     const anchor=root.querySelector('#skp-research');
@@ -266,9 +266,16 @@
   }
   function normalizeOpenDataRows(source, payload, requestedLimit) {
     if(source==='exoplanet'){
-      const rows=Array.isArray(payload)?payload:
+      const rawRows=Array.isArray(payload)?payload:
         (payload&&Array.isArray(payload.data)?payload.data:(payload&&Array.isArray(payload.results)?payload.results:[]));
-      return rows.slice(0,12).map(row=>({
+      const metadata=payload&&Array.isArray(payload.metadata)
+        ?payload.metadata.map(column=>column&&column.name):[];
+      const rows=rawRows.map(row=>{
+        if(!Array.isArray(row))return row;
+        if(!metadata.length||metadata.some(name=>typeof name!=='string'))return null;
+        return Object.fromEntries(metadata.map((name,index)=>[name,row[index]]));
+      }).filter(Boolean);
+      return rows.slice(0,Math.max(1,Math.min(100,Number(requestedLimit)||50))).map(row=>({
         'Planet name':row.pl_name,
         'Host star':row.hostname,
         'Radius (Earth radii)':row.pl_rade,
@@ -329,7 +336,7 @@
       const controller=new AbortController();
       const timeout=setTimeout(()=>controller.abort(),20000);
       try {
-        return await fetch(endpoint,{headers:{Accept:'application/json'},signal:controller.signal});
+        return await fetch(endpoint,{headers:{Accept:'application/json'},credentials:'omit',cache:'no-store',signal:controller.signal});
       } finally {
         clearTimeout(timeout);
       }
@@ -342,14 +349,21 @@
     const requestedOffset=source==='gbif'&&paging?Number(paging.offset)||0:0;
     const requestedLimit=source==='gbif'&&paging?Number(paging.limit)||100:100;
     const offset=Math.max(0,Math.min(99999,Math.floor(requestedOffset)));
-    const limit=source==='gbif'?Math.max(1,Math.min(300,100000-offset,Math.floor(requestedLimit))):12;
+    const limit=source==='gbif'?Math.max(1,Math.min(300,100000-offset,Math.floor(requestedLimit))):source==='exoplanet'?50:12;
     const definitions={
       exoplanet:{
-        name:'NASA Exoplanet Archive',
+        name:'NASA Exoplanet Archive TAP',
         docs:'https://exoplanetarchive.ipac.caltech.edu/docs/TAP/usingTAP.html',
-        validate:value=>/^[A-Za-z0-9 .+_-]{2,80}$/.test(value),
-        endpoint:value=>{
-          const sql="select top 12 pl_name,hostname,pl_rade,pl_masse,ra,dec from ps where default_flag=1 and pl_name='"+value.replace(/'/g,"''")+"'";
+        validate:value=>/^[A-Za-z0-9][A-Za-z0-9 .+-]{1,79}$/.test(value),
+        endpoint:value=>'/api/exoplanet?name='+encodeURIComponent(value)+'&limit=50',
+        officialEndpoint:value=>{
+          const escaped=value.replace(/'/g,"''");
+          const nameFilter=/^[A-Za-z][A-Za-z0-9. -]*\d+$/.test(value)
+            ?"(upper(hostname)=upper('"+escaped+"') or upper(pl_name)=upper('"+escaped+"') or upper(pl_name) like upper('"+escaped+" %'))"
+            :/\s+[A-Za-z]$/i.test(value)
+              ?"upper(pl_name)=upper('"+escaped+"')"
+              :"upper(pl_name) like upper('%"+escaped+"%')";
+          const sql="select top 50 pl_name,hostname,pl_rade,pl_masse,ra,dec from ps where default_flag=1 and "+nameFilter+" order by pl_name";
           const url=new URL('https://exoplanetarchive.ipac.caltech.edu/TAP/sync');
           url.searchParams.set('query',sql);url.searchParams.set('format','json');
           return url.href;
@@ -381,19 +395,10 @@
     const cacheKey=source==='gbif'?source+':'+term.toLowerCase()+':offset-'+offset+':limit-'+limit:source+':'+term.toLowerCase();
     const cached=getOpenDataCache(cacheKey);
     if(cached)return Object.assign({},cached,{cached:true});
-    const endpoint=definition.endpoint(term);
-    // NASA documents TAP as a URL-based browser query service, but does not
-    // promise cross-origin read access for static websites. Keep this path as
-    // a direct official TAP link unless a same-origin backend proxy is deployed.
-    if(source==='exoplanet'){
-      return {
-        source,sourceName:definition.name,docs:definition.docs,endpoint,term,
-        rows:[],recordCount:null,fetchedAt:Date.now(),cached:false,
-        externalOnly:true,
-        emptyMessage:'NASA 官方 TAP 查询已生成。此静态页面不会假设 NASA 服务允许跨源 JavaScript 读取；请打开官方查询链接查看 JSON 结果。要在页面内直接展示表格，需要受控的同源代理。'
-      };
-    }
-    const response=await requestOpenDataJson(endpoint,source);
+    const requestEndpoint=definition.endpoint(term);
+    const endpoint=typeof definition.officialEndpoint==='function'
+      ?definition.officialEndpoint(term):requestEndpoint;
+    const response=await requestOpenDataJson(requestEndpoint,source);
     if(!response.ok)throw new Error(definition.name+' 返回 HTTP '+response.status+'；请降低查询频率后重试。');
     const payload=await response.json();
     const rows=normalizeOpenDataRows(source,payload,limit);
