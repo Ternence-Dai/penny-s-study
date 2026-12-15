@@ -533,13 +533,18 @@
     if (!dataset) {
       const empty = el('div', 'pdw-empty-state');
       empty.append(el('strong', '', '尚未载入数据集'), el('p', '', '从上方导入公开数据库导出文件或实验测量数据，工作台会自动建立字段画像并生成分布图。'));
+      const sampleButton = el('button', 'pdw-action pdw-action-primary', '加载模拟示例数据，查看分析效果');
+      sampleButton.type = 'button';
+      sampleButton.dataset.pdwAction = 'sample';
+      empty.appendChild(sampleButton);
       content.appendChild(empty);
       return;
     }
     const analysis = analyzeDataset(dataset.headers, dataset.rows);
     const fileInfo = el('div', 'pdw-dataset-head');
     const fileName = el('div');
-    fileName.append(el('strong', '', dataset.filename), el('small', '', '导入时间：' + new Date(dataset.importedAt).toLocaleString()));
+    fileName.append(el('strong', '', dataset.filename), el('small', '', '载入时间：' + new Date(dataset.importedAt).toLocaleString()));
+    if (dataset.demo) fileName.appendChild(el('small', 'pdw-demo-warning', '演示数据声明：以下数值为内置模拟数据，不是实测结果，也不是官方数据库记录。'));
     const actions = el('div', 'pdw-actions');
     const exportButton = el('button', 'pdw-action pdw-action-primary', '导出清洗后 CSV');
     exportButton.type = 'button';
@@ -593,7 +598,27 @@
   document.addEventListener('click', event => {
     const action = event.target && event.target.closest('[data-pdw-action]');
     if (!action) return;
-    if (action.dataset.pdwAction === 'export') {
+    if (action.dataset.pdwAction === 'sample') {
+      dataset = {
+        headers: ['Run ID', 'Temperature (°C)', 'Resistance (Ω)', 'Batch'],
+        rows: [
+          ['S-01', '20', '11.8', 'A'], ['S-02', '20', '11.9', 'A'],
+          ['S-03', '25', '12.1', 'A'], ['S-04', '25', '12.2', 'B'],
+          ['S-05', '30', '12.5', 'B'], ['S-06', '30', '12.4', 'B'],
+          ['S-07', '35', '12.9', 'A'], ['S-08', '35', '13.0', 'A'],
+          ['S-09', '40', '13.6', 'B'], ['S-10', '40', '13.5', 'B'],
+          ['S-11', '45', '14.1', 'A'], ['S-12', '45', '14.3', 'A']
+        ],
+        filename: '内置演示数据（模拟）',
+        importedAt: new Date().toISOString(),
+        demo: true
+      };
+      selectedChartField = 'Temperature (°C)';
+      storageMessage = '已加载内置模拟示例数据。它不是实测数据或官方数据库记录。';
+      renderDataset();
+      const status = document.getElementById('pdw-status');
+      if (status) status.textContent = storageMessage + '；可切换字段查看分布，或导出 CSV。';
+    } else if (action.dataset.pdwAction === 'export') {
       if (!downloadCsv()) {
         const status = document.getElementById('pdw-status');
         if (status) status.textContent = '当前没有可导出的数据。';
