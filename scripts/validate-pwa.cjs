@@ -24,18 +24,19 @@ const requiredAssets = [
   './assets/css/observatory-learning-console-v2.css?v=20261022-command-center-v6',
   './assets/css/nasa-exoplanet-explorer-v1.css?v=20261022-nasa-tap-v1',
   './assets/css/topic-mastery-map-v1.css?v=20261023-topic-map-v1',
-  './assets/css/science-knowledge-platform-v1.css?v=20261215-science-quiz-v1',
+  './assets/css/science-knowledge-platform-v1.css?v=20261215-full-lessons-v1',
   './assets/css/readability-accessibility-v10.css?v=20261021-v10',
   './assets/js/question-bank.js',
   './src/domain/index.js?v=20261215-science-review-v1',
   './assets/js/science-domain-v1.js?v=20261215-daily-plan-v1',
   './assets/js/science-topic-evidence-v1.js?v=20261215-evidence-registry-v1',
   './assets/js/science-practice-bank-v1.js?v=20261215-practice-bank-v1',
+  './assets/js/science-lesson-content-v1.js?v=20261215-lessons-v1',
   './assets/js/question-grading.js',
   './assets/js/pwa-install-prompt.js',
   './assets/data/question-evidence.json?v=20261106-evidence-index-v5',
   './assets/js/legacy-app.js?v=20261130-fsrs6-v1',
-  './assets/js/science-knowledge-platform-v1.js?v=20261215-science-quiz-v1',
+  './assets/js/science-knowledge-platform-v1.js?v=20261215-full-lessons-v1',
   './assets/js/nasa-exoplanet-explorer-v1.js?v=20261022-nasa-tap-v1',
   './assets/js/workspace-v5.js?v=20261019-v52',
   './assets/css/astronomy-classroom-v3.css?v=20261022-classroom-v5-workspace-v1',
@@ -91,7 +92,7 @@ for (const icon of manifest.icons) {
 // and precaching alone would not fix the install check.
 assert.ok(worker.includes("'.png'"),
   'service worker static-asset allowlist must cover PNG icons so precached icons are served cache-first');
-assert.match(worker, /const CACHE_NAME = 'penny-study-shell-v61'/,
+assert.match(worker, /const CACHE_NAME = 'penny-study-shell-v62'/,
   'install-prompt asset change must invalidate the previous offline shell cache');
 assert.ok(worker.includes('request.method !== \'GET\''),
   'service worker must not intercept mutations');
