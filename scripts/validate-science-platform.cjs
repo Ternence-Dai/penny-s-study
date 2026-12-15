@@ -81,7 +81,7 @@ assert.ok(dataWorkbenchSource.includes('function parseCsv') && dataWorkbenchSour
 assert.ok(dataWorkbenchSource.includes('LOCAL ONLY') && dataWorkbenchSource.includes('file.text()') && !dataWorkbenchSource.includes('fetch('), 'local imported datasets must not be uploaded or sent to remote APIs');
 assert.ok(dataWorkbenchSource.includes('加载模拟示例数据') && dataWorkbenchSource.includes('不是实测数据或官方数据库记录'), 'empty data workspace must offer a clearly labelled synthetic sample walkthrough');
 assert.ok(dataWorkbenchSource.includes('const formulaLike =') && dataWorkbenchSource.includes('test(text)'), 'CSV export must mitigate spreadsheet formulas and control-character prefixes');
-assert.ok(dataWorkbenchSource.includes('安全导出 CSV'), 'CSV export action must not claim that missing or duplicate rows were cleaned automatically');
+assert.ok(dataWorkbenchSource.includes('安全导出当前视图 CSV'), 'CSV export action must identify the filtered working view without claiming automatic data cleaning');
 assert.ok(dataWorkbenchSource.includes('penny-science:import-dataset') && dataWorkbenchSource.includes('function importExternalDataset'), 'local workbench must receive supported public API records via the dataset import event');
 assert.ok(js.includes('data-skp-import-open-data') && js.includes('data-skp-import-research') && js.includes("source: 'openalex'"), 'OpenAlex, PubChem and GBIF results must expose a workbench import action');
 assert.ok(dataWorkbenchSource.includes('function filterRows') && dataWorkbenchSource.includes('function removeDuplicateRows') && dataWorkbenchSource.includes('function trimRows'), 'workbench must filter data and provide reversible cleaning primitives');
