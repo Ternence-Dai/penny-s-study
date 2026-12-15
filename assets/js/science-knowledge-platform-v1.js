@@ -233,7 +233,7 @@
       '<p class="skp-quiz-prompt">'+escapeHtml(question.prompt)+'</p>'+
       '<form data-skp-topic-quiz data-skp-topic-id="'+escapeHtml(topicId)+'"><fieldset><legend>选择一个答案</legend>'+
       question.options.map(option=>'<label class="skp-quiz-option" for="skp-quiz-'+escapeHtml(topicId)+'-'+option.id+'"><input id="skp-quiz-'+escapeHtml(topicId)+'-'+option.id+'" type="radio" name="skp-quiz-answer" value="'+option.id+'"><span>'+escapeHtml(option.label)+'</span></label>').join('')+
-      '</fieldset><div class="skp-quiz-actions"><button type="button" class="skp-primary" data-skp-quiz-submit>检查答案</button><button type="button" class="skp-secondary" data-skp-quiz-retry hidden>再练一次</button><span>'+history.length+' 次答题 · '+correct+' 次答对</span></div>'+
+      '</fieldset><div class="skp-quiz-actions"><button type="button" class="skp-primary" data-skp-quiz-submit>检查答案</button><button type="button" class="skp-secondary" data-skp-quiz-retry hidden>再练一次</button><span data-skp-quiz-summary>'+history.length+' 次答题 · '+correct+' 次答对</span></div>'+
       '<p class="skp-quiz-feedback" data-skp-quiz-feedback role="status" aria-live="polite">答题后显示解释。该练习不替代正式考试或专业判断。</p></form>'+
       '</section>';
   }
