@@ -6,6 +6,9 @@
   'use strict';
 
   const STORE_KEY = 'penny-science-hub-v1';
+  const EXPERIMENT_KEY = 'penny-science-experiments-v1';
+  const SEARCH_CACHE_KEY = 'penny-science-openalex-cache-v1';
+  const DOMAIN = window.PennyScienceDomain;
   const subjects = [
     {id:'math',icon:'∑',name:'数学与统计',group:'形式科学',color:'violet',summary:'从数与结构到概率、统计推断和数学建模。',topics:[
       {id:'functions',name:'函数与变化',level:'基础 → 进阶',time:'25 min',question:'如何用一个函数描述现实世界中的变化？',body:'函数把输入与输出之间的确定关系形式化。学习时先识别变量、定义域和值域，再观察图像、斜率与变化率。线性模型适合恒定变化率；指数模型适合比例增长；真实数据需要检验模型假设。',practice:'选取一天的气温记录，分别尝试线性拟合与分段拟合，比较残差。'},
@@ -74,6 +77,96 @@
     const reviewed = Array.isArray(state.reviewed) ? Array.from(new Set(state.reviewed.filter(id => validIds.has(id)))) : [];
     return {completed,reviewed,streak:Number.isFinite(state.streak) ? Math.max(0, state.streak) : 0};
   }
+  function readExperimentStore() {
+    try {
+      const raw=localStorage.getItem(EXPERIMENT_KEY);
+      if(raw===null)return {items:[],locked:false,raw:null};
+      const parsed=JSON.parse(raw);
+      if(!Array.isArray(parsed))return {items:[],locked:true,raw,reason:'记录格式不是数组'};
+      const items=DOMAIN.normalizeExperimentList(parsed,subjects.map(subject=>subject.id));
+      if(items.length!==parsed.length)return {items,locked:true,raw,reason:'部分记录字段不完整或来源链接不安全'};
+      return {items,locked:false,raw};
+    } catch (_) { return {items:[],locked:true,raw:null,reason:'本地实验记录无法解析'}; }
+  }
+  function writeExperiments(items) {
+    try { localStorage.setItem(EXPERIMENT_KEY,JSON.stringify(items.slice(-DOMAIN.MAX_EXPERIMENTS))); return true; }
+    catch (_) { return false; }
+  }
+  function downloadJson(filename,payload) {
+    try {
+      const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'});
+      const url=URL.createObjectURL(blob);
+      const link=document.createElement('a');
+      link.href=url;link.download=filename;link.hidden=true;
+      document.body.appendChild(link);link.click();link.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),0);
+      return true;
+    } catch (_) { return false; }
+  }
+  function renderKnowledgeGraph(root) {
+    const nodes=allTopics();
+    const validation=DOMAIN.validateGraph(nodes);
+    const section=document.createElement('section');
+    section.className='skp-section skp-graph-section';
+    section.id='skp-knowledge-graph';
+    const options=nodes.map(node=>'<option value="'+escapeHtml(node.id)+'">'+escapeHtml(node.subjectName+' · '+node.name)+'</option>').join('');
+    const edges=DOMAIN.RELATIONSHIPS.map(edge=>{
+      const from=nodes.find(node=>node.id===edge.from),to=nodes.find(node=>node.id===edge.to);
+      if(!from||!to)return '';
+      const type=edge.type==='prerequisite'?'先修关系':(edge.type==='application'?'应用迁移':'跨学科关联');
+      return '<article class="skp-edge"><button type="button" data-skp-topic="'+escapeHtml(from.id)+'">'+escapeHtml(from.name)+'</button><span><b>'+type+'</b><small>'+escapeHtml(edge.label)+'</small></span><button type="button" data-skp-topic="'+escapeHtml(to.id)+'">'+escapeHtml(to.name)+'</button></article>';
+    }).join('');
+    section.innerHTML='<div class="skp-section-heading"><div><span class="skp-eyebrow">02 / KNOWLEDGE GRAPH</span><h3>知识关联与先修路径</h3><p>每条边都表达先修、跨学科关联或工程应用关系，而不只是把学科名称连在一起。</p></div><span class="skp-open-label">'+(validation.valid?validation.nodeCount+' NODES · '+validation.edgeCount+' EDGES':'GRAPH NEEDS REVIEW')+'</span></div>'+
+      '<div class="skp-path-builder"><label for="skp-path-target">选择目标知识点</label><div><select id="skp-path-target">'+options+'</select><button type="button" class="skp-primary" data-skp-build-path>生成学习路径</button></div><small>路径只沿明确标注的先修关系计算；应用迁移和跨学科关联不会被误当成必须先学的前置条件。</small></div>'+
+      '<div id="skp-path-output" class="skp-path-output" aria-live="polite"><div class="skp-empty">选择目标知识点，系统将按先修顺序给出学习路径。</div></div>'+
+      '<div class="skp-edge-heading"><strong>跨学科知识连接</strong><span>点击两端知识点可查看概念内容</span></div><div class="skp-edge-list">'+edges+'</div>';
+    const anchor=root.querySelector('#skp-research');
+    if(anchor)anchor.before(section);else root.querySelector('.science-knowledge-platform').appendChild(section);
+  }
+  function renderExperimentLab(root) {
+    const store=readExperimentStore();
+    const section=document.createElement('section');
+    section.className='skp-section skp-lab-section';
+    section.id='skp-experiment-lab';
+    const subjectOptions=subjects.map(subject=>'<option value="'+escapeHtml(subject.id)+'">'+escapeHtml(subject.name)+'</option>').join('');
+    const fields=[
+      ['question','研究问题','例如：改变温度会如何影响反应速率？','textarea',1000,true],
+      ['hypothesis','研究假设','写出可被实验或数据检验的预测。','textarea',1600,true],
+      ['independentVariable','自变量（含单位）','例如：温度（°C）','input',500,true],
+      ['dependentVariable','因变量（含单位）','例如：反应时间（s）','input',500,true],
+      ['controlVariables','控制变量','列出需要保持不变的条件。','textarea',1200,true],
+      ['method','实验方法与步骤','记录设备、材料、步骤、采样频率和安全条件。','textarea',3000,true],
+      ['observation','观测结果与原始数据摘要','记录实际观测，不要把预期结果写成实测结果。','textarea',3000,true],
+      ['conclusion','结论与证据','结论应明确回答研究问题，并说明证据支持程度。','textarea',2000,true],
+      ['uncertainty','误差与不确定度','记录仪器精度、重复次数、误差来源和局限。','textarea',1200,false]
+    ];
+    const fieldHtml=fields.map(field=>{
+      const control=field[3]==='textarea'
+        ?'<textarea id="skp-exp-'+field[0]+'" name="'+field[0]+'" rows="'+(field[0]==='method'||field[0]==='observation'?3:2)+'" maxlength="'+field[4]+'" '+(field[5]?'required':'')+' placeholder="'+field[2]+'"></textarea>'
+        :'<input id="skp-exp-'+field[0]+'" name="'+field[0]+'" maxlength="'+field[4]+'" '+(field[5]?'required':'')+' placeholder="'+field[2]+'">';
+      return '<label class="skp-field skp-field--'+field[3]+'" for="skp-exp-'+field[0]+'"><span>'+field[1]+'</span>'+control+'</label>';
+    }).join('');
+    const records=store.items.slice().reverse().map(item=>{
+      const subject=subjects.find(entry=>entry.id===item.subjectId);
+      const date=item.createdAt?new Date(item.createdAt).toLocaleString():'日期未知';
+      return '<details class="skp-experiment-record"><summary><span>'+escapeHtml(subject?subject.name:'未知学科')+'</span><strong>'+escapeHtml(item.title)+'</strong><small>'+escapeHtml(date)+'</small></summary>'+
+        '<div class="skp-record-body">'+
+        [['研究问题',item.question],['研究假设',item.hypothesis],['自变量',item.independentVariable],['因变量',item.dependentVariable],['控制变量',item.controlVariables],['方法',item.method],['观测',item.observation],['结论',item.conclusion],['不确定度',item.uncertainty]].map(entry=>'<p><b>'+entry[0]+'</b>'+escapeHtml(entry[1])+'</p>').join('')+
+        (item.sourceUrl?'<p><b>来源</b><a href="'+escapeHtml(item.sourceUrl)+'" target="_blank" rel="noopener noreferrer">打开参考来源 ↗</a></p>':'')+
+        '<button type="button" data-skp-delete-experiment="'+escapeHtml(item.id)+'">删除这条记录</button></div></details>';
+    }).join('');
+    const warning=store.locked?'<p class="skp-storage-warning" role="alert">检测到实验记录格式异常：'+escapeHtml(store.reason||'未知原因')+'。为防止覆盖原始数据，当前已暂停新增和删除；请先导出原始记录进行恢复。</p>':'';
+    section.innerHTML='<div class="skp-section-heading"><div><span class="skp-eyebrow">04 / REPRODUCIBLE SCIENCE</span><h3>科学实验记录本</h3><p>把研究问题、假设、变量、方法、观测、结论和不确定度放在同一份可追溯记录中。</p></div><span class="skp-section-index">LOCAL · '+store.items.length+'/'+DOMAIN.MAX_EXPERIMENTS+'</span></div>'+
+      warning+'<form id="skp-experiment-form" class="skp-experiment-form">'+
+      '<div class="skp-field-grid"><label class="skp-field" for="skp-exp-title"><span>实验 / 项目名称</span><input id="skp-exp-title" name="title" maxlength="120" required placeholder="例如：温度对电解液电导率的影响"></label>'+
+      '<label class="skp-field" for="skp-exp-subject"><span>所属学科</span><select id="skp-exp-subject" name="subjectId" required>'+subjectOptions+'</select></label>'+fieldHtml+
+      '<label class="skp-field" for="skp-exp-sourceUrl"><span>参考数据或文献 URL（可选，仅 HTTPS）</span><input id="skp-exp-sourceUrl" name="sourceUrl" type="url" maxlength="1000" placeholder="https://..."></label></div>'+
+      '<div class="skp-lab-actions"><button type="submit" class="skp-primary" '+(store.locked?'disabled':'')+'>保存实验记录</button><button type="button" class="skp-secondary" data-skp-export-experiments>导出 JSON 记录</button><span id="skp-experiment-status" role="status" aria-live="polite">'+(store.locked?'记录已锁定，先导出恢复。':'数据仅保存在当前浏览器设备。')+'</span></div></form>'+
+      '<div class="skp-record-heading"><strong>我的实验档案</strong><span>最近记录优先显示 · 最多保留 '+DOMAIN.MAX_EXPERIMENTS+' 条</span></div>'+
+      '<div id="skp-experiment-list" class="skp-experiment-list">'+(records||'<div class="skp-empty">还没有实验记录。完成第一次实验后，在这里沉淀你的方法和证据。</div>')+'</div>';
+    const integrity=root.querySelector('.skp-integrity');
+    if(integrity)integrity.before(section);else root.querySelector('.science-knowledge-platform').appendChild(section);
+  }
   function topicCard(subject, topic) {
     const done = progress().completed.includes(topic.id);
     return '<article class="skp-topic-card"><div class="skp-topic-meta"><span>'+escapeHtml(subject.group)+'</span><span>'+escapeHtml(topic.time)+'</span></div>'+
@@ -103,6 +196,8 @@
       '<div class="skp-source-grid">'+sources.map(source=>'<a class="skp-source" href="'+escapeHtml(source.url)+'" target="_blank" rel="noopener noreferrer"><span>'+escapeHtml(source.kind)+'</span><strong>'+escapeHtml(source.name)+'</strong><p>'+escapeHtml(source.desc)+'</p><small>'+escapeHtml(source.license)+'</small><b>访问资源 ↗</b></a>').join('')+'</div></section>'+
       '<section class="skp-section skp-integrity"><div><span class="skp-eyebrow">05 / EVIDENCE & INTEGRITY</span><h3>科学学习，必须尊重证据。</h3><p>每个知识条目逐步增加来源、版本、适用范围、单位、数据日期和审核状态。生成式 AI 的建议与经核验的知识分开呈现；模型答案不自动成为标准答案。</p></div><ul><li>区分事实、假设、模型与观点</li><li>数据保留原始出处和许可信息</li><li>动态数据标注时间、单位和口径</li><li>实验结论报告误差与可重复性</li></ul></section>'+
       '<footer class="skp-footer">PENNY SCIENCE LAB · 本地学习进度保存在当前浏览器设备 · 外部数据按来源许可使用</footer></div>';
+    renderKnowledgeGraph(root);
+    renderExperimentLab(root);
   }
   function showTopic(id) {
     const topic = allTopics().find(item => item.id === id);
@@ -110,9 +205,16 @@
     const subject = subjects.find(item => item.id === topic.subjectId);
     const p = progress();
     const done = p.completed.includes(id);
+    document.querySelectorAll('.skp-modal-backdrop').forEach(openModal=>openModal.remove());
+    const related=DOMAIN.connectionsFor(id,allTopics());
+    const relatedHtml=related.length?'<div class="skp-practice-prompt"><b>关联知识点</b><div class="skp-related-list">'+related.map(edge=>{
+      const other=edge.from.id===id?edge.to:edge.from;
+      const relation=edge.type==='prerequisite'?'先修':(edge.type==='application'?'应用':'关联');
+      return '<button type="button" data-skp-topic="'+escapeHtml(other.id)+'">'+escapeHtml(other.subjectName+' · '+other.name)+'<small>'+relation+'：'+escapeHtml(edge.label)+'</small></button>';
+    }).join('')+'</div></div>':'';
     const modal = document.createElement('div');
     modal.className = 'skp-modal-backdrop';
-    modal.innerHTML = '<section class="skp-modal" role="dialog" aria-modal="true" aria-labelledby="skp-modal-title"><button class="skp-modal-close" type="button" data-skp-close aria-label="关闭">×</button><span class="skp-eyebrow">'+escapeHtml(subject.name)+' / '+escapeHtml(topic.level)+'</span><h3 id="skp-modal-title">'+escapeHtml(topic.name)+'</h3><p class="skp-modal-question">'+escapeHtml(topic.question)+'</p><div class="skp-modal-body">'+escapeHtml(topic.body)+'</div><div class="skp-practice-prompt"><b>实践任务</b><p>'+escapeHtml(topic.practice)+'</p></div><div class="skp-modal-actions"><button type="button" class="skp-secondary" data-skp-close>稍后学习</button><button type="button" class="skp-primary" data-skp-complete="'+escapeHtml(id)+'">'+(done?'取消完成标记':'标记已学完')+'</button></div><small>学习完成标记仅表示你主动记录了本主题，不代表通过考试或获得知识认证。</small></section>';
+    modal.innerHTML = '<section class="skp-modal" role="dialog" aria-modal="true" aria-labelledby="skp-modal-title"><button class="skp-modal-close" type="button" data-skp-close aria-label="关闭">×</button><span class="skp-eyebrow">'+escapeHtml(subject.name)+' / '+escapeHtml(topic.level)+'</span><h3 id="skp-modal-title">'+escapeHtml(topic.name)+'</h3><p class="skp-modal-question">'+escapeHtml(topic.question)+'</p><div class="skp-modal-body">'+escapeHtml(topic.body)+'</div><div class="skp-practice-prompt"><b>实践任务</b><p>'+escapeHtml(topic.practice)+'</p></div>'+relatedHtml+'<div class="skp-modal-actions"><button type="button" class="skp-secondary" data-skp-close>稍后学习</button><button type="button" class="skp-primary" data-skp-complete="'+escapeHtml(id)+'">'+(done?'取消完成标记':'标记已学完')+'</button></div><small>学习完成标记仅表示你主动记录了本主题，不代表通过考试或获得知识认证。</small></section>';
     document.body.appendChild(modal);
     modal.querySelector('.skp-modal-close').focus();
     modal.addEventListener('click', event => {
