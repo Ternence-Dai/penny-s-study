@@ -57,13 +57,13 @@ test('daily plan never exceeds its time budget and can combine reviews with lear
   const plan = domain.buildDailyPlan({
     topics, edges, completed: ['algebra', 'statistics'],
     reviewQueue: [{ topic: topics[1], last: { dueAt: '2026-12-15T11:00:00.000Z' } }],
-    minutesAvailable: 20, now
+    minutesAvailable: 35, now
   });
   assert.deepEqual(Array.from(plan.tasks, task => [task.type, task.topicId, task.minutes]), [
     ['review', 'statistics', 5],
-    ['learn', 'ml', 15]
+    ['learn', 'ml', 30]
   ]);
-  assert.equal(plan.plannedMinutes, 20);
+  assert.equal(plan.plannedMinutes, 35);
   assert.equal(plan.remainingMinutes, 0);
 });
 
