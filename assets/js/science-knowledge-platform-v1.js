@@ -20,6 +20,7 @@
   const PRACTICE = window.PennySciencePractice;
   const LESSONS = window.PennyScienceLessons;
   const ARTIFACTS = window.PennyScienceArtifacts;
+  const EVIDENCE_FILES = window.PennyScienceEvidenceFiles;
   const MAX_TOPIC_QUIZ_ATTEMPTS = 500;
   const REVIEW_DOMAIN_URL = '../../src/domain/index.js?v=20261215-science-review-v1';
   let reviewDomainPromise = null;
@@ -903,6 +904,7 @@
       '<label class="skp-artifact-field"><span>成果说明 <b>必填提交项 · 30 字以上</b></span><textarea name="workSummary" maxlength="5000" rows="5" placeholder="写明你实际完成了什么：方法、数据处理、计算或模型、关键结果与可复现步骤。">'+escapeHtml(record?record.workSummary:'')+'</textarea></label>'+
       '<label class="skp-artifact-field"><span>证据与来源 <b>必填提交项 · 10 字以上</b></span><textarea name="evidence" maxlength="2000" rows="3" placeholder="记录原始数据文件名、公开数据集/URL、视频帧号、仪器记录或可供复查的证据位置。">'+escapeHtml(record?record.evidence:'')+'</textarea></label>'+
       '<label class="skp-artifact-field"><span>反思与待解决问题 <b>必填提交项 · 10 字以上</b></span><textarea name="reflection" maxlength="1500" rows="3" placeholder="写明结果的局限、误差来源、尚未验证的假设，以及下一步如何改进。">'+escapeHtml(record?record.reflection:'')+'</textarea></label>'+
+      renderEvidenceFileManager(topicId)+
       '<fieldset class="skp-artifact-rubric"><legend>学习者自评量表</legend><p>每项选择“需要改进”或“达到预期”后才可提交；这只是本人自评，不是第三方评分。</p>'+criteria+'</fieldset>'+
       '<div class="skp-artifact-actions"><button type="button" class="skp-primary" data-skp-artifact-action="save" '+(stateStorageLocked?'disabled':'')+'>保存草稿</button>'+
       '<button type="button" class="skp-secondary" data-skp-artifact-action="submit" '+(stateStorageLocked?'disabled':'')+'>提交学习成果</button>'+
@@ -911,6 +913,111 @@
       '<p class="skp-artifact-review-note" data-skp-artifact-review-note>人工审核状态：尚未审核。'+escapeHtml(lockNote)+'</p>'+
       '<small class="skp-artifact-edit-note">保存草稿会将当前记录置为“草稿”；再次提交会更新时间。当前版本保留每个主题最新成果，不生成虚构的历史版本。</small>'+
       '</form></section>';
+  }
+
+  function renderEvidenceFileManager(topicId) {
+    return '<section class="skp-evidence-file-manager" data-skp-evidence-files data-skp-evidence-topic="'+escapeHtml(topicId)+'" aria-label="学习证据附件">'+
+      '<header><div><b>原始证据附件</b><small>照片、PDF、CSV 或文本记录；文件只保存在当前设备。</small></div><span data-skp-evidence-count>读取中…</span></header>'+
+      '<label class="skp-evidence-file-picker"><span>＋ 添加证据文件</span><input type="file" data-skp-evidence-upload accept=".png,.jpg,.jpeg,.webp,.pdf,.txt,.csv" multiple></label>'+
+      '<p class="skp-evidence-file-status" data-skp-evidence-status role="status" aria-live="polite">单文件不超过 8 MiB；每主题最多 5 个文件、合计不超过 25 MiB。不会上传到服务器。</p>'+
+      '<div class="skp-evidence-file-list" data-skp-evidence-list><span>正在读取本机附件…</span></div></section>';
+  }
+
+  function formatEvidenceFileSize(bytes) {
+    const size=Number(bytes)||0;
+    return size>=1024*1024?(size/(1024*1024)).toFixed(2)+' MiB':(size/1024).toFixed(1)+' KiB';
+  }
+
+  function refreshEvidenceFileManager(host) {
+    if(!host||!EVIDENCE_FILES)return Promise.resolve([]);
+    const topicId=host.dataset.skpEvidenceTopic;
+    const list=host.querySelector('[data-skp-evidence-list]');
+    const count=host.querySelector('[data-skp-evidence-count]');
+    const status=host.querySelector('[data-skp-evidence-status]');
+    if(!list)return Promise.resolve([]);
+    return EVIDENCE_FILES.list(topicId).then(rows=>{
+      if(count)count.textContent=rows.length+' / '+EVIDENCE_FILES.limits.maxFilesPerTopic+' 个附件';
+      list.innerHTML=rows.length?rows.map(file=>
+        '<article class="skp-evidence-file-row" data-skp-evidence-id="'+escapeHtml(file.id)+'">'+
+        '<div><b>'+escapeHtml(file.name)+'</b><small>'+escapeHtml(file.type)+' · '+formatEvidenceFileSize(file.size)+' · '+escapeHtml(new Date(file.createdAt).toLocaleString())+'</small></div>'+
+        '<div><button type="button" data-skp-evidence-action="download" data-attachment-id="'+escapeHtml(file.id)+'">下载</button>'+
+        '<button type="button" data-skp-evidence-action="delete" data-attachment-id="'+escapeHtml(file.id)+'">删除</button></div></article>'
+      ).join(''):'<p class="skp-evidence-file-empty">尚未添加附件。可上传原始数据、实验照片或仪器记录。</p>';
+      return rows;
+    }).catch(error=>{
+      if(count)count.textContent='附件不可用';
+      list.innerHTML='<p class="skp-evidence-file-error">无法读取附件清单：'+escapeHtml(error.message)+'</p>';
+      if(status)status.textContent='本机附件数据库不可用；文字成果仍可独立保存。';
+      return [];
+    });
+  }
+
+  function refreshEvidenceFileManagers(root=document) {
+    if(!EVIDENCE_FILES)return Promise.resolve([]);
+    return Promise.all(Array.from(root.querySelectorAll('[data-skp-evidence-files]')).map(refreshEvidenceFileManager));
+  }
+
+  async function handleEvidenceFileUpload(input) {
+    const host=input&&input.closest('[data-skp-evidence-files]');
+    if(!host||!EVIDENCE_FILES)return;
+    const status=host.querySelector('[data-skp-evidence-status]');
+    const files=Array.from(input.files||[]);
+    if(!files.length)return;
+    input.disabled=true;
+    let added=0;
+    const failures=[];
+    for(const file of files){
+      try{
+        await EVIDENCE_FILES.add(host.dataset.skpEvidenceTopic,file,allTopics().map(topic=>topic.id));
+        added++;
+      }catch(error){
+        failures.push(file.name+': '+error.message);
+      }
+    }
+    input.value='';
+    await refreshEvidenceFileManager(host);
+    input.disabled=false;
+    if(status)status.textContent=(added?'已保存 '+added+' 个附件。 ':'')+(failures.length?'未保存：'+failures.join('；'):'文件仍只保存在当前设备的 IndexedDB。');
+  }
+
+  async function handleEvidenceFileAction(button) {
+    const host=button&&button.closest('[data-skp-evidence-files]');
+    if(!host||!EVIDENCE_FILES)return;
+    const status=host.querySelector('[data-skp-evidence-status]');
+    const id=button.dataset.attachmentId;
+    button.disabled=true;
+    try{
+      if(button.dataset.skpEvidenceAction==='download'){
+        const record=await EVIDENCE_FILES.get(id);
+        if(!record||!record.blob)throw new Error('附件不存在或已被删除。');
+        const url=URL.createObjectURL(record.blob);
+        const anchor=document.createElement('a');
+        anchor.href=url;
+        anchor.download=record.name;
+        anchor.hidden=true;
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        window.setTimeout(()=>URL.revokeObjectURL(url),30000);
+        if(status)status.textContent='已生成附件下载：'+record.name+'。';
+      }else if(button.dataset.skpEvidenceAction==='delete'){
+        const removed=await EVIDENCE_FILES.remove(id,host.dataset.skpEvidenceTopic);
+        if(!removed)throw new Error('附件不存在，或不属于当前学习主题。');
+        await refreshEvidenceFileManager(host);
+        if(status)status.textContent='附件已从当前设备删除。';
+      }
+    }catch(error){
+      if(status)status.textContent='附件操作失败：'+error.message;
+      button.disabled=false;
+    }
+  }
+
+  async function evidenceFileManifest(topicIds) {
+    if(!EVIDENCE_FILES)return [];
+    return Promise.all(topicIds.map(async topicId=>({
+      topicId,
+      files:await EVIDENCE_FILES.list(topicId)
+    })));
   }
 
   function portfolioMetrics(records) {
@@ -975,6 +1082,7 @@
         '<div class="skp-portfolio-record-meta"><span>更新于 '+escapeHtml(timestamp)+'</span><span>学习者自评 '+rated+'/4 项 · '+points+'/8 分</span></div>'+
         '<div class="skp-portfolio-rubric">'+scores.map(item=>'<span class="skp-portfolio-rubric-item"><b>'+escapeHtml(item.label)+'</b><em>'+(item.value===0?'未评':item.value===1?'待改进':'达预期')+'</em></span>').join('')+'</div>'+
         '<details class="skp-portfolio-evidence"><summary>查看证据与反思</summary><div><b>证据与来源</b><p>'+escapeHtml(record.evidence || '尚未填写。')+'</p><b>反思与待解决问题</b><p>'+escapeHtml(record.reflection || '尚未填写。')+'</p></div></details>'+
+        renderEvidenceFileManager(record.topicId)+
         '<footer class="skp-portfolio-record-actions"><button type="button" class="skp-primary" data-skp-topic="'+escapeHtml(record.topicId)+'">继续编辑课程 ↗</button>'+
         '<span>人工审核：尚未审核</span></footer></article>';
     }).filter(Boolean).join('');
@@ -1003,6 +1111,7 @@
     const title = document.getElementById('navTitle');
     if (title) title.textContent = '学习作品集';
     applyPortfolioFilters();
+    refreshEvidenceFileManagers(root);
   }
 
   function applyPortfolioFilters() {
@@ -1038,10 +1147,11 @@
     }
   }
 
-  function exportLearningPortfolio() {
+  async function exportLearningPortfolio() {
     const records = readLearningArtifacts();
     if (!records.length) return false;
     const topicIndex = new Map(allTopics().map(topic=>[topic.id,topic]));
+    const attachmentManifest = await evidenceFileManifest(records.map(record=>record.topicId));
     const payload = {
       format:'penny-science-learning-portfolio',
       schemaVersion:1,
@@ -1049,6 +1159,8 @@
       scope:'current-browser-device',
       recordCount:records.length,
       summary:portfolioMetrics(records),
+      attachmentManifest,
+      attachmentNote:'附件二进制文件保存在本机 IndexedDB；JSON 仅包含附件清单。请在作品集页面逐个下载文件进行完整备份。',
       records:records.map(record=>({
         ...record,
         subjectName:(topicIndex.get(record.topicId)||{}).subjectName || null,
@@ -1119,6 +1231,7 @@
     modal.className = 'skp-modal-backdrop';
     modal.innerHTML = '<section class="skp-modal" role="dialog" aria-modal="true" aria-labelledby="skp-modal-title"><button class="skp-modal-close" type="button" data-skp-close aria-label="关闭">×</button><span class="skp-eyebrow">'+escapeHtml(subject.name)+' / '+escapeHtml(topic.level)+'</span><h3 id="skp-modal-title">'+escapeHtml(topic.name)+'</h3><p class="skp-modal-question">'+escapeHtml(topic.question)+'</p><div class="skp-modal-body">'+escapeHtml(topic.body)+'</div>'+lessonUi+quizUi+evidenceUi+relatedHtml+reviewUi+'<div class="skp-modal-actions"><button type="button" class="skp-secondary" data-skp-close>稍后学习</button><button type="button" class="skp-primary" data-skp-complete="'+escapeHtml(id)+'">'+(done?'取消完成标记':'标记已学完')+'</button></div><small>学习完成标记仅表示你主动记录了本主题，不代表通过考试或获得知识认证。</small></section>';
     document.body.appendChild(modal);
+    refreshEvidenceFileManagers(modal);
     modal.querySelector('.skp-modal-close').focus();
     const closeTopicModal = () => {
       if (!modal.isConnected) return;
@@ -1139,9 +1252,11 @@
         if(action==='export'){
           const record=getLearningArtifact(topicId);
           if(!record){if(status)status.textContent='请先保存草稿或提交学习成果，再导出档案。';return;}
-          const payload={format:'penny-science-learning-artifact',schemaVersion:1,exportedAt:new Date().toISOString(),artifact:record};
-          const ok=downloadRawText('penny-science-artifact-'+topicId+'.json',JSON.stringify(payload,null,2));
-          if(status)status.textContent=ok?'JSON 学习成果档案已生成。':'浏览器未能创建导出文件。';
+          evidenceFileManifest([topicId]).then(manifest=>{
+            const payload={format:'penny-science-learning-artifact',schemaVersion:1,exportedAt:new Date().toISOString(),artifact:record,attachmentManifest:manifest,attachmentNote:'附件二进制文件保存在本机 IndexedDB；请在附件清单中逐个下载备份。'};
+            const ok=downloadRawText('penny-science-artifact-'+topicId+'.json',JSON.stringify(payload,null,2));
+            if(status)status.textContent=ok?'JSON 学习成果与附件清单已导出；附件文件需单独下载。':'浏览器未能创建导出文件。';
+          }).catch(error=>{if(status)status.textContent='导出失败：'+error.message;});
           return;
         }
         const values=Object.fromEntries(new FormData(form).entries());
@@ -1410,6 +1525,8 @@
       }
     }, true);
     document.addEventListener('click', event => {
+      const evidenceAction=event.target.closest('[data-skp-evidence-action]');
+      if(evidenceAction){event.preventDefault();handleEvidenceFileAction(evidenceAction);return;}
       const portfolioOpen = event.target.closest('[data-skp-open-portfolio]');
       if (portfolioOpen) { renderPortfolioPage(); return; }
       const portfolioBack = event.target.closest('[data-skp-back-portfolio]');
@@ -1417,9 +1534,10 @@
       const portfolioExport = event.target.closest('[data-skp-export-portfolio]');
       if (portfolioExport) {
         const status = document.querySelector('.skp-portfolio-disclaimer');
-        if (status) status.textContent = exportLearningPortfolio()
-          ? '完整作品集 JSON 已生成，记录仍保存在当前设备。'
-          : '当前没有可导出的学习成果，或浏览器无法创建下载文件。';
+        if (status) status.textContent = '正在整理作品集与附件清单…';
+        exportLearningPortfolio().then(ok=>{
+          if(status)status.textContent=ok?'完整作品集 JSON 与附件清单已生成；附件文件需单独下载。':'当前没有可导出的学习成果，或浏览器无法创建下载文件。';
+        }).catch(error=>{if(status)status.textContent='作品集导出失败：'+error.message;});
         return;
       }
       const topic = event.target.closest('[data-skp-topic]');
@@ -1506,6 +1624,7 @@
       if (event.target.matches('[data-skp-portfolio-search]')) applyPortfolioFilters();
     });
     document.addEventListener('change', event => {
+      if(event.target.matches('[data-skp-evidence-upload]')){handleEvidenceFileUpload(event.target);return;}
       if (event.target.matches('[data-skp-portfolio-filter]')) { applyPortfolioFilters(); return; }
       if (event.target.id !== 'skp-plan-minutes') return;
       const minutes = Number(event.target.value);
