@@ -1274,7 +1274,7 @@
       sourceTopicId:item.topicId,
       reviewStatus:'review-needed',
       questionVersion:BANK_VERSION
-    },question)));
+    },question,{options:question.options.map(option=>({id:option[0],label:option[1]}))})));
     return Object.freeze({
     topicId:item.topicId,
     questions:Object.freeze(questions.map(question=>Object.freeze({
@@ -1311,8 +1311,7 @@
       else if(topicIds.has(item.topicId))errors.push(prefix+'topic-id-duplicate');
       else topicIds.add(item.topicId);
       if(typeof item.questionId!=='string'||!/^[a-z0-9-]{2,60}$/.test(item.questionId))errors.push(prefix+'question-id-invalid');
-      else if(ids.has(item.questionId))errors.push(prefix+'question-id-duplicate');
-      else ids.add(item.questionId);
+      // Global uniqueness is checked against each question object below.
       if(typeof item.prompt!=='string'||!item.prompt.trim())errors.push(prefix+'prompt-missing');
       if(typeof item.explanation!=='string'||!item.explanation.trim())errors.push(prefix+'explanation-missing');
       if(item.reviewStatus!=='review-needed')errors.push(prefix+'review-status-must-remain-pending');
