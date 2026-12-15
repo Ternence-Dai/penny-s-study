@@ -207,3 +207,475 @@ test('NASA exoplanet panel is mounted without loading data', async (t) => {
     await context.close();
   }
 });
+
+
+test('science topic knowledge check renders and records formative feedback', async (t) => {
+  const session = await openWorkbench(t);
+  if (!session) return;
+  const { context, page } = session;
+  try {
+    await page.locator('#tabbar button[data-tab="science"]').click();
+    await page.waitForSelector('.science-knowledge-platform');
+    await page.locator('[data-skp-subject="physics"]').click();
+    await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').click();
+    await page.waitForSelector('.skp-topic-evidence');
+    await page.waitForSelector('[data-skp-topic-quiz]');
+    assert.match(await page.locator('.skp-topic-evidence').innerText(), /待人工审核/);
+    assert.match(await page.locator('.skp-topic-evidence').innerText(), /OpenStax/);
+    assert.match(await page.locator('.skp-topic-quiz').innerText(), /合力保持不变/);
+    const completionBefore = await page.evaluate(() => {
+      const state = JSON.parse(localStorage.getItem('penny-science-hub-v1') || '{}');
+      return Array.isArray(state.completed) ? state.completed.includes('mechanics') : false;
+    });
+    await page.locator('#skp-quiz-mechanics-d').check();
+    await page.locator('.skp-quiz-question-card[data-skp-question-id="mechanics-core-01"] [data-skp-quiz-submit]').click();
+    await page.waitForFunction(() =>
+      document.querySelector('[data-skp-quiz-feedback]')?.textContent.includes('回答正确。')
+    );
+    const answerResult = await page.evaluate(() => {
+      const state = JSON.parse(localStorage.getItem('penny-science-hub-v1') || '{}');
+      const attempts = Array.isArray(state.topicQuizAttempts) ? state.topicQuizAttempts : [];
+      return {
+        last: attempts[attempts.length - 1],
+        attemptCount: attempts.length,
+        completed: Array.isArray(state.completed) ? state.completed.includes('mechanics') : false,
+        feedback: document.querySelector('[data-skp-quiz-feedback]')?.textContent || ''
+      };
+    });
+    assert.equal(answerResult.attemptCount, 1);
+    assert.equal(answerResult.last.topicId, 'mechanics');
+    assert.equal(answerResult.last.selectedOptionId, 'd');
+    assert.equal(answerResult.last.correct, true);
+    assert.equal(answerResult.completed, completionBefore);
+    assert.match(answerResult.feedback, /牛顿第二定律/);
+    assert.match(await page.locator('[data-skp-quiz-summary]').innerText(), /1 次答题 · 1 次答对/);
+    await page.locator('.skp-quiz-question-card[data-skp-question-id="mechanics-core-01"] [data-skp-quiz-retry]').click();
+    await page.locator('#skp-quiz-mechanics-a').check();
+    await page.locator('.skp-quiz-question-card[data-skp-question-id="mechanics-core-01"] [data-skp-quiz-submit]').click();
+    await page.waitForFunction(() =>
+      document.querySelector('[data-skp-quiz-feedback]')?.textContent.includes('这次没有答对。')
+    );
+    const retryResult = await page.evaluate(() => {
+      const state = JSON.parse(localStorage.getItem('penny-science-hub-v1') || '{}');
+      return Array.isArray(state.topicQuizAttempts) ? state.topicQuizAttempts : [];
+    });
+    assert.equal(retryResult.length, 2);
+    assert.equal(retryResult[1].correct, false);
+    assertClean(session);
+  } finally {
+    await context.close();
+  }
+});
+
+
+test('all eight science categories open substantial local lessons', async (t) => {
+  const session = await openWorkbench(t);
+  if (!session) return;
+  const { context, page } = session;
+  const subjects = [
+    ['math','数学与统计',['functions','statistics']],
+    ['physics','物理学',['mechanics','energy']],
+    ['chemistry','化学',['reactions','electrochem']],
+    ['biology','生命科学',['cell','ecosystem']],
+    ['computer','计算机与人工智能',['algorithms','ml']],
+    ['earth','地球与环境科学',['climate','remote']],
+    ['engineering','工程与材料',['materials','systems']],
+    ['space','天文学与空间科学',['solar','stars']],
+  ];
+  try {
+    await page.locator('#tabbar button[data-tab="science"]').click();
+    await page.waitForSelector('.science-knowledge-platform');
+    for (const [subjectId, subjectName, topicIds] of subjects) {
+      await page.locator('[data-skp-subject="' + subjectId + '"]').click();
+      const courseIntro = page.locator('.skp-subject-detail .skp-subject-course-intro');
+      await courseIntro.waitFor();
+      assert.match(await courseIntro.innerText(), /2 \/ 2 个完整课程已配置/);
+      assert.match(await page.locator('.skp-subject-detail h3').innerText(), new RegExp(subjectName));
+      assert.equal(await page.locator('.skp-subject-detail [data-course-unit]').count(), 2);
+      for (const topicId of topicIds) {
+        await page.locator('.skp-subject-detail [data-skp-topic="' + topicId + '"]').click();
+        const lesson = page.locator('.skp-modal .skp-full-lesson[data-skp-lesson="' + topicId + '"]');
+        await lesson.waitFor();
+        assert.equal(await lesson.locator('.skp-lesson-section').count(), 3, topicId+' course sections');
+        assert.ok(await lesson.locator('.skp-lesson-objectives li').count() >= 3);
+        assert.equal(await lesson.locator('.skp-lesson-example li').count() >= 3, true);
+        assert.ok(await lesson.locator('.skp-lesson-activity li').count() >= 4);
+        assert.ok((await lesson.innerText()).length > 1100, topicId+' course must contain substantive local teaching content');
+        assert.match(await lesson.innerText(), /结论：|应提交的学习成果/);
+        await page.keyboard.press('Escape');
+        await page.waitForSelector('.skp-modal-backdrop', { state:'detached' });
+      }
+      await page.locator('.skp-subject-detail [data-skp-close-subject]').click();
+      await page.waitForSelector('.skp-subject-detail', { state:'detached' });
+    }
+    assertClean(session);
+  } finally {
+    await context.close();
+  }
+});
+
+
+test('all four mechanics practice levels can be completed and tracked independently', async (t) => {
+  const session = await openWorkbench(t);
+  if (!session) return;
+  const { context, page } = session;
+  try {
+    await page.locator('#tabbar button[data-tab="science"]').click();
+    await page.locator('[data-skp-subject="physics"]').click();
+    await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').click();
+    const section = page.locator('[data-skp-topic-quiz][data-skp-topic-id="mechanics"]');
+    await section.waitFor();
+    assert.equal(await section.locator('[data-skp-question-id]').count(), 4);
+    assert.match(await section.innerText(), /基础回忆/);
+    assert.match(await section.innerText(), /概念理解/);
+    assert.match(await section.innerText(), /应用计算/);
+    assert.match(await section.innerText(), /分析诊断/);
+    const answerPlan = [
+      ['mechanics-core-01','skp-quiz-mechanics-d'],
+      ['mechanics-core-02','skp-quiz-mechanics-02-b'],
+      ['mechanics-core-03','skp-quiz-mechanics-03-b'],
+      ['mechanics-core-04','skp-quiz-mechanics-04-c'],
+    ];
+    for (const [questionId,inputId] of answerPlan) {
+      const card = section.locator('[data-skp-question-id="' + questionId + '"]');
+      await card.locator('#' + inputId).check();
+      await card.locator('[data-skp-quiz-submit]').click();
+      await page.waitForFunction((id) =>
+        document.querySelector('[data-skp-question-id="' + id + '"] [data-skp-quiz-feedback]')?.dataset.result === 'correct',
+        questionId
+      );
+    }
+    assert.match(await section.locator('.skp-quiz-progress').innerText(), /4 \/ 4 个不同题目/);
+    const result = await page.evaluate(() => {
+      const state = JSON.parse(localStorage.getItem('penny-science-hub-v1') || '{}');
+      const attempts = Array.isArray(state.topicQuizAttempts) ? state.topicQuizAttempts : [];
+      return {
+        mechanicsAttempts: attempts.filter(row => row.topicId === 'mechanics'),
+        mechanicsCompleted: Array.isArray(state.completed) && state.completed.includes('mechanics')
+      };
+    });
+    assert.equal(result.mechanicsAttempts.length, 4);
+    assert.deepEqual(result.mechanicsAttempts.map(row => row.questionId), answerPlan.map(row => row[0]));
+    assert.equal(result.mechanicsAttempts.every(row => row.correct), true);
+    assert.equal(result.mechanicsCompleted, false);
+    assertClean(session);
+  } finally {
+    await context.close();
+  }
+});
+
+
+
+test('practical learning artifacts persist as drafts, submit with self-review and export', async (t) => {
+  const session = await openWorkbench(t);
+  if (!session) return;
+  const { context, page } = session;
+  try {
+    await page.locator('#tabbar button[data-tab="science"]').click();
+    await page.waitForSelector('.science-knowledge-platform');
+    await page.locator('[data-skp-subject="physics"]').click();
+    await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').click();
+    const form = page.locator('[data-skp-artifact-form][data-skp-artifact-topic="mechanics"]');
+    await form.waitFor();
+    assert.match(await form.locator('fieldset').innerText(), /学习者自评量表/);
+    await form.locator('textarea[name="workSummary"]').fill(
+      '已整理小车运动的原始位置数据，完成时间标定、速度计算、加速度拟合，并保留逐步计算过程与结果。'
+    );
+    await form.locator('textarea[name="evidence"]').fill(
+      '证据：本机原始位置数据表、视频帧号 001-120、标尺校准记录和计算工作表。'
+    );
+    await form.locator('textarea[name="reflection"]').fill(
+      '反思：视频帧率和像素标定可能引入误差，下一轮将用独立距离测量复核。'
+    );
+    for (const [key,value] of [['accuracy','2'],['method','2'],['evidence','1'],['limitations','2']]) {
+      await form.locator('select[name="score_' + key + '"]').selectOption(value);
+    }
+    await form.locator('[data-skp-artifact-action="save"]').click();
+    await page.waitForFunction(() =>
+      document.querySelector('[data-skp-artifact-status]')?.textContent.includes('已写入当前设备')
+    );
+    const draft = await page.evaluate(() => {
+      const state = JSON.parse(localStorage.getItem('penny-science-hub-v1') || '{}');
+      return Array.isArray(state.learningArtifacts) ? state.learningArtifacts.find(row => row.topicId === 'mechanics') : null;
+    });
+    assert.ok(draft);
+    assert.equal(draft.status, 'draft');
+    assert.equal(draft.reviewerStatus, 'not-reviewed');
+    assert.equal(draft.selfAssessment.accuracy, 2);
+
+    await page.reload({waitUntil:'networkidle'});
+    await page.locator('#tabbar button[data-tab="science"]').click();
+    await page.waitForSelector('.science-knowledge-platform');
+    await page.locator('[data-skp-subject="physics"]').click();
+    await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').click();
+    const restoredForm = page.locator('[data-skp-artifact-form][data-skp-artifact-topic="mechanics"]');
+    await restoredForm.waitFor();
+    assert.match(await restoredForm.locator('textarea[name="workSummary"]').inputValue(), /加速度拟合/);
+    assert.equal(await restoredForm.locator('select[name="score_accuracy"]').inputValue(), '2');
+    await restoredForm.locator('[data-skp-artifact-action="submit"]').click();
+    await page.waitForFunction(() =>
+      document.querySelector('[data-skp-artifact-badge]')?.textContent === '已提交'
+    );
+    const submitted = await page.evaluate(() => {
+      const state = JSON.parse(localStorage.getItem('penny-science-hub-v1') || '{}');
+      return Array.isArray(state.learningArtifacts) ? state.learningArtifacts.find(row => row.topicId === 'mechanics') : null;
+    });
+    assert.ok(submitted?.submittedAt);
+    assert.equal(submitted.status, 'submitted');
+    assert.equal(submitted.reviewerStatus, 'not-reviewed');
+    assert.match(await page.locator('[data-skp-artifact-review-note]').innerText(), /尚未审核/);
+    const downloadPromise = page.waitForEvent('download');
+    await restoredForm.locator('[data-skp-artifact-action="export"]').click();
+    const download = await downloadPromise;
+    assert.equal(download.suggestedFilename(), 'penny-science-artifact-mechanics.json');
+    assertClean(session);
+  } finally {
+    await context.close();
+  }
+});
+
+
+test('learning portfolio aggregates, filters, exports and reopens course artifacts', async (t) => {
+  const session = await openWorkbench(t);
+  if (!session) return;
+  const { context, page } = session;
+  try {
+    await page.locator('#tabbar button[data-tab="science"]').click();
+    await page.waitForSelector('.science-knowledge-platform');
+    await page.locator('[data-skp-subject="physics"]').click();
+
+    const mechanicsButton = page.locator('.skp-subject-detail [data-skp-topic="mechanics"]');
+    await mechanicsButton.click();
+    const mechanicsForm = page.locator('[data-skp-artifact-form][data-skp-artifact-topic="mechanics"]');
+    await mechanicsForm.waitFor();
+    await mechanicsForm.locator('textarea[name="workSummary"]').fill(
+      '完成小车运动视频逐帧定位，整理位置时间表，计算速度和加速度，并保存拟合过程与结果。'
+    );
+    await mechanicsForm.locator('textarea[name="evidence"]').fill(
+      '证据：视频帧号 001-120、标尺标定记录、原始位置表和本机计算工作表。'
+    );
+    await mechanicsForm.locator('textarea[name="reflection"]').fill(
+      '反思：像素标定和视频帧率可能引入系统误差，后续需要用独立距离测量复核。'
+    );
+    await mechanicsForm.locator('[data-skp-artifact-action="save"]').click();
+    await page.waitForFunction(() =>
+      document.querySelector('[data-skp-artifact-status]')?.textContent.includes('已写入当前设备')
+    );
+    await page.keyboard.press('Escape');
+
+    await page.locator('.skp-subject-detail [data-skp-topic="energy"]').click();
+    const energyForm = page.locator('[data-skp-artifact-form][data-skp-artifact-topic="energy"]');
+    await energyForm.waitFor();
+    await energyForm.locator('textarea[name="workSummary"]').fill(
+      '完成量热实验的系统边界定义，记录水样质量和温升，计算吸热量并比较电输入能量与理想估算。'
+    );
+    await energyForm.locator('textarea[name="evidence"]').fill(
+      '证据：温度记录表、质量记录、加热电压电流与计时读数，以及计算表。'
+    );
+    await energyForm.locator('textarea[name="reflection"]').fill(
+      '反思：容器热容量和环境散热尚未完全量化，下一轮将做空白实验并估算热损失。'
+    );
+    for (const key of ['accuracy','method','evidence','limitations']) {
+      await energyForm.locator('select[name="score_' + key + '"]').selectOption('2');
+    }
+    await energyForm.locator('[data-skp-artifact-action="submit"]').click();
+    await page.waitForFunction(() =>
+      document.querySelector('[data-skp-artifact-badge]')?.textContent === '已提交'
+    );
+    await page.keyboard.press('Escape');
+    await page.locator('.skp-subject-detail [data-skp-close-subject]').click();
+
+    await page.locator('[data-skp-open-portfolio]').click();
+    await page.waitForSelector('.skp-portfolio-page');
+    assert.equal(await page.locator('.skp-portfolio-metrics article').count(), 4);
+    assert.equal(await page.locator('[data-skp-portfolio-record]').count(), 2);
+    assert.match(await page.locator('.skp-portfolio-metrics').innerText(), /2/);
+    assert.match(await page.locator('.skp-portfolio-subjects').innerText(), /物理学/);
+    assert.match(await page.locator('.skp-portfolio-subjects').innerText(), /2 \/ 2/);
+
+    const subjectFilter = page.locator('[data-skp-portfolio-filter="subject"]');
+    const statusFilter = page.locator('[data-skp-portfolio-filter="status"]');
+    await subjectFilter.selectOption('chemistry');
+    assert.match(await page.locator('[data-skp-portfolio-result-count]').innerText(), /0 \/ 2/);
+    await subjectFilter.selectOption('');
+    await statusFilter.selectOption('submitted');
+    assert.equal(await page.locator('[data-skp-portfolio-record]:visible').count(), 1);
+    assert.match(await page.locator('[data-skp-portfolio-record]:visible').innerText(), /能量与热力学/);
+    await statusFilter.selectOption('');
+    await page.locator('[data-skp-portfolio-search]').fill('小车');
+    assert.equal(await page.locator('[data-skp-portfolio-record]:visible').count(), 1);
+    assert.match(await page.locator('[data-skp-portfolio-record]:visible').innerText(), /力学与运动/);
+    await page.locator('[data-skp-portfolio-search]').fill('');
+
+    const downloadPromise = page.waitForEvent('download');
+    await page.locator('[data-skp-export-portfolio]').click();
+    const download = await downloadPromise;
+    assert.match(download.suggestedFilename(), /^penny-science-learning-portfolio-\d{4}-\d{2}-\d{2}\.json$/);
+
+    await page.locator('[data-skp-portfolio-record] [data-skp-topic="mechanics"]').click();
+    const editForm = page.locator('[data-skp-artifact-form][data-skp-artifact-topic="mechanics"]');
+    await editForm.waitFor();
+    assert.match(await editForm.locator('textarea[name="workSummary"]').inputValue(), /小车运动视频逐帧定位/);
+    await editForm.locator('textarea[name="workSummary"]').fill(
+      '更新：完成小车运动视频逐帧定位，整理位置时间表，计算速度和加速度，并复查拟合残差与不确定度。'
+    );
+    await editForm.locator('[data-skp-artifact-action="save"]').click();
+    await page.waitForFunction(() =>
+      document.querySelector('[data-skp-artifact-status]')?.textContent.includes('已写入当前设备')
+    );
+    await page.keyboard.press('Escape');
+    await page.locator('[data-skp-back-portfolio]').click();
+    await page.locator('[data-skp-open-portfolio]').click();
+    await page.waitForSelector('.skp-portfolio-page');
+    assert.match(await page.locator('[data-skp-portfolio-record][data-subject="physics"]').first().innerText(), /更新：完成小车运动视频/);
+    assertClean(session);
+  } finally {
+    await context.close();
+  }
+});
+
+
+test('local evidence attachments persist in IndexedDB, download byte-for-byte and delete', async (t) => {
+  const session = await openWorkbench(t);
+  if (!session) return;
+  const { context, page } = session;
+  const csv = 'time_s,position_m\n0,0.00\n1,0.42\n2,1.68\n';
+  try {
+    await page.locator('#tabbar button[data-tab="science"]').click();
+    await page.waitForSelector('.science-knowledge-platform');
+    await page.locator('[data-skp-subject="physics"]').click();
+    await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').click();
+
+    const manager = page.locator('[data-skp-evidence-files][data-skp-evidence-topic="mechanics"]').first();
+    await manager.waitFor();
+    await manager.locator('[data-skp-evidence-upload]').setInputFiles({
+      name:'position-data.csv',
+      mimeType:'text/csv',
+      buffer:Buffer.from(csv,'utf8')
+    });
+    await page.waitForFunction(() =>
+      document.querySelector('[data-skp-evidence-files][data-skp-evidence-topic="mechanics"] [data-skp-evidence-id]')
+    );
+    const stored = await page.evaluate(async () => {
+      const db = await new Promise((resolve,reject) => {
+        const request = indexedDB.open('penny-science-evidence-v1',1);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const rows = await new Promise((resolve,reject) => {
+        const tx = db.transaction('attachments','readonly');
+        const request = tx.objectStore('attachments').index('topicId').getAll('mechanics');
+        request.onsuccess = () => resolve(request.result || []);
+        request.onerror = () => reject(request.error);
+      });
+      db.close();
+      return {
+        count:rows.length,
+        name:rows[0]?.name,
+        topicId:rows[0]?.topicId,
+        text:rows[0]?.blob ? await rows[0].blob.text() : null
+      };
+    });
+    assert.equal(stored.count,1);
+    assert.equal(stored.name,'position-data.csv');
+    assert.equal(stored.topicId,'mechanics');
+    assert.equal(stored.text,csv);
+
+    await page.reload({waitUntil:'networkidle'});
+    await page.locator('#tabbar button[data-tab="science"]').click();
+    await page.waitForSelector('.science-knowledge-platform');
+    await page.locator('[data-skp-subject="physics"]').click();
+    await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').click();
+    const restoredManager = page.locator('[data-skp-evidence-files][data-skp-evidence-topic="mechanics"]').first();
+    await restoredManager.locator('.skp-evidence-file-row').waitFor();
+    assert.match(await restoredManager.innerText(),/position-data\.csv/);
+
+    const downloadPromise = page.waitForEvent('download');
+    await restoredManager.locator('[data-skp-evidence-action="download"]').click();
+    const download = await downloadPromise;
+    assert.equal(download.suggestedFilename(),'position-data.csv');
+    const downloadPath = await download.path();
+    assert.ok(downloadPath,'browser must materialize the evidence download');
+    assert.equal(await readFile(downloadPath,'utf8'),csv,'downloaded source bytes must match the original upload');
+    assert.equal(await restoredManager.locator('[data-skp-evidence-action="download"]').isEnabled(),true,'download action must remain reusable after success');
+
+    await restoredManager.locator('[data-skp-evidence-action="delete"]').click();
+    await page.waitForFunction(() =>
+      document.querySelector('[data-skp-evidence-files][data-skp-evidence-topic="mechanics"] [data-skp-evidence-count]')?.textContent.includes('0 / 5')
+    );
+    assert.equal(await restoredManager.locator('.skp-evidence-file-row').count(),0);
+    assertClean(session);
+  } finally {
+    await context.close();
+  }
+});
+
+
+test('complete ZIP backup packages portfolio metadata and original IndexedDB attachment bytes', async (t) => {
+  const session = await openWorkbench(t);
+  if (!session) return;
+  const { context, page } = session;
+  const csv = 'time_s,voltage_V,current_A\n0,0.91,0.10\n1,0.87,0.20\n';
+  try {
+    await page.locator('#tabbar button[data-tab="science"]').click();
+    await page.waitForSelector('.science-knowledge-platform');
+    await page.locator('[data-skp-subject="physics"]').click();
+    await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').click();
+    const manager = page.locator('[data-skp-evidence-files][data-skp-evidence-topic="mechanics"]').first();
+    await manager.waitFor();
+    await manager.locator('[data-skp-evidence-upload]').setInputFiles({
+      name:'bench-voltage.csv',
+      mimeType:'text/csv',
+      buffer:Buffer.from(csv,'utf8')
+    });
+    await manager.locator('.skp-evidence-file-row').waitFor();
+    await page.keyboard.press('Escape');
+    await page.locator('.skp-subject-detail [data-skp-close-subject]').click();
+    await page.locator('[data-skp-open-portfolio]').click();
+    await page.waitForSelector('.skp-portfolio-page');
+
+    const downloadPromise = page.waitForEvent('download');
+    await page.locator('[data-skp-export-backup]').click();
+    const download = await downloadPromise;
+    assert.match(download.suggestedFilename(), /^penny-science-learning-backup-\d{4}-\d{2}-\d{2}\.zip$/);
+    const archivePath = await download.path();
+    assert.ok(archivePath,'complete backup must be downloaded as a real file');
+    const archive = await readFile(archivePath);
+    const eocdSignature = Buffer.from([0x50,0x4b,0x05,0x06]);
+    const eocd = archive.lastIndexOf(eocdSignature);
+    assert.ok(eocd >= 0,'ZIP end-of-central-directory must be present');
+    const entryCount = archive.readUInt16LE(eocd + 10);
+    let cursor = archive.readUInt32LE(eocd + 16);
+    const entries = new Map();
+    for (let i=0;i<entryCount;i++) {
+      assert.equal(archive.readUInt32LE(cursor),0x02014b50,'central directory entry signature must be valid');
+      const size = archive.readUInt32LE(cursor + 24);
+      const nameLength = archive.readUInt16LE(cursor + 28);
+      const extraLength = archive.readUInt16LE(cursor + 30);
+      const commentLength = archive.readUInt16LE(cursor + 32);
+      const localOffset = archive.readUInt32LE(cursor + 42);
+      const name = archive.subarray(cursor + 46,cursor + 46 + nameLength).toString('utf8');
+      assert.equal(archive.readUInt32LE(localOffset),0x04034b50,'local file header must be valid');
+      const localNameLength = archive.readUInt16LE(localOffset + 26);
+      const localExtraLength = archive.readUInt16LE(localOffset + 28);
+      const dataStart = localOffset + 30 + localNameLength + localExtraLength;
+      entries.set(name,archive.subarray(dataStart,dataStart + size));
+      cursor += 46 + nameLength + extraLength + commentLength;
+    }
+    assert.ok(entries.has('backup.json'),'ZIP must contain the full learning backup manifest');
+    const attachmentPath = Array.from(entries.keys()).find(name =>
+      name.startsWith('attachments/mechanics/') && name.endsWith('-bench-voltage.csv')
+    );
+    assert.ok(attachmentPath,'ZIP must contain the original topic evidence file');
+    assert.equal(entries.get(attachmentPath).toString('utf8'),csv,'ZIP evidence bytes must equal the original upload');
+    const manifest = JSON.parse(entries.get('backup.json').toString('utf8'));
+    assert.equal(manifest.format,'penny-science-learning-backup');
+    assert.equal(manifest.attachmentCount,1);
+    const manifestFile = manifest.attachmentManifest.find(row=>row.topicId==='mechanics')
+      ?.files.find(file=>file.name==='bench-voltage.csv');
+    assert.equal(manifestFile.archivePath,attachmentPath,'manifest archive path must resolve to the bundled binary');
+    assertClean(session);
+  } finally {
+    await context.close();
+  }
+});

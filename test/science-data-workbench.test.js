@@ -75,6 +75,31 @@ test('CSV export quotes content and mitigates spreadsheet formula injection', ()
   assert.throws(() => wb.toCsv(['a'], [['one', 'extra']]), /字段数量/);
 });
 
+test('reproducible JSON export preserves provenance, original rows, transformations and filtered view', () => {
+  const source = {
+    filename: 'GBIF · Panthera leo',
+    importedAt: '2026-12-15T10:00:00.000Z',
+    headers: ['species', 'count'],
+    rows: [['Panthera leo', '2'], ['Panthera tigris', '1']],
+    originalRows: [['Panthera leo', '2'], ['Panthera tigris', '1'], ['Panthera leo', '3']],
+    provenance: { source: 'gbif', endpoint: 'https://api.gbif.org/v1/occurrence/search', query: 'Panthera leo' },
+    transformations: [{ label: '去重', detail: '删除 1 行', at: '2026-12-15T10:05:00.000Z' }],
+    demo: false
+  };
+  const bundle = wb.buildExportBundle(source, [['Panthera leo', '2']], {
+    columnIndex: 0, operator: 'equals', value: 'Panthera leo'
+  }, '2026-12-15T10:10:00.000Z');
+  assert.equal(bundle.format, 'penny-science-dataset');
+  assert.equal(bundle.schemaVersion, 1);
+  assert.equal(bundle.exportedAt, '2026-12-15T10:10:00.000Z');
+  assert.equal(bundle.dataset.provenance.source, 'gbif');
+  assert.equal(bundle.dataset.originalRows.length, 3);
+  assert.equal(bundle.dataset.transformations[0].label, '去重');
+  assert.equal(bundle.view.rowCount, 1);
+  assert.deepEqual(bundle.view.rows, [['Panthera leo', '2']]);
+  assert.throws(() => wb.buildExportBundle(source, [['bad']], null), /字段数量/);
+});
+
 test('dataset limits and shape validation fail closed', () => {
   assert.throws(() => wb.analyzeDataset(['a'], [['1', '2']]), /字段数量/);
   assert.throws(() => wb.analyzeDataset(['a', 'a'], [['1', '2']]), /重复字段/);

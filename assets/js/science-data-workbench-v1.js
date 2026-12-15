@@ -529,7 +529,8 @@
     dropRowsWithMissing,
     removeOutlierRows,
     correlationMatrix,
-    toCsv
+    toCsv,
+    buildExportBundle
   });
 
   if (typeof document === 'undefined') return;
@@ -607,6 +608,55 @@
   function visibleRows() {
     if (!dataset) return [];
     return filterRows(dataset.headers, dataset.rows, activeFilter);
+  }
+
+  function buildExportBundle(source, viewRows, filter, exportedAt) {
+    if (!source || typeof source !== 'object' || !Array.isArray(source.headers) ||
+        !Array.isArray(source.rows) || !Array.isArray(viewRows)) {
+      throw new TypeError('导出数据集结构无效。');
+    }
+    validateHeaders(source.headers);
+    const rows = source.rows.map((row, index) => {
+      if (!Array.isArray(row) || row.length !== source.headers.length) {
+        throw new TypeError('第 ' + (index + 1) + ' 行字段数量与表头不一致。');
+      }
+      return row.map(asCell);
+    });
+    const visible = viewRows.map((row, index) => {
+      if (!Array.isArray(row) || row.length !== source.headers.length) {
+        throw new TypeError('导出视图第 ' + (index + 1) + ' 行字段数量与表头不一致。');
+      }
+      return row.map(asCell);
+    });
+    const originalRows = Array.isArray(source.originalRows) ? source.originalRows.map(row => row.slice()) : rows.map(row => row.slice());
+    return {
+      format: 'penny-science-dataset',
+      schemaVersion: 1,
+      exportedAt: Number.isFinite(Date.parse(exportedAt)) ? new Date(exportedAt).toISOString() : new Date().toISOString(),
+      dataset: {
+        filename: String(source.filename || '本机数据集').slice(0, 180),
+        importedAt: String(source.importedAt || ''),
+        headers: source.headers.slice(),
+        rows,
+        originalRows,
+        provenance: source.provenance && typeof source.provenance === 'object' ? JSON.parse(JSON.stringify(source.provenance)) : null,
+        transformations: Array.isArray(source.transformations) ? source.transformations.slice(-20).map(item => ({
+          label: String(item && item.label || '').slice(0, 80),
+          detail: String(item && item.detail || '').slice(0, 180),
+          at: String(item && item.at || '')
+        })) : [],
+        demo: source.demo === true
+      },
+      view: {
+        filter: filter && typeof filter === 'object' ? {
+          columnIndex: Number(filter.columnIndex),
+          operator: String(filter.operator || ''),
+          value: String(filter.value == null ? '' : filter.value).slice(0, 120)
+        } : null,
+        rowCount: visible.length,
+        rows: visible
+      }
+    };
   }
 
   function recordTransformation(label, detail) {
@@ -1125,10 +1175,13 @@
     const exportButton = el('button', 'pdw-action pdw-action-primary', '安全导出当前视图 CSV');
     exportButton.type = 'button';
     exportButton.dataset.pdwAction = 'export';
+    const jsonExportButton = el('button', 'pdw-action', '导出可复现 JSON');
+    jsonExportButton.type = 'button';
+    jsonExportButton.dataset.pdwAction = 'export-json';
     const clearButton = el('button', 'pdw-action', '清除本机数据');
     clearButton.type = 'button';
     clearButton.dataset.pdwAction = 'clear';
-    actions.append(exportButton, clearButton);
+    actions.append(exportButton, jsonExportButton, clearButton);
     fileInfo.append(fileName, actions);
     content.appendChild(fileInfo);
 
@@ -1140,6 +1193,22 @@
     renderCorrelation(content, rows);
     renderQuality(content, analysis);
     renderPreview(content, rows);
+  }
+
+  function downloadJson() {
+    if (!dataset) return false;
+    const bundle = buildExportBundle(dataset, visibleRows(), activeFilter, new Date().toISOString());
+    const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'penny-science-dataset-' + new Date().toISOString().slice(0, 10) + '.json';
+    link.hidden = true;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+    return true;
   }
 
   function downloadCsv() {
@@ -1322,6 +1391,14 @@
       if (!downloadCsv()) {
         const status = document.getElementById('pdw-status');
         if (status) status.textContent = '当前没有可导出的数据。';
+      }
+    } else if (action.dataset.pdwAction === 'export-json') {
+      if (!downloadJson()) {
+        const status = document.getElementById('pdw-status');
+        if (status) status.textContent = '当前没有可导出的数据。';
+      } else {
+        const status = document.getElementById('pdw-status');
+        if (status) status.textContent = '可复现 JSON 已导出：包含原始数据、清洗后数据、当前筛选视图和来源信息。';
       }
     } else if (action.dataset.pdwAction === 'clear') {
       dataset = null;

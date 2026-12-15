@@ -16,6 +16,13 @@
   let openDataFetchQueue = Promise.resolve();
   let lastOpenDataRequestAt = 0;
   const DOMAIN = window.PennyScienceDomain;
+  const EVIDENCE = window.PennyScienceEvidence;
+  const PRACTICE = window.PennySciencePractice;
+  const LESSONS = window.PennyScienceLessons;
+  const ARTIFACTS = window.PennyScienceArtifacts;
+  const EVIDENCE_FILES = window.PennyScienceEvidenceFiles;
+  const ZIP_ARCHIVE = window.PennyScienceZipArchive;
+  const MAX_TOPIC_QUIZ_ATTEMPTS = 500;
   const REVIEW_DOMAIN_URL = '../../src/domain/index.js?v=20261215-science-review-v1';
   let reviewDomainPromise = null;
   let stateStorageLocked = false;
@@ -180,6 +187,75 @@
     if (!writeState(state)) throw new Error('保存复习记录失败：浏览器存储不可用或空间不足。');
     return {live,shadow,reviewCount:history.length,reviewedAt};
   }
+  function readTopicQuizAttempts(state=readState()) {
+    if(state.topicQuizAttempts===undefined)return [];
+    const rows=state.topicQuizAttempts;
+    const valid=Array.isArray(rows)&&rows.length<=MAX_TOPIC_QUIZ_ATTEMPTS&&rows.every(row=>
+      row&&typeof row==='object'&&
+      PRACTICE.getQuestion(row.topicId,row.questionId)&&
+      ['a','b','c','d'].includes(row.selectedOptionId)&&
+      typeof row.correct==='boolean'&&
+      typeof row.at==='string'&&Number.isFinite(Date.parse(row.at))
+    );
+    if(!valid){
+      stateStorageLocked=true;
+      stateRecoveryReason='topic-quiz-ledger-invalid';
+      return [];
+    }
+    return rows;
+  }
+  function recordTopicQuizAttempt(topicId,questionIdOrOptionId,selectedOptionMaybe) {
+    if(stateStorageLocked)throw new Error('科学学习记录已进入保护模式，答题记录未保存。');
+    const legacyCall=selectedOptionMaybe===undefined;
+    const selectedOptionId=legacyCall?questionIdOrOptionId:selectedOptionMaybe;
+    const question=legacyCall?PRACTICE.get(topicId):PRACTICE.getQuestion(topicId,questionIdOrOptionId);
+    if(!question||!question.options.some(option=>option.id===selectedOptionId))throw new Error('题目或选项无效。');
+    const state=readState();
+    if(stateStorageLocked)throw new Error('科学学习记录已进入保护模式，答题记录未保存。');
+    const attempts=readTopicQuizAttempts(state);
+    if(stateStorageLocked)throw new Error('检测到答题历史结构异常，已停止写入以保护原始记录。');
+    if(attempts.length>=MAX_TOPIC_QUIZ_ATTEMPTS)throw new Error('答题记录已达到本机 500 条上限。请先导出学习档案，再清理记录后继续。');
+    const attempt={
+      topicId,
+      questionId:question.questionId,
+      selectedOptionId,
+      correct:selectedOptionId===question.answerId,
+      at:new Date().toISOString()
+    };
+    state.topicQuizAttempts=attempts.concat(attempt);
+    state.updatedAt=attempt.at;
+    if(!writeState(state))throw new Error('本次答题未能保存到本机。');
+    return attempt;
+  }
+  function renderTopicQuiz(topicId) {
+    const topic=PRACTICE&&PRACTICE.get(topicId);
+    const questions=topic&&Array.isArray(topic.questions)?topic.questions:[];
+    if(!topic||!questions.length)return '<section class="skp-topic-quiz skp-topic-quiz--missing"><b>知识检验尚未配置</b><p>当前主题没有可验证的练习题，不会用空白练习冒充完成。</p></section>';
+    const history=readTopicQuizAttempts().filter(row=>row.topicId===topicId);
+    const correct=history.filter(row=>row.correct).length;
+    const answeredIds=new Set(history.map(row=>row.questionId));
+    const labels={recall:'基础回忆',understand:'概念理解',apply:'应用计算',analyze:'分析诊断'};
+    const cards=questions.map((question,index)=>{
+      const ordinal=String(index+1).padStart(2,'0');
+      const inputPrefix=index===0?'skp-quiz-'+topicId:'skp-quiz-'+topicId+'-'+ordinal;
+      const attemptHistory=history.filter(row=>row.questionId===question.questionId);
+      const attemptCorrect=attemptHistory.filter(row=>row.correct).length;
+      return '<article class="skp-quiz-question-card" data-skp-question-id="'+escapeHtml(question.questionId)+'" data-question-level="'+escapeHtml(question.level)+'">'+
+        '<div class="skp-quiz-question-heading"><span>第 '+(index+1)+' / '+questions.length+' 题</span><b>'+escapeHtml(labels[question.level]||question.level)+'</b></div>'+
+        '<p class="skp-quiz-prompt">'+escapeHtml(question.prompt)+'</p>'+
+        '<fieldset><legend>选择一个答案</legend>'+
+        question.options.map(option=>'<label class="skp-quiz-option" for="'+inputPrefix+'-'+option.id+'"><input id="'+inputPrefix+'-'+option.id+'" type="radio" name="skp-quiz-answer-'+escapeHtml(question.questionId)+'" value="'+option.id+'"><span>'+escapeHtml(option.label)+'</span></label>').join('')+
+        '</fieldset><div class="skp-quiz-actions"><button type="button" class="skp-primary" data-skp-quiz-submit>检查答案</button><button type="button" class="skp-secondary" data-skp-quiz-retry hidden>重新作答</button><span>'+attemptHistory.length+' 次尝试 · '+attemptCorrect+' 次答对</span></div>'+
+        '<p class="skp-quiz-feedback" data-skp-quiz-feedback role="status" aria-live="polite">提交后显示正确答案与逐题解析。</p></article>';
+    }).join('');
+    return '<section class="skp-topic-quiz" data-skp-topic-quiz data-skp-topic-id="'+escapeHtml(topicId)+'" aria-labelledby="skp-quiz-title-'+escapeHtml(topicId)+'">'+
+      '<div class="skp-quiz-heading"><div><span class="skp-eyebrow">FORMATIVE CHECK / '+escapeHtml(topic.questionVersion)+'</span><h4 id="skp-quiz-title-'+escapeHtml(topicId)+'">分层知识检验 · '+questions.length+' 题</h4></div><span class="skp-quiz-review-state">题目待学科审校</span></div>'+
+      '<p class="skp-quiz-guide">按照基础回忆 → 概念理解 → 应用计算 → 分析诊断完成练习。每道题独立反馈并保存记录；练习正确率不等于正式考试成绩或课程掌握认证。</p>'+
+      '<div class="skp-quiz-progress"><span>已完成 '+answeredIds.size+' / '+questions.length+' 个不同题目</span><strong data-skp-quiz-summary>'+history.length+' 次答题 · '+correct+' 次答对</strong></div>'+
+      '<div class="skp-quiz-question-list">'+cards+'</div>'+
+      '<p class="skp-quiz-disclaimer">题库版本 '+escapeHtml(topic.questionVersion)+' · 所有题目当前均待人工审核。该练习不替代正式考试或专业判断。</p></section>';
+  }
+
   function downloadRawText(filename, raw) {
     try {
       const blob = new Blob([String(raw == null ? '' : raw)],{type:'application/json;charset=utf-8'});
@@ -202,7 +278,8 @@
     const completed = Array.isArray(state.completed) ? Array.from(new Set(state.completed.filter(id => validIds.has(id)))) : [];
     const reviewed = Array.isArray(state.reviewed) ? Array.from(new Set(state.reviewed.filter(id => validIds.has(id)))) : [];
     const reviews = reviewSummary(state);
-    return {completed,reviewed,streak:Number.isFinite(state.streak) ? Math.max(0, state.streak) : 0,reviewSummary:reviews};
+    const quizAttempts = readTopicQuizAttempts(state);
+    return {completed,reviewed,quizAttempts,streak:Number.isFinite(state.streak) ? Math.max(0, state.streak) : 0,reviewSummary:reviews};
   }
   function readExperimentStore() {
     let raw=null;
@@ -602,6 +679,49 @@
     setTimeout(()=>URL.revokeObjectURL(url),0);
     return true;
   }
+
+  function renderDailyPlan(root) {
+    const previous = root.querySelector('#skp-daily-plan');
+    if (previous) previous.remove();
+    const state = readState();
+    const supportedGoals = [15,30,45,60];
+    const goal = supportedGoals.includes(state.dailyPlanMinutes) ? state.dailyPlanMinutes : 30;
+    const p = progress();
+    const plan = DOMAIN.buildDailyPlan({
+      topics: allTopics(),
+      completed: p.completed,
+      reviewQueue: reviewSummary(state).due,
+      minutesAvailable: goal,
+      now: Date.now()
+    });
+    const tasks = plan.tasks.map((task,index) =>
+      '<article class="skp-daily-task skp-daily-task--'+task.type+'">'+
+        '<span class="skp-daily-task-number">'+String(index+1).padStart(2,'0')+'</span>'+
+        '<div class="skp-daily-task-copy"><div><span class="skp-daily-task-type">'+(task.type==='review'?'到期复习':'新主题')+'</span><span class="skp-daily-task-time">'+task.minutes+' 分钟</span></div>'+
+        '<strong>'+escapeHtml(task.subjectName+' · '+task.title)+'</strong><small>'+escapeHtml(task.reason)+'</small></div>'+
+        '<button type="button" data-skp-topic="'+escapeHtml(task.topicId)+'">'+(task.type==='review'?'开始复习':'开始学习')+' ↗</button>'+
+      '</article>'
+    ).join('');
+    const emptyText = plan.dueReviewCount === 0 && plan.remainingLearningCount === 0
+      ? '当前 16 个入门主题均已标记完成，也没有到期复习。可以从知识图谱选择进阶主题，或开展一个科研数据实验。'
+      : plan.tasks.length === 0
+        ? '当前时间预算不足以容纳下一项主题。请增加今日学习时间，或先完成已解锁主题的先修知识。'
+        : '本次时间预算内没有可安排的任务。请检查知识图谱中的先修关系。';
+    const section = document.createElement('section');
+    section.className = 'skp-section skp-daily-plan';
+    section.id = 'skp-daily-plan';
+    section.innerHTML =
+      '<div class="skp-section-heading"><div><span class="skp-eyebrow">TODAY / PERSONAL STUDY QUEUE</span><h3>今日学习任务</h3><p>先处理已到期的主动回忆，再安排先修条件满足的新知识。任务由本机进度和知识图谱确定，不依赖黑箱推荐。</p></div>'+
+      '<label class="skp-daily-goal" for="skp-plan-minutes"><span>今日可用时间</span><select id="skp-plan-minutes" '+(stateStorageLocked?'disabled':'')+'>'+supportedGoals.map(value=>'<option value="'+value+'" '+(goal===value?'selected':'')+'>'+value+' 分钟</option>').join('')+'</select></label></div>'+
+      '<div class="skp-daily-summary"><article><span>计划安排</span><strong>'+plan.plannedMinutes+' / '+plan.minutesAvailable+' 分钟</strong></article><article><span>到期复习</span><strong>'+plan.dueReviewCount+'</strong></article><article><span>等待先修</span><strong>'+plan.blockedTopicCount+'</strong></article></div>'+
+      '<div class="skp-daily-task-list">'+(tasks||'<p class="skp-empty">'+emptyText+'</p>')+'</div>'+
+      '<p class="skp-daily-note">安排依据：到期记录按最早到期时间优先；新主题必须满足图谱中全部先修条件。复习任务按 5 分钟估算，主题学习时长沿用课程建议值。完成或复习后，计划会根据实际记录重新计算。</p>'+
+      '<span id="skp-daily-plan-status" class="skp-daily-status" role="status" aria-live="polite"></span>';
+    const anchor = root.querySelector('#skp-subjects');
+    if (anchor) anchor.before(section);
+    else root.querySelector('.science-knowledge-platform').appendChild(section);
+  }
+
   function renderReviewQueue(root) {
     const summary=reviewSummary();
     const section=document.createElement('section');
@@ -668,9 +788,13 @@
   }
   function topicCard(subject, topic) {
     const done = progress().completed.includes(topic.id);
-    return '<article class="skp-topic-card"><div class="skp-topic-meta"><span>'+escapeHtml(subject.group)+'</span><span>'+escapeHtml(topic.time)+'</span></div>'+
-      '<h4>'+escapeHtml(topic.name)+'</h4><p>'+escapeHtml(topic.question)+'</p>'+
-      '<div class="skp-topic-foot"><span>'+escapeHtml(topic.level)+'</span><button type="button" data-skp-topic="'+escapeHtml(topic.id)+'">'+(done?'复习主题':'开始学习')+' ↗</button></div></article>';
+    const lesson = LESSONS && LESSONS.get(topic.id);
+    const duration = lesson ? lesson.duration : topic.time;
+    const preview = lesson ? lesson.objectives[0] : topic.question;
+    return '<article class="skp-topic-card" data-course-unit="'+escapeHtml(topic.id)+'"><div class="skp-topic-meta"><span>'+escapeHtml(subject.group)+'</span><span>'+escapeHtml(duration)+'</span></div>'+
+      '<h4>'+escapeHtml(topic.name)+'</h4><p>'+escapeHtml(preview)+'</p>'+
+      '<div class="skp-course-unit-details"><span>'+(lesson?lesson.sections.length+' 节系统讲解':'课程内容待编写')+'</span><span>'+(lesson?'逐步例题 · 实践任务 · 答案检查':'暂无完整课程')+'</span></div>'+
+      '<div class="skp-topic-foot"><span>'+escapeHtml(topic.level)+'</span><button type="button" data-skp-topic="'+escapeHtml(topic.id)+'">'+(done?'继续复习':'进入完整课程')+' ↗</button></div></article>';
   }
   function render() {
     const root = document.getElementById('view');
@@ -682,7 +806,7 @@
       '<header class="skp-hero"><div class="skp-hero-copy"><span class="skp-eyebrow">PENNY SCIENCE LAB / OPEN KNOWLEDGE NETWORK</span>'+
       '<h2>把好奇心，变成<br><em>可验证的科学能力。</em></h2>'+
       '<p>跨学科知识地图、开放教材、科研文献、真实数据与交互实验。沿着问题学习，用证据检验理解，再把知识变成自己的项目。</p>'+
-      '<div class="skp-hero-actions"><button type="button" class="skp-primary" data-skp-scroll="subjects">探索学科地图</button><button type="button" class="skp-secondary" data-skp-scroll="research">发现科研文献 ↗</button></div></div>'+
+      '<div class="skp-hero-actions"><button type="button" class="skp-primary" data-skp-scroll="subjects">探索学科地图</button><button type="button" class="skp-secondary" data-skp-scroll="research">发现科研文献 ↗</button><button type="button" class="skp-secondary" data-skp-open-portfolio>学习作品集 ↗</button></div></div>'+
       '<div class="skp-orbit" aria-hidden="true"><div class="skp-orbit-ring ring-a"></div><div class="skp-orbit-ring ring-b"></div><div class="skp-orbit-core">SCI<br>LAB</div><i>∑</i><b>⚛</b><small>DNA</small></div></header>'+
       '<section class="skp-stats" aria-label="学习概况"><article><span>知识主题</span><strong>'+total+'</strong><small>8 个学科领域 · 可持续扩展</small></article><article><span>已完成主题</span><strong>'+p.completed.length+'</strong><small>本设备保存 · 不虚构学习记录</small></article><article><span>学习覆盖率</span><strong>'+percent+'%</strong><small>按已完成主题计算</small></article><article><span>开放数据源</span><strong>'+sources.length+'</strong><small>外部来源 · 许可逐项核对</small></article></section>'+
       '<section class="skp-section" id="skp-subjects"><div class="skp-section-heading"><div><span class="skp-eyebrow">01 / KNOWLEDGE ATLAS</span><h3>跨学科知识地图</h3><p>从基础概念出发，连接数学方法、自然规律、工程应用和前沿研究。</p></div><span class="skp-section-index">8 DOMAINS</span></div>'+
@@ -693,7 +817,7 @@
       '<form class="skp-research-form" id="skp-research-form"><label for="skp-research-query">搜索研究主题、论文关键词或科学问题</label><div><input id="skp-research-query" type="search" maxlength="160" placeholder="例如：solid state batteries / climate change / cell biology" required><button type="submit">检索科研文献 ↗</button></div><small>直接访问 OpenAlex 公共 API；无登录密钥。网络不可用时，仍可使用下方开放资源目录。</small></form><div id="skp-research-results" class="skp-research-results" aria-live="polite"><div class="skp-empty">输入一个科学问题，开始发现相关研究。</div></div></section>'+
       '<section class="skp-section"><div class="skp-section-heading"><div><span class="skp-eyebrow">04 / OPEN DATA & VIRTUAL LABS</span><h3>从数据到实验</h3><p>不是只读知识：连接可下载、可分析、可重复验证的开放科学资源。</p></div></div>'+
       '<div class="skp-source-grid">'+sources.map(source=>'<a class="skp-source" href="'+escapeHtml(source.url)+'" target="_blank" rel="noopener noreferrer"><span>'+escapeHtml(source.kind)+'</span><strong>'+escapeHtml(source.name)+'</strong><p>'+escapeHtml(source.desc)+'</p><small>'+escapeHtml(source.license)+'</small><b>访问资源 ↗</b></a>').join('')+'</div></section>'+
-      '<section class="skp-section skp-integrity"><div><span class="skp-eyebrow">05 / EVIDENCE & INTEGRITY</span><h3>科学学习，必须尊重证据。</h3><p>每个知识条目逐步增加来源、版本、适用范围、单位、数据日期和审核状态。生成式 AI 的建议与经核验的知识分开呈现；模型答案不自动成为标准答案。</p></div><ul><li>区分事实、假设、模型与观点</li><li>数据保留原始出处和许可信息</li><li>动态数据标注时间、单位和口径</li><li>实验结论报告误差与可重复性</li></ul></section>'+
+      '<section class="skp-section skp-integrity"><div><span class="skp-eyebrow">05 / EVIDENCE & INTEGRITY</span><h3>科学学习，必须尊重证据。</h3><p>16 个入门主题已登记学习目标、参考来源、内容版本与来源检查日期；当前全部明确标记为“待人工审核”。来源链接不代表本平台正文和练习已经逐条核验。生成式 AI 的建议与已审校知识分开呈现；模型答案不自动成为标准答案。</p></div><ul><li>区分事实、假设、模型与观点</li><li>数据保留原始出处和许可信息</li><li>动态数据标注时间、单位和口径</li><li>实验结论报告误差与可重复性</li></ul></section>'+
       '<footer class="skp-footer">PENNY SCIENCE LAB · 本地学习进度保存在当前浏览器设备 · 外部数据按来源许可使用</footer></div>';
     if (stateStorageLocked) {
       const warning=document.createElement('section');
@@ -709,12 +833,443 @@
       warning.innerHTML='<strong>科学学习记录已锁定保护。</strong>'+escapeHtml(recoveryMessage)+(stateRecoveryRaw!==null?' <button type="button" data-skp-export-state-recovery>导出原始记录</button>':'');
       root.querySelector('.science-knowledge-platform').prepend(warning);
     }
+    renderDailyPlan(root);
     renderKnowledgeGraph(root);
     renderReviewQueue(root);
     renderOpenDataLab(root);
     renderExperimentLab(root);
   }
+  function readLearningArtifacts(state = readState()) {
+    if (state.learningArtifacts === undefined) return [];
+    const rows = state.learningArtifacts;
+    const validation = ARTIFACTS && ARTIFACTS.validate(rows, allTopics().map(topic => topic.id));
+    if (!validation || !validation.valid) {
+      stateStorageLocked = true;
+      stateRecoveryReason = 'learning-artifact-ledger-invalid';
+      return [];
+    }
+    return rows;
+  }
+
+  function getLearningArtifact(topicId) {
+    return readLearningArtifacts().find(record => record.topicId === topicId) || null;
+  }
+
+  function saveLearningArtifact(topicId, values, submit) {
+    if (stateStorageLocked) throw new Error('科学学习记录已进入保护模式，请先导出原始记录。');
+    const lesson = LESSONS && LESSONS.get(topicId);
+    if (!lesson) throw new Error('当前主题没有有效课程，无法保存学习成果。');
+    const state = readState();
+    if (stateStorageLocked) throw new Error('科学学习记录已进入保护模式，请先导出原始记录。');
+    const records = readLearningArtifacts(state);
+    if (stateStorageLocked) throw new Error('学习成果记录结构异常，已停止写入以保护原始数据。');
+    const previous = records.find(record => record.topicId === topicId) || null;
+    const now = new Date().toISOString();
+    const record = ARTIFACTS.normalize(values, {
+      topicId,
+      lessonVersion:LESSONS.version,
+      title:lesson.title,
+      now,
+      previous,
+      submit:submit === true
+    });
+    const next = records.filter(item => item.topicId !== topicId).concat(record);
+    const validation = ARTIFACTS.validate(next, allTopics().map(topic => topic.id));
+    if (!validation.valid) throw new Error('学习成果未通过结构校验：' + validation.errors.join('、'));
+    state.learningArtifacts = next;
+    state.updatedAt = now;
+    if (!writeState(state)) throw new Error('学习成果未能写入本机存储；页面内容仍在，请先复制备份。');
+    return record;
+  }
+
+  function renderLearningArtifact(topicId, lesson) {
+    const record = getLearningArtifact(topicId);
+    const scores = record ? record.selfAssessment : {};
+    const scoreOptions = value => '<option value="0"'+(Number(value)===0?' selected':'')+'>未评价</option>'+
+      '<option value="1"'+(Number(value)===1?' selected':'')+'>需要改进</option>'+
+      '<option value="2"'+(Number(value)===2?' selected':'')+'>达到预期</option>';
+    const criteria = ARTIFACTS.criteria.map(item =>
+      '<label class="skp-artifact-rubric-item"><span><strong>'+escapeHtml(item.label)+'</strong><small>'+escapeHtml(item.description)+'</small></span>'+
+      '<select name="score_'+escapeHtml(item.id)+'" aria-label="'+escapeHtml(item.label)+'自评">'+scoreOptions(scores[item.id] || 0)+'</select></label>'
+    ).join('');
+    const recordState = record ? (record.status === 'submitted' ? '已提交' : '草稿已保存') : '尚未保存';
+    const timestamp = record
+      ? (record.status === 'submitted' ? '提交于 '+new Date(record.submittedAt).toLocaleString() : '最近保存于 '+new Date(record.updatedAt).toLocaleString())
+      : '尚无本机学习成果记录';
+    const lockNote = stateStorageLocked ? '本机学习档案处于保护锁定状态；为保护原始记录，当前不可写入。' : '记录仅保存在当前浏览器与设备，不会自动上传或同步到其他设备。';
+    return '<section class="skp-lesson-artifact" data-skp-artifact-section data-artifact-status="'+(record?record.status:'empty')+'" aria-label="实践成果提交与自评">'+
+      '<header class="skp-artifact-header"><div><span class="skp-eyebrow">LEARNING PORTFOLIO / 本机学习档案</span><h5>实践成果 · 保存、提交与自评</h5></div>'+
+      '<span class="skp-artifact-state" data-skp-artifact-badge>'+recordState+'</span></header>'+
+      '<p class="skp-artifact-guide">将本课实践任务形成可复查的学习成果。提交代表你完成了学习者提交动作，不代表导师评分、专家审核或课程认证。</p>'+
+      '<form data-skp-artifact-form data-skp-artifact-topic="'+escapeHtml(topicId)+'">'+
+      '<label class="skp-artifact-field"><span>成果说明 <b>必填提交项 · 30 字以上</b></span><textarea name="workSummary" maxlength="5000" rows="5" placeholder="写明你实际完成了什么：方法、数据处理、计算或模型、关键结果与可复现步骤。">'+escapeHtml(record?record.workSummary:'')+'</textarea></label>'+
+      '<label class="skp-artifact-field"><span>证据与来源 <b>必填提交项 · 10 字以上</b></span><textarea name="evidence" maxlength="2000" rows="3" placeholder="记录原始数据文件名、公开数据集/URL、视频帧号、仪器记录或可供复查的证据位置。">'+escapeHtml(record?record.evidence:'')+'</textarea></label>'+
+      '<label class="skp-artifact-field"><span>反思与待解决问题 <b>必填提交项 · 10 字以上</b></span><textarea name="reflection" maxlength="1500" rows="3" placeholder="写明结果的局限、误差来源、尚未验证的假设，以及下一步如何改进。">'+escapeHtml(record?record.reflection:'')+'</textarea></label>'+
+      renderEvidenceFileManager(topicId)+
+      '<fieldset class="skp-artifact-rubric"><legend>学习者自评量表</legend><p>每项选择“需要改进”或“达到预期”后才可提交；这只是本人自评，不是第三方评分。</p>'+criteria+'</fieldset>'+
+      '<div class="skp-artifact-actions"><button type="button" class="skp-primary" data-skp-artifact-action="save" '+(stateStorageLocked?'disabled':'')+'>保存草稿</button>'+
+      '<button type="button" class="skp-secondary" data-skp-artifact-action="submit" '+(stateStorageLocked?'disabled':'')+'>提交学习成果</button>'+
+      '<button type="button" class="skp-secondary" data-skp-artifact-action="export" '+(!record?'disabled':'')+'>导出 JSON</button></div>'+
+      '<p class="skp-artifact-status" data-skp-artifact-status role="status" aria-live="polite">'+escapeHtml(timestamp)+'</p>'+
+      '<p class="skp-artifact-review-note" data-skp-artifact-review-note>人工审核状态：尚未审核。'+escapeHtml(lockNote)+'</p>'+
+      '<small class="skp-artifact-edit-note">保存草稿会将当前记录置为“草稿”；再次提交会更新时间。当前版本保留每个主题最新成果，不生成虚构的历史版本。</small>'+
+      '</form></section>';
+  }
+
+  function renderEvidenceFileManager(topicId) {
+    return '<section class="skp-evidence-file-manager" data-skp-evidence-files data-skp-evidence-topic="'+escapeHtml(topicId)+'" aria-label="学习证据附件">'+
+      '<header><div><b>原始证据附件</b><small>照片、PDF、CSV 或文本记录；文件只保存在当前设备。</small></div><span data-skp-evidence-count>读取中…</span></header>'+
+      '<label class="skp-evidence-file-picker"><span>＋ 添加证据文件</span><input type="file" data-skp-evidence-upload accept=".png,.jpg,.jpeg,.webp,.pdf,.txt,.csv" multiple></label>'+
+      '<p class="skp-evidence-file-status" data-skp-evidence-status role="status" aria-live="polite">单文件不超过 8 MiB；每主题最多 5 个文件、合计不超过 25 MiB。不会上传到服务器。</p>'+
+      '<div class="skp-evidence-file-list" data-skp-evidence-list><span>正在读取本机附件…</span></div></section>';
+  }
+
+  function formatEvidenceFileSize(bytes) {
+    const size=Number(bytes)||0;
+    return size>=1024*1024?(size/(1024*1024)).toFixed(2)+' MiB':(size/1024).toFixed(1)+' KiB';
+  }
+
+  function refreshEvidenceFileManager(host) {
+    if(!host||!EVIDENCE_FILES)return Promise.resolve([]);
+    const topicId=host.dataset.skpEvidenceTopic;
+    const list=host.querySelector('[data-skp-evidence-list]');
+    const count=host.querySelector('[data-skp-evidence-count]');
+    const status=host.querySelector('[data-skp-evidence-status]');
+    if(!list)return Promise.resolve([]);
+    return EVIDENCE_FILES.list(topicId).then(rows=>{
+      if(count)count.textContent=rows.length+' / '+EVIDENCE_FILES.limits.maxFilesPerTopic+' 个附件';
+      list.innerHTML=rows.length?rows.map(file=>
+        '<article class="skp-evidence-file-row" data-skp-evidence-id="'+escapeHtml(file.id)+'">'+
+        '<div><b>'+escapeHtml(file.name)+'</b><small>'+escapeHtml(file.type)+' · '+formatEvidenceFileSize(file.size)+' · '+escapeHtml(new Date(file.createdAt).toLocaleString())+'</small></div>'+
+        '<div><button type="button" data-skp-evidence-action="download" data-attachment-id="'+escapeHtml(file.id)+'">下载</button>'+
+        '<button type="button" data-skp-evidence-action="delete" data-attachment-id="'+escapeHtml(file.id)+'">删除</button></div></article>'
+      ).join(''):'<p class="skp-evidence-file-empty">尚未添加附件。可上传原始数据、实验照片或仪器记录。</p>';
+      return rows;
+    }).catch(error=>{
+      if(count)count.textContent='附件不可用';
+      list.innerHTML='<p class="skp-evidence-file-error">无法读取附件清单：'+escapeHtml(error.message)+'</p>';
+      if(status)status.textContent='本机附件数据库不可用；文字成果仍可独立保存。';
+      return [];
+    });
+  }
+
+  function refreshEvidenceFileManagers(root=document) {
+    if(!EVIDENCE_FILES)return Promise.resolve([]);
+    return Promise.all(Array.from(root.querySelectorAll('[data-skp-evidence-files]')).map(refreshEvidenceFileManager));
+  }
+
+  async function handleEvidenceFileUpload(input) {
+    const host=input&&input.closest('[data-skp-evidence-files]');
+    if(!host||!EVIDENCE_FILES)return;
+    const status=host.querySelector('[data-skp-evidence-status]');
+    const files=Array.from(input.files||[]);
+    if(!files.length)return;
+    input.disabled=true;
+    let added=0;
+    const failures=[];
+    for(const file of files){
+      try{
+        await EVIDENCE_FILES.add(host.dataset.skpEvidenceTopic,file,allTopics().map(topic=>topic.id));
+        added++;
+      }catch(error){
+        failures.push(file.name+': '+error.message);
+      }
+    }
+    input.value='';
+    await refreshEvidenceFileManager(host);
+    input.disabled=false;
+    if(status)status.textContent=(added?'已保存 '+added+' 个附件。 ':'')+(failures.length?'未保存：'+failures.join('；'):'文件仍只保存在当前设备的 IndexedDB。');
+  }
+
+  async function handleEvidenceFileAction(button) {
+    const host=button&&button.closest('[data-skp-evidence-files]');
+    if(!host||!EVIDENCE_FILES)return;
+    const status=host.querySelector('[data-skp-evidence-status]');
+    const id=button.dataset.attachmentId;
+    button.disabled=true;
+    try{
+      if(button.dataset.skpEvidenceAction==='download'){
+        const record=await EVIDENCE_FILES.get(id);
+        if(!record||!record.blob)throw new Error('附件不存在或已被删除。');
+        const url=URL.createObjectURL(record.blob);
+        const anchor=document.createElement('a');
+        anchor.href=url;
+        anchor.download=record.name;
+        anchor.hidden=true;
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        window.setTimeout(()=>URL.revokeObjectURL(url),30000);
+        if(status)status.textContent='已生成附件下载：'+record.name+'。';
+        if(button.isConnected)button.disabled=false;
+      }else if(button.dataset.skpEvidenceAction==='delete'){
+        const removed=await EVIDENCE_FILES.remove(id,host.dataset.skpEvidenceTopic);
+        if(!removed)throw new Error('附件不存在，或不属于当前学习主题。');
+        await refreshEvidenceFileManager(host);
+        if(status)status.textContent='附件已从当前设备删除。';
+      }
+    }catch(error){
+      if(status)status.textContent='附件操作失败：'+error.message;
+      button.disabled=false;
+    }
+  }
+
+  async function evidenceFileManifest(topicIds) {
+    if(!EVIDENCE_FILES)return [];
+    return Promise.all(topicIds.map(async topicId=>({
+      topicId,
+      files:await EVIDENCE_FILES.list(topicId)
+    })));
+  }
+
+  function portfolioMetrics(records) {
+    const rated = records.flatMap(record => ARTIFACTS.criteria
+      .map(criterion => record.selfAssessment[criterion.id])
+      .filter(score => Number.isInteger(score) && score > 0));
+    return {
+      total:records.length,
+      drafts:records.filter(record => record.status === 'draft').length,
+      submitted:records.filter(record => record.status === 'submitted').length,
+      ratedCriteria:rated.length,
+      meanScore:rated.length ? rated.reduce((sum,score)=>sum+score,0)/rated.length : null
+    };
+  }
+
+  function renderPortfolioPage() {
+    const root = document.getElementById('view');
+    if (!root) return;
+    const loadedRecords = readLearningArtifacts();
+    const portfolioLocked = stateStorageLocked;
+    const records = loadedRecords.slice().sort((a,b) =>
+      Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+    const all = allTopics();
+    const topicsById = new Map(all.map(topic => [topic.id, topic]));
+    const metrics = portfolioLocked
+      ? {total:'—',drafts:'—',submitted:'—',ratedCriteria:0,meanScore:null}
+      : portfolioMetrics(records);
+    const subjectRows = subjects.map(subject => {
+      const topicIds = new Set(subject.topics.map(topic=>topic.id));
+      const rows = records.filter(record=>topicIds.has(record.topicId));
+      const subjectMetrics = portfolioMetrics(rows);
+      return {subject,rows,metrics:subjectMetrics};
+    });
+    const subjectOptions = subjects.map(subject =>
+      '<option value="'+escapeHtml(subject.id)+'">'+escapeHtml(subject.name)+'</option>'
+    ).join('');
+    const subjectSummary = subjectRows.map(row =>
+      '<tr><th scope="row">'+escapeHtml(row.subject.name)+'</th>'+
+      '<td>'+(portfolioLocked?'暂不可读':row.metrics.total+' / '+row.subject.topics.length)+'</td>'+
+      '<td>'+(portfolioLocked?'—':row.metrics.submitted)+'</td>'+
+      '<td>'+(portfolioLocked?'—':(row.metrics.meanScore===null?'未自评':row.metrics.meanScore.toFixed(2)+'/2'))+'</td></tr>'
+    ).join('');
+    const cards = records.map(record => {
+      const topic = topicsById.get(record.topicId);
+      const lesson = LESSONS && LESSONS.get(record.topicId);
+      if (!topic || !lesson) return '';
+      const scores = ARTIFACTS.criteria.map(item => ({
+        label:item.label,
+        value:record.selfAssessment[item.id]
+      }));
+      const rated = scores.filter(item=>item.value>0).length;
+      const points = scores.reduce((sum,item)=>sum+item.value,0);
+      const statusLabel = record.status === 'submitted' ? '已提交' : '草稿';
+      const timestamp = new Date(record.updatedAt).toLocaleString();
+      const search = [topic.subjectName,topic.name,lesson.title,record.title,record.workSummary,record.evidence,record.reflection]
+        .join(' ').toLocaleLowerCase();
+      return '<article class="skp-portfolio-record" data-skp-portfolio-record data-status="'+record.status+'" data-subject="'+escapeHtml(topic.subjectId)+'" data-search="'+escapeHtml(search)+'">'+
+        '<header class="skp-portfolio-record-head"><div><span class="skp-portfolio-domain">'+escapeHtml(topic.subjectName)+'</span>'+
+        '<h4>'+escapeHtml(lesson.title)+'</h4><small>'+escapeHtml(topic.name)+' · '+escapeHtml(record.title)+'</small></div>'+
+        '<span class="skp-portfolio-status skp-portfolio-status--'+record.status+'">'+statusLabel+'</span></header>'+
+        '<p class="skp-portfolio-summary">'+escapeHtml(record.workSummary || '尚未填写成果说明。')+'</p>'+
+        '<div class="skp-portfolio-record-meta"><span>更新于 '+escapeHtml(timestamp)+'</span><span>学习者自评 '+rated+'/4 项 · '+points+'/8 分</span></div>'+
+        '<div class="skp-portfolio-rubric">'+scores.map(item=>'<span class="skp-portfolio-rubric-item"><b>'+escapeHtml(item.label)+'</b><em>'+(item.value===0?'未评':item.value===1?'待改进':'达预期')+'</em></span>').join('')+'</div>'+
+        '<details class="skp-portfolio-evidence"><summary>查看证据与反思</summary><div><b>证据与来源</b><p>'+escapeHtml(record.evidence || '尚未填写。')+'</p><b>反思与待解决问题</b><p>'+escapeHtml(record.reflection || '尚未填写。')+'</p></div></details>'+
+        renderEvidenceFileManager(record.topicId)+
+        '<footer class="skp-portfolio-record-actions"><button type="button" class="skp-primary" data-skp-topic="'+escapeHtml(record.topicId)+'">继续编辑课程 ↗</button>'+
+        '<span>人工审核：尚未审核</span></footer></article>';
+    }).filter(Boolean).join('');
+    root.innerHTML = '<div class="science-knowledge-platform skp-portfolio-page">'+
+      '<header class="skp-portfolio-hero"><div><span class="skp-eyebrow">PENNY SCIENCE LAB / LEARNING PORTFOLIO</span>'+
+      '<h2>让学习成果<br><em>成为可检索的作品集。</em></h2>'+
+      '<p>汇集八大学科的实践记录、证据、反思和学习者自评。只展示当前设备已有记录，不补造未完成的项目。</p></div>'+
+      '<button type="button" class="skp-secondary" data-skp-back-portfolio>← 返回科学平台</button></header>'+
+      '<section class="skp-portfolio-metrics" aria-label="作品集概览">'+
+      '<article><span>已保存成果</span><strong>'+metrics.total+'</strong><small>最多每主题保留一份最新记录</small></article>'+
+      '<article><span>已提交</span><strong>'+metrics.submitted+'</strong><small>学习者已执行提交动作</small></article>'+
+      '<article><span>草稿</span><strong>'+metrics.drafts+'</strong><small>仍可继续完善</small></article>'+
+      '<article><span>自评均值</span><strong>'+(metrics.meanScore===null?'—':metrics.meanScore.toFixed(2)+'/2')+'</strong><small>'+metrics.ratedCriteria+' 项自评 · 非客观成绩</small></article></section>'+
+      '<section class="skp-portfolio-subjects"><header><div><span class="skp-eyebrow">SUBJECT OVERVIEW</span><h3>八大学科成果分布</h3></div><small>自评分数只反映学习者自我评价</small></header>'+
+      '<div class="skp-portfolio-table-wrap"><table><thead><tr><th scope="col">学科</th><th scope="col">有记录主题</th><th scope="col">已提交</th><th scope="col">自评均值</th></tr></thead><tbody>'+subjectSummary+'</tbody></table></div></section>'+
+      '<section class="skp-portfolio-library"><header><div><span class="skp-eyebrow">PORTFOLIO LIBRARY</span><h3>成果档案</h3><p>按关键词、学科和提交状态筛选；可回到课程继续修改。</p></div>'+
+      '<div class="skp-portfolio-export-actions"><button type="button" class="skp-secondary" data-skp-export-portfolio '+(records.length&&!portfolioLocked?'':'disabled')+'>导出作品集 JSON</button><button type="button" class="skp-primary" data-skp-export-backup '+(portfolioLocked?'disabled':'')+'>完整备份 ZIP ↗</button></div></header>'+
+      '<div class="skp-portfolio-filters"><label>搜索成果<input type="search" data-skp-portfolio-search maxlength="120" placeholder="课程、主题、结果、数据来源或反思"></label>'+
+      '<label>学科<select data-skp-portfolio-filter="subject"><option value="">全部学科</option>'+subjectOptions+'</select></label>'+
+      '<label>状态<select data-skp-portfolio-filter="status"><option value="">全部状态</option><option value="draft">草稿</option><option value="submitted">已提交</option></select></label></div>'+
+      '<p class="skp-portfolio-result-count" data-skp-portfolio-result-count>显示 '+records.length+' / '+records.length+' 份成果</p>'+
+      '<div class="skp-portfolio-record-list" data-skp-portfolio-record-list>'+(portfolioLocked
+        ? '<div class="skp-portfolio-empty skp-portfolio-locked" role="alert"><b>学习档案已进入保护模式</b><p>检测到本机学习记录结构异常。当前不显示为空作品集，也不会覆盖原始记录。请先导出原始数据恢复文件，再检查存储内容。</p><button type="button" class="skp-primary" data-skp-export-state-recovery>导出原始学习记录 ↗</button></div>'
+        : (cards||'<div class="skp-portfolio-empty"><b>作品集还没有成果记录</b><p>先进入任意一门课程，完成实践任务并保存草稿或提交成果。完成后，这里会自动汇集记录。</p><button type="button" class="skp-primary" data-skp-back-portfolio>去探索课程 ↗</button></div>'))+'</div>'+
+      '<p class="skp-portfolio-disclaimer">数据范围：当前浏览器设备的 Penny Science 学习记录。不会自动同步到其他设备；自评不是导师评分、专业审查或课程认证。</p></section></div>';
+    const title = document.getElementById('navTitle');
+    if (title) title.textContent = '学习作品集';
+    applyPortfolioFilters();
+    refreshEvidenceFileManagers(root);
+  }
+
+  function applyPortfolioFilters() {
+    const page = document.querySelector('.skp-portfolio-page');
+    if (!page) return;
+    const query = String(page.querySelector('[data-skp-portfolio-search]')?.value || '').trim().toLocaleLowerCase();
+    const subject = page.querySelector('[data-skp-portfolio-filter="subject"]')?.value || '';
+    const status = page.querySelector('[data-skp-portfolio-filter="status"]')?.value || '';
+    const cards = Array.from(page.querySelectorAll('[data-skp-portfolio-record]'));
+    let visible = 0;
+    cards.forEach(card => {
+      const match = (!query || (card.dataset.search || '').includes(query)) &&
+        (!subject || card.dataset.subject === subject) &&
+        (!status || card.dataset.status === status);
+      card.hidden = !match;
+      if (match) visible += 1;
+    });
+    const count = page.querySelector('[data-skp-portfolio-result-count]');
+    if (count) count.textContent = '显示 '+visible+' / '+cards.length+' 份成果';
+    const list = page.querySelector('[data-skp-portfolio-record-list]');
+    if (list) {
+      let empty = list.querySelector('[data-skp-portfolio-filter-empty]');
+      if (!visible && cards.length) {
+        if (!empty) {
+          empty = document.createElement('p');
+          empty.dataset.skpPortfolioFilterEmpty = 'true';
+          empty.className = 'skp-portfolio-filter-empty';
+          empty.textContent = '没有符合当前筛选条件的成果记录。';
+          list.appendChild(empty);
+        }
+        empty.hidden = false;
+      } else if (empty) empty.hidden = true;
+    }
+  }
+
+  async function exportLearningPortfolio() {
+    const records = readLearningArtifacts();
+    if (!records.length) return false;
+    const topicIndex = new Map(allTopics().map(topic=>[topic.id,topic]));
+    const attachmentManifest = await evidenceFileManifest(records.map(record=>record.topicId));
+    const payload = {
+      format:'penny-science-learning-portfolio',
+      schemaVersion:1,
+      exportedAt:new Date().toISOString(),
+      scope:'current-browser-device',
+      recordCount:records.length,
+      summary:portfolioMetrics(records),
+      attachmentManifest,
+      attachmentNote:'附件二进制文件保存在本机 IndexedDB；JSON 仅包含附件清单。请在作品集页面逐个下载文件进行完整备份。',
+      records:records.map(record=>({
+        ...record,
+        subjectName:(topicIndex.get(record.topicId)||{}).subjectName || null,
+        topicName:(topicIndex.get(record.topicId)||{}).name || null
+      }))
+    };
+    return downloadRawText('penny-science-learning-portfolio-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(payload,null,2));
+  }
+
+  function downloadBlobFile(filename,blob){
+    try{
+      const url=URL.createObjectURL(blob);
+      const link=document.createElement('a');
+      link.href=url;
+      link.download=filename;
+      link.hidden=true;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(()=>URL.revokeObjectURL(url),30000);
+      return true;
+    }catch(_){return false;}
+  }
+
+  async function exportLearningBackup(){
+    if(stateStorageLocked)throw new Error('学习档案处于保护模式，已停止完整备份以避免导出不一致数据。');
+    if(!ZIP_ARCHIVE||!EVIDENCE_FILES)throw new Error('本机 ZIP 备份组件尚未加载。');
+    const records=readLearningArtifacts();
+    if(stateStorageLocked)throw new Error('学习档案校验失败，已停止备份。');
+    const topics=allTopics();
+    const topicIndex=new Map(topics.map(topic=>[topic.id,topic]));
+    const attachmentManifest=[];
+    const archiveEntries=[];
+    let attachmentCount=0;
+    for(const topic of topics){
+      const files=await EVIDENCE_FILES.list(topic.id);
+      const manifestFiles=[];
+      for(const metadata of files){
+        const record=await EVIDENCE_FILES.get(metadata.id);
+        if(!record||!record.blob)throw new Error('附件缺失或不可读取：'+metadata.name);
+        const archivePath='attachments/'+topic.id+'/'+record.id+'-'+record.name;
+        ZIP_ARCHIVE.safePath(archivePath);
+        archiveEntries.push({
+          name:archivePath,
+          data:record.blob,
+          lastModified:record.createdAt
+        });
+        manifestFiles.push({...metadata,archivePath});
+        attachmentCount++;
+      }
+      attachmentManifest.push({topicId:topic.id,subjectName:topic.subjectName,topicName:topic.name,files:manifestFiles});
+    }
+    const exportedAt=new Date().toISOString();
+    const payload={
+      format:'penny-science-learning-backup',
+      schemaVersion:1,
+      exportedAt,
+      scope:'current-browser-device',
+      recordCount:records.length,
+      attachmentCount,
+      summary:portfolioMetrics(records),
+      records:records.map(record=>({
+        ...record,
+        subjectName:(topicIndex.get(record.topicId)||{}).subjectName||null,
+        topicName:(topicIndex.get(record.topicId)||{}).name||null
+      })),
+      attachmentManifest,
+      restorationNote:'本 ZIP 包含学习成果 JSON 与所有列出的原始附件。附件路径位于 attachments/；导入前请核对文件清单。该文件不包含登录凭据或云端同步状态。'
+    };
+    archiveEntries.unshift({
+      name:'backup.json',
+      data:JSON.stringify(payload,null,2),
+      lastModified:exportedAt
+    });
+    const archive=await ZIP_ARCHIVE.create(archiveEntries);
+    const ok=downloadBlobFile('penny-science-learning-backup-'+exportedAt.slice(0,10)+'.zip',archive);
+    if(!ok)throw new Error('浏览器未能创建 ZIP 下载文件。');
+    return {recordCount:records.length,attachmentCount,archiveBytes:archive.size};
+  }
+
+  function renderTopicLesson(topicId) {
+    const lesson = LESSONS && LESSONS.get(topicId);
+    if (!lesson) {
+      return '<section class="skp-full-lesson skp-full-lesson--missing" role="alert"><h4>课程内容尚未建立</h4><p>该主题当前没有结构化课程，不能用简介或完成标记代替教学内容。</p></section>';
+    }
+    const objectives = lesson.objectives.map(item => '<li>'+escapeHtml(item)+'</li>').join('');
+    const sections = lesson.sections.map((section,index) =>
+      '<section class="skp-lesson-section"><div class="skp-lesson-section-heading"><span>'+String(index+1).padStart(2,'0')+'</span><h5>'+escapeHtml(section.heading)+'</h5></div>'+
+      section.paragraphs.map(paragraph=>'<p>'+escapeHtml(paragraph)+'</p>').join('')+'</section>'
+    ).join('');
+    const example = lesson.example;
+    const activity = lesson.activity;
+    const artifactUi = renderLearningArtifact(topicId, lesson);
+    return '<article class="skp-full-lesson" data-skp-lesson="'+escapeHtml(lesson.topicId)+'" data-lesson-version="'+escapeHtml(LESSONS.version)+'">'+
+      '<header class="skp-lesson-header"><div><span class="skp-eyebrow">FULL LESSON / '+escapeHtml(LESSONS.version)+'</span><h4>'+escapeHtml(lesson.title)+'</h4></div><span class="skp-lesson-duration">'+escapeHtml(lesson.duration)+'</span></header>'+
+      '<div class="skp-lesson-objectives"><strong>本课学习目标</strong><ul>'+objectives+'</ul>'+
+      '<small>难度：'+escapeHtml(lesson.level)+' · 学习内容版本：'+escapeHtml(LESSONS.version)+' · 状态：待学科审校</small></div>'+
+      '<div class="skp-lesson-body">'+sections+'</div>'+
+      '<section class="skp-lesson-example"><span class="skp-eyebrow">WORKED EXAMPLE / 逐步推导</span><h5>'+escapeHtml(example.title)+'</h5><p class="skp-lesson-question">'+escapeHtml(example.question)+'</p><ol>'+example.steps.map(step=>'<li>'+escapeHtml(step)+'</li>').join('')+'</ol><p class="skp-lesson-result"><strong>结论：</strong>'+escapeHtml(example.result)+'</p></section>'+
+      '<section class="skp-lesson-activity"><span class="skp-eyebrow">HANDS-ON / 实践任务</span><h5>'+escapeHtml(activity.title)+'</h5><p>'+escapeHtml(activity.purpose)+'</p><ol>'+activity.steps.map(step=>'<li>'+escapeHtml(step)+'</li>').join('')+'</ol><p><strong>应提交的学习成果：</strong>'+escapeHtml(activity.deliverable)+'</p><p class="skp-lesson-caution"><strong>实验与数据边界：</strong>'+escapeHtml(activity.caution)+'</p></section>'+
+      artifactUi+
+      '<details class="skp-lesson-summary"><summary>展开本课知识总结</summary><ul>'+lesson.summary.map(item=>'<li>'+escapeHtml(item)+'</li>').join('')+'</ul></details>'+
+      '</article>';
+  }
+
   function showTopic(id) {
+    const focusReturnTarget = document.activeElement;
     const topic = allTopics().find(item => item.id === id);
     if (!topic) return;
     const subject = subjects.find(item => item.id === topic.subjectId);
@@ -727,6 +1282,16 @@
     const nextReviewText=lastReview
       ? '下次排期 '+new Date(lastReview.dueAt).toLocaleString()+' · 已自评 '+topicReviews.length+' 次'
       : '尚无复习记录；完成主动回忆后建立个人复习计划。';
+    const lessonUi=renderTopicLesson(id);
+    const quizUi=renderTopicQuiz(id);
+    const evidence = EVIDENCE && EVIDENCE.get(id);
+    const evidenceUi = evidence
+      ? '<aside class="skp-topic-evidence" aria-label="主题来源和审核状态"><div class="skp-topic-evidence-heading"><b>学习目标与知识来源</b><span class="skp-evidence-pending">待人工审核</span></div>'+
+        '<p><strong>学习目标：</strong>'+escapeHtml(evidence.learningGoal)+'</p>'+
+        '<a href="'+escapeHtml(evidence.sourceUrl)+'" target="_blank" rel="noopener noreferrer">'+escapeHtml(evidence.publisher+' · '+evidence.sourceTitle)+' ↗</a>'+
+        '<small>内容版本 '+escapeHtml(evidence.contentVersion)+' · 来源链接核验 '+escapeHtml(evidence.sourceCheckedAt)+' · '+escapeHtml(evidence.sourceType)+'</small>'+
+        '<small class="skp-evidence-note">'+escapeHtml(evidence.reviewNote)+'</small></aside>'
+      : '<aside class="skp-topic-evidence skp-topic-evidence--missing" role="alert"><b>来源登记缺失</b><small>本主题暂未建立来源记录；请勿将其视为已审核知识。</small></aside>';
     const reviewUi='<div class="skp-review-card"><b>主动回忆自评</b><p>先合上材料，尝试复述或推导本主题，再选择真实的回忆难度。自评不是客观考试成绩。</p><div class="skp-review-buttons">'+
       '<button type="button" data-skp-review="0">忘记了</button><button type="button" data-skp-review="3">很困难</button><button type="button" data-skp-review="4">良好</button><button type="button" data-skp-review="5">轻松</button></div>'+
       '<small data-skp-review-status>'+escapeHtml(nextReviewText)+(lastReview&&Number.isSafeInteger(lastReview.fsrsShadowIntervalDays)?' · FSRS-6 影子估算 '+lastReview.fsrsShadowIntervalDays+' 天（不参与排期）':'')+'</small></div>';
@@ -737,11 +1302,104 @@
     }).join('')+'</div></div>':'';
     const modal = document.createElement('div');
     modal.className = 'skp-modal-backdrop';
-    modal.innerHTML = '<section class="skp-modal" role="dialog" aria-modal="true" aria-labelledby="skp-modal-title"><button class="skp-modal-close" type="button" data-skp-close aria-label="关闭">×</button><span class="skp-eyebrow">'+escapeHtml(subject.name)+' / '+escapeHtml(topic.level)+'</span><h3 id="skp-modal-title">'+escapeHtml(topic.name)+'</h3><p class="skp-modal-question">'+escapeHtml(topic.question)+'</p><div class="skp-modal-body">'+escapeHtml(topic.body)+'</div><div class="skp-practice-prompt"><b>实践任务</b><p>'+escapeHtml(topic.practice)+'</p></div>'+relatedHtml+reviewUi+'<div class="skp-modal-actions"><button type="button" class="skp-secondary" data-skp-close>稍后学习</button><button type="button" class="skp-primary" data-skp-complete="'+escapeHtml(id)+'">'+(done?'取消完成标记':'标记已学完')+'</button></div><small>学习完成标记仅表示你主动记录了本主题，不代表通过考试或获得知识认证。</small></section>';
+    modal.innerHTML = '<section class="skp-modal" role="dialog" aria-modal="true" aria-labelledby="skp-modal-title"><button class="skp-modal-close" type="button" data-skp-close aria-label="关闭">×</button><span class="skp-eyebrow">'+escapeHtml(subject.name)+' / '+escapeHtml(topic.level)+'</span><h3 id="skp-modal-title">'+escapeHtml(topic.name)+'</h3><p class="skp-modal-question">'+escapeHtml(topic.question)+'</p><div class="skp-modal-body">'+escapeHtml(topic.body)+'</div>'+lessonUi+quizUi+evidenceUi+relatedHtml+reviewUi+'<div class="skp-modal-actions"><button type="button" class="skp-secondary" data-skp-close>稍后学习</button><button type="button" class="skp-primary" data-skp-complete="'+escapeHtml(id)+'">'+(done?'取消完成标记':'标记已学完')+'</button></div><small>学习完成标记仅表示你主动记录了本主题，不代表通过考试或获得知识认证。</small></section>';
     document.body.appendChild(modal);
+    refreshEvidenceFileManagers(modal);
     modal.querySelector('.skp-modal-close').focus();
+    const closeTopicModal = () => {
+      if (!modal.isConnected) return;
+      modal.remove();
+      const fallbackFocus = document.querySelector('.skp-subject-detail [data-skp-topic], #skp-subjects [data-skp-subject]');
+      const returnTarget = focusReturnTarget && focusReturnTarget.isConnected ? focusReturnTarget : fallbackFocus;
+      if (returnTarget && typeof returnTarget.focus === 'function') returnTarget.focus();
+    };
     modal.addEventListener('click', event => {
-      if (event.target === modal || event.target.closest('[data-skp-close]')) modal.remove();
+      const artifactAction=event.target.closest('[data-skp-artifact-action]');
+      if(artifactAction){
+        const form=artifactAction.closest('[data-skp-artifact-form]');
+        const section=artifactAction.closest('[data-skp-artifact-section]');
+        if(!form||!section)return;
+        const topicId=form.dataset.skpArtifactTopic;
+        const action=artifactAction.dataset.skpArtifactAction;
+        const status=section.querySelector('[data-skp-artifact-status]');
+        if(action==='export'){
+          const record=getLearningArtifact(topicId);
+          if(!record){if(status)status.textContent='请先保存草稿或提交学习成果，再导出档案。';return;}
+          evidenceFileManifest([topicId]).then(manifest=>{
+            const payload={format:'penny-science-learning-artifact',schemaVersion:1,exportedAt:new Date().toISOString(),artifact:record,attachmentManifest:manifest,attachmentNote:'附件二进制文件保存在本机 IndexedDB；请在附件清单中逐个下载备份。'};
+            const ok=downloadRawText('penny-science-artifact-'+topicId+'.json',JSON.stringify(payload,null,2));
+            if(status)status.textContent=ok?'JSON 学习成果与附件清单已导出；附件文件需单独下载。':'浏览器未能创建导出文件。';
+          }).catch(error=>{if(status)status.textContent='导出失败：'+error.message;});
+          return;
+        }
+        const values=Object.fromEntries(new FormData(form).entries());
+        try{
+          const record=saveLearningArtifact(topicId,values,action==='submit');
+          const badge=section.querySelector('[data-skp-artifact-badge]');
+          const meta=record.status==='submitted'
+            ? '提交于 '+new Date(record.submittedAt).toLocaleString()
+            : '最近保存于 '+new Date(record.updatedAt).toLocaleString();
+          section.dataset.artifactStatus=record.status;
+          if(badge)badge.textContent=record.status==='submitted'?'已提交':'草稿已保存';
+          if(status)status.textContent=meta+' · 已写入当前设备。';
+          const note=section.querySelector('[data-skp-artifact-review-note]');
+          if(note)note.textContent='人工审核状态：尚未审核。提交仅表示学习者本人已提交，不代表导师评分、专家审校或课程认证。';
+          const exportButton=section.querySelector('[data-skp-artifact-action="export"]');
+          if(exportButton)exportButton.disabled=false;
+        }catch(error){
+          if(status)status.textContent='未能保存：'+error.message;
+        }
+        return;
+      }
+      const quizSubmit=event.target.closest('[data-skp-quiz-submit]');
+      if(quizSubmit){
+        const section=quizSubmit.closest('[data-skp-topic-quiz]');
+        const questionCard=quizSubmit.closest('[data-skp-question-id]');
+        const quizTopicId=section&&section.dataset.skpTopicId;
+        const questionId=questionCard&&questionCard.dataset.skpQuestionId;
+        const question=quizTopicId&&questionId&&PRACTICE.getQuestion(quizTopicId,questionId);
+        const selected=questionCard&&questionCard.querySelector('input:checked');
+        const feedback=questionCard&&questionCard.querySelector('[data-skp-quiz-feedback]');
+        if(!question||!selected){if(feedback)feedback.textContent='请先选择一个答案。';return;}
+        const isCorrect=selected.value===question.answerId;
+        questionCard.querySelectorAll('input[type="radio"]').forEach(input=>{input.disabled=true;});
+        quizSubmit.disabled=true;
+        const retry=questionCard.querySelector('[data-skp-quiz-retry]');
+        if(retry)retry.hidden=false;
+        let saved=true;
+        let saveError='';
+        try{recordTopicQuizAttempt(quizTopicId,questionId,selected.value);}catch(error){saved=false;saveError=error.message;}
+        if(saved){
+          const summary=section.querySelector('[data-skp-quiz-summary]');
+          if(summary){
+            const attempts=readTopicQuizAttempts().filter(row=>row.topicId===quizTopicId);
+            const completedIds=new Set(attempts.map(row=>row.questionId));
+            summary.textContent=attempts.length+' 次答题 · '+attempts.filter(row=>row.correct).length+' 次答对';
+            const progress=section.querySelector('.skp-quiz-progress>span');
+            if(progress)progress.textContent='已完成 '+completedIds.size+' / '+(PRACTICE.get(quizTopicId).questions||[]).length+' 个不同题目';
+          }
+        }
+        if(feedback){
+          feedback.textContent=(isCorrect?'回答正确。':'这次没有答对。')+'正确答案：'+question.options.find(option=>option.id===question.answerId).label+'。'+question.explanation+
+            (saved?' 本次答题已保存到本机。':' 本次结果未保存：'+saveError);
+          feedback.dataset.result=isCorrect?'correct':'incorrect';
+        }
+        return;
+      }
+      const quizRetry=event.target.closest('[data-skp-quiz-retry]');
+      if(quizRetry){
+        const questionCard=quizRetry.closest('[data-skp-question-id]');
+        if(questionCard){
+          questionCard.querySelectorAll('input[type="radio"]').forEach(input=>{input.disabled=false;input.checked=false;});
+          const submit=questionCard.querySelector('[data-skp-quiz-submit]');
+          if(submit)submit.disabled=false;
+          const feedback=questionCard.querySelector('[data-skp-quiz-feedback]');
+          if(feedback){feedback.textContent='已重置。重新选择答案后检查。';delete feedback.dataset.result;}
+          quizRetry.hidden=true;
+        }
+        return;
+      }
+      if (event.target === modal || event.target.closest('[data-skp-close]')) { closeTopicModal(); return; }
       const reviewButton=event.target.closest('[data-skp-review]');
       if(reviewButton){
         const quality=Number(reviewButton.dataset.skpReview);
@@ -773,7 +1431,30 @@
       modal.remove();
       render();
     });
-    modal.addEventListener('keydown', event => { if (event.key === 'Escape') modal.remove(); });
+    modal.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeTopicModal();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const focusable = Array.from(modal.querySelectorAll(
+        'button:not([disabled]):not([hidden]),a[href],input:not([disabled]):not([hidden]),select:not([disabled]):not([hidden]),textarea:not([disabled]):not([hidden]),[tabindex]:not([tabindex="-1"])'
+      )).filter(element => !element.closest('[hidden]'));
+      if (!focusable.length) {
+        event.preventDefault();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !modal.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !modal.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
+    });
   }
   function showSubject(id) {
     const subject = subjects.find(item=>item.id===id);
@@ -785,7 +1466,14 @@
     if (old) old.remove();
     const detail = document.createElement('section');
     detail.className = 'skp-subject-detail';
-    detail.innerHTML = '<div class="skp-section-heading"><div><span class="skp-eyebrow">LEARNING PATH / '+escapeHtml(subject.group)+'</span><h3>'+subject.icon+' '+escapeHtml(subject.name)+'</h3><p>'+escapeHtml(subject.summary)+'</p></div><button type="button" data-skp-close-subject>收起 ×</button></div><div class="skp-topic-grid">'+subject.topics.map(topic=>topicCard(subject,topic)).join('')+'</div>';
+    const availableLessons = subject.topics.filter(topic=>LESSONS&&LESSONS.get(topic.id)).length;
+    const courseUnits = subject.topics.map((topic,index)=>{
+      const lesson=LESSONS&&LESSONS.get(topic.id);
+      return '<article class="skp-course-map-row"><span>'+String(index+1).padStart(2,'0')+'</span><div><strong>'+escapeHtml(topic.name)+'</strong><small>'+(lesson?escapeHtml(lesson.duration)+' · '+lesson.sections.length+' 节讲解 · '+lesson.objectives.length+' 项学习目标':'课程内容尚未建立')+'</small></div><b>'+(lesson?'可学习':'待建设')+'</b></article>';
+    }).join('');
+    detail.innerHTML = '<div class="skp-section-heading"><div><span class="skp-eyebrow">CURRICULUM / '+escapeHtml(subject.group)+'</span><h3>'+subject.icon+' '+escapeHtml(subject.name)+'</h3><p>'+escapeHtml(subject.summary)+'</p></div><button type="button" data-skp-close-subject>收起 ×</button></div>'+
+      '<section class="skp-subject-course-intro"><div><span class="skp-eyebrow">课程结构</span><strong>'+availableLessons+' / '+subject.topics.length+' 个完整课程已配置</strong><p>每个课程都包含学习目标、分节知识讲解、逐步推导例题、动手实践任务和形成性知识检查。点击下方课程进入完整学习内容。</p></div><div class="skp-course-map">'+courseUnits+'</div></section>'+
+      '<div class="skp-topic-grid">'+subject.topics.map(topic=>topicCard(subject,topic)).join('')+'</div>';
     section.after(detail);
     detail.scrollIntoView({behavior:'smooth',block:'start'});
   }
@@ -910,6 +1598,33 @@
       }
     }, true);
     document.addEventListener('click', event => {
+      const evidenceAction=event.target.closest('[data-skp-evidence-action]');
+      if(evidenceAction){event.preventDefault();handleEvidenceFileAction(evidenceAction);return;}
+      const portfolioOpen = event.target.closest('[data-skp-open-portfolio]');
+      if (portfolioOpen) { renderPortfolioPage(); return; }
+      const portfolioBack = event.target.closest('[data-skp-back-portfolio]');
+      if (portfolioBack) { activate(); return; }
+      const backupExport=event.target.closest('[data-skp-export-backup]');
+      if(backupExport){
+        const status=document.querySelector('.skp-portfolio-disclaimer');
+        backupExport.disabled=true;
+        if(status)status.textContent='正在读取 16 个主题的本机附件、生成清单并构建 ZIP…';
+        exportLearningBackup().then(result=>{
+          if(status)status.textContent='完整备份已生成：'+result.recordCount+' 份学习成果、'+result.attachmentCount+' 个原始附件，ZIP '+formatEvidenceFileSize(result.archiveBytes)+'。文件仅下载到本机，不会上传。';
+        }).catch(error=>{
+          if(status)status.textContent='完整备份失败：'+error.message;
+        }).finally(()=>{if(backupExport.isConnected)backupExport.disabled=false;});
+        return;
+      }
+      const portfolioExport = event.target.closest('[data-skp-export-portfolio]');
+      if (portfolioExport) {
+        const status = document.querySelector('.skp-portfolio-disclaimer');
+        if (status) status.textContent = '正在整理作品集与附件清单…';
+        exportLearningPortfolio().then(ok=>{
+          if(status)status.textContent=ok?'完整作品集 JSON 与附件清单已生成；附件文件需单独下载。':'当前没有可导出的学习成果，或浏览器无法创建下载文件。';
+        }).catch(error=>{if(status)status.textContent='作品集导出失败：'+error.message;});
+        return;
+      }
       const topic = event.target.closest('[data-skp-topic]');
       if (topic) { showTopic(topic.dataset.skpTopic); return; }
       const subject = event.target.closest('[data-skp-subject]');
@@ -989,6 +1704,30 @@
       }
       const scroll = event.target.closest('[data-skp-scroll]');
       if (scroll) { const id=scroll.dataset.skpScroll==='subjects'?'skp-subjects':'skp-research'; const node=document.getElementById(id); if(node)node.scrollIntoView({behavior:'smooth'}); }
+    });
+    document.addEventListener('input', event => {
+      if (event.target.matches('[data-skp-portfolio-search]')) applyPortfolioFilters();
+    });
+    document.addEventListener('change', event => {
+      if(event.target.matches('[data-skp-evidence-upload]')){handleEvidenceFileUpload(event.target);return;}
+      if (event.target.matches('[data-skp-portfolio-filter]')) { applyPortfolioFilters(); return; }
+      if (event.target.id !== 'skp-plan-minutes') return;
+      const minutes = Number(event.target.value);
+      if (![15,30,45,60].includes(minutes)) return;
+      if (stateStorageLocked) {
+        const status = document.getElementById('skp-daily-plan-status');
+        if (status) status.textContent = '本机学习记录处于保护锁定状态，未修改今日时间预算。';
+        return;
+      }
+      const state = readState();
+      state.dailyPlanMinutes = minutes;
+      state.updatedAt = new Date().toISOString();
+      if (!writeState(state)) {
+        const status = document.getElementById('skp-daily-plan-status');
+        if (status) status.textContent = '今日时间预算未能保存，请检查浏览器本地存储。';
+        return;
+      }
+      render();
     });
     document.addEventListener('submit', event => {
       if(event.target.id==='skp-research-form'){

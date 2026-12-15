@@ -177,8 +177,101 @@
       }).filter(Boolean);
   }
 
+
+  function buildDailyPlan(options) {
+    const config = options && typeof options === 'object' ? options : {};
+    const topics = config.topics;
+    const completed = config.completed;
+    const reviewQueue = config.reviewQueue;
+    if (!Array.isArray(topics) || !Array.isArray(completed) || !Array.isArray(reviewQueue)) {
+      throw new TypeError('topics、completed 和 reviewQueue 必须是数组。');
+    }
+    const minutesAvailable = config.minutesAvailable === undefined ? 30 : config.minutesAvailable;
+    if (!Number.isSafeInteger(minutesAvailable) || minutesAvailable < 5 || minutesAvailable > 240) {
+      throw new RangeError('minutesAvailable 必须是 5 到 240 之间的整数。');
+    }
+    const maxItems = config.maxItems === undefined ? 8 : config.maxItems;
+    if (!Number.isSafeInteger(maxItems) || maxItems < 1 || maxItems > 12) {
+      throw new RangeError('maxItems 必须是 1 到 12 之间的整数。');
+    }
+    const edges = config.edges === undefined ? RELATIONSHIPS : config.edges;
+    if (!Array.isArray(edges)) throw new TypeError('edges 必须是数组。');
+    const graph = validateGraph(topics, edges);
+    if (!graph.valid) throw new TypeError('知识图谱无效：' + graph.errors.join(', '));
+    const now = config.now === undefined ? Date.now()
+      : Number.isSafeInteger(config.now) ? config.now
+      : typeof config.now === 'string' && Number.isFinite(Date.parse(config.now)) ? Date.parse(config.now)
+      : NaN;
+    if (!Number.isSafeInteger(now) || now < 0) throw new TypeError('now 必须是有效的毫秒时间戳或带时区日期。');
+    const byId = new Map(topics.map(topic => [topic.id, topic]));
+    const completedIds = new Set(completed.filter(id => typeof id === 'string' && byId.has(id)));
+    const dueByTopic = new Map();
+    reviewQueue.forEach(entry => {
+      const topicId = entry && entry.topic && entry.topic.id;
+      const dueAt = entry && entry.last && Date.parse(entry.last.dueAt);
+      if (typeof topicId !== 'string' || !byId.has(topicId) || !Number.isFinite(dueAt) || dueAt > now || dueByTopic.has(topicId)) return;
+      dueByTopic.set(topicId, { topicId, dueAt });
+    });
+    const dueReviews = Array.from(dueByTopic.values()).sort((left, right) =>
+      left.dueAt - right.dueAt || left.topicId.localeCompare(right.topicId));
+    const tasks = [];
+    const scheduledIds = new Set();
+    let remainingMinutes = minutesAvailable;
+    dueReviews.forEach(review => {
+      if (tasks.length >= maxItems || remainingMinutes < 5) return;
+      const topic = byId.get(review.topicId);
+      tasks.push({
+        type: 'review',
+        topicId: review.topicId,
+        title: String(topic.name || topic.id),
+        subjectName: String(topic.subjectName || ''),
+        minutes: 5,
+        dueAt: new Date(review.dueAt).toISOString(),
+        reason: '该主题的主动回忆复习已到期，优先处理遗忘风险。'
+      });
+      scheduledIds.add(review.topicId);
+      remainingMinutes -= 5;
+    });
+    const incomplete = topics.filter(topic => !completedIds.has(topic.id));
+    const prerequisitesFor = topicId => edges
+      .filter(edge => edge.type === 'prerequisite' && edge.to === topicId)
+      .map(edge => edge.from);
+    const unlocked = incomplete.filter(topic =>
+      prerequisitesFor(topic.id).every(prerequisiteId => completedIds.has(prerequisiteId)));
+    const parseTopicMinutes = topic => {
+      const match = /^(\d{1,3})\s*min$/i.exec(String(topic.time || '').trim());
+      return match ? Math.max(5, Math.min(120, Number(match[1]))) : 20;
+    };
+    unlocked.forEach(topic => {
+      if (tasks.length >= maxItems || scheduledIds.has(topic.id)) return;
+      const minutes = parseTopicMinutes(topic);
+      if (minutes > remainingMinutes) return;
+      tasks.push({
+        type: 'learn',
+        topicId: topic.id,
+        title: String(topic.name || topic.id),
+        subjectName: String(topic.subjectName || ''),
+        minutes,
+        dueAt: null,
+        reason: '该主题尚未标记完成，且所有明确的先修知识均已记录完成。'
+      });
+      scheduledIds.add(topic.id);
+      remainingMinutes -= minutes;
+    });
+    return {
+      minutesAvailable,
+      plannedMinutes: minutesAvailable - remainingMinutes,
+      remainingMinutes,
+      dueReviewCount: dueReviews.length,
+      scheduledReviewCount: tasks.filter(task => task.type === 'review').length,
+      blockedTopicCount: incomplete.length - unlocked.length,
+      remainingLearningCount: incomplete.length - tasks.filter(task => task.type === 'learn').length,
+      tasks
+    };
+  }
+
   root.PennyScienceDomain = Object.freeze({
     RELATIONSHIPS,EXPERIMENT_FIELDS,MAX_EXPERIMENTS,FIELD_LIMITS,
-    validateGraph,buildPath,connectionsFor,normalizeExperiment,normalizeExperimentList
+    validateGraph,buildPath,connectionsFor,buildDailyPlan,normalizeExperiment,normalizeExperimentList
   });
 })(typeof window !== 'undefined' ? window : globalThis);
