@@ -266,3 +266,50 @@ test('science topic knowledge check renders and records formative feedback', asy
     await context.close();
   }
 });
+
+
+test('all eight science categories open substantial local lessons', async (t) => {
+  const session = await openWorkbench(t);
+  if (!session) return;
+  const { context, page } = session;
+  const subjects = [
+    ['math','数学与统计',['functions','statistics']],
+    ['physics','物理学',['mechanics','energy']],
+    ['chemistry','化学',['reactions','electrochem']],
+    ['biology','生命科学',['cell','ecosystem']],
+    ['computer','计算机与人工智能',['algorithms','ml']],
+    ['earth','地球与环境科学',['climate','remote']],
+    ['engineering','工程与材料',['materials','systems']],
+    ['space','天文学与空间科学',['solar','stars']],
+  ];
+  try {
+    await page.locator('#tabbar button[data-tab="science"]').click();
+    await page.waitForSelector('.science-knowledge-platform');
+    for (const [subjectId, subjectName, topicIds] of subjects) {
+      await page.locator('[data-skp-subject="' + subjectId + '"]').click();
+      const courseIntro = page.locator('.skp-subject-detail .skp-subject-course-intro');
+      await courseIntro.waitFor();
+      assert.match(await courseIntro.innerText(), /2 \/ 2 个完整课程已配置/);
+      assert.match(await page.locator('.skp-subject-detail h3').innerText(), new RegExp(subjectName));
+      assert.equal(await page.locator('.skp-subject-detail [data-course-unit]').count(), 2);
+      for (const topicId of topicIds) {
+        await page.locator('.skp-subject-detail [data-skp-topic="' + topicId + '"]').click();
+        const lesson = page.locator('.skp-modal .skp-full-lesson[data-skp-lesson="' + topicId + '"]');
+        await lesson.waitFor();
+        assert.equal(await lesson.locator('.skp-lesson-section').count(), 3, topicId+' course sections');
+        assert.ok(await lesson.locator('.skp-lesson-objectives li').count() >= 3);
+        assert.equal(await lesson.locator('.skp-lesson-example li').count() >= 3, true);
+        assert.ok(await lesson.locator('.skp-lesson-activity li').count() >= 4);
+        assert.ok((await lesson.innerText()).length > 1100, topicId+' course must contain substantive local teaching content');
+        assert.match(await lesson.innerText(), /结论：|应提交的学习成果/);
+        await page.keyboard.press('Escape');
+        await page.waitForSelector('.skp-modal-backdrop', { state:'detached' });
+      }
+      await page.locator('.skp-subject-detail [data-skp-close-subject]').click();
+      await page.waitForSelector('.skp-subject-detail', { state:'detached' });
+    }
+    assertClean(session);
+  } finally {
+    await context.close();
+  }
+});
