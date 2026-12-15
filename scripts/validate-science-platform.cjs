@@ -41,6 +41,7 @@ assert.ok(worker.includes("'./assets/js/science-knowledge-platform-v1.js?v=20261
 assert.ok(worker.includes("'./assets/js/science-topic-evidence-v1.js?v=20261215-evidence-registry-v1'"),'topic evidence registry must be precached');
 assert.ok(worker.includes("'./assets/js/science-practice-bank-v1.js?v=20261215-practice-bank-v2'"),'formative practice bank must be precached');
 assert.ok(worker.includes("'./assets/js/science-lesson-content-v1.js?v=20261215-lessons-v1'"),'full science lesson content must be precached for offline study');
+assert.ok(worker.includes("'./assets/js/science-learning-artifacts-v1.js?v=20261215-learning-artifacts-v1'"),'learning artifact model must be precached for offline study');
 assert.ok(worker.includes("'./assets/css/science-data-workbench-v1.css?v=20261215-data-workbench-v6'"),'data workbench stylesheet must be precached');
 assert.ok(worker.includes("'./assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v6'"),'data workbench module must be precached');
 assert.match(worker,/const CACHE_NAME = 'penny-study-shell-v64'/,'new offline shell version must invalidate stale platform shell');
