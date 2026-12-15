@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'penny-study-shell-v46';
+const CACHE_NAME = 'penny-study-shell-v47';
 const APP_SHELL = [
   './',
   './index.html',
@@ -32,6 +32,7 @@ const APP_SHELL = [
   './assets/js/reference-shell-v4-boot.js?v=20261022-reference-v6',
   './assets/js/nasa-exoplanet-explorer-v1.js?v=20261022-nasa-tap-v1',
   './assets/js/workspace-v5.js?v=20261019-v52',
+  './assets/js/science-domain-v1.js?v=20261215-domain-v1',
   './assets/js/science-knowledge-platform-v1.js?v=20261215-science-v1',
 
 ];
