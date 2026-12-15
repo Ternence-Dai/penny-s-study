@@ -804,7 +804,7 @@
       '<header class="skp-hero"><div class="skp-hero-copy"><span class="skp-eyebrow">PENNY SCIENCE LAB / OPEN KNOWLEDGE NETWORK</span>'+
       '<h2>把好奇心，变成<br><em>可验证的科学能力。</em></h2>'+
       '<p>跨学科知识地图、开放教材、科研文献、真实数据与交互实验。沿着问题学习，用证据检验理解，再把知识变成自己的项目。</p>'+
-      '<div class="skp-hero-actions"><button type="button" class="skp-primary" data-skp-scroll="subjects">探索学科地图</button><button type="button" class="skp-secondary" data-skp-scroll="research">发现科研文献 ↗</button></div></div>'+
+      '<div class="skp-hero-actions"><button type="button" class="skp-primary" data-skp-scroll="subjects">探索学科地图</button><button type="button" class="skp-secondary" data-skp-scroll="research">发现科研文献 ↗</button><button type="button" class="skp-secondary" data-skp-open-portfolio>学习作品集 ↗</button></div></div>'+
       '<div class="skp-orbit" aria-hidden="true"><div class="skp-orbit-ring ring-a"></div><div class="skp-orbit-ring ring-b"></div><div class="skp-orbit-core">SCI<br>LAB</div><i>∑</i><b>⚛</b><small>DNA</small></div></header>'+
       '<section class="skp-stats" aria-label="学习概况"><article><span>知识主题</span><strong>'+total+'</strong><small>8 个学科领域 · 可持续扩展</small></article><article><span>已完成主题</span><strong>'+p.completed.length+'</strong><small>本设备保存 · 不虚构学习记录</small></article><article><span>学习覆盖率</span><strong>'+percent+'%</strong><small>按已完成主题计算</small></article><article><span>开放数据源</span><strong>'+sources.length+'</strong><small>外部来源 · 许可逐项核对</small></article></section>'+
       '<section class="skp-section" id="skp-subjects"><div class="skp-section-heading"><div><span class="skp-eyebrow">01 / KNOWLEDGE ATLAS</span><h3>跨学科知识地图</h3><p>从基础概念出发，连接数学方法、自然规律、工程应用和前沿研究。</p></div><span class="skp-section-index">8 DOMAINS</span></div>'+
@@ -911,6 +911,145 @@
       '<p class="skp-artifact-review-note" data-skp-artifact-review-note>人工审核状态：尚未审核。'+escapeHtml(lockNote)+'</p>'+
       '<small class="skp-artifact-edit-note">保存草稿会将当前记录置为“草稿”；再次提交会更新时间。当前版本保留每个主题最新成果，不生成虚构的历史版本。</small>'+
       '</form></section>';
+  }
+
+  function portfolioMetrics(records) {
+    const rated = records.flatMap(record => ARTIFACTS.criteria
+      .map(criterion => record.selfAssessment[criterion.id])
+      .filter(score => Number.isInteger(score) && score > 0));
+    return {
+      total:records.length,
+      drafts:records.filter(record => record.status === 'draft').length,
+      submitted:records.filter(record => record.status === 'submitted').length,
+      ratedCriteria:rated.length,
+      meanScore:rated.length ? rated.reduce((sum,score)=>sum+score,0)/rated.length : null
+    };
+  }
+
+  function renderPortfolioPage() {
+    const root = document.getElementById('view');
+    if (!root) return;
+    const records = readLearningArtifacts().slice().sort((a,b) =>
+      Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+    const all = allTopics();
+    const topicsById = new Map(all.map(topic => [topic.id, topic]));
+    const metrics = portfolioMetrics(records);
+    const subjectRows = subjects.map(subject => {
+      const topicIds = new Set(subject.topics.map(topic=>topic.id));
+      const rows = records.filter(record=>topicIds.has(record.topicId));
+      const subjectMetrics = portfolioMetrics(rows);
+      return {subject,rows,metrics:subjectMetrics};
+    });
+    const subjectOptions = subjects.map(subject =>
+      '<option value="'+escapeHtml(subject.id)+'">'+escapeHtml(subject.name)+'</option>'
+    ).join('');
+    const subjectSummary = subjectRows.map(row =>
+      '<tr><th scope="row">'+escapeHtml(row.subject.name)+'</th>'+
+      '<td>'+row.metrics.total+' / '+row.subject.topics.length+'</td>'+
+      '<td>'+row.metrics.submitted+'</td>'+
+      '<td>'+(row.metrics.meanScore===null?'未自评':row.metrics.meanScore.toFixed(2)+'/2')+'</td></tr>'
+    ).join('');
+    const cards = records.map(record => {
+      const topic = topicsById.get(record.topicId);
+      const lesson = LESSONS && LESSONS.get(record.topicId);
+      if (!topic || !lesson) return '';
+      const scores = ARTIFACTS.criteria.map(item => ({
+        label:item.label,
+        value:record.selfAssessment[item.id]
+      }));
+      const rated = scores.filter(item=>item.value>0).length;
+      const points = scores.reduce((sum,item)=>sum+item.value,0);
+      const statusLabel = record.status === 'submitted' ? '已提交' : '草稿';
+      const timestamp = new Date(record.updatedAt).toLocaleString();
+      const search = [topic.subjectName,topic.name,lesson.title,record.title,record.workSummary,record.evidence,record.reflection]
+        .join(' ').toLocaleLowerCase();
+      return '<article class="skp-portfolio-record" data-skp-portfolio-record data-status="'+record.status+'" data-subject="'+escapeHtml(topic.subjectId)+'" data-search="'+escapeHtml(search)+'">'+
+        '<header class="skp-portfolio-record-head"><div><span class="skp-portfolio-domain">'+escapeHtml(topic.subjectName)+'</span>'+
+        '<h4>'+escapeHtml(lesson.title)+'</h4><small>'+escapeHtml(topic.name)+' · '+escapeHtml(record.title)+'</small></div>'+
+        '<span class="skp-portfolio-status skp-portfolio-status--'+record.status+'">'+statusLabel+'</span></header>'+
+        '<p class="skp-portfolio-summary">'+escapeHtml(record.workSummary || '尚未填写成果说明。')+'</p>'+
+        '<div class="skp-portfolio-record-meta"><span>更新于 '+escapeHtml(timestamp)+'</span><span>学习者自评 '+rated+'/4 项 · '+points+'/8 分</span></div>'+
+        '<div class="skp-portfolio-rubric">'+scores.map(item=>'<span class="skp-portfolio-rubric-item"><b>'+escapeHtml(item.label)+'</b><em>'+(item.value===0?'未评':item.value===1?'待改进':'达预期')+'</em></span>').join('')+'</div>'+
+        '<details class="skp-portfolio-evidence"><summary>查看证据与反思</summary><div><b>证据与来源</b><p>'+escapeHtml(record.evidence || '尚未填写。')+'</p><b>反思与待解决问题</b><p>'+escapeHtml(record.reflection || '尚未填写。')+'</p></div></details>'+
+        '<footer class="skp-portfolio-record-actions"><button type="button" class="skp-primary" data-skp-topic="'+escapeHtml(record.topicId)+'">继续编辑课程 ↗</button>'+
+        '<span>人工审核：尚未审核</span></footer></article>';
+    }).filter(Boolean).join('');
+    root.innerHTML = '<div class="science-knowledge-platform skp-portfolio-page">'+
+      '<header class="skp-portfolio-hero"><div><span class="skp-eyebrow">PENNY SCIENCE LAB / LEARNING PORTFOLIO</span>'+
+      '<h2>让学习成果<br><em>成为可检索的作品集。</em></h2>'+
+      '<p>汇集八大学科的实践记录、证据、反思和学习者自评。只展示当前设备已有记录，不补造未完成的项目。</p></div>'+
+      '<button type="button" class="skp-secondary" data-skp-back-portfolio>← 返回科学平台</button></header>'+
+      '<section class="skp-portfolio-metrics" aria-label="作品集概览">'+
+      '<article><span>已保存成果</span><strong>'+metrics.total+'</strong><small>最多每主题保留一份最新记录</small></article>'+
+      '<article><span>已提交</span><strong>'+metrics.submitted+'</strong><small>学习者已执行提交动作</small></article>'+
+      '<article><span>草稿</span><strong>'+metrics.drafts+'</strong><small>仍可继续完善</small></article>'+
+      '<article><span>自评均值</span><strong>'+(metrics.meanScore===null?'—':metrics.meanScore.toFixed(2)+'/2')+'</strong><small>'+metrics.ratedCriteria+' 项自评 · 非客观成绩</small></article></section>'+
+      '<section class="skp-portfolio-subjects"><header><div><span class="skp-eyebrow">SUBJECT OVERVIEW</span><h3>八大学科成果分布</h3></div><small>自评分数只反映学习者自我评价</small></header>'+
+      '<div class="skp-portfolio-table-wrap"><table><thead><tr><th scope="col">学科</th><th scope="col">有记录主题</th><th scope="col">已提交</th><th scope="col">自评均值</th></tr></thead><tbody>'+subjectSummary+'</tbody></table></div></section>'+
+      '<section class="skp-portfolio-library"><header><div><span class="skp-eyebrow">PORTFOLIO LIBRARY</span><h3>成果档案</h3><p>按关键词、学科和提交状态筛选；可回到课程继续修改。</p></div>'+
+      '<button type="button" class="skp-secondary" data-skp-export-portfolio '+(records.length?'':'disabled')+'>导出全部作品集 JSON</button></header>'+
+      '<div class="skp-portfolio-filters"><label>搜索成果<input type="search" data-skp-portfolio-search maxlength="120" placeholder="课程、主题、结果、数据来源或反思"></label>'+
+      '<label>学科<select data-skp-portfolio-filter="subject"><option value="">全部学科</option>'+subjectOptions+'</select></label>'+
+      '<label>状态<select data-skp-portfolio-filter="status"><option value="">全部状态</option><option value="draft">草稿</option><option value="submitted">已提交</option></select></label></div>'+
+      '<p class="skp-portfolio-result-count" data-skp-portfolio-result-count>显示 '+records.length+' / '+records.length+' 份成果</p>'+
+      '<div class="skp-portfolio-record-list" data-skp-portfolio-record-list>'+(cards||'<div class="skp-portfolio-empty"><b>作品集还没有成果记录</b><p>先进入任意一门课程，完成实践任务并保存草稿或提交成果。完成后，这里会自动汇集记录。</p><button type="button" class="skp-primary" data-skp-back-portfolio>去探索课程 ↗</button></div>')+'</div>'+
+      '<p class="skp-portfolio-disclaimer">数据范围：当前浏览器设备的 Penny Science 学习记录。不会自动同步到其他设备；自评不是导师评分、专业审查或课程认证。</p></section></div>';
+    const title = document.getElementById('navTitle');
+    if (title) title.textContent = '学习作品集';
+    applyPortfolioFilters();
+  }
+
+  function applyPortfolioFilters() {
+    const page = document.querySelector('.skp-portfolio-page');
+    if (!page) return;
+    const query = String(page.querySelector('[data-skp-portfolio-search]')?.value || '').trim().toLocaleLowerCase();
+    const subject = page.querySelector('[data-skp-portfolio-filter="subject"]')?.value || '';
+    const status = page.querySelector('[data-skp-portfolio-filter="status"]')?.value || '';
+    const cards = Array.from(page.querySelectorAll('[data-skp-portfolio-record]'));
+    let visible = 0;
+    cards.forEach(card => {
+      const match = (!query || (card.dataset.search || '').includes(query)) &&
+        (!subject || card.dataset.subject === subject) &&
+        (!status || card.dataset.status === status);
+      card.hidden = !match;
+      if (match) visible += 1;
+    });
+    const count = page.querySelector('[data-skp-portfolio-result-count]');
+    if (count) count.textContent = '显示 '+visible+' / '+cards.length+' 份成果';
+    const list = page.querySelector('[data-skp-portfolio-record-list]');
+    if (list) {
+      let empty = list.querySelector('[data-skp-portfolio-filter-empty]');
+      if (!visible && cards.length) {
+        if (!empty) {
+          empty = document.createElement('p');
+          empty.dataset.skpPortfolioFilterEmpty = 'true';
+          empty.className = 'skp-portfolio-filter-empty';
+          empty.textContent = '没有符合当前筛选条件的成果记录。';
+          list.appendChild(empty);
+        }
+        empty.hidden = false;
+      } else if (empty) empty.hidden = true;
+    }
+  }
+
+  function exportLearningPortfolio() {
+    const records = readLearningArtifacts();
+    if (!records.length) return false;
+    const topicIndex = new Map(allTopics().map(topic=>[topic.id,topic]));
+    const payload = {
+      format:'penny-science-learning-portfolio',
+      schemaVersion:1,
+      exportedAt:new Date().toISOString(),
+      scope:'current-browser-device',
+      recordCount:records.length,
+      summary:portfolioMetrics(records),
+      records:records.map(record=>({
+        ...record,
+        subjectName:(topicIndex.get(record.topicId)||{}).subjectName || null,
+        topicName:(topicIndex.get(record.topicId)||{}).name || null
+      }))
+    };
+    return downloadRawText('penny-science-learning-portfolio-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(payload,null,2));
   }
 
   function renderTopicLesson(topicId) {
@@ -1265,6 +1404,18 @@
       }
     }, true);
     document.addEventListener('click', event => {
+      const portfolioOpen = event.target.closest('[data-skp-open-portfolio]');
+      if (portfolioOpen) { renderPortfolioPage(); return; }
+      const portfolioBack = event.target.closest('[data-skp-back-portfolio]');
+      if (portfolioBack) { activate(); return; }
+      const portfolioExport = event.target.closest('[data-skp-export-portfolio]');
+      if (portfolioExport) {
+        const status = document.querySelector('.skp-portfolio-disclaimer');
+        if (status) status.textContent = exportLearningPortfolio()
+          ? '完整作品集 JSON 已生成，记录仍保存在当前设备。'
+          : '当前没有可导出的学习成果，或浏览器无法创建下载文件。';
+        return;
+      }
       const topic = event.target.closest('[data-skp-topic]');
       if (topic) { showTopic(topic.dataset.skpTopic); return; }
       const subject = event.target.closest('[data-skp-subject]');
@@ -1345,7 +1496,11 @@
       const scroll = event.target.closest('[data-skp-scroll]');
       if (scroll) { const id=scroll.dataset.skpScroll==='subjects'?'skp-subjects':'skp-research'; const node=document.getElementById(id); if(node)node.scrollIntoView({behavior:'smooth'}); }
     });
+    document.addEventListener('input', event => {
+      if (event.target.matches('[data-skp-portfolio-search]')) applyPortfolioFilters();
+    });
     document.addEventListener('change', event => {
+      if (event.target.matches('[data-skp-portfolio-filter]')) { applyPortfolioFilters(); return; }
       if (event.target.id !== 'skp-plan-minutes') return;
       const minutes = Number(event.target.value);
       if (![15,30,45,60].includes(minutes)) return;
