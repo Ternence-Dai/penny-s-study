@@ -45,6 +45,18 @@ function normalizeTapRows(payload) {
   });
 }
 
+function buildNameFilter(name) {
+  const escaped = name.replace(/'/g, "''");
+  if (/^[A-Za-z][A-Za-z0-9. -]*\d+$/.test(name)) {
+    return "(upper(hostname)=upper('" + escaped + "') or upper(pl_name)=upper('" +
+      escaped + "') or upper(pl_name) like upper('" + escaped + " %'))";
+  }
+  if (/\s+[A-Za-z]$/i.test(name)) {
+    return "upper(pl_name)=upper('" + escaped + "')";
+  }
+  return "upper(pl_name) like upper('%" + escaped + "%')";
+}
+
 function normalizePlanetRow(row) {
   if (!row || typeof row !== 'object' || Array.isArray(row)) return null;
   return Object.fromEntries(FIELDS.map(field => [
@@ -79,11 +91,10 @@ export async function onRequest({ request }) {
 
   // The query structure, table, columns, and filters are fixed in code.
   // Only a validated name and a bounded integer can influence the ADQL.
-  const escapedName = name.replace(/'/g, "''");
   const adql = [
     'select top ' + limit + ' ' + FIELDS.join(','),
     'from ps',
-    "where default_flag=1 and upper(pl_name) like upper('%" + escapedName + "%')",
+    'where default_flag=1 and ' + buildNameFilter(name),
     'order by pl_name'
   ].join(' ');
 
@@ -98,7 +109,7 @@ export async function onRequest({ request }) {
     const upstream = await fetch(upstreamUrl.href, {
       method: 'GET',
       headers: { Accept: 'application/json' },
-      redirect: 'error',
+      redirect: 'manual',
       cf: { cacheTtl: 300, cacheEverything: true },
       signal: controller.signal
     });
@@ -142,16 +153,8 @@ export async function onRequest({ request }) {
     if (error && error.name === 'AbortError') {
       return jsonResponse({ error: 'NASA Exoplanet Archive request timed out after 15 seconds.' }, 504);
     }
-    const diagnostic = {
-      name: String(error && error.name || 'Error').slice(0, 48),
-      message: String(error && error.message || '').slice(0, 180),
-      causeCode: String(error && error.cause && error.cause.code || '').slice(0, 48)
-    };
-    console.error('[nasa-exoplanet-proxy] upstream request failed', diagnostic);
-    return jsonResponse({
-      error: 'NASA Exoplanet Archive is temporarily unavailable.',
-      diagnostic
-    }, 502);
+    console.error('[nasa-exoplanet-proxy] upstream request failed', error && error.name, error && error.message);
+    return jsonResponse({ error: 'NASA Exoplanet Archive is temporarily unavailable.' }, 502);
   } finally {
     clearTimeout(timeout);
   }

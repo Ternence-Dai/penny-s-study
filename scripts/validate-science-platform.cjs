@@ -54,7 +54,10 @@ assert.deepEqual(pagesRoutes.include,['/api/*'],'only the API route may invoke P
 assert.deepEqual(pagesRoutes.exclude,[],'static page paths must remain served as assets');
 assert.ok(nasaProxy.includes("https://exoplanetarchive.ipac.caltech.edu") && nasaProxy.includes('select top ') && nasaProxy.includes('MAX_ROWS = 100'),'NASA proxy must target only the fixed archive host and cap queries at 100 rows');
 assert.ok(nasaProxy.includes("request.method !== 'GET'") && nasaProxy.includes('MAX_RESPONSE_BYTES = 512 * 1024') && nasaProxy.includes('setTimeout(() => controller.abort(), 15000)'),'NASA proxy must be read-only and bound method, response size, and upstream duration');
-assert.ok(nasaProxy.includes('upper(pl_name) like upper(') && nasaProxy.includes('redirect: \'error\''),'NASA proxy must validate bounded search terms and disallow upstream redirects');
+assert.ok(nasaProxy.includes('upper(pl_name) like upper(') && nasaProxy.includes('redirect: \'manual\''),'NASA proxy must validate bounded search terms and disallow upstream redirects');
+assert.ok(nasaProxy.includes('upper(hostname)=upper(') && nasaProxy.includes('upper(pl_name) like upper(\'') && nasaProxy.includes('buildNameFilter(name)'), 'NASA host-name searches must not mix similarly numbered systems into a single result set');
+assert.ok(js.includes('nameFilter=/^[A-Za-z][A-Za-z0-9. -]*\\\\d+$/.test(value)'), 'frontend provenance query and server-side ADQL must use the same exact-host matching semantics');
+
 assert.ok(nasaProxy.includes('cf: { cacheTtl: 300, cacheEverything: true }'),'NASA upstream queries must use a short, bounded edge cache');
 assert.ok(nasaProxy.includes('TextEncoder().encode(raw).byteLength'),'NASA proxy response size must be checked in UTF-8 bytes, not JavaScript character count');
 assert.ok(syntaxRoots.includes('"functions"'),'shared JS syntax gate must parse deployed Pages Functions');

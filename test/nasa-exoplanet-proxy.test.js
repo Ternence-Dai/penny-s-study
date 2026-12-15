@@ -37,7 +37,7 @@ test('NASA TAP proxy issues a fixed bounded query and returns allowlisted planet
     assert.equal(target.origin, 'https://exoplanetarchive.ipac.caltech.edu');
     assert.equal(target.pathname, '/TAP/sync');
     assert.equal(init.method, 'GET');
-    assert.equal(init.redirect, 'error');
+    assert.equal(init.redirect, 'manual');
     const query = target.searchParams.get('query');
     assert.match(query, /^select top 2 pl_name,hostname,pl_rade,pl_masse,ra,dec from ps /);
     assert.match(query, /default_flag=1/);
@@ -120,5 +120,20 @@ test('NASA TAP proxy rejects payloads larger than 512 KB', async () => {
     const response = await onRequest(request('https://penny-s-study.pages.dev/api/exoplanet?name=Kepler'));
     assert.equal(response.status, 502);
     assert.match((await response.json()).error, /512 KB/);
+  });
+});
+
+
+test('NASA TAP proxy does not follow upstream redirects', async () => {
+  await withMockFetch(async (_url, init) => {
+    assert.equal(init.redirect, 'manual');
+    return new Response(null, {
+      status: 302,
+      headers: { Location: 'https://example.invalid/redirect-target' }
+    });
+  }, async () => {
+    const response = await onRequest(request('https://penny-s-study.pages.dev/api/exoplanet?name=Kepler-186'));
+    assert.equal(response.status, 502);
+    assert.equal((await response.json()).upstreamStatus, 302);
   });
 });
