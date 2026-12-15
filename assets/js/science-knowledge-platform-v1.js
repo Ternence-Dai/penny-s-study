@@ -407,9 +407,9 @@
         if(nextStatus)nextStatus.textContent='实验记录已保存到当前设备；尚未同步到其他设备。';
       }
     });
+    activate();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
-  activate();
   window.PennyScienceHub = {activate,render,subjects,sources,searchResearch,relationships:DOMAIN.RELATIONSHIPS};
 })();
