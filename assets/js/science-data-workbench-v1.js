@@ -263,6 +263,127 @@
       .slice(0, Math.max(1, Math.min(20, Number(limit) || 10)));
   }
 
+  function normalizeRecords(records) {
+    if (!Array.isArray(records) || !records.length) throw new TypeError('数据源没有可导入的记录。');
+    if (records.length > LIMITS.rows) throw new RangeError('数据记录超过 5000 行上限。');
+    const headers = [];
+    records.forEach((record, index) => {
+      if (!record || typeof record !== 'object' || Array.isArray(record)) {
+        throw new TypeError('第 ' + (index + 1) + ' 条数据不是对象记录。');
+      }
+      Object.keys(record).forEach(key => {
+        if (!headers.includes(key)) headers.push(key);
+      });
+    });
+    validateHeaders(headers);
+    const rows = records.map((record, rowIndex) => headers.map(key => {
+      const value = asCell(record[key]);
+      if (value.length > LIMITS.cellChars) throw new RangeError('第 ' + (rowIndex + 1) + ' 行存在超长字段。');
+      return value;
+    }));
+    return { headers, rows };
+  }
+
+  function filterRows(headers, rows, filter) {
+    if (!filter) return rows.slice();
+    const index = Number(filter.columnIndex);
+    if (!Number.isInteger(index) || index < 0 || index >= headers.length) {
+      throw new RangeError('筛选字段不存在。');
+    }
+    const operator = String(filter.operator || 'contains');
+    const needle = String(filter.value == null ? '' : filter.value).trim();
+    if (operator !== 'empty' && operator !== 'not-empty' && !needle) {
+      throw new TypeError('请先输入筛选值。');
+    }
+    return rows.filter(row => {
+      const value = String(row[index] == null ? '' : row[index]).trim();
+      if (operator === 'empty') return value === '';
+      if (operator === 'not-empty') return value !== '';
+      if (operator === 'contains') return value.toLocaleLowerCase().includes(needle.toLocaleLowerCase());
+      if (operator === 'equals') return value.toLocaleLowerCase() === needle.toLocaleLowerCase();
+      if (['gt', 'gte', 'lt', 'lte'].includes(operator)) {
+        const actual = Number(value);
+        const target = Number(needle);
+        if (!value || !Number.isFinite(actual) || !Number.isFinite(target)) return false;
+        if (operator === 'gt') return actual > target;
+        if (operator === 'gte') return actual >= target;
+        if (operator === 'lt') return actual < target;
+        return actual <= target;
+      }
+      throw new TypeError('不支持的筛选条件。');
+    });
+  }
+
+  function removeDuplicateRows(rows) {
+    const seen = new Set();
+    const unique = [];
+    (Array.isArray(rows) ? rows : []).forEach(row => {
+      const key = JSON.stringify(row);
+      if (!seen.has(key)) {
+        seen.add(key);
+        unique.push(row.slice());
+      }
+    });
+    return { rows: unique, removed: rows.length - unique.length };
+  }
+
+  function trimRows(rows) {
+    let changedCells = 0;
+    const normalized = (Array.isArray(rows) ? rows : []).map(row => row.map(value => {
+      if (typeof value !== 'string') return value;
+      const next = value.trim();
+      if (next !== value) changedCells += 1;
+      return next;
+    }));
+    return { rows: normalized, changedCells };
+  }
+
+  function correlationMatrix(headers, rows) {
+    const analysis = analyzeDataset(headers, rows);
+    const numericCandidates = analysis.columns.filter(column => {
+      if (column.type !== 'numeric') return false;
+      // Numeric-looking identifiers are labels, not measurements; correlating
+      // record keys/CIDs can create mathematically valid but meaningless results.
+      return !/(^|\b)(id|key|cid|code|identifier|accession|record\s*(?:id|key|number)|run\s*id)(\b|$)/i.test(column.name);
+    });
+    const numeric = numericCandidates.slice(0, 8);
+    const pairs = [];
+    for (let left = 0; left < numeric.length; left += 1) {
+      for (let right = left + 1; right < numeric.length; right += 1) {
+        const xIndex = numeric[left].index;
+        const yIndex = numeric[right].index;
+        const aligned = rows.map(row => ({
+          x: row[xIndex] === '' ? NaN : Number(row[xIndex]),
+          y: row[yIndex] === '' ? NaN : Number(row[yIndex])
+        })).filter(pair => Number.isFinite(pair.x) && Number.isFinite(pair.y));
+        let coefficient = null;
+        if (aligned.length >= 3) {
+          const meanX = aligned.reduce((sum, pair) => sum + pair.x, 0) / aligned.length;
+          const meanY = aligned.reduce((sum, pair) => sum + pair.y, 0) / aligned.length;
+          let covariance = 0;
+          let sumSquaresX = 0;
+          let sumSquaresY = 0;
+          aligned.forEach(pair => {
+            const dx = pair.x - meanX;
+            const dy = pair.y - meanY;
+            covariance += dx * dy;
+            sumSquaresX += dx * dx;
+            sumSquaresY += dy * dy;
+          });
+          const denominator = Math.sqrt(sumSquaresX * sumSquaresY);
+          if (denominator > 0) coefficient = covariance / denominator;
+        }
+        pairs.push({
+          left: numeric[left].name,
+          right: numeric[right].name,
+          count: aligned.length,
+          coefficient
+        });
+      }
+    }
+    return { fields: numeric.map(column => column.name), pairs, truncated: numericCandidates.length > 8 };
+  }
+
   function toCsv(headers, rows, stats) {
     validateHeaders(headers);
     if (!Array.isArray(rows)) throw new TypeError('导出数据必须是二维数组。');
@@ -292,6 +413,11 @@
     analyzeDataset,
     buildHistogram,
     categoryCounts,
+    normalizeRecords,
+    filterRows,
+    removeDuplicateRows,
+    trimRows,
+    correlationMatrix,
     toCsv
   });
 
@@ -301,6 +427,43 @@
   let dataset = readSavedDataset();
   let storageMessage = dataset ? '已恢复本机保存的数据集。' : '当前没有导入数据。';
   let selectedChartField = '';
+  let activeFilter = null;
+
+  const PROVENANCE_HOSTS = Object.freeze({
+    openalex: { api: ['api.openalex.org'], docs: ['openalex.org'] },
+    pubchem: { api: ['pubchem.ncbi.nlm.nih.gov'], docs: ['pubchem.ncbi.nlm.nih.gov'] },
+    gbif: { api: ['api.gbif.org'], docs: ['techdocs.gbif.org'] },
+    exoplanet: { api: ['exoplanetarchive.ipac.caltech.edu'], docs: ['exoplanetarchive.ipac.caltech.edu'] }
+  });
+
+  function safeProvenanceHref(value, source, kind) {
+    try {
+      const url = new URL(String(value || ''));
+      const policy = PROVENANCE_HOSTS[source];
+      const hosts = policy && policy[kind] ? policy[kind] : [];
+      return url.protocol === 'https:' && hosts.includes(url.hostname) ? url.href : '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function sanitizeProvenance(value) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+    const supported = ['openalex', 'pubchem', 'gbif', 'exoplanet', 'file'];
+    if (!supported.includes(value.source)) return null;
+    const source = value.source;
+    return {
+      source,
+      sourceName: String(value.sourceName || (source === 'file' ? '本地文件' : source)).slice(0, 120),
+      query: String(value.query || '').slice(0, 200),
+      endpoint: safeProvenanceHref(value.endpoint, source, 'api'),
+      docs: safeProvenanceHref(value.docs, source, 'docs'),
+      fetchedAt: Number.isFinite(Date.parse(value.fetchedAt)) ? new Date(value.fetchedAt).toISOString() : '',
+      cached: value.cached === true,
+      recordCount: Number.isFinite(Number(value.recordCount)) ? Math.max(0, Number(value.recordCount)) : null,
+      importedAt: Number.isFinite(Date.parse(value.importedAt)) ? new Date(value.importedAt).toISOString() : new Date().toISOString()
+    };
+  }
 
   function readSavedDataset() {
     try {
@@ -309,15 +472,40 @@
       const saved = JSON.parse(raw);
       if (!saved || !Array.isArray(saved.headers) || !Array.isArray(saved.rows)) return null;
       analyzeDataset(saved.headers, saved.rows);
+      const originalRows = Array.isArray(saved.originalRows) ? saved.originalRows : saved.rows;
+      analyzeDataset(saved.headers, originalRows);
       return {
         headers: saved.headers,
         rows: saved.rows,
+        originalRows: originalRows.map(row => row.slice()),
         filename: String(saved.filename || '本机数据集'),
-        importedAt: String(saved.importedAt || new Date().toISOString())
+        importedAt: String(saved.importedAt || new Date().toISOString()),
+        provenance: sanitizeProvenance(saved.provenance),
+        transformations: Array.isArray(saved.transformations) ? saved.transformations.slice(0, 20) : [],
+        demo: saved.demo === true
       };
     } catch (_) {
       return null;
     }
+  }
+
+  function cloneRows(rows) {
+    return rows.map(row => row.slice());
+  }
+
+  function visibleRows() {
+    if (!dataset) return [];
+    return filterRows(dataset.headers, dataset.rows, activeFilter);
+  }
+
+  function recordTransformation(label, detail) {
+    dataset.transformations = Array.isArray(dataset.transformations) ? dataset.transformations : [];
+    dataset.transformations.push({
+      label: String(label).slice(0, 80),
+      detail: String(detail).slice(0, 180),
+      at: new Date().toISOString()
+    });
+    dataset.transformations = dataset.transformations.slice(-20);
   }
 
   function el(tag, className, text) {
@@ -336,7 +524,7 @@
     section.id = 'pdw-workbench';
     section.setAttribute('aria-labelledby', 'pdw-title');
     section.innerHTML =
-      '<div class="pdw-heading"><div><span class="pdw-kicker">05 / LOCAL DATA STUDIO</span><h3 id="pdw-title">本地数据分析工作台</h3><p>把公开数据库导出的 CSV，或你自己的实验数据，导入后完成字段检查、数据质量诊断与统计可视化。</p></div><span class="pdw-local-mark">LOCAL ONLY · NO UPLOAD</span></div>' +
+      '<div class="pdw-heading"><div><span class="pdw-kicker">05 / LOCAL DATA STUDIO</span><h3 id="pdw-title">本地数据分析工作台</h3><p>直接接收 OpenAlex / PubChem / GBIF 查询结果，也可导入 CSV / JSON；完成来源追溯、筛选清洗、数据质量诊断和多变量分析。</p></div><span class="pdw-local-mark">LOCAL ONLY · NO UPLOAD</span></div>' +
       '<div class="pdw-import-row"><label class="pdw-upload" for="pdw-file"><input id="pdw-file" type="file" accept=".csv,.json,text/csv,application/json"><span class="pdw-upload-icon">＋</span><span><strong>导入 CSV / JSON</strong><small>最大 4 MB · 最多 5,000 行 · 50 列</small></span></label><div class="pdw-import-hint"><b>支持的数据格式</b><span>CSV（逗号、分号或制表符分隔）</span><span>JSON 对象数组 / records / data / rows</span><span>所有解析和分析均在当前浏览器本地完成</span></div></div>' +
       '<div id="pdw-status" class="pdw-status" role="status" aria-live="polite">当前没有导入数据。</div>' +
       '<div id="pdw-content" class="pdw-content"></div>';
@@ -373,19 +561,77 @@
     return file.text().then(text => {
       const parsed = extension === 'csv' ? parseCsv(text) : parseJson(text);
       const analysis = analyzeDataset(parsed.headers, parsed.rows);
+      const rows = cloneRows(parsed.rows);
+      const filename = String(file.name || '导入数据集').slice(0, 180);
       dataset = {
         headers: parsed.headers,
-        rows: parsed.rows,
-        filename: String(file.name || '导入数据集').slice(0, 180),
-        importedAt: new Date().toISOString()
+        rows,
+        originalRows: cloneRows(rows),
+        filename,
+        importedAt: new Date().toISOString(),
+        provenance: sanitizeProvenance({
+          source: 'file',
+          sourceName: '本地文件导入',
+          query: filename,
+          importedAt: new Date().toISOString()
+        }),
+        transformations: [],
+        demo: false
       };
+      activeFilter = null;
       selectedChartField = (analysis.columns.find(column => column.type === 'numeric') || analysis.columns[0] || {}).name || '';
-      const persisted = saveDataset();
+      saveDataset();
       renderDataset();
       const status = document.getElementById('pdw-status');
       if (status) status.textContent = '导入成功：' + analysis.rowCount + ' 行、' + analysis.columnCount + ' 列。' + storageMessage;
       return parsed;
     });
+  }
+
+  function importExternalDataset(detail) {
+    if (!detail || !['openalex', 'pubchem', 'gbif'].includes(detail.source)) {
+      throw new TypeError('该数据源暂不支持导入工作台。');
+    }
+    const records = Array.isArray(detail.rows) ? detail.rows : [];
+    const parsed = normalizeRecords(records);
+    if (JSON.stringify(parsed).length > LIMITS.fileBytes) {
+      throw new RangeError('查询结果超过 4 MB 工作台导入上限。');
+    }
+    const analysis = analyzeDataset(parsed.headers, parsed.rows);
+    const importedAt = new Date().toISOString();
+    const provenance = sanitizeProvenance({
+      source: detail.source,
+      sourceName: detail.sourceName,
+      query: detail.query,
+      endpoint: detail.endpoint,
+      docs: detail.docs,
+      fetchedAt: detail.fetchedAt,
+      cached: detail.cached,
+      recordCount: detail.recordCount,
+      importedAt
+    });
+    dataset = {
+      headers: parsed.headers,
+      rows: cloneRows(parsed.rows),
+      originalRows: cloneRows(parsed.rows),
+      filename: String((detail.sourceName || detail.source) + ' · ' + (detail.query || '查询结果')).slice(0, 180),
+      importedAt,
+      provenance,
+      transformations: [],
+      demo: false
+    };
+    activeFilter = null;
+    selectedChartField = (analysis.columns.find(column => column.type === 'numeric') || analysis.columns[0] || {}).name || '';
+    saveDataset();
+    renderDataset();
+    const status = document.getElementById('pdw-status');
+    if (status) {
+      const sourceCount = Number.isFinite(Number(detail.recordCount)) ? '；数据源记录数 ' + detail.recordCount : '';
+      status.textContent = '已从 ' + (detail.sourceName || detail.source) + ' 导入 ' + analysis.rowCount + ' 条记录、' + analysis.columnCount + ' 个字段' + sourceCount + '。' + storageMessage;
+    }
+    const section = document.getElementById('pdw-workbench');
+    if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return { rowCount: analysis.rowCount, columnCount: analysis.columnCount };
   }
 
   function renderMetrics(parent, analysis) {
@@ -401,6 +647,155 @@
       metrics.appendChild(card);
     });
     parent.appendChild(metrics);
+  }
+
+  function renderProvenance(parent) {
+    const provenance = dataset && dataset.provenance;
+    if (!provenance) return;
+    const panel = el('section', 'pdw-panel pdw-provenance-panel');
+    panel.append(el('h4', '', '数据来源与可追溯信息'));
+    const rows = [
+      ['数据源', provenance.sourceName],
+      ['查询关键词', provenance.query || '本地文件'],
+      ['查询时间', provenance.fetchedAt ? new Date(provenance.fetchedAt).toLocaleString() : '不适用'],
+      ['查询方式', provenance.cached ? '使用 6 小时内的本地 API 缓存' : provenance.source === 'file' ? '本地文件导入' : '实时 API 查询'],
+      ['数据源记录数', provenance.recordCount === null ? '未提供' : provenance.recordCount]
+    ];
+    const list = el('dl', 'pdw-provenance-list');
+    rows.forEach(item => {
+      list.append(el('dt', '', item[0]), el('dd', '', item[1]));
+    });
+    panel.appendChild(list);
+    const links = el('div', 'pdw-provenance-links');
+    if (provenance.endpoint) {
+      const link = el('a', '', '查看原始 API 端点 ↗');
+      link.href = provenance.endpoint;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      links.appendChild(link);
+    }
+    if (provenance.docs) {
+      const link = el('a', '', '查看官方接口文档 ↗');
+      link.href = provenance.docs;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      links.appendChild(link);
+    }
+    if (links.childNodes.length) panel.appendChild(links);
+    if (provenance.source === 'gbif') {
+      panel.appendChild(el('p', 'pdw-provenance-note', 'GBIF 的 Record licence 字段已随记录保留；引用和再分发应遵循每条记录对应的许可及数据集要求。'));
+    } else if (provenance.source === 'openalex') {
+      panel.appendChild(el('p', 'pdw-provenance-note', 'OpenAlex 导入的是学术作品元数据；开放获取标记不等于全文许可，不能据此推定全文可自由再分发。'));
+    } else if (provenance.source === 'pubchem') {
+      panel.appendChild(el('p', 'pdw-provenance-note', 'PubChem 化学性质按当前接口响应导入；CID 与分子属性字段保留在数据集中。'));
+    }
+    parent.appendChild(panel);
+  }
+
+  function renderFilterAndCleaning(parent, analysis, visibleCount, totalCount) {
+    const panel = el('section', 'pdw-panel pdw-controls-panel');
+    panel.append(el('h4', '', '筛选与数据清洗'), el('p', 'pdw-panel-note', '筛选只改变当前分析视图；去重和空白修剪会修改工作副本，原始导入数据仍可恢复。'));
+    const filterRow = el('div', 'pdw-filter-row');
+    const field = el('select', 'pdw-select');
+    field.id = 'pdw-filter-field';
+    field.setAttribute('aria-label', '筛选字段');
+    dataset.headers.forEach((name, index) => {
+      const option = el('option', '', name);
+      option.value = String(index);
+      option.selected = !!activeFilter && activeFilter.columnIndex === index;
+      field.appendChild(option);
+    });
+    const operator = el('select', 'pdw-select');
+    operator.id = 'pdw-filter-operator';
+    operator.setAttribute('aria-label', '筛选条件');
+    [
+      ['contains', '包含文字'],
+      ['equals', '完全相等'],
+      ['not-empty', '非空值'],
+      ['empty', '空值'],
+      ['gt', '大于'],
+      ['gte', '大于等于'],
+      ['lt', '小于'],
+      ['lte', '小于等于']
+    ].forEach(item => {
+      const option = el('option', '', item[1]);
+      option.value = item[0];
+      option.selected = !!activeFilter && activeFilter.operator === item[0];
+      operator.appendChild(option);
+    });
+    const value = el('input', 'pdw-filter-value');
+    value.id = 'pdw-filter-value';
+    value.type = 'text';
+    value.maxLength = 120;
+    value.placeholder = '输入关键词或数值';
+    value.value = activeFilter ? activeFilter.value : '';
+    value.setAttribute('aria-label', '筛选值');
+    const apply = el('button', 'pdw-action pdw-action-primary', '应用筛选');
+    apply.type = 'button';
+    apply.dataset.pdwAction = 'filter-apply';
+    const clear = el('button', 'pdw-action', '清除筛选');
+    clear.type = 'button';
+    clear.dataset.pdwAction = 'filter-clear';
+    filterRow.append(field, operator, value, apply, clear);
+    panel.appendChild(filterRow);
+    const countNote = el('p', 'pdw-filter-count', activeFilter
+      ? '当前筛选显示 ' + visibleCount + ' / ' + totalCount + ' 行。'
+      : '当前显示全部 ' + totalCount + ' 行。');
+    panel.appendChild(countNote);
+
+    const cleaning = el('div', 'pdw-cleaning-row');
+    const dedupe = el('button', 'pdw-action', '删除重复行');
+    dedupe.type = 'button';
+    dedupe.dataset.pdwAction = 'dedupe';
+    const trim = el('button', 'pdw-action', '修剪首尾空白');
+    trim.type = 'button';
+    trim.dataset.pdwAction = 'trim';
+    const restore = el('button', 'pdw-action', '恢复原始导入数据');
+    restore.type = 'button';
+    restore.dataset.pdwAction = 'restore';
+    restore.disabled = !dataset.originalRows || JSON.stringify(dataset.originalRows) === JSON.stringify(dataset.rows);
+    cleaning.append(dedupe, trim, restore);
+    panel.append(el('h5', 'pdw-subheading', '工作副本清洗'));
+    panel.appendChild(cleaning);
+    if (dataset.transformations && dataset.transformations.length) {
+      const history = el('ul', 'pdw-transform-history');
+      dataset.transformations.slice(-4).forEach(item => history.appendChild(el('li', '', item.label + '：' + item.detail)));
+      panel.appendChild(history);
+    }
+    parent.appendChild(panel);
+  }
+
+  function renderCorrelation(parent, rows) {
+    const matrix = correlationMatrix(dataset.headers, rows);
+    const panel = el('section', 'pdw-panel pdw-correlation-panel');
+    panel.append(el('h4', '', '多变量相关性分析'), el('p', 'pdw-panel-note', '采用成对完整观测的 Pearson 相关系数；至少需要 3 组有效配对，零方差字段不计算系数；ID、Key、CID 等数字标识符自动排除。相关不代表因果。'));
+    if (matrix.fields.length < 2) {
+      panel.appendChild(el('p', 'pdw-empty', '当前筛选结果不足以形成两个数值字段；导入包含多个数值变量的数据后，这里会生成成对相关性表。'));
+    } else {
+      const wrap = el('div', 'pdw-table-wrap');
+      const table = el('table', 'pdw-table pdw-correlation-table');
+      const head = el('tr');
+      ['变量 X', '变量 Y', '有效配对 n', 'Pearson r'].forEach(label => head.appendChild(el('th', '', label)));
+      const thead = el('thead');
+      thead.appendChild(head);
+      table.appendChild(thead);
+      const body = el('tbody');
+      matrix.pairs.forEach(pair => {
+        const row = el('tr');
+        [
+          pair.left,
+          pair.right,
+          pair.count,
+          pair.coefficient === null ? '样本不足 / 零方差' : pair.coefficient.toFixed(4)
+        ].forEach(value => row.appendChild(el('td', '', value)));
+        body.appendChild(row);
+      });
+      table.appendChild(body);
+      wrap.appendChild(table);
+      panel.appendChild(wrap);
+      if (matrix.truncated) panel.appendChild(el('p', 'pdw-provenance-note', '数值字段超过 8 个，本次仅展示前 8 个字段之间的成对相关性。'));
+    }
+    parent.appendChild(panel);
   }
 
   function renderQuality(parent, analysis) {
@@ -432,7 +827,7 @@
     parent.appendChild(panel);
   }
 
-  function renderChart(parent, analysis) {
+  function renderChart(parent, analysis, rows) {
     const panel = el('section', 'pdw-panel pdw-chart-panel');
     const header = el('div', 'pdw-chart-header');
     const title = el('div');
@@ -459,7 +854,7 @@
       parent.appendChild(panel);
       return;
     }
-    const values = dataset.rows.map(row => row[column.index]);
+    const values = rows.map(row => row[column.index]);
     let bars;
     let chartCaption;
     if (column.type === 'numeric') {
@@ -502,7 +897,7 @@
     parent.appendChild(panel);
   }
 
-  function renderPreview(parent) {
+  function renderPreview(parent, rows) {
     const panel = el('section', 'pdw-panel');
     panel.append(el('h4', '', '数据预览'), el('p', 'pdw-panel-note', '仅展示前 8 行、前 8 列；完整数据保留在本机工作区。'));
     const wrap = el('div', 'pdw-table-wrap');
@@ -513,7 +908,7 @@
     thead.appendChild(head);
     table.appendChild(thead);
     const body = el('tbody');
-    dataset.rows.slice(0, LIMITS.previewRows).forEach(row => {
+    rows.slice(0, LIMITS.previewRows).forEach(row => {
       const tr = el('tr');
       row.slice(0, LIMITS.previewColumns).forEach(value => tr.appendChild(el('td', '', value === '' ? '—' : value)));
       body.appendChild(tr);
@@ -532,7 +927,7 @@
     if (status) status.textContent = storageMessage;
     if (!dataset) {
       const empty = el('div', 'pdw-empty-state');
-      empty.append(el('strong', '', '尚未载入数据集'), el('p', '', '从上方导入公开数据库导出文件或实验测量数据，工作台会自动建立字段画像并生成分布图。'));
+      empty.append(el('strong', '', '尚未载入数据集'), el('p', '', '从公开科学数据库直接导入、上传 CSV/JSON 文件，或查看明确标注的模拟示例数据。'));
       const sampleButton = el('button', 'pdw-action pdw-action-primary', '加载模拟示例数据，查看分析效果');
       sampleButton.type = 'button';
       sampleButton.dataset.pdwAction = 'sample';
@@ -540,13 +935,14 @@
       content.appendChild(empty);
       return;
     }
-    const analysis = analyzeDataset(dataset.headers, dataset.rows);
+    const rows = visibleRows();
+    const analysis = analyzeDataset(dataset.headers, rows);
     const fileInfo = el('div', 'pdw-dataset-head');
     const fileName = el('div');
     fileName.append(el('strong', '', dataset.filename), el('small', '', '载入时间：' + new Date(dataset.importedAt).toLocaleString()));
     if (dataset.demo) fileName.appendChild(el('small', 'pdw-demo-warning', '演示数据声明：以下数值为内置模拟数据，不是实测结果，也不是官方数据库记录。'));
     const actions = el('div', 'pdw-actions');
-    const exportButton = el('button', 'pdw-action pdw-action-primary', '安全导出 CSV');
+    const exportButton = el('button', 'pdw-action pdw-action-primary', '安全导出当前视图 CSV');
     exportButton.type = 'button';
     exportButton.dataset.pdwAction = 'export';
     const clearButton = el('button', 'pdw-action', '清除本机数据');
@@ -555,21 +951,26 @@
     actions.append(exportButton, clearButton);
     fileInfo.append(fileName, actions);
     content.appendChild(fileInfo);
+
+    renderProvenance(content);
+    renderFilterAndCleaning(content, analysis, rows.length, dataset.rows.length);
     renderMetrics(content, analysis);
-    renderChart(content, analysis);
+    renderChart(content, analysis, rows);
+    renderCorrelation(content, rows);
     renderQuality(content, analysis);
-    renderPreview(content);
+    renderPreview(content, rows);
   }
 
   function downloadCsv() {
     if (!dataset) return false;
-    const analysis = analyzeDataset(dataset.headers, dataset.rows);
-    const csv = toCsv(dataset.headers, dataset.rows, analysis);
+    const rows = visibleRows();
+    const analysis = analyzeDataset(dataset.headers, rows);
+    const csv = toCsv(dataset.headers, rows, analysis);
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'penny-science-cleaned-data-' + new Date().toISOString().slice(0, 10) + '.csv';
+    link.download = 'penny-science-dataset-' + new Date().toISOString().slice(0, 10) + '.csv';
     link.hidden = true;
     document.body.appendChild(link);
     link.click();
@@ -598,7 +999,62 @@
   document.addEventListener('click', event => {
     const action = event.target && event.target.closest('[data-pdw-action]');
     if (!action) return;
-    if (action.dataset.pdwAction === 'sample') {
+    if (action.dataset.pdwAction === 'filter-apply') {
+      const field = document.getElementById('pdw-filter-field');
+      const operator = document.getElementById('pdw-filter-operator');
+      const value = document.getElementById('pdw-filter-value');
+      if (!field || !operator || !value) return;
+      const selectedOperator = operator.value;
+      if (!['empty', 'not-empty'].includes(selectedOperator) && !value.value.trim()) {
+        const status = document.getElementById('pdw-status');
+        if (status) status.textContent = '请先输入筛选关键词或数值。';
+        return;
+      }
+      activeFilter = {
+        columnIndex: Number(field.value),
+        operator: selectedOperator,
+        value: value.value
+      };
+      renderDataset();
+      const status = document.getElementById('pdw-status');
+      if (status) status.textContent = '筛选已应用：' + visibleRows().length + ' / ' + dataset.rows.length + ' 行。';
+    } else if (action.dataset.pdwAction === 'filter-clear') {
+      activeFilter = null;
+      renderDataset();
+      const status = document.getElementById('pdw-status');
+      if (status) status.textContent = '筛选条件已清除。';
+    } else if (action.dataset.pdwAction === 'dedupe') {
+      const result = removeDuplicateRows(dataset.rows);
+      dataset.rows = result.rows;
+      recordTransformation('删除重复行', '删除 ' + result.removed + ' 行，保留每组首次出现的记录');
+      activeFilter = null;
+      saveDataset();
+      renderDataset();
+      const status = document.getElementById('pdw-status');
+      if (status) status.textContent = '去重完成：删除 ' + result.removed + ' 行；原始导入数据仍可恢复。';
+    } else if (action.dataset.pdwAction === 'trim') {
+      const result = trimRows(dataset.rows);
+      dataset.rows = result.rows;
+      recordTransformation('修剪首尾空白', '调整 ' + result.changedCells + ' 个文本单元格');
+      activeFilter = null;
+      saveDataset();
+      renderDataset();
+      const status = document.getElementById('pdw-status');
+      if (status) status.textContent = '空白修剪完成：调整 ' + result.changedCells + ' 个单元格；原始导入数据仍可恢复。';
+    } else if (action.dataset.pdwAction === 'restore') {
+      if (!dataset.originalRows) {
+        const status = document.getElementById('pdw-status');
+        if (status) status.textContent = '找不到原始导入副本，无法安全恢复。';
+        return;
+      }
+      dataset.rows = cloneRows(dataset.originalRows);
+      dataset.transformations = [];
+      activeFilter = null;
+      saveDataset();
+      renderDataset();
+      const status = document.getElementById('pdw-status');
+      if (status) status.textContent = '已从原始导入副本恢复；之前的清洗变更已撤销。';
+    } else if (action.dataset.pdwAction === 'sample') {
       dataset = {
         headers: ['Run ID', 'Temperature (°C)', 'Resistance (Ω)', 'Batch'],
         rows: [
@@ -609,10 +1065,15 @@
           ['S-09', '40', '13.6', 'B'], ['S-10', '40', '13.5', 'B'],
           ['S-11', '45', '14.1', 'A'], ['S-12', '45', '14.3', 'A']
         ],
+        originalRows: null,
         filename: '内置演示数据（模拟）',
         importedAt: new Date().toISOString(),
+        provenance: null,
+        transformations: [],
         demo: true
       };
+      dataset.originalRows = cloneRows(dataset.rows);
+      activeFilter = null;
       selectedChartField = 'Temperature (°C)';
       storageMessage = '已加载内置模拟示例数据。它不是实测数据或官方数据库记录。';
       renderDataset();
@@ -625,11 +1086,23 @@
       }
     } else if (action.dataset.pdwAction === 'clear') {
       dataset = null;
+      activeFilter = null;
       selectedChartField = '';
       saveDataset();
       renderDataset();
       const status = document.getElementById('pdw-status');
       if (status) status.textContent = '本机数据集已清除。';
+    }
+  });
+
+  window.addEventListener('penny-science:import-dataset', event => {
+    try {
+      const result = importExternalDataset(event.detail);
+      const status = document.getElementById('pdw-status');
+      if (status) status.textContent = '工作台已接收公共数据源结果：' + result.rowCount + ' 行、' + result.columnCount + ' 列。数据保存在当前浏览器。';
+    } catch (error) {
+      const status = document.getElementById('pdw-status');
+      if (status) status.textContent = '导入公共数据失败：' + error.message;
     }
   });
 

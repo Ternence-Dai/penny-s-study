@@ -57,3 +57,23 @@
 @media(prefers-reduced-motion:reduce){.pdw-upload{transition:none}}
 
 .pdw-demo-warning{display:block;max-width:720px;margin-top:7px;padding:7px 9px;border-left:3px solid #d1a15c;border-radius:4px;background:#3e3428;color:#f3ddb4!important;font-size:9px!important;line-height:1.65}
+
+.pdw-controls-panel{border-color:#4c777c;background:linear-gradient(135deg,#153742,#142e3b)}
+.pdw-filter-row{display:grid;grid-template-columns:minmax(120px,1fr) minmax(125px,.9fr) minmax(150px,1.3fr) auto auto;gap:8px;align-items:center}
+.pdw-filter-value{width:100%;min-width:0;min-height:36px;padding:7px 10px;border:1px solid #49717a;border-radius:7px;background:#0f2935;color:#e1f4f0;font-size:10px}
+.pdw-filter-value::placeholder{color:#78989f}
+.pdw-filter-count{margin:9px 0 0;color:#9ed1ca;font-size:9px}
+.pdw-subheading{margin:16px 0 8px;color:#bad8d8;font-size:10px}
+.pdw-cleaning-row{display:flex;flex-wrap:wrap;gap:8px}
+.pdw-cleaning-row .pdw-action{flex:0 0 auto}
+.pdw-action:disabled{opacity:.45;cursor:not-allowed}
+.pdw-transform-history{margin:10px 0 0;padding:8px 10px 8px 24px;border-radius:7px;background:#102a35;color:#a8c7c9;font-size:9px;line-height:1.7}
+.pdw-provenance-list{display:grid;grid-template-columns:130px minmax(0,1fr);gap:7px 12px;margin:12px 0 0;font-size:10px}
+.pdw-provenance-list dt{color:#8eb5b9}
+.pdw-provenance-list dd{margin:0;color:#deeeee;overflow-wrap:anywhere}
+.pdw-provenance-links{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}
+.pdw-provenance-links a{color:#85d8cc;font-size:9px;text-decoration:underline;text-underline-offset:3px}
+.pdw-provenance-note{margin:10px 0 0;color:#b5c9c1;font-size:9px;line-height:1.65}
+.pdw-correlation-table td:last-child{font-variant-numeric:tabular-nums;font-weight:800}
+@media(max-width:820px){.pdw-filter-row{grid-template-columns:repeat(2,minmax(0,1fr))}.pdw-filter-row .pdw-filter-value{grid-column:1/-1}.pdw-filter-row .pdw-action{min-height:36px}}
+@media(max-width:520px){.pdw-filter-row{grid-template-columns:1fr}.pdw-filter-row .pdw-filter-value{grid-column:auto}.pdw-filter-row .pdw-action{width:100%}.pdw-provenance-list{grid-template-columns:1fr;gap:3px}.pdw-provenance-list dd{margin-bottom:7px}}
