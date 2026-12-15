@@ -68,6 +68,7 @@
     try {
       raw = localStorage.getItem(STORE_KEY);
       if (raw === null) return {};
+      stateRecoveryRaw = raw;
       const value = JSON.parse(raw);
       if (!value || typeof value !== 'object' || Array.isArray(value)) throw new TypeError('科学学习记录必须是对象');
       return value;
@@ -94,11 +95,20 @@
   function readTopicReviews(topicId, state = readState()) {
     const store = state.topicReviews && typeof state.topicReviews === 'object' && !Array.isArray(state.topicReviews)
       ? state.topicReviews : {};
-    const rows = Array.isArray(store[topicId]) ? store[topicId] : [];
-    return rows.filter(row => row && Number.isSafeInteger(row.quality) && row.quality >= 0 && row.quality <= 5 &&
+    if (store[topicId] === undefined) return [];
+    const rows = store[topicId];
+    const valid = Array.isArray(rows) && rows.every(row => row &&
+      Number.isSafeInteger(row.quality) && row.quality >= 0 && row.quality <= 5 &&
       typeof row.at === 'string' && Number.isFinite(Date.parse(row.at)) &&
       Number.isSafeInteger(row.intervalDays) && row.intervalDays >= 1 && row.intervalDays <= 3650 &&
-      typeof row.dueAt === 'string' && Number.isFinite(Date.parse(row.dueAt)));
+      typeof row.dueAt === 'string' && Number.isFinite(Date.parse(row.dueAt)) &&
+      (row.fsrsShadowIntervalDays === undefined || (Number.isSafeInteger(row.fsrsShadowIntervalDays) && row.fsrsShadowIntervalDays >= 1 && row.fsrsShadowIntervalDays <= 36500)) &&
+      (row.fsrsShadowStability === undefined || (Number.isFinite(row.fsrsShadowStability) && row.fsrsShadowStability > 0)));
+    if (!valid) {
+      stateStorageLocked = true;
+      return [];
+    }
+    return rows;
   }
   function reviewSummary(state = readState()) {
     const now = Date.now();
@@ -375,7 +385,11 @@
       state.completed = Array.isArray(state.completed) ? state.completed : [];
       state.completed = state.completed.includes(id) ? state.completed.filter(value=>value!==id) : state.completed.concat(id);
       state.updatedAt = new Date().toISOString();
-      writeState(state);
+      if(!writeState(state)){
+        const body=modal.querySelector('.skp-modal-body');
+        if(body)body.textContent='学习记录未能保存。为避免覆盖原始记录，请检查浏览器存储后重试。';
+        return;
+      }
       modal.remove();
       render();
     });
