@@ -817,6 +817,7 @@
     renderExperimentLab(root);
   }
   function showTopic(id) {
+    const focusReturnTarget = document.activeElement;
     const topic = allTopics().find(item => item.id === id);
     if (!topic) return;
     const subject = subjects.find(item => item.id === topic.subjectId);
@@ -851,6 +852,13 @@
     modal.innerHTML = '<section class="skp-modal" role="dialog" aria-modal="true" aria-labelledby="skp-modal-title"><button class="skp-modal-close" type="button" data-skp-close aria-label="关闭">×</button><span class="skp-eyebrow">'+escapeHtml(subject.name)+' / '+escapeHtml(topic.level)+'</span><h3 id="skp-modal-title">'+escapeHtml(topic.name)+'</h3><p class="skp-modal-question">'+escapeHtml(topic.question)+'</p><div class="skp-modal-body">'+escapeHtml(topic.body)+'</div><div class="skp-practice-prompt"><b>实践任务</b><p>'+escapeHtml(topic.practice)+'</p></div>'+quizUi+evidenceUi+relatedHtml+reviewUi+'<div class="skp-modal-actions"><button type="button" class="skp-secondary" data-skp-close>稍后学习</button><button type="button" class="skp-primary" data-skp-complete="'+escapeHtml(id)+'">'+(done?'取消完成标记':'标记已学完')+'</button></div><small>学习完成标记仅表示你主动记录了本主题，不代表通过考试或获得知识认证。</small></section>';
     document.body.appendChild(modal);
     modal.querySelector('.skp-modal-close').focus();
+    const closeTopicModal = () => {
+      if (!modal.isConnected) return;
+      modal.remove();
+      const fallbackFocus = document.querySelector('.skp-subject-detail [data-skp-topic], #skp-subjects [data-skp-subject]');
+      const returnTarget = focusReturnTarget && focusReturnTarget.isConnected ? focusReturnTarget : fallbackFocus;
+      if (returnTarget && typeof returnTarget.focus === 'function') returnTarget.focus();
+    };
     modal.addEventListener('click', event => {
       const quizSubmit=event.target.closest('[data-skp-quiz-submit]');
       if(quizSubmit){
@@ -866,7 +874,8 @@
         const retry=form.querySelector('[data-skp-quiz-retry]');
         if(retry)retry.hidden=false;
         let saved=true;
-        try{recordTopicQuizAttempt(quizTopicId,selected.value);}catch(error){saved=false;}
+        let saveError='';
+        try{recordTopicQuizAttempt(quizTopicId,selected.value);}catch(error){saved=false;saveError=error.message;}
         if(saved){
           const summary=form.querySelector('[data-skp-quiz-summary]');
           if(summary){
@@ -876,7 +885,7 @@
         }
         if(feedback){
           feedback.textContent=(isCorrect?'回答正确。':'这次没有答对。')+question.explanation+
-            (saved?' 本次答题已保存到本机。':' 本次结果未保存：本机记录处于保护或写入失败状态。');
+            (saved?' 本次答题已保存到本机。':' 本次结果未保存：'+saveError);
           feedback.dataset.result=isCorrect?'correct':'incorrect';
         }
         return;
@@ -895,7 +904,7 @@
         }
         return;
       }
-      if (event.target === modal || event.target.closest('[data-skp-close]')) modal.remove();
+      if (event.target === modal || event.target.closest('[data-skp-close]')) { closeTopicModal(); return; }
       const reviewButton=event.target.closest('[data-skp-review]');
       if(reviewButton){
         const quality=Number(reviewButton.dataset.skpReview);
@@ -927,7 +936,30 @@
       modal.remove();
       render();
     });
-    modal.addEventListener('keydown', event => { if (event.key === 'Escape') modal.remove(); });
+    modal.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeTopicModal();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const focusable = Array.from(modal.querySelectorAll(
+        'button:not([disabled]):not([hidden]),a[href],input:not([disabled]):not([hidden]),select:not([disabled]):not([hidden]),textarea:not([disabled]):not([hidden]),[tabindex]:not([tabindex="-1"])'
+      )).filter(element => !element.closest('[hidden]'));
+      if (!focusable.length) {
+        event.preventDefault();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !modal.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !modal.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
+    });
   }
   function showSubject(id) {
     const subject = subjects.find(item=>item.id===id);
