@@ -389,6 +389,18 @@
     saveOpenDataCache(cacheKey,result);
     return result;
   }
+  function safeOpenDataHref(value, allowedHosts) {
+    try {
+      const url=new URL(String(value||''));
+      return url.protocol==='https:' && allowedHosts.includes(url.hostname) ? url.href : null;
+    } catch (_) { return null; }
+  }
+  function openDataHostPolicy(source) {
+    if(source==='exoplanet')return {api:['exoplanetarchive.ipac.caltech.edu'],docs:['exoplanetarchive.ipac.caltech.edu']};
+    if(source==='pubchem')return {api:['pubchem.ncbi.nlm.nih.gov'],docs:['pubchem.ncbi.nlm.nih.gov']};
+    if(source==='gbif')return {api:['api.gbif.org'],docs:['techdocs.gbif.org']};
+    return {api:[],docs:[]};
+  }
   function renderOpenDataResult(result) {
     lastOpenDataResult=result;
     const target=document.getElementById('skp-data-results');
@@ -403,11 +415,19 @@
     header.append(summary,count);target.appendChild(header);
     if(result.externalOnly){
       const note=document.createElement('div');note.className='skp-empty';note.textContent=result.emptyMessage;
-      const open=document.createElement('a');open.className='skp-data-official-link';open.href=result.endpoint;
-      open.target='_blank';open.rel='noopener noreferrer';open.textContent='在 NASA Exoplanet Archive 打开 TAP 查询 ↗';
-      const docs=document.createElement('a');docs.href=result.docs;docs.target='_blank';docs.rel='noopener noreferrer';
-      docs.textContent='查看 TAP 查询文档 ↗';
-      const links=document.createElement('div');links.className='skp-data-external-links';links.append(open,docs);
+      const policy=openDataHostPolicy(result.source);
+      const endpointHref=safeOpenDataHref(result.endpoint,policy.api);
+      const docsHref=safeOpenDataHref(result.docs,policy.docs);
+      const links=document.createElement('div');links.className='skp-data-external-links';
+      if(endpointHref){
+        const open=document.createElement('a');open.className='skp-data-official-link';open.href=endpointHref;
+        open.target='_blank';open.rel='noopener noreferrer';open.textContent='在 NASA Exoplanet Archive 打开 TAP 查询 ↗';
+        links.appendChild(open);
+      }
+      if(docsHref){
+        const docs=document.createElement('a');docs.href=docsHref;docs.target='_blank';docs.rel='noopener noreferrer';
+        docs.textContent='查看 TAP 查询文档 ↗';links.appendChild(docs);
+      }
       target.append(note,links);
       const provenance=document.createElement('p');provenance.className='skp-data-provenance';
       provenance.textContent='查询词：'+result.term+' · ADQL 查询由平台生成，官方 API 负责返回当前数据。';
@@ -439,9 +459,19 @@
     }
     const provenance=document.createElement('p');provenance.className='skp-data-provenance';
     provenance.textContent='来源：'+result.sourceName+' · 查询时间：'+new Date(result.fetchedAt).toISOString()+' · 端点：';
-    const link=document.createElement('a');link.href=result.endpoint;link.target='_blank';link.rel='noopener noreferrer';link.textContent='查看原始 API 响应 ↗';
-    const docs=document.createElement('a');docs.href=result.docs;docs.target='_blank';docs.rel='noopener noreferrer';docs.textContent='接口文档 ↗';
-    provenance.append(link,document.createTextNode(' · '),docs);target.appendChild(provenance);
+    const policy=openDataHostPolicy(result.source);
+    const endpointHref=safeOpenDataHref(result.endpoint,policy.api);
+    const docsHref=safeOpenDataHref(result.docs,policy.docs);
+    if(endpointHref){
+      const link=document.createElement('a');link.href=endpointHref;link.target='_blank';link.rel='noopener noreferrer';link.textContent='查看原始 API 响应 ↗';
+      provenance.append(link);
+    }
+    if(docsHref){
+      if(provenance.childNodes.length)provenance.append(document.createTextNode(' · '));
+      const docs=document.createElement('a');docs.href=docsHref;docs.target='_blank';docs.rel='noopener noreferrer';docs.textContent='接口文档 ↗';
+      provenance.append(docs);
+    }
+    target.appendChild(provenance);
     if(result.source==='gbif'){
       const note=document.createElement('small');note.className='skp-data-provenance';
       note.textContent='GBIF 每条观测记录可能有不同许可；导出前保留 Record licence、GBIF record key 和数据集归属。';
