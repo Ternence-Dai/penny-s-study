@@ -18,7 +18,7 @@ test('evidence files expose bounded local-only attachment policy', () => {
 
 test('evidence file validation accepts supported files and sanitizes names', () => {
   const result = api.inspectFile('mechanics', {
-    name:'raw\\u0000-position-data.csv', type:'text/csv', size:128
+    name:'raw\u0000-position-data.csv', type:'text/csv', size:128
   });
   assert.equal(result.valid, true);
   assert.equal(result.metadata.name, 'raw-position-data.csv');
