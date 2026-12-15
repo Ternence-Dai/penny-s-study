@@ -255,8 +255,8 @@
     const section=document.createElement('section');
     section.className='skp-section skp-open-data-lab';
     section.id='skp-open-data-lab';
-    section.innerHTML='<div class="skp-section-heading"><div><span class="skp-eyebrow">04 / LIVE OPEN DATA</span><h3>全球科学数据实验台</h3><p>直接查询权威公共数据接口，把真实记录带入学习和实验；每次查询保留来源、口径和时间。</p></div><span class="skp-open-label">2 LIVE APIs · 1 TAP LINK</span></div>'+
-      '<form id="skp-data-query-form" class="skp-data-query-form"><label for="skp-data-source">选择数据集</label><select id="skp-data-source" name="source"><option value="exoplanet">NASA Exoplanet Archive · 官方 TAP 查询链接</option><option value="pubchem">PubChem · 化合物性质</option><option value="gbif">GBIF · 物种观测记录</option></select>'+
+    section.innerHTML='<div class="skp-section-heading"><div><span class="skp-eyebrow">04 / LIVE OPEN DATA</span><h3>全球科学数据实验台</h3><p>直接查询权威公共数据接口，把真实记录带入学习和实验；每次查询保留来源、口径和时间。</p></div><span class="skp-open-label">4 LIVE DATA SOURCES</span></div>'+
+      '<form id="skp-data-query-form" class="skp-data-query-form"><label for="skp-data-source">选择数据集</label><select id="skp-data-source" name="source"><option value="exoplanet">NASA Exoplanet Archive · 行星参数检索</option><option value="pubchem">PubChem · 化合物性质</option><option value="gbif">GBIF · 物种观测记录</option></select>'+
       '<label for="skp-data-term">查询关键词</label><div><input id="skp-data-term" name="term" maxlength="100" required placeholder="例如：Kepler-22 b / aspirin / Panthera leo"><button type="submit" class="skp-primary">查询真实数据 ↗</button></div>'+
       '<small>OpenAlex、PubChem、GBIF 与 NASA Exoplanet Archive 均可查询并导入工作台；NASA TAP 通过受控同源接口读取，结果在本机缓存 6 小时。GBIF 支持分页采集。</small></form>'+
       '<div id="skp-data-results" class="skp-data-results" aria-live="polite"><div class="skp-empty">选择数据集并输入关键词，直接从公共科学数据库查询。</div></div>'+
