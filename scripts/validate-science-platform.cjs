@@ -89,6 +89,9 @@ assert.ok(js.includes('stateRecoveryReason = \'review-entry-invalid\''),'malform
 assert.ok(js.includes('slice(-100)'),'science topic review history must have a bounded 100-entry retention limit');
 assert.ok(js.includes("import(REVIEW_DOMAIN_URL)"),'science reviews must dynamically reuse the repository domain module');
 assert.ok(js.includes('DOMAIN.buildPath') && js.includes('DOMAIN.connectionsFor'),'UI must use the graph domain instead of hard-coded path guesses');
+assert.ok(js.includes('function renderDailyPlan') && js.includes('data-skp-plan-minutes') && js.includes('skp-daily-task-list'),'daily planner must render an editable, evidence-led local study queue');
+assert.ok(domainSource.includes('function buildDailyPlan') && domainSource.includes('minutesAvailable'),'daily planner must use a deterministic domain rule engine');
+assert.ok(css.includes('.skp-daily-plan') && css.includes('.skp-daily-task--review') && css.includes('@media(max-width:620px)'),'daily learning queue must have responsive and task-state styles');
 assert.ok(js.includes('DOMAIN.normalizeExperiment') && js.includes('EXPERIMENT_KEY'),'lab records must use the domain schema and a separate storage key');
 assert.ok(js.includes('store.locked'),'invalid experiment records must be write-protected');
 assert.ok(js.includes('data-skp-export-experiments'),'experiment records must have an export path');
