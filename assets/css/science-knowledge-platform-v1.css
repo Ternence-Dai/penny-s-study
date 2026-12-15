@@ -402,3 +402,7 @@ body[data-workspace="study"] .science-knowledge-platform{--skp-ink:#f0f5ff;--skp
 .skp-portfolio-record .skp-evidence-file-manager{margin:0}
 .skp-portfolio-record .skp-evidence-file-manager>header b{font-size:10px}
 @media(max-width:520px){.skp-evidence-file-row{align-items:flex-start;flex-direction:column}.skp-evidence-file-row>div:last-child{width:100%}.skp-evidence-file-row button{flex:1;min-height:36px}}
+
+.skp-portfolio-export-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px}
+.skp-portfolio-export-actions button{min-height:39px}
+@media(max-width:560px){.skp-portfolio-export-actions{display:grid;grid-template-columns:1fr;width:100%}.skp-portfolio-export-actions button{width:100%}}
