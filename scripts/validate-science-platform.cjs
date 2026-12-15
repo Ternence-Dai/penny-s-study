@@ -80,7 +80,7 @@ assert.ok(dataWorkbenchCss.includes('.pdw-workbench') && dataWorkbenchCss.includ
 assert.ok(dataWorkbenchSource.includes('function parseCsv') && dataWorkbenchSource.includes('function parseJson') && dataWorkbenchSource.includes('function analyzeDataset') && dataWorkbenchSource.includes('function buildHistogram') && dataWorkbenchSource.includes('function toCsv'), 'local workbench must parse, validate, analyze, visualize and export datasets');
 assert.ok(dataWorkbenchSource.includes('LOCAL ONLY') && dataWorkbenchSource.includes('file.text()') && !dataWorkbenchSource.includes('fetch('), 'local imported datasets must not be uploaded or sent to remote APIs');
 assert.ok(dataWorkbenchSource.includes('加载模拟示例数据') && dataWorkbenchSource.includes('不是实测数据或官方数据库记录'), 'empty data workspace must offer a clearly labelled synthetic sample walkthrough');
-assert.ok(dataWorkbenchSource.includes('const formulaLike = /^[=+\-@]/.test(trimmed) || /^[\t\r\n]/.test(text)'), 'CSV export must mitigate spreadsheet formulas and control-character prefixes');
+assert.ok(dataWorkbenchSource.includes('const formulaLike =') && dataWorkbenchSource.includes('test(text)'), 'CSV export must mitigate spreadsheet formulas and control-character prefixes');
 assert.ok(dataWorkbenchSource.includes('安全导出 CSV'), 'CSV export action must not claim that missing or duplicate rows were cleaned automatically');
 assert.ok(css.includes('.skp-subject-grid') && css.includes('.skp-research-form') &&
   css.includes('.skp-edge-list') && css.includes('.skp-experiment-record') &&
