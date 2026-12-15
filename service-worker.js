@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'penny-study-shell-v65';
+const CACHE_NAME = 'penny-study-shell-v66';
 const APP_SHELL = [
   './',
   './index.html',
@@ -14,7 +14,7 @@ const APP_SHELL = [
   './assets/css/nasa-exoplanet-explorer-v1.css?v=20261022-nasa-tap-v1',
   './assets/css/topic-mastery-map-v1.css?v=20261023-topic-map-v1',
   './assets/css/learning-workflow-v1.css?v=20261211-workflow-v1',
-  './assets/css/science-knowledge-platform-v1.css?v=20261215-learning-artifacts-v2',
+  './assets/css/science-knowledge-platform-v1.css?v=20261215-learning-artifacts-v3',
   './assets/css/science-data-workbench-v1.css?v=20261215-data-workbench-v6',
   './assets/css/product-system.css?v=20261019-v8',
   './assets/css/workspace-v5.css?v=20261019-v5',
@@ -39,7 +39,8 @@ const APP_SHELL = [
   './assets/js/science-practice-bank-v1.js?v=20261215-practice-bank-v2',
   './assets/js/science-lesson-content-v1.js?v=20261215-lessons-v1',
   './assets/js/science-learning-artifacts-v1.js?v=20261215-learning-artifacts-v1',
-  './assets/js/science-knowledge-platform-v1.js?v=20261215-learning-artifacts-v2',
+  './assets/js/science-evidence-files-v1.js?v=20261215-evidence-files-v1',
+  './assets/js/science-knowledge-platform-v1.js?v=20261215-learning-artifacts-v3',
   './assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v6'
 ];
 const PRECACHED_URLS = new Set(APP_SHELL.map(asset => new URL(asset, self.location.href).href));
