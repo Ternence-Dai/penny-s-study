@@ -24,6 +24,7 @@ const fs = require('node:fs');
         !workerSource.includes("topic-mastery-map-v1.css?v=20261023-topic-map-v1") ||
         !workerSource.includes("nasa-exoplanet-explorer-v1.css?v=20261022-nasa-tap-v1") ||
         !workerSource.includes("nasa-exoplanet-explorer-v1.js?v=20261022-nasa-tap-v1") ||
+        !workerSource.includes("science-zip-archive-v1.js?v=20261215-zip-archive-v1") ||
         !workerSource.includes("reference-shell-v4-boot.js?v=20261022-reference-v6") ||
         workerSource.includes("product-system-v9.css")) {
       throw new Error('PWA shell does not version and precache the new astronomy classroom interface');
@@ -785,10 +786,11 @@ const fs = require('node:fs');
         './assets/js/question-bank.js',
         './assets/js/legacy-app.js?v=20261130-fsrs6-v1',
         './assets/js/workspace-v5.js?v=20261019-v52',
-        './assets/css/science-knowledge-platform-v1.css?v=20261215-learning-artifacts-v3',
+        './assets/css/science-knowledge-platform-v1.css?v=20261215-learning-artifacts-v4',
         './assets/js/science-learning-artifacts-v1.js?v=20261215-learning-artifacts-v1',
         './assets/js/science-evidence-files-v1.js?v=20261215-evidence-files-v1',
-        './assets/js/science-knowledge-platform-v1.js?v=20261215-learning-artifacts-v3'
+        './assets/js/science-zip-archive-v1.js?v=20261215-zip-archive-v1',
+        './assets/js/science-knowledge-platform-v1.js?v=20261215-learning-artifacts-v4'
       ];
       const assets = await Promise.all(required.map(async path => ({
         path,
