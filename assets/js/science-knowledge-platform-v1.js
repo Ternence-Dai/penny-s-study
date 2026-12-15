@@ -11,6 +11,7 @@
   const DATA_CACHE_KEY = 'penny-science-open-data-cache-v1';
   const DATA_CACHE_TTL = 6 * 60 * 60 * 1000;
   let lastOpenDataResult = null;
+  let openDataRequestId = 0;
   const DOMAIN = window.PennyScienceDomain;
   const REVIEW_DOMAIN_URL = '../../src/domain/index.js?v=20261215-science-review-v1';
   let reviewDomainPromise = null;
@@ -779,9 +780,12 @@
         const input=document.getElementById('skp-data-term');
         const target=document.getElementById('skp-data-results');
         if(!source||!input||!target)return;
+        const requestId=++openDataRequestId;
         target.textContent='正在连接公共科学数据库…';
-        fetchOpenData(source.value,input.value).then(renderOpenDataResult).catch(error=>{
-          target.textContent='数据查询失败：'+error.message;
+        fetchOpenData(source.value,input.value).then(result=>{
+          if(requestId===openDataRequestId)renderOpenDataResult(result);
+        }).catch(error=>{
+          if(requestId===openDataRequestId)target.textContent='数据查询失败：'+error.message;
         });
         return;
       }
