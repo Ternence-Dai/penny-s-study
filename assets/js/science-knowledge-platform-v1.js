@@ -52,8 +52,12 @@
     {name:'NASA Exoplanet Archive',kind:'天文数据',desc:'系外行星与恒星参数，可通过 TAP 查询',url:'https://exoplanetarchive.ipac.caltech.edu/',license:'遵循 NASA/IPAC 使用与引用要求'},
     {name:'PubChem',kind:'化学数据库',desc:'化合物、性质、文献与生物活性数据',url:'https://pubchem.ncbi.nlm.nih.gov/',license:'数据记录需核对来源与使用条款'},
     {name:'GBIF',kind:'生物多样性',desc:'全球物种分布与观测记录',url:'https://www.gbif.org/',license:'逐条遵循记录的 CC 许可'},
-    {name:'Our World in Data',kind:'全球数据',desc:'健康、能源、环境、人口与经济可视化数据',url:'https://ourworldindata.org/',license:'多数内容 CC BY，逐项核对'}
-  ];
+    {name:'Our World in Data',kind:'全球数据',desc:'健康、能源、环境、人口与经济可视化数据',url:'https://ourworldindata.org/',license:'多数内容 CC BY，逐项核对'},
+    {name:'UCI Machine Learning Repository',kind:'机器学习数据',desc:'提供可引用的数据集与元数据，适合基线模型、分类和回归实验',url:'https://archive.ics.uci.edu/',license:'逐个数据集核对许可、引用和使用条件'},
+    {name:'NASA Earthdata Search',kind:'地球观测',desc:'按主题、时间与空间范围发现 NASA 地球科学观测数据',url:'https://search.earthdata.nasa.gov/',license:'按具体数据产品的许可与归属要求使用'},
+    {name:'NOAA Climate Data Online',kind:'气候观测',desc:'历史全球天气、气温、降水与气候常年值数据',url:'https://www.ncei.noaa.gov/cdo-web/',license:'遵循 NOAA 数据集说明、引用和使用条款'},
+    {name:'Materials Project',kind:'材料数据库',desc:'计算材料性质、晶体结构与材料发现数据',url:'https://materialsproject.org/',license:'API 需账户密钥；遵循 Materials Project Terms of Use'},
+    {name:'JupyterLite',kind:'浏览器 Notebook',desc:'基于 WebAssembly 的浏览器端 JupyterLab 与 Python 内核',url:'https://jupyterlite.readthedocs.io/en/stable/',license:'BSD-3-Clause 软件许可；部分功能不等同于完整 JupyterLab'}  ];
 
   function readState() {
     try {
@@ -396,7 +400,11 @@
           if(status)status.textContent=normalized.fields?'请补全必填字段：'+normalized.fields.join('、'):'记录校验失败：'+normalized.error;
           return;
         }
-        const updated=store.items.concat(normalized.record).slice(-DOMAIN.MAX_EXPERIMENTS);
+        if(store.items.length>=DOMAIN.MAX_EXPERIMENTS){
+          if(status)status.textContent='实验档案已达到 '+DOMAIN.MAX_EXPERIMENTS+' 条上限。请先导出备份，再删除不需要的记录。';
+          return;
+        }
+        const updated=store.items.concat(normalized.record);
         if(!writeExperiments(updated)){
           if(status)status.textContent='保存失败：浏览器存储不可用或空间不足，表单内容仍保留，请先复制备份。';
           return;
