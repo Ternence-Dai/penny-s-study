@@ -228,7 +228,7 @@ test('science topic knowledge check renders and records formative feedback', asy
       return Array.isArray(state.completed) ? state.completed.includes('mechanics') : false;
     });
     await page.locator('#skp-quiz-mechanics-d').check();
-    await page.locator('[data-skp-quiz-submit]').click();
+    await page.locator('.skp-quiz-question-card[data-skp-question-id="mechanics-core-01"] [data-skp-quiz-submit]').click();
     await page.waitForFunction(() =>
       document.querySelector('[data-skp-quiz-feedback]')?.textContent.includes('回答正确。')
     );
@@ -251,7 +251,7 @@ test('science topic knowledge check renders and records formative feedback', asy
     assert.match(await page.locator('[data-skp-quiz-summary]').innerText(), /1 次答题 · 1 次答对/);
     await page.locator('.skp-quiz-question-card[data-skp-question-id="mechanics-core-01"] [data-skp-quiz-retry]').click();
     await page.locator('#skp-quiz-mechanics-a').check();
-    await page.locator('[data-skp-quiz-submit]').click();
+    await page.locator('.skp-quiz-question-card[data-skp-question-id="mechanics-core-01"] [data-skp-quiz-submit]').click();
     await page.waitForFunction(() =>
       document.querySelector('[data-skp-quiz-feedback]')?.textContent.includes('这次没有答对。')
     );
