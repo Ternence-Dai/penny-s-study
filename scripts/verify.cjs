@@ -74,6 +74,7 @@ const VALIDATE_SCRIPTS = [
   'validate-question-grading.cjs',
   'validate-readability.cjs',
   'validate-review-recheck.cjs',
+  'validate-science-platform.cjs',
   'validate-storage-recovery.cjs'
 ];
 

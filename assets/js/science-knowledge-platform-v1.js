@@ -1,0 +1,913 @@
+/* Penny Science Knowledge Platform v1
+ * A cross-disciplinary learning layer: concept pathways, evidence discovery,
+ * local mastery tracking and open-data labs. Astronomy practice remains intact.
+ */
+(function () {
+  'use strict';
+
+  const STORE_KEY = 'penny-science-hub-v1';
+  const EXPERIMENT_KEY = 'penny-science-experiments-v1';
+  const SEARCH_CACHE_KEY = 'penny-science-openalex-cache-v1';
+  const DATA_CACHE_KEY = 'penny-science-open-data-cache-v1';
+  const DATA_CACHE_TTL = 6 * 60 * 60 * 1000;
+  let lastOpenDataResult = null;
+  let openDataRequestId = 0;
+  let openDataFetchQueue = Promise.resolve();
+  let lastOpenDataRequestAt = 0;
+  const DOMAIN = window.PennyScienceDomain;
+  const REVIEW_DOMAIN_URL = '../../src/domain/index.js?v=20261215-science-review-v1';
+  let reviewDomainPromise = null;
+  let stateStorageLocked = false;
+  let stateRecoveryRaw = null;
+  let stateRecoveryReason = null;
+  const subjects = [
+    {id:'math',icon:'∑',name:'数学与统计',group:'形式科学',color:'violet',summary:'从数与结构到概率、统计推断和数学建模。',topics:[
+      {id:'functions',name:'函数与变化',level:'基础 → 进阶',time:'25 min',question:'如何用一个函数描述现实世界中的变化？',body:'函数把输入与输出之间的确定关系形式化。学习时先识别变量、定义域和值域，再观察图像、斜率与变化率。线性模型适合恒定变化率；指数模型适合比例增长；真实数据需要检验模型假设。',practice:'选取一天的气温记录，分别尝试线性拟合与分段拟合，比较残差。'},
+      {id:'statistics',name:'统计推断',level:'进阶',time:'35 min',question:'样本结果能在多大程度上代表总体？',body:'统计推断用样本信息估计总体参数或检验假设。必须区分描述统计与推断统计，并报告样本量、抽样方式、效应量和不确定性。p 值不是“假设为真的概率”。',practice:'对一组公开数据计算均值、中位数、标准差和置信区间，并解释各指标的局限。'}
+    ]},
+    {id:'physics',icon:'⚛',name:'物理学',group:'自然科学',color:'cyan',summary:'用实验、模型和守恒定律理解自然现象。',topics:[
+      {id:'mechanics',name:'力学与运动',level:'基础 → 进阶',time:'30 min',question:'如何从位置数据推导速度、加速度与受力？',body:'运动学描述位置、速度和加速度随时间的变化；动力学进一步用牛顿定律把合力与加速度联系起来。建立模型时明确参考系、正方向、初始条件和忽略的作用。',practice:'用视频逐帧记录小球位置，绘制 x-t、v-t 图，并估算加速度。'},
+      {id:'energy',name:'能量与热力学',level:'基础 → 进阶',time:'30 min',question:'能量如何在系统边界内外传递与转化？',body:'能量守恒是分析系统的核心。热力学需要明确系统、环境、状态量与过程量；温度、热量和内能不是同一个概念。实验测量必须说明热损失与不确定度。',practice:'设计简易量热实验，记录质量、温度变化并估算能量收支。'}
+    ]},
+    {id:'chemistry',icon:'⚗',name:'化学',group:'自然科学',color:'amber',summary:'从原子、分子到反应动力学与材料性质。',topics:[
+      {id:'reactions',name:'化学反应与计量',level:'基础 → 进阶',time:'30 min',question:'如何用守恒关系预测反应物与产物的量？',body:'化学方程式表达反应物与产物的化学计量关系。配平遵循元素原子守恒和电荷守恒；摩尔、摩尔质量与限量试剂把微观粒子数连接到可测量的宏观质量。',practice:'用给定反应式计算理论产量，再用实验产量计算百分产率。'},
+      {id:'electrochem',name:'电化学基础',level:'进阶',time:'35 min',question:'电子流动与离子迁移如何共同构成电化学回路？',body:'氧化还原反应涉及电子转移。原电池把自发化学反应转化为电能；电解池由外部电源驱动非自发反应。分析时标出阳极、阴极、电子方向和离子迁移方向。',practice:'比较不同电极材料与电解质条件下的电压变化，并记录温度与负载。'}
+    ]},
+    {id:'biology',icon:'🧬',name:'生命科学',group:'自然科学',color:'green',summary:'从分子、细胞到生态系统与演化。',topics:[
+      {id:'cell',name:'细胞与遗传',level:'基础 → 进阶',time:'30 min',question:'遗传信息如何从 DNA 传递并影响性状？',body:'中心法则概括 DNA 复制、转录与翻译的信息流。基因表达受调控网络和环境影响；基因型与表型并非简单的一对一决定关系。',practice:'绘制 DNA → RNA → 蛋白质流程图，并标出转录与翻译发生的位置。'},
+      {id:'ecosystem',name:'生态系统',level:'基础 → 进阶',time:'25 min',question:'能量流动和物质循环为何具有不同规律？',body:'能量沿食物网传递并逐级耗散，物质则通过生物地球化学循环在环境与生物之间迁移。分析生态数据时要考虑尺度、季节性和采样偏差。',practice:'选取一个地区的公开物种观测记录，比较季节变化与栖息地差异。'}
+    ]},
+    {id:'computer',icon:'⌘',name:'计算机与人工智能',group:'形式科学 / 工程',color:'blue',summary:'算法、软件、数据、机器学习与可信 AI。',topics:[
+      {id:'algorithms',name:'算法与复杂度',level:'基础 → 进阶',time:'30 min',question:'输入规模增长时，算法的计算成本如何变化？',body:'算法分析关注时间与空间复杂度。大 O 表示渐近增长上界，不等于实际运行时间。比较算法还要考虑常数因子、内存、数据分布和实现细节。',practice:'实现线性搜索与二分搜索，记录不同规模输入下的比较次数。'},
+      {id:'ml',name:'机器学习基础',level:'进阶',time:'40 min',question:'模型如何从训练数据中学习可泛化的规律？',body:'机器学习通过目标函数、模型参数和训练数据建立预测关系。训练集、验证集和测试集必须隔离；检查数据泄漏、偏差、方差、校准与分布漂移。',practice:'在 UCI 数据集上建立基线模型，报告划分策略、指标和错误案例。'}
+    ]},
+    {id:'earth',icon:'🌍',name:'地球与环境科学',group:'自然科学',color:'teal',summary:'气候、海洋、地质、遥感与可持续发展。',topics:[
+      {id:'climate',name:'气候系统',level:'基础 → 进阶',time:'35 min',question:'天气变化与长期气候趋势如何区分？',body:'天气描述短时间大气状态，气候描述长期统计特征。气候分析需要明确基准期、时间尺度、观测不确定性和自然变率，不能把单次天气事件等同于气候趋势。',practice:'下载公开温度时间序列，比较年际波动与长期趋势，并标注数据来源。'},
+      {id:'remote',name:'遥感与地理数据',level:'进阶',time:'35 min',question:'卫星传感器如何把地表信息转换为可分析的数据？',body:'遥感测量电磁辐射并形成不同波段影像。空间分辨率、光谱分辨率、时间分辨率和辐射分辨率共同决定数据适用范围；云、几何畸变和大气影响需要处理。',practice:'比较同一地点不同日期的卫星影像，记录云量和地表变化。'}
+    ]},
+    {id:'engineering',icon:'⚙',name:'工程与材料',group:'应用科学',color:'orange',summary:'把科学原理转化为可验证的工程系统。',topics:[
+      {id:'materials',name:'材料结构与性能',level:'基础 → 进阶',time:'35 min',question:'微观结构如何影响宏观材料性能？',body:'材料性能由成分、晶体结构、缺陷、微观组织和加工历史共同决定。强度、韧性、导电性和耐腐蚀性之间常存在权衡，必须在工况下测试。',practice:'制作材料性能对比矩阵，记录测试条件、数据来源和不确定度。'},
+      {id:'systems',name:'系统建模与控制',level:'进阶',time:'40 min',question:'如何用模型描述系统动态并设计反馈控制？',body:'系统建模明确输入、状态、输出和扰动。反馈控制利用测量误差调整输入；模型精度、传感器延迟、执行器限制和稳定性决定控制效果。',practice:'建立一阶热过程模型，改变控制参数并观察响应时间与超调。'}
+    ]},
+    {id:'space',icon:'🪐',name:'天文学与空间科学',group:'自然科学',color:'purple',summary:'延续原有天文竞赛题库、星图与系外行星探索。',topics:[
+      {id:'solar',name:'太阳系与行星科学',level:'基础 → 进阶',time:'30 min',question:'行星轨道、尺度与观测证据如何联系？',body:'太阳系研究结合轨道力学、光谱、成像与航天器测量。轨道参数必须注明历元和参考系；天体数量、任务状态等动态事实必须标注数据日期。',practice:'在 NASA Exoplanet Archive 查询一颗系外行星，记录参数、单位、来源和更新时间。'},
+      {id:'stars',name:'恒星演化',level:'进阶',time:'35 min',question:'恒星质量如何影响其演化路径？',body:'恒星演化由引力、压力平衡、核聚变和质量损失共同决定。赫罗图把光度与表面温度联系起来；恒星年龄和距离估计依赖模型与观测误差。',practice:'使用公开星表绘制简化赫罗图，观察主序带与巨星分支。'}
+    ]}
+  ];
+
+  const sources = [
+    {name:'OpenStax',kind:'开放教材',desc:'同行评审的大学与基础科学开放教材',url:'https://openstax.org/',license:'按各教材许可条款使用'},
+    {name:'Jupyter Book',kind:'可计算知识',desc:'把 Markdown、公式、引用与 Notebook 组织成可复现的数字教材',url:'https://jupyterbook.org/',license:'BSD-3-Clause'},
+    {name:'PhET Interactive Simulations',kind:'交互实验',desc:'物理、化学、数学与生物交互模拟',url:'https://phet.colorado.edu/',license:'按各模拟项目许可使用'},
+    {name:'OpenAlex',kind:'科研文献图谱',desc:'开放学术作品、作者、机构与主题元数据',url:'https://openalex.org/',license:'CC0 元数据'},
+    {name:'NASA Exoplanet Archive',kind:'天文数据',desc:'系外行星与恒星参数，可通过 TAP 查询',url:'https://exoplanetarchive.ipac.caltech.edu/',license:'遵循 NASA/IPAC 使用与引用要求'},
+    {name:'PubChem',kind:'化学数据库',desc:'化合物、性质、文献与生物活性数据',url:'https://pubchem.ncbi.nlm.nih.gov/',license:'数据记录需核对来源与使用条款'},
+    {name:'GBIF',kind:'生物多样性',desc:'全球物种分布与观测记录',url:'https://www.gbif.org/',license:'逐条遵循记录的 CC 许可'},
+    {name:'Our World in Data',kind:'全球数据',desc:'健康、能源、环境、人口与经济可视化数据',url:'https://ourworldindata.org/',license:'多数内容 CC BY，逐项核对'},
+    {name:'UCI Machine Learning Repository',kind:'机器学习数据',desc:'提供可引用的数据集与元数据，适合基线模型、分类和回归实验',url:'https://archive.ics.uci.edu/',license:'逐个数据集核对许可、引用和使用条件'},
+    {name:'NASA Earthdata Search',kind:'地球观测',desc:'按主题、时间与空间范围发现 NASA 地球科学观测数据',url:'https://search.earthdata.nasa.gov/',license:'按具体数据产品的许可与归属要求使用'},
+    {name:'NOAA Climate Data Online',kind:'气候观测',desc:'历史全球天气、气温、降水与气候常年值数据',url:'https://www.ncei.noaa.gov/cdo-web/',license:'遵循 NOAA 数据集说明、引用和使用条款'},
+    {name:'Materials Project',kind:'材料数据库',desc:'计算材料性质、晶体结构与材料发现数据',url:'https://materialsproject.org/',license:'API 需账户密钥；遵循 Materials Project Terms of Use'},
+    {name:'JupyterLite',kind:'浏览器 Notebook',desc:'基于 WebAssembly 的浏览器端 JupyterLab 与 Python 内核',url:'https://jupyterlite.readthedocs.io/en/stable/',license:'BSD-3-Clause 软件许可；部分功能不等同于完整 JupyterLab'}  ];
+
+  function readState() {
+    let raw = null;
+    try {
+      raw = localStorage.getItem(STORE_KEY);
+      if (raw === null) return {};
+      stateRecoveryRaw = raw;
+      const value = JSON.parse(raw);
+      if (!value || typeof value !== 'object' || Array.isArray(value)) throw new TypeError('科学学习记录必须是对象');
+      return value;
+    } catch (_) {
+      stateStorageLocked = true;
+      stateRecoveryRaw = raw;
+      stateRecoveryReason = raw === null ? 'storage-unavailable' : 'json-invalid';
+      return {};
+    }
+  }
+  function writeState(state) {
+    if (stateStorageLocked) return false;
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); return true; }
+    catch (_) {
+      stateStorageLocked = true;
+      stateRecoveryReason = 'storage-write-failed';
+      try { stateRecoveryRaw = localStorage.getItem(STORE_KEY); } catch (_) { stateRecoveryRaw = null; }
+      return false;
+    }
+  }
+  function loadReviewDomain() {
+    if (!reviewDomainPromise) {
+      reviewDomainPromise = import(REVIEW_DOMAIN_URL).catch(error => {
+        reviewDomainPromise = null;
+        throw error;
+      });
+    }
+    return reviewDomainPromise;
+  }
+  function readTopicReviews(topicId, state = readState()) {
+    if (state.topicReviews !== undefined && (!state.topicReviews || typeof state.topicReviews !== 'object' || Array.isArray(state.topicReviews))) {
+      stateStorageLocked = true;
+      stateRecoveryReason = 'review-ledger-invalid';
+      return [];
+    }
+    const store = state.topicReviews || {};
+    if (store[topicId] === undefined) return [];
+    const rows = store[topicId];
+    const valid = Array.isArray(rows) && rows.every(row => row &&
+      Number.isSafeInteger(row.quality) && row.quality >= 0 && row.quality <= 5 &&
+      typeof row.at === 'string' && Number.isFinite(Date.parse(row.at)) &&
+      Number.isSafeInteger(row.intervalDays) && row.intervalDays >= 1 && row.intervalDays <= 3650 &&
+      typeof row.dueAt === 'string' && Number.isFinite(Date.parse(row.dueAt)) &&
+      (row.fsrsShadowIntervalDays === undefined || (Number.isSafeInteger(row.fsrsShadowIntervalDays) && row.fsrsShadowIntervalDays >= 1 && row.fsrsShadowIntervalDays <= 36500)) &&
+      (row.fsrsShadowStability === undefined || (Number.isFinite(row.fsrsShadowStability) && row.fsrsShadowStability > 0)));
+    if (!valid) {
+      stateStorageLocked = true;
+      stateRecoveryReason = 'review-entry-invalid';
+      return [];
+    }
+    return rows;
+  }
+  function reviewSummary(state = readState()) {
+    const now = Date.now();
+    const due = [];
+    let reviewedTopics = 0;
+    let totalReviews = 0;
+    let nextDueAt = null;
+    allTopics().forEach(topic => {
+      const rows = readTopicReviews(topic.id, state);
+      totalReviews += rows.length;
+      if (!rows.length) return;
+      reviewedTopics += 1;
+      const last = rows[rows.length - 1];
+      const dueTime = Date.parse(last.dueAt);
+      if (dueTime <= now) due.push({topic,last});
+      else if (nextDueAt === null || dueTime < Date.parse(nextDueAt)) nextDueAt = last.dueAt;
+    });
+    return {due,reviewedTopics,totalReviews,nextDueAt};
+  }
+  async function recordTopicReview(topicId, quality) {
+    if (stateStorageLocked) throw new Error('科学学习记录已进入保护模式，请先导出原始记录。');
+    if (!allTopics().some(topic => topic.id === topicId)) throw new Error('知识主题不存在。');
+    if (![0,3,4,5].includes(quality)) throw new Error('复习评价无效。');
+    const scheduler = await loadReviewDomain();
+    const state = readState();
+    if (stateStorageLocked) throw new Error('科学学习记录已进入保护模式，请先导出原始记录。');
+    const rows = readTopicReviews(topicId, state);
+    const reviewedAt = new Date().toISOString();
+    const previousIntervalDays = rows.length ? rows[rows.length - 1].intervalDays : 0;
+    const live = scheduler.nextReviewDate({reviewedAt,quality,previousIntervalDays});
+    const history = rows.concat([{
+      quality,at:reviewedAt,intervalDays:live.intervalDays,dueAt:live.dueAt
+    }]).slice(-100);
+    // FSRS-6 is replayed as a shadow estimate only. The live due date above
+    // remains the existing scheduler's output; the estimate never controls
+    // the learner's review queue.
+    const fsrsHistory = history.map(row => ({
+      at:Date.parse(row.at),
+      rating:scheduler.fsrsRatingFromQuality(row.quality)
+    }));
+    const shadow = scheduler.replayFsrsShadow(fsrsHistory);
+    history[history.length - 1].fsrsShadowIntervalDays = shadow ? shadow.intervalDays : null;
+    history[history.length - 1].fsrsShadowStability = shadow ? shadow.state.stability : null;
+    state.topicReviews = state.topicReviews && typeof state.topicReviews === 'object' && !Array.isArray(state.topicReviews)
+      ? state.topicReviews : {};
+    state.topicReviews[topicId] = history;
+    state.reviewed = Array.isArray(state.reviewed) ? Array.from(new Set(state.reviewed)) : [];
+    if (!state.reviewed.includes(topicId)) state.reviewed.push(topicId);
+    state.updatedAt = reviewedAt;
+    if (!writeState(state)) throw new Error('保存复习记录失败：浏览器存储不可用或空间不足。');
+    return {live,shadow,reviewCount:history.length,reviewedAt};
+  }
+  function downloadRawText(filename, raw) {
+    try {
+      const blob = new Blob([String(raw == null ? '' : raw)],{type:'application/json;charset=utf-8'});
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url; link.download = filename; link.hidden = true;
+      document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),0);
+      return true;
+    } catch (_) { return false; }
+  }
+  function escapeHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, c =>
+      ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function allTopics() { return subjects.flatMap(subject => subject.topics.map(topic => Object.assign({subjectId:subject.id,subjectName:subject.name}, topic))); }
+  function progress() {
+    const state = readState();
+    const validIds = new Set(subjects.flatMap(subject => subject.topics.map(topic => topic.id)));
+    const completed = Array.isArray(state.completed) ? Array.from(new Set(state.completed.filter(id => validIds.has(id)))) : [];
+    const reviewed = Array.isArray(state.reviewed) ? Array.from(new Set(state.reviewed.filter(id => validIds.has(id)))) : [];
+    const reviews = reviewSummary(state);
+    return {completed,reviewed,streak:Number.isFinite(state.streak) ? Math.max(0, state.streak) : 0,reviewSummary:reviews};
+  }
+  function readExperimentStore() {
+    let raw=null;
+    try {
+      raw=localStorage.getItem(EXPERIMENT_KEY);
+      if(raw===null)return {items:[],locked:false,raw:null};
+      const parsed=JSON.parse(raw);
+      if(!Array.isArray(parsed))return {items:[],locked:true,raw,reason:'记录格式不是数组'};
+      const items=DOMAIN.normalizeExperimentList(parsed,subjects.map(subject=>subject.id));
+      if(items.length!==parsed.length)return {items,locked:true,raw,reason:'部分记录字段不完整或来源链接不安全'};
+      return {items,locked:false,raw};
+    } catch (_) { return {items:[],locked:true,raw,reason:'本地实验记录无法解析'}; }
+  }
+  function writeExperiments(items) {
+    try { localStorage.setItem(EXPERIMENT_KEY,JSON.stringify(items.slice(-DOMAIN.MAX_EXPERIMENTS))); return true; }
+    catch (_) { return false; }
+  }
+  function downloadJson(filename,payload) {
+    try {
+      const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'});
+      const url=URL.createObjectURL(blob);
+      const link=document.createElement('a');
+      link.href=url;link.download=filename;link.hidden=true;
+      document.body.appendChild(link);link.click();link.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),0);
+      return true;
+    } catch (_) { return false; }
+  }
+  function renderKnowledgeGraph(root) {
+    const nodes=allTopics();
+    const validation=DOMAIN.validateGraph(nodes);
+    const section=document.createElement('section');
+    section.className='skp-section skp-graph-section';
+    section.id='skp-knowledge-graph';
+    const options=nodes.map(node=>'<option value="'+escapeHtml(node.id)+'">'+escapeHtml(node.subjectName+' · '+node.name)+'</option>').join('');
+    const edges=DOMAIN.RELATIONSHIPS.map(edge=>{
+      const from=nodes.find(node=>node.id===edge.from),to=nodes.find(node=>node.id===edge.to);
+      if(!from||!to)return '';
+      const type=edge.type==='prerequisite'?'先修关系':(edge.type==='application'?'应用迁移':'跨学科关联');
+      return '<article class="skp-edge"><button type="button" data-skp-topic="'+escapeHtml(from.id)+'">'+escapeHtml(from.name)+'</button><span><b>'+type+'</b><small>'+escapeHtml(edge.label)+'</small></span><button type="button" data-skp-topic="'+escapeHtml(to.id)+'">'+escapeHtml(to.name)+'</button></article>';
+    }).join('');
+    section.innerHTML='<div class="skp-section-heading"><div><span class="skp-eyebrow">02 / KNOWLEDGE GRAPH</span><h3>知识关联与先修路径</h3><p>每条边都表达先修、跨学科关联或工程应用关系，而不只是把学科名称连在一起。</p></div><span class="skp-open-label">'+(validation.valid?validation.nodeCount+' NODES · '+validation.edgeCount+' EDGES':'GRAPH NEEDS REVIEW')+'</span></div>'+
+      '<div class="skp-path-builder"><label for="skp-path-target">选择目标知识点</label><div><select id="skp-path-target">'+options+'</select><button type="button" class="skp-primary" data-skp-build-path>生成学习路径</button></div><small>路径只沿明确标注的先修关系计算；应用迁移和跨学科关联不会被误当成必须先学的前置条件。</small></div>'+
+      '<div id="skp-path-output" class="skp-path-output" aria-live="polite"><div class="skp-empty">选择目标知识点，系统将按先修顺序给出学习路径。</div></div>'+
+      '<div class="skp-edge-heading"><strong>跨学科知识连接</strong><span>点击两端知识点可查看概念内容</span></div><div class="skp-edge-list">'+edges+'</div>';
+    const anchor=root.querySelector('#skp-research');
+    if(anchor)anchor.before(section);else root.querySelector('.science-knowledge-platform').appendChild(section);
+  }
+  function renderOpenDataLab(root) {
+    const section=document.createElement('section');
+    section.className='skp-section skp-open-data-lab';
+    section.id='skp-open-data-lab';
+    section.innerHTML='<div class="skp-section-heading"><div><span class="skp-eyebrow">04 / LIVE OPEN DATA</span><h3>全球科学数据实验台</h3><p>直接查询权威公共数据接口，把真实记录带入学习和实验；每次查询保留来源、口径和时间。</p></div><span class="skp-open-label">2 LIVE APIs · 1 TAP LINK</span></div>'+
+      '<form id="skp-data-query-form" class="skp-data-query-form"><label for="skp-data-source">选择数据集</label><select id="skp-data-source" name="source"><option value="exoplanet">NASA Exoplanet Archive · 官方 TAP 查询链接</option><option value="pubchem">PubChem · 化合物性质</option><option value="gbif">GBIF · 物种观测记录</option></select>'+
+      '<label for="skp-data-term">查询关键词</label><div><input id="skp-data-term" name="term" maxlength="100" required placeholder="例如：Kepler-22 b / aspirin / Panthera leo"><button type="submit" class="skp-primary">查询真实数据 ↗</button></div>'+
+      '<small>PubChem 与 GBIF 通过浏览器实时查询并本地缓存 6 小时；NASA TAP 生成官方查询链接，避免静态站跨源读取依赖。GBIF 每次最多取 12 条记录。</small></form>'+
+      '<div id="skp-data-results" class="skp-data-results" aria-live="polite"><div class="skp-empty">选择数据集并输入关键词，直接从公共科学数据库查询。</div></div>'+
+      '<div class="skp-data-policy"><span>数据使用边界</span><p>NASA Exoplanet Archive 使用时应按研究数据集要求引用；PubChem 建议不超过每秒 5 次请求；GBIF 搜索可能按服务器负载限流。导出不意味着可忽略各记录原始许可。</p></div>';
+    const anchor=root.querySelector('#skp-research');
+    if(anchor)anchor.before(section);else root.querySelector('.science-knowledge-platform').appendChild(section);
+  }
+  function normalizeOpenDataRows(source, payload) {
+    if(source==='exoplanet'){
+      const rows=Array.isArray(payload)?payload:
+        (payload&&Array.isArray(payload.data)?payload.data:(payload&&Array.isArray(payload.results)?payload.results:[]));
+      return rows.slice(0,12).map(row=>({
+        'Planet name':row.pl_name,
+        'Host star':row.hostname,
+        'Radius (Earth radii)':row.pl_rade,
+        'Mass (Earth masses)':row.pl_masse,
+        'Right ascension (deg)':row.ra,
+        'Declination (deg)':row.dec
+      }));
+    }
+    if(source==='pubchem'){
+      const rows=payload&&payload.PropertyTable&&Array.isArray(payload.PropertyTable.Properties)
+        ?payload.PropertyTable.Properties:[];
+      return rows.slice(0,12).map(row=>({
+        'PubChem CID':row.CID,
+        'Molecular formula':row.MolecularFormula,
+        'Molecular weight (g/mol)':row.MolecularWeight,
+        'IUPAC name':row.IUPACName
+      }));
+    }
+    if(source==='gbif'){
+      const rows=payload&&Array.isArray(payload.results)?payload.results:[];
+      return rows.slice(0,12).map(row=>({
+        'Scientific name':row.scientificName,
+        'Event date':row.eventDate,
+        'Country':row.country,
+        'Latitude':row.decimalLatitude,
+        'Longitude':row.decimalLongitude,
+        'Basis of record':row.basisOfRecord,
+        'Record licence':row.license,
+        'GBIF record key':row.key
+      }));
+    }
+    return [];
+  }
+  function getOpenDataCache(key) {
+    try {
+      const cache=JSON.parse(localStorage.getItem(DATA_CACHE_KEY)||'{}');
+      const entry=cache&&cache[key];
+      if(entry&&Number.isFinite(entry.fetchedAt)&&Date.now()-entry.fetchedAt<DATA_CACHE_TTL&&Array.isArray(entry.rows))return entry;
+    } catch (_) {}
+    return null;
+  }
+  function saveOpenDataCache(key, entry) {
+    try {
+      const cache=JSON.parse(localStorage.getItem(DATA_CACHE_KEY)||'{}');
+      cache[key]=entry;
+      const keep=Object.entries(cache).sort((a,b)=>b[1].fetchedAt-a[1].fetchedAt).slice(0,12);
+      localStorage.setItem(DATA_CACHE_KEY,JSON.stringify(Object.fromEntries(keep)));
+    } catch (_) {}
+  }
+  function requestOpenDataJson(endpoint, source) {
+    const run=openDataFetchQueue.then(async()=>{
+      // PubChem's official usage policy asks clients to stay at or below
+      // five requests per second. A one-second client-side spacing is safer.
+      const spacing=source==='pubchem'?1000:500;
+      const wait=Math.max(0,spacing-(Date.now()-lastOpenDataRequestAt));
+      if(wait)await new Promise(resolve=>setTimeout(resolve,wait));
+      lastOpenDataRequestAt=Date.now();
+      const controller=new AbortController();
+      const timeout=setTimeout(()=>controller.abort(),20000);
+      try {
+        return await fetch(endpoint,{headers:{Accept:'application/json'},signal:controller.signal});
+      } finally {
+        clearTimeout(timeout);
+      }
+    });
+    openDataFetchQueue=run.then(()=>undefined,()=>undefined);
+    return run;
+  }
+  async function fetchOpenData(source, rawTerm) {
+    const term=String(rawTerm||'').trim();
+    const definitions={
+      exoplanet:{
+        name:'NASA Exoplanet Archive',
+        docs:'https://exoplanetarchive.ipac.caltech.edu/docs/TAP/usingTAP.html',
+        validate:value=>/^[A-Za-z0-9 .+_-]{2,80}$/.test(value),
+        endpoint:value=>{
+          const sql="select top 12 pl_name,hostname,pl_rade,pl_masse,ra,dec from ps where default_flag=1 and pl_name='"+value.replace(/'/g,"''")+"'";
+          const url=new URL('https://exoplanetarchive.ipac.caltech.edu/TAP/sync');
+          url.searchParams.set('query',sql);url.searchParams.set('format','json');
+          return url.href;
+        }
+      },
+      pubchem:{
+        name:'PubChem PUG REST',
+        docs:'https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest',
+        validate:value=>/^[A-Za-z0-9 .,+()_-]{1,80}$/.test(value),
+        endpoint:value=>'https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/'+encodeURIComponent(value)+'/property/MolecularFormula,MolecularWeight,IUPACName/JSON'
+      },
+      gbif:{
+        name:'GBIF Occurrence API',
+        docs:'https://techdocs.gbif.org/en/openapi/v1/occurrence',
+        validate:value=>/^[A-Za-z .'-]{2,80}$/.test(value),
+        endpoint:value=>{
+          const url=new URL('https://api.gbif.org/v1/occurrence/search');
+          url.searchParams.set('scientificName',value);
+          url.searchParams.set('hasCoordinate','true');
+          url.searchParams.set('limit','12');
+          url.searchParams.set('offset','0');
+          return url.href;
+        }
+      }
+    };
+    const definition=definitions[source];
+    if(!definition)throw new Error('未支持的数据源。');
+    if(!definition.validate(term))throw new Error('查询关键词格式不符合该数据源要求；请使用英文名称、字母、数字和常见标点。');
+    const cacheKey=source+':'+term.toLowerCase();
+    const cached=getOpenDataCache(cacheKey);
+    if(cached)return Object.assign({},cached,{cached:true});
+    const endpoint=definition.endpoint(term);
+    // NASA documents TAP as a URL-based browser query service, but does not
+    // promise cross-origin read access for static websites. Keep this path as
+    // a direct official TAP link unless a same-origin backend proxy is deployed.
+    if(source==='exoplanet'){
+      return {
+        source,sourceName:definition.name,docs:definition.docs,endpoint,term,
+        rows:[],recordCount:null,fetchedAt:Date.now(),cached:false,
+        externalOnly:true,
+        emptyMessage:'NASA 官方 TAP 查询已生成。此静态页面不会假设 NASA 服务允许跨源 JavaScript 读取；请打开官方查询链接查看 JSON 结果。要在页面内直接展示表格，需要受控的同源代理。'
+      };
+    }
+    const response=await requestOpenDataJson(endpoint,source);
+    if(!response.ok)throw new Error(definition.name+' 返回 HTTP '+response.status+'；请降低查询频率后重试。');
+    const payload=await response.json();
+    const rows=normalizeOpenDataRows(source,payload);
+    const result={
+      source,
+      sourceName:definition.name,
+      docs:definition.docs,
+      endpoint,
+      term,
+      rows,
+      recordCount:source==='gbif'&&Number.isFinite(payload.count)?payload.count:rows.length,
+      fetchedAt:Date.now(),
+      cached:false
+    };
+    if(!rows.length){
+      if(source==='pubchem'&&payload&&payload.Fault)throw new Error(payload.Fault.Message||'PubChem 没有找到该化合物。');
+      result.emptyMessage='接口已响应，但没有找到匹配记录。请检查名称或尝试更精确的学名/化合物名。';
+    }
+    saveOpenDataCache(cacheKey,result);
+    return result;
+  }
+  function safeOpenDataHref(value, allowedHosts) {
+    try {
+      const url=new URL(String(value||''));
+      return url.protocol==='https:' && allowedHosts.includes(url.hostname) ? url.href : null;
+    } catch (_) { return null; }
+  }
+  function openDataHostPolicy(source) {
+    if(source==='exoplanet')return {api:['exoplanetarchive.ipac.caltech.edu'],docs:['exoplanetarchive.ipac.caltech.edu']};
+    if(source==='pubchem')return {api:['pubchem.ncbi.nlm.nih.gov'],docs:['pubchem.ncbi.nlm.nih.gov']};
+    if(source==='gbif')return {api:['api.gbif.org'],docs:['techdocs.gbif.org']};
+    return {api:[],docs:[]};
+  }
+  function renderOpenDataResult(result) {
+    lastOpenDataResult=result;
+    const target=document.getElementById('skp-data-results');
+    if(!target)return;
+    target.replaceChildren();
+    const header=document.createElement('div');
+    header.className='skp-data-result-head';
+    const summary=document.createElement('p');
+    summary.textContent=result.sourceName+' · 查询词：'+result.term+' · '+(result.cached?'使用本地缓存':'实时查询')+' · '+new Date(result.fetchedAt).toLocaleString();
+    const count=document.createElement('strong');
+    count.textContent=result.externalOnly?'官方 TAP 查询':result.source==='gbif'?'本次显示 '+result.rows.length+' / '+result.recordCount+' 条':result.rows.length+' 条记录';
+    header.append(summary,count);target.appendChild(header);
+    if(result.externalOnly){
+      const note=document.createElement('div');note.className='skp-empty';note.textContent=result.emptyMessage;
+      const policy=openDataHostPolicy(result.source);
+      const endpointHref=safeOpenDataHref(result.endpoint,policy.api);
+      const docsHref=safeOpenDataHref(result.docs,policy.docs);
+      const links=document.createElement('div');links.className='skp-data-external-links';
+      if(endpointHref){
+        const open=document.createElement('a');open.className='skp-data-official-link';open.href=endpointHref;
+        open.target='_blank';open.rel='noopener noreferrer';open.textContent='在 NASA Exoplanet Archive 打开 TAP 查询 ↗';
+        links.appendChild(open);
+      }
+      if(docsHref){
+        const docs=document.createElement('a');docs.href=docsHref;docs.target='_blank';docs.rel='noopener noreferrer';
+        docs.textContent='查看 TAP 查询文档 ↗';links.appendChild(docs);
+      }
+      target.append(note,links);
+      const provenance=document.createElement('p');provenance.className='skp-data-provenance';
+      provenance.textContent='查询词：'+result.term+' · ADQL 查询由平台生成，官方 API 负责返回当前数据。';
+      target.appendChild(provenance);
+      return;
+    }
+    if(!result.rows.length){
+      const empty=document.createElement('div');empty.className='skp-empty';
+      empty.textContent=result.emptyMessage||'暂无匹配记录。';
+      target.appendChild(empty);
+    }else{
+      const columns=Object.keys(result.rows[0]);
+      const wrap=document.createElement('div');wrap.className='skp-data-table-wrap';
+      const table=document.createElement('table');table.className='skp-data-table';
+      const thead=document.createElement('thead');const headRow=document.createElement('tr');
+      columns.forEach(column=>{const th=document.createElement('th');th.textContent=column;headRow.appendChild(th);});
+      thead.appendChild(headRow);table.appendChild(thead);
+      const tbody=document.createElement('tbody');
+      result.rows.forEach(row=>{
+        const tr=document.createElement('tr');
+        columns.forEach(column=>{const td=document.createElement('td');const value=row[column];td.textContent=value===null||value===undefined||value===''?'—':String(value);tr.appendChild(td);});
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);wrap.appendChild(table);target.appendChild(wrap);
+      const exportButton=document.createElement('button');
+      exportButton.type='button';exportButton.className='skp-secondary';exportButton.dataset.skpExportOpenData='true';
+      exportButton.textContent='导出当前结果 CSV';
+      target.appendChild(exportButton);
+    }
+    const provenance=document.createElement('p');provenance.className='skp-data-provenance';
+    provenance.textContent='来源：'+result.sourceName+' · 查询时间：'+new Date(result.fetchedAt).toISOString()+' · 端点：';
+    const policy=openDataHostPolicy(result.source);
+    const endpointHref=safeOpenDataHref(result.endpoint,policy.api);
+    const docsHref=safeOpenDataHref(result.docs,policy.docs);
+    if(endpointHref){
+      const link=document.createElement('a');link.href=endpointHref;link.target='_blank';link.rel='noopener noreferrer';link.textContent='查看原始 API 响应 ↗';
+      provenance.append(link);
+    }
+    if(docsHref){
+      if(provenance.childNodes.length)provenance.append(document.createTextNode(' · '));
+      const docs=document.createElement('a');docs.href=docsHref;docs.target='_blank';docs.rel='noopener noreferrer';docs.textContent='接口文档 ↗';
+      provenance.append(docs);
+    }
+    target.appendChild(provenance);
+    if(result.source==='gbif'){
+      const note=document.createElement('small');note.className='skp-data-provenance';
+      note.textContent='GBIF 每条观测记录可能有不同许可；导出前保留 Record licence、GBIF record key 和数据集归属。';
+      target.appendChild(note);
+    }
+  }
+  function exportOpenDataCsv() {
+    if(!lastOpenDataResult||!lastOpenDataResult.rows.length)return false;
+    const columns=Object.keys(lastOpenDataResult.rows[0]);
+    const quote=value=>'"'+String(value==null?'':value).replace(/"/g,'""')+'"';
+    const lines=[columns.map(quote).join(',')].concat(lastOpenDataResult.rows.map(row=>columns.map(column=>quote(row[column])).join(',')));
+    const blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+    const url=URL.createObjectURL(blob);
+    const link=document.createElement('a');link.href=url;
+    link.download='penny-science-'+lastOpenDataResult.source+'-'+new Date(lastOpenDataResult.fetchedAt).toISOString().slice(0,10)+'.csv';
+    link.hidden=true;document.body.appendChild(link);link.click();link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),0);
+    return true;
+  }
+  function renderReviewQueue(root) {
+    const summary=reviewSummary();
+    const section=document.createElement('section');
+    section.className='skp-section skp-review-queue';
+    section.id='skp-review-queue';
+    const dueRows=summary.due.map(({topic,last})=>
+      '<article class="skp-due-topic"><div><small>'+escapeHtml(topic.subjectName)+'</small><strong>'+escapeHtml(topic.name)+'</strong><span>上次自评 '+escapeHtml(last.at.slice(0,10))+' · 已到期</span></div><button type="button" data-skp-topic="'+escapeHtml(topic.id)+'">开始主动回忆 ↗</button></article>'
+    ).join('');
+    const next=summary.due.length
+      ? '当前有 '+summary.due.length+' 个主题已经到期，请先处理上方复习队列。'
+      : summary.nextDueAt
+        ? '下一次计划复习：'+escapeHtml(new Date(summary.nextDueAt).toLocaleString())
+        : '还没有复习记录；打开任意主题，完成主动回忆自评后会生成复习计划。';
+    section.innerHTML='<div class="skp-section-heading"><div><span class="skp-eyebrow">03 / SPACED RETRIEVAL</span><h3>主动回忆与间隔复习</h3><p>自评结果用于安排下次复习；FSRS-6 同时计算影子估算，但不会取代现行排期规则。</p></div><span class="skp-open-label">'+summary.due.length+' DUE · '+summary.totalReviews+' REVIEWS</span></div>'+
+      '<div class="skp-review-summary"><article><span>已建立复习计划</span><strong>'+summary.reviewedTopics+'</strong></article><article><span>累计自评次数</span><strong>'+summary.totalReviews+'</strong></article><article><span>到期主题</span><strong>'+summary.due.length+'</strong></article></div>'+
+      '<div class="skp-due-list">'+(dueRows||'<div class="skp-empty">当前没有到期主题。继续学习新主题或按上次计划复习。</div>')+'</div>'+
+      '<p class="skp-review-next">'+next+'</p><small class="skp-review-disclaimer">复习间隔沿用项目现行 nextReviewDate 排期函数。FSRS-6 影子值使用公开默认参数，不是根据个人数据拟合的模型；只用于对比研究。</small>';
+    const anchor=root.querySelector('#skp-knowledge-graph');
+    if(anchor)anchor.before(section);else root.querySelector('.science-knowledge-platform').appendChild(section);
+  }
+  function renderExperimentLab(root) {
+    const store=readExperimentStore();
+    const section=document.createElement('section');
+    section.className='skp-section skp-lab-section';
+    section.id='skp-experiment-lab';
+    const subjectOptions=subjects.map(subject=>'<option value="'+escapeHtml(subject.id)+'">'+escapeHtml(subject.name)+'</option>').join('');
+    const fields=[
+      ['question','研究问题','例如：改变温度会如何影响反应速率？','textarea',1000,true],
+      ['hypothesis','研究假设','写出可被实验或数据检验的预测。','textarea',1600,true],
+      ['independentVariable','自变量（含单位）','例如：温度（°C）','input',500,true],
+      ['dependentVariable','因变量（含单位）','例如：反应时间（s）','input',500,true],
+      ['controlVariables','控制变量','列出需要保持不变的条件。','textarea',1200,true],
+      ['method','实验方法与步骤','记录设备、材料、步骤、采样频率和安全条件。','textarea',3000,true],
+      ['observation','观测结果与原始数据摘要','记录实际观测，不要把预期结果写成实测结果。','textarea',3000,true],
+      ['conclusion','结论与证据','结论应明确回答研究问题，并说明证据支持程度。','textarea',2000,true],
+      ['uncertainty','误差与不确定度','记录仪器精度、重复次数、误差来源和局限。','textarea',1200,false]
+    ];
+    const fieldHtml=fields.map(field=>{
+      const control=field[3]==='textarea'
+        ?'<textarea id="skp-exp-'+field[0]+'" name="'+field[0]+'" rows="'+(field[0]==='method'||field[0]==='observation'?3:2)+'" maxlength="'+field[4]+'" '+(field[5]?'required':'')+' placeholder="'+field[2]+'"></textarea>'
+        :'<input id="skp-exp-'+field[0]+'" name="'+field[0]+'" maxlength="'+field[4]+'" '+(field[5]?'required':'')+' placeholder="'+field[2]+'">';
+      return '<label class="skp-field skp-field--'+field[3]+'" for="skp-exp-'+field[0]+'"><span>'+field[1]+'</span>'+control+'</label>';
+    }).join('');
+    const records=store.items.slice().reverse().map(item=>{
+      const subject=subjects.find(entry=>entry.id===item.subjectId);
+      const date=item.createdAt?new Date(item.createdAt).toLocaleString():'日期未知';
+      return '<details class="skp-experiment-record"><summary><span>'+escapeHtml(subject?subject.name:'未知学科')+'</span><strong>'+escapeHtml(item.title)+'</strong><small>'+escapeHtml(date)+'</small></summary>'+
+        '<div class="skp-record-body">'+
+        [['研究问题',item.question],['研究假设',item.hypothesis],['自变量',item.independentVariable],['因变量',item.dependentVariable],['控制变量',item.controlVariables],['方法',item.method],['观测',item.observation],['结论',item.conclusion],['不确定度',item.uncertainty]].map(entry=>'<p><b>'+entry[0]+'</b>'+escapeHtml(entry[1])+'</p>').join('')+
+        (item.sourceUrl?'<p><b>来源</b><a href="'+escapeHtml(item.sourceUrl)+'" target="_blank" rel="noopener noreferrer">打开参考来源 ↗</a></p>':'')+
+        '<button type="button" data-skp-delete-experiment="'+escapeHtml(item.id)+'">删除这条记录</button></div></details>';
+    }).join('');
+    const warning=store.locked?'<p class="skp-storage-warning" role="alert">检测到实验记录格式异常：'+escapeHtml(store.reason||'未知原因')+'。为防止覆盖原始数据，当前已暂停新增和删除；请先导出原始记录进行恢复。</p>':'';
+    section.innerHTML='<div class="skp-section-heading"><div><span class="skp-eyebrow">04 / REPRODUCIBLE SCIENCE</span><h3>科学实验记录本</h3><p>把研究问题、假设、变量、方法、观测、结论和不确定度放在同一份可追溯记录中。</p></div><span class="skp-section-index">LOCAL · '+store.items.length+'/'+DOMAIN.MAX_EXPERIMENTS+'</span></div>'+
+      warning+'<form id="skp-experiment-form" class="skp-experiment-form">'+
+      '<div class="skp-field-grid"><label class="skp-field" for="skp-exp-title"><span>实验 / 项目名称</span><input id="skp-exp-title" name="title" maxlength="120" required placeholder="例如：温度对电解液电导率的影响"></label>'+
+      '<label class="skp-field" for="skp-exp-subject"><span>所属学科</span><select id="skp-exp-subject" name="subjectId" required>'+subjectOptions+'</select></label>'+fieldHtml+
+      '<label class="skp-field" for="skp-exp-sourceUrl"><span>参考数据或文献 URL（可选，仅 HTTPS）</span><input id="skp-exp-sourceUrl" name="sourceUrl" type="url" maxlength="1000" placeholder="https://..."></label></div>'+
+      '<div class="skp-lab-actions"><button type="submit" class="skp-primary" '+(store.locked?'disabled':'')+'>保存实验记录</button><button type="button" class="skp-secondary" data-skp-export-experiments>导出 JSON 记录</button><span id="skp-experiment-status" role="status" aria-live="polite">'+(store.locked?'记录已锁定，先导出恢复。':'数据仅保存在当前浏览器设备。')+'</span></div></form>'+
+      '<div class="skp-record-heading"><strong>我的实验档案</strong><span>最近记录优先显示 · 最多保留 '+DOMAIN.MAX_EXPERIMENTS+' 条</span></div>'+
+      '<div id="skp-experiment-list" class="skp-experiment-list">'+(records||'<div class="skp-empty">还没有实验记录。完成第一次实验后，在这里沉淀你的方法和证据。</div>')+'</div>';
+    const integrity=root.querySelector('.skp-integrity');
+    if(integrity)integrity.before(section);else root.querySelector('.science-knowledge-platform').appendChild(section);
+  }
+  function topicCard(subject, topic) {
+    const done = progress().completed.includes(topic.id);
+    return '<article class="skp-topic-card"><div class="skp-topic-meta"><span>'+escapeHtml(subject.group)+'</span><span>'+escapeHtml(topic.time)+'</span></div>'+
+      '<h4>'+escapeHtml(topic.name)+'</h4><p>'+escapeHtml(topic.question)+'</p>'+
+      '<div class="skp-topic-foot"><span>'+escapeHtml(topic.level)+'</span><button type="button" data-skp-topic="'+escapeHtml(topic.id)+'">'+(done?'复习主题':'开始学习')+' ↗</button></div></article>';
+  }
+  function render() {
+    const root = document.getElementById('view');
+    if (!root) return;
+    const p = progress();
+    const total = allTopics().length;
+    const percent = total ? Math.round(p.completed.length / total * 100) : 0;
+    root.innerHTML = '<div class="science-knowledge-platform">'+
+      '<header class="skp-hero"><div class="skp-hero-copy"><span class="skp-eyebrow">PENNY SCIENCE LAB / OPEN KNOWLEDGE NETWORK</span>'+
+      '<h2>把好奇心，变成<br><em>可验证的科学能力。</em></h2>'+
+      '<p>跨学科知识地图、开放教材、科研文献、真实数据与交互实验。沿着问题学习，用证据检验理解，再把知识变成自己的项目。</p>'+
+      '<div class="skp-hero-actions"><button type="button" class="skp-primary" data-skp-scroll="subjects">探索学科地图</button><button type="button" class="skp-secondary" data-skp-scroll="research">发现科研文献 ↗</button></div></div>'+
+      '<div class="skp-orbit" aria-hidden="true"><div class="skp-orbit-ring ring-a"></div><div class="skp-orbit-ring ring-b"></div><div class="skp-orbit-core">SCI<br>LAB</div><i>∑</i><b>⚛</b><small>DNA</small></div></header>'+
+      '<section class="skp-stats" aria-label="学习概况"><article><span>知识主题</span><strong>'+total+'</strong><small>8 个学科领域 · 可持续扩展</small></article><article><span>已完成主题</span><strong>'+p.completed.length+'</strong><small>本设备保存 · 不虚构学习记录</small></article><article><span>学习覆盖率</span><strong>'+percent+'%</strong><small>按已完成主题计算</small></article><article><span>开放数据源</span><strong>'+sources.length+'</strong><small>外部来源 · 许可逐项核对</small></article></section>'+
+      '<section class="skp-section" id="skp-subjects"><div class="skp-section-heading"><div><span class="skp-eyebrow">01 / KNOWLEDGE ATLAS</span><h3>跨学科知识地图</h3><p>从基础概念出发，连接数学方法、自然规律、工程应用和前沿研究。</p></div><span class="skp-section-index">8 DOMAINS</span></div>'+
+      '<div class="skp-subject-grid">'+subjects.map(subject=>'<article class="skp-subject skp-'+subject.color+'"><div class="skp-subject-top"><span class="skp-subject-icon">'+subject.icon+'</span><span>'+escapeHtml(subject.group)+'</span></div><h4>'+escapeHtml(subject.name)+'</h4><p>'+escapeHtml(subject.summary)+'</p><div class="skp-subject-bottom"><span>'+subject.topics.length+' 个入门主题</span><button type="button" data-skp-subject="'+subject.id+'">打开知识路径 →</button></div></article>').join('')+'</div></section>'+
+      '<section class="skp-section skp-learning-path"><div class="skp-section-heading"><div><span class="skp-eyebrow">02 / LEARNING SCIENCE</span><h3>一条真正有效的学习闭环</h3><p>把学习过程拆成可观察、可复盘的动作，而不是只累计浏览时长。</p></div></div>'+
+      '<div class="skp-cycle">'+[['01','提出问题','把模糊好奇心转成可回答的问题'],['02','建立模型','阅读教材、定义变量与核心概念'],['03','主动回忆','不看答案，先解释、推导或作答'],['04','实验验证','用模拟器、代码或真实数据检验'],['05','间隔复习','按遗忘与掌握情况安排复习'],['06','公开成果','记录方法、数据、误差与结论']].map((item,i)=>'<article><b>'+item[0]+'</b><strong>'+item[1]+'</strong><p>'+item[2]+'</p>'+(i<5?'<i aria-hidden="true">→</i>':'')+'</article>').join('')+'</div></section>'+
+      '<section class="skp-section" id="skp-research"><div class="skp-section-heading"><div><span class="skp-eyebrow">03 / RESEARCH DISCOVERY</span><h3>连接全球科研知识</h3><p>通过 OpenAlex 检索真实学术作品元数据；文献摘要与结论需回到原文核查。</p></div><span class="skp-open-label">OPENALEX · CC0 METADATA</span></div>'+
+      '<form class="skp-research-form" id="skp-research-form"><label for="skp-research-query">搜索研究主题、论文关键词或科学问题</label><div><input id="skp-research-query" type="search" maxlength="160" placeholder="例如：solid state batteries / climate change / cell biology" required><button type="submit">检索科研文献 ↗</button></div><small>直接访问 OpenAlex 公共 API；无登录密钥。网络不可用时，仍可使用下方开放资源目录。</small></form><div id="skp-research-results" class="skp-research-results" aria-live="polite"><div class="skp-empty">输入一个科学问题，开始发现相关研究。</div></div></section>'+
+      '<section class="skp-section"><div class="skp-section-heading"><div><span class="skp-eyebrow">04 / OPEN DATA & VIRTUAL LABS</span><h3>从数据到实验</h3><p>不是只读知识：连接可下载、可分析、可重复验证的开放科学资源。</p></div></div>'+
+      '<div class="skp-source-grid">'+sources.map(source=>'<a class="skp-source" href="'+escapeHtml(source.url)+'" target="_blank" rel="noopener noreferrer"><span>'+escapeHtml(source.kind)+'</span><strong>'+escapeHtml(source.name)+'</strong><p>'+escapeHtml(source.desc)+'</p><small>'+escapeHtml(source.license)+'</small><b>访问资源 ↗</b></a>').join('')+'</div></section>'+
+      '<section class="skp-section skp-integrity"><div><span class="skp-eyebrow">05 / EVIDENCE & INTEGRITY</span><h3>科学学习，必须尊重证据。</h3><p>每个知识条目逐步增加来源、版本、适用范围、单位、数据日期和审核状态。生成式 AI 的建议与经核验的知识分开呈现；模型答案不自动成为标准答案。</p></div><ul><li>区分事实、假设、模型与观点</li><li>数据保留原始出处和许可信息</li><li>动态数据标注时间、单位和口径</li><li>实验结论报告误差与可重复性</li></ul></section>'+
+      '<footer class="skp-footer">PENNY SCIENCE LAB · 本地学习进度保存在当前浏览器设备 · 外部数据按来源许可使用</footer></div>';
+    if (stateStorageLocked) {
+      const warning=document.createElement('section');
+      warning.className='skp-storage-warning';
+      warning.setAttribute('role','alert');
+      const recoveryMessage=stateRecoveryReason==='review-ledger-invalid'||stateRecoveryReason==='review-entry-invalid'
+        ? '检测到复习历史结构异常，新增和修改已暂停。'
+        : stateRecoveryReason==='storage-write-failed'
+          ? '浏览器存储写入失败，已锁定后续修改。'
+          : stateRecoveryReason==='storage-unavailable'
+            ? '浏览器本地存储当前不可读取，无法生成空白备份冒充原始数据。'
+            : '检测到本地记录格式异常，新增和修改已暂停。';
+      warning.innerHTML='<strong>科学学习记录已锁定保护。</strong>'+escapeHtml(recoveryMessage)+(stateRecoveryRaw!==null?' <button type="button" data-skp-export-state-recovery>导出原始记录</button>':'');
+      root.querySelector('.science-knowledge-platform').prepend(warning);
+    }
+    renderKnowledgeGraph(root);
+    renderReviewQueue(root);
+    renderOpenDataLab(root);
+    renderExperimentLab(root);
+  }
+  function showTopic(id) {
+    const topic = allTopics().find(item => item.id === id);
+    if (!topic) return;
+    const subject = subjects.find(item => item.id === topic.subjectId);
+    const p = progress();
+    const done = p.completed.includes(id);
+    document.querySelectorAll('.skp-modal-backdrop').forEach(openModal=>openModal.remove());
+    const related=DOMAIN.connectionsFor(id,allTopics());
+    const topicReviews=readTopicReviews(id);
+    const lastReview=topicReviews.length?topicReviews[topicReviews.length-1]:null;
+    const nextReviewText=lastReview
+      ? '下次排期 '+new Date(lastReview.dueAt).toLocaleString()+' · 已自评 '+topicReviews.length+' 次'
+      : '尚无复习记录；完成主动回忆后建立个人复习计划。';
+    const reviewUi='<div class="skp-review-card"><b>主动回忆自评</b><p>先合上材料，尝试复述或推导本主题，再选择真实的回忆难度。自评不是客观考试成绩。</p><div class="skp-review-buttons">'+
+      '<button type="button" data-skp-review="0">忘记了</button><button type="button" data-skp-review="3">很困难</button><button type="button" data-skp-review="4">良好</button><button type="button" data-skp-review="5">轻松</button></div>'+
+      '<small data-skp-review-status>'+escapeHtml(nextReviewText)+(lastReview&&Number.isSafeInteger(lastReview.fsrsShadowIntervalDays)?' · FSRS-6 影子估算 '+lastReview.fsrsShadowIntervalDays+' 天（不参与排期）':'')+'</small></div>';
+    const relatedHtml=related.length?'<div class="skp-practice-prompt"><b>关联知识点</b><div class="skp-related-list">'+related.map(edge=>{
+      const other=edge.from.id===id?edge.to:edge.from;
+      const relation=edge.type==='prerequisite'?'先修':(edge.type==='application'?'应用':'关联');
+      return '<button type="button" data-skp-topic="'+escapeHtml(other.id)+'">'+escapeHtml(other.subjectName+' · '+other.name)+'<small>'+relation+'：'+escapeHtml(edge.label)+'</small></button>';
+    }).join('')+'</div></div>':'';
+    const modal = document.createElement('div');
+    modal.className = 'skp-modal-backdrop';
+    modal.innerHTML = '<section class="skp-modal" role="dialog" aria-modal="true" aria-labelledby="skp-modal-title"><button class="skp-modal-close" type="button" data-skp-close aria-label="关闭">×</button><span class="skp-eyebrow">'+escapeHtml(subject.name)+' / '+escapeHtml(topic.level)+'</span><h3 id="skp-modal-title">'+escapeHtml(topic.name)+'</h3><p class="skp-modal-question">'+escapeHtml(topic.question)+'</p><div class="skp-modal-body">'+escapeHtml(topic.body)+'</div><div class="skp-practice-prompt"><b>实践任务</b><p>'+escapeHtml(topic.practice)+'</p></div>'+relatedHtml+reviewUi+'<div class="skp-modal-actions"><button type="button" class="skp-secondary" data-skp-close>稍后学习</button><button type="button" class="skp-primary" data-skp-complete="'+escapeHtml(id)+'">'+(done?'取消完成标记':'标记已学完')+'</button></div><small>学习完成标记仅表示你主动记录了本主题，不代表通过考试或获得知识认证。</small></section>';
+    document.body.appendChild(modal);
+    modal.querySelector('.skp-modal-close').focus();
+    modal.addEventListener('click', event => {
+      if (event.target === modal || event.target.closest('[data-skp-close]')) modal.remove();
+      const reviewButton=event.target.closest('[data-skp-review]');
+      if(reviewButton){
+        const quality=Number(reviewButton.dataset.skpReview);
+        const status=modal.querySelector('[data-skp-review-status]');
+        modal.querySelectorAll('[data-skp-review]').forEach(button=>button.disabled=true);
+        if(status)status.textContent='正在保存复习记录并计算排期…';
+        recordTopicReview(id,quality).then(result=>{
+          modal.remove();
+          render();
+          const nextStatus=document.querySelector('#skp-review-queue .skp-review-next');
+          if(nextStatus)nextStatus.textContent='复习记录已保存。下次计划复习：'+new Date(result.live.dueAt).toLocaleString()+'；FSRS-6 影子估算 '+result.shadow.intervalDays+' 天（不参与排期）。';
+        }).catch(error=>{
+          modal.querySelectorAll('[data-skp-review]').forEach(button=>button.disabled=false);
+          if(status)status.textContent='复习记录保存失败：'+error.message;
+        });
+        return;
+      }
+      const complete = event.target.closest('[data-skp-complete]');
+      if (!complete) return;
+      const state = readState();
+      state.completed = Array.isArray(state.completed) ? state.completed : [];
+      state.completed = state.completed.includes(id) ? state.completed.filter(value=>value!==id) : state.completed.concat(id);
+      state.updatedAt = new Date().toISOString();
+      if(!writeState(state)){
+        const body=modal.querySelector('.skp-modal-body');
+        if(body)body.textContent='学习记录未能保存。为避免覆盖原始记录，请检查浏览器存储后重试。';
+        return;
+      }
+      modal.remove();
+      render();
+    });
+    modal.addEventListener('keydown', event => { if (event.key === 'Escape') modal.remove(); });
+  }
+  function showSubject(id) {
+    const subject = subjects.find(item=>item.id===id);
+    if (!subject) return;
+    const root = document.getElementById('view');
+    const section = root && root.querySelector('#skp-subjects');
+    if (!section) return;
+    const old = root.querySelector('.skp-subject-detail');
+    if (old) old.remove();
+    const detail = document.createElement('section');
+    detail.className = 'skp-subject-detail';
+    detail.innerHTML = '<div class="skp-section-heading"><div><span class="skp-eyebrow">LEARNING PATH / '+escapeHtml(subject.group)+'</span><h3>'+subject.icon+' '+escapeHtml(subject.name)+'</h3><p>'+escapeHtml(subject.summary)+'</p></div><button type="button" data-skp-close-subject>收起 ×</button></div><div class="skp-topic-grid">'+subject.topics.map(topic=>topicCard(subject,topic)).join('')+'</div>';
+    section.after(detail);
+    detail.scrollIntoView({behavior:'smooth',block:'start'});
+  }
+  async function searchResearch(query) {
+    const target=document.getElementById('skp-research-results');
+    if(!target)return;
+    const cleanQuery=String(query||'').trim().slice(0,160);
+    if(!cleanQuery)return;
+    const cacheKey=cleanQuery.toLowerCase();
+    const maxAgeMs=6*60*60*1000;
+    const now=Date.now();
+    let cached=null;
+    try{
+      const cache=JSON.parse(localStorage.getItem(SEARCH_CACHE_KEY)||'{}');
+      if(cache&&cache[cacheKey]&&Array.isArray(cache[cacheKey].results)&&now-cache[cacheKey].fetchedAt<maxAgeMs)cached=cache[cacheKey];
+    }catch(_){}
+    let results=[];
+    let fetchedAt=now;
+    if(cached){
+      results=cached.results;
+      fetchedAt=cached.fetchedAt;
+      target.textContent='正在读取 6 小时内的 OpenAlex 检索缓存…';
+    }else{
+      target.textContent='正在连接 OpenAlex 检索学术作品…';
+      const url='https://api.openalex.org/works?search='+encodeURIComponent(cleanQuery)+'&per-page=6&sort=relevance_score:desc&select=id,doi,title,publication_year,type,authorships,primary_location,open_access';
+      try{
+        const response=await fetch(url,{headers:{Accept:'application/json'}});
+        if(!response.ok)throw new Error('OpenAlex 返回 HTTP '+response.status);
+        const data=await response.json();
+        results=Array.isArray(data.results)?data.results:[];
+        fetchedAt=Date.now();
+        try{
+          const cache=JSON.parse(localStorage.getItem(SEARCH_CACHE_KEY)||'{}');
+          cache[cacheKey]={fetchedAt,results};
+          const entries=Object.entries(cache).sort((a,b)=>b[1].fetchedAt-a[1].fetchedAt).slice(0,12);
+          localStorage.setItem(SEARCH_CACHE_KEY,JSON.stringify(Object.fromEntries(entries)));
+        }catch(_){}
+      }catch(error){
+        target.textContent='暂时无法连接科研文献接口：'+error.message+'。请稍后重试，或直接访问 OpenAlex。';
+        return;
+      }
+    }
+    target.replaceChildren();
+    if(!results.length){target.textContent='没有找到匹配结果。可尝试更短的英文关键词或同义词。';return;}
+    results.forEach(item=>{
+      const card=document.createElement('article');card.className='skp-paper';
+      const title=document.createElement('h4');title.textContent=item.title||'未提供标题';
+      const authors=Array.isArray(item.authorships)?item.authorships.slice(0,3).map(author=>author.author&&author.author.display_name).filter(Boolean).join(', '):'';
+      const isOpen=!!(item.open_access&&item.open_access.is_oa);
+      const meta=document.createElement('p');
+      meta.textContent=[item.publication_year||'年份未知',item.type||'类型未知',authors,isOpen?'开放获取标记':'未标记开放获取'].filter(Boolean).join(' · ');
+      const link=document.createElement('a');
+      const candidateUrl=item.doi||item.id||'https://openalex.org/';
+      try{const parsedUrl=new URL(candidateUrl);link.href=parsedUrl.protocol==='https:'?parsedUrl.href:'https://openalex.org/';}
+      catch(_){link.href='https://openalex.org/';}
+      link.target='_blank';link.rel='noopener noreferrer';
+      link.textContent=item.doi?'查看 DOI 原文 ↗':'查看 OpenAlex 记录 ↗';
+      card.append(title,meta,link);target.appendChild(card);
+    });
+    const note=document.createElement('small');note.className='skp-result-note';
+    const ageMinutes=Math.max(0,Math.round((Date.now()-fetchedAt)/60000));
+    note.textContent='元数据来自 OpenAlex；'+(cached?'使用本地缓存，约 '+ageMinutes+' 分钟前更新。':'刚刚查询。')+'开放获取标记不等于所有全文均可自由再分发。';
+    target.appendChild(note);
+  }
+  function activate() {
+    document.querySelectorAll('#tabbar button[data-tab]').forEach(button=>button.classList.toggle('active',button.dataset.tab==='science'));
+    const title = document.getElementById('navTitle');
+    if (title) title.textContent = 'Penny Science Lab';
+    render();
+  }
+  function restoreTab(button) {
+    document.querySelectorAll('#tabbar button[data-tab]').forEach(item=>item.classList.toggle('active',item===button));
+    const title = document.getElementById('navTitle');
+    if (title) title.textContent = button.textContent.trim();
+  }
+  function init() {
+    const nav = document.getElementById('tabbar');
+    if (!nav || nav.querySelector('[data-tab="science"]')) return;
+    const button = document.createElement('button');
+    button.type = 'button'; button.dataset.tab = 'science';
+    button.innerHTML = '<span class="ico">🧪</span>科学平台';
+    nav.prepend(button);
+    const oldHome=nav.querySelector('button[data-tab="home"]');
+    if(oldHome)oldHome.innerHTML='<span class="ico">🪐</span>天文';
+    nav.addEventListener('click', event => {
+      const target = event.target.closest('button[data-tab]');
+      if (!target) return;
+      if (target.dataset.tab === 'science') {
+        event.preventDefault(); event.stopImmediatePropagation();
+        activate();
+      } else if (document.querySelector('.science-knowledge-platform')) {
+        restoreTab(target);
+      }
+    }, true);
+    document.addEventListener('click', event => {
+      const topic = event.target.closest('[data-skp-topic]');
+      if (topic) { showTopic(topic.dataset.skpTopic); return; }
+      const subject = event.target.closest('[data-skp-subject]');
+      if (subject) { showSubject(subject.dataset.skpSubject); return; }
+      const close = event.target.closest('[data-skp-close-subject]');
+      if (close) { const detail=close.closest('.skp-subject-detail'); if(detail)detail.remove(); return; }
+      const pathButton=event.target.closest('[data-skp-build-path]');
+      if(pathButton){
+        const select=document.getElementById('skp-path-target');
+        const output=document.getElementById('skp-path-output');
+        const path=select&&output?DOMAIN.buildPath(select.value,allTopics()):{valid:false,error:'target-not-found',steps:[]};
+        if(output){
+          output.innerHTML=path.valid
+            ? '<div class="skp-path-steps">'+path.steps.map(step=>'<article class="skp-path-step '+(step.target?'is-target':'')+'"><span>'+String(step.order).padStart(2,'0')+'</span><div><small>'+escapeHtml(step.node.subjectName)+'</small><strong>'+escapeHtml(step.node.name)+'</strong></div><button type="button" data-skp-topic="'+escapeHtml(step.id)+'">打开主题 ↗</button></article>').join('')+'</div><p class="skp-path-note">共 '+path.steps.length+' 个节点；先修知识在前，目标知识点在最后。请结合教材和实测判断掌握程度。</p>'
+            : '<div class="skp-empty">知识图谱目前无法生成该路径：'+escapeHtml(path.error||'数据校验失败')+'</div>';
+        }
+        return;
+      }
+      const exportOpenData=event.target.closest('[data-skp-export-open-data]');
+      if(exportOpenData){
+        if(!exportOpenDataCsv())alert('当前没有可导出的数据记录。');
+        return;
+      }
+      const deleteExperiment=event.target.closest('[data-skp-delete-experiment]');
+      if(deleteExperiment){
+        const store=readExperimentStore();
+        if(store.locked)return;
+        const nextRecords=store.items.filter(item=>item.id!==deleteExperiment.dataset.skpDeleteExperiment);
+        if(writeExperiments(nextRecords))render();
+        return;
+      }
+      const exportStateRecovery=event.target.closest('[data-skp-export-state-recovery]');
+      if(exportStateRecovery){
+        if(stateRecoveryRaw===null){alert('浏览器未能读取原始记录，不能生成空白恢复文件。');return;}
+        const ok=downloadRawText('penny-science-original-state-'+new Date().toISOString().slice(0,10)+'.json',stateRecoveryRaw);
+        if(!ok)alert('原始记录导出失败，请检查浏览器下载权限。');
+        return;
+      }
+      const exportExperiments=event.target.closest('[data-skp-export-experiments]');
+      if(exportExperiments){
+        const store=readExperimentStore();
+        const payload=store.locked
+          ? {schemaVersion:1,exportedAt:new Date().toISOString(),recoveryRequired:true,raw:store.raw}
+          : {schemaVersion:1,exportedAt:new Date().toISOString(),source:'penny-science-local-experiment-notebook',recordCount:store.items.length,records:store.items};
+        const status=document.getElementById('skp-experiment-status');
+        if(status)status.textContent=downloadJson('penny-science-experiments-'+new Date().toISOString().slice(0,10)+'.json',payload)?'已生成 JSON 导出文件。':'浏览器未能创建导出文件。';
+        return;
+      }
+      const scroll = event.target.closest('[data-skp-scroll]');
+      if (scroll) { const id=scroll.dataset.skpScroll==='subjects'?'skp-subjects':'skp-research'; const node=document.getElementById(id); if(node)node.scrollIntoView({behavior:'smooth'}); }
+    });
+    document.addEventListener('submit', event => {
+      if(event.target.id==='skp-research-form'){
+        event.preventDefault();
+        const input=document.getElementById('skp-research-query');
+        if(input&&input.value.trim())searchResearch(input.value.trim());
+        return;
+      }
+      if(event.target.id==='skp-data-query-form'){
+        event.preventDefault();
+        const source=document.getElementById('skp-data-source');
+        const input=document.getElementById('skp-data-term');
+        const target=document.getElementById('skp-data-results');
+        if(!source||!input||!target)return;
+        const requestId=++openDataRequestId;
+        target.textContent='正在连接公共科学数据库…';
+        fetchOpenData(source.value,input.value).then(result=>{
+          if(requestId===openDataRequestId)renderOpenDataResult(result);
+        }).catch(error=>{
+          if(requestId!==openDataRequestId)return;
+          target.replaceChildren();
+          const message=document.createElement('p');
+          message.className='skp-empty';
+          message.textContent='数据查询失败：'+error.message+'。可能原因包括网络中断、浏览器跨源限制或数据源限流。';
+          const docsBySource={
+            pubchem:'https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest',
+            gbif:'https://techdocs.gbif.org/en/openapi/v1/occurrence',
+            exoplanet:'https://exoplanetarchive.ipac.caltech.edu/docs/TAP/usingTAP.html'
+          };
+          const help=document.createElement('a');
+          help.href=docsBySource[source.value]||'https://openalex.org/';
+          help.target='_blank';help.rel='noopener noreferrer';
+          help.textContent='打开该数据源的官方 API 文档 ↗';
+          target.append(message,help);
+        });
+        return;
+      }
+      if(event.target.id==='skp-experiment-form'){
+        event.preventDefault();
+        const status=document.getElementById('skp-experiment-status');
+        const store=readExperimentStore();
+        if(store.locked){if(status)status.textContent='实验记录处于保护锁定状态，拒绝覆盖原始数据。';return;}
+        const form=event.target;
+        const formData=Object.fromEntries(new FormData(form).entries());
+        const normalized=DOMAIN.normalizeExperiment(formData,subjects.map(subject=>subject.id),new Date().toISOString());
+        if(!normalized.valid){
+          if(status)status.textContent=normalized.fields?'请补全必填字段：'+normalized.fields.join('、'):'记录校验失败：'+normalized.error;
+          return;
+        }
+        if(store.items.length>=DOMAIN.MAX_EXPERIMENTS){
+          if(status)status.textContent='实验档案已达到 '+DOMAIN.MAX_EXPERIMENTS+' 条上限。请先导出备份，再删除不需要的记录。';
+          return;
+        }
+        const updated=store.items.concat(normalized.record);
+        if(!writeExperiments(updated)){
+          if(status)status.textContent='保存失败：浏览器存储不可用或空间不足，表单内容仍保留，请先复制备份。';
+          return;
+        }
+        form.reset();
+        render();
+        const nextStatus=document.getElementById('skp-experiment-status');
+        if(nextStatus)nextStatus.textContent='实验记录已保存到当前设备；尚未同步到其他设备。';
+      }
+    });
+    activate();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+  window.PennyScienceHub = {activate,render,subjects,sources,searchResearch,relationships:DOMAIN.RELATIONSHIPS};
+})();

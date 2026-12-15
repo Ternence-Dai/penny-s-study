@@ -1,0 +1,175 @@
+'use strict';
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const { URL, pathToFileURL } = require('node:url');
+const path = require('node:path');
+
+const html = fs.readFileSync('index.html','utf8');
+const worker = fs.readFileSync('service-worker.js','utf8');
+const js = fs.readFileSync('assets/js/science-knowledge-platform-v1.js','utf8');
+const domainSource = fs.readFileSync('assets/js/science-domain-v1.js','utf8');
+const css = fs.readFileSync('assets/css/science-knowledge-platform-v1.css','utf8');
+const manifest = JSON.parse(fs.readFileSync('manifest.webmanifest','utf8'));
+
+assert.doesNotThrow(()=>new vm.Script(js,{filename:'science-knowledge-platform-v1.js'}),'science platform module must parse');
+assert.doesNotThrow(()=>new vm.Script(domainSource,{filename:'science-domain-v1.js'}),'science domain module must parse');
+assert.ok(html.includes('Penny Science Lab · 全科学知识学习平台'),'document title must identify the new platform');
+assert.ok(html.includes('./assets/css/science-knowledge-platform-v1.css?v=20261215-science-v1'),'page must load the platform stylesheet');
+assert.ok(html.includes('./assets/js/science-domain-v1.js?v=20261215-domain-v1'),'page must load the domain module');
+assert.ok(html.includes('./assets/js/science-knowledge-platform-v1.js?v=20261215-science-v1'),'page must load the platform module');
+assert.ok(worker.includes("'./assets/css/science-knowledge-platform-v1.css?v=20261215-science-v1'"),'science stylesheet must be precached');
+assert.ok(worker.includes("'./assets/js/science-domain-v1.js?v=20261215-domain-v1'"),'science domain module must be precached');
+assert.ok(worker.includes("'./assets/js/science-knowledge-platform-v1.js?v=20261215-science-v1'"),'science module must be precached');
+assert.match(worker,/const CACHE_NAME = 'penny-study-shell-v51'/,'new offline shell version must invalidate stale platform shell');
+assert.ok(worker.includes("'./src/domain/index.js?v=20261215-science-review-v1'"),'existing review scheduler must be cached for offline learning');
+assert.ok(worker.includes("'/src/domain/'"),'service worker must serve the local review domain path');
+assert.match(manifest.name,/Penny Science Lab/,'installable app name must reflect the cross-disciplinary platform');
+
+for(const id of ['math','physics','chemistry','biology','computer','earth','engineering','space']){
+  assert.ok(js.includes("id:'"+id+"'"),'missing discipline '+id);
+}
+for(const source of ['OpenStax','Jupyter Book','PhET Interactive Simulations','OpenAlex','NASA Exoplanet Archive','PubChem','GBIF','Our World in Data','UCI Machine Learning Repository','NASA Earthdata Search','NOAA Climate Data Online','Materials Project','JupyterLite']){
+  assert.ok(js.includes(source),'missing open science source '+source);
+}
+assert.ok(js.includes('https://api.openalex.org/works?search='),'research discovery must query the public OpenAlex works API');
+assert.ok(js.includes('https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/'),'PubChem PUG REST must be integrated as a live public API');
+assert.ok(js.includes('https://api.gbif.org/v1/occurrence/search'),'GBIF occurrence search must be integrated as a live public API');
+assert.ok(js.includes('https://exoplanetarchive.ipac.caltech.edu/TAP/sync'),'NASA TAP query must be generated from the official service');
+assert.ok(js.includes('externalOnly:true') && js.includes('受控的同源代理'),'NASA TAP must remain an external link until a same-origin proxy is available');
+assert.ok(js.includes('select top 12 pl_name,hostname,pl_rade,pl_masse,ra,dec from ps where default_flag=1'),'NASA TAP query must be bounded and select the default parameter set');
+assert.ok(js.includes("url.searchParams.set('hasCoordinate','true')") && js.includes("url.searchParams.set('limit','12')"),'GBIF search must constrain coordinates and result volume');
+assert.ok(js.includes('MolecularFormula,MolecularWeight,IUPACName'),'PubChem query must select defined chemical properties');
+assert.ok(js.includes('DATA_CACHE_TTL = 6 * 60 * 60 * 1000'),'scientific API results must use bounded six-hour caching');
+assert.ok(js.includes("const spacing=source==='pubchem'?1000:500") && js.includes('openDataFetchQueue'),'public data API requests must be serialized and rate spaced');
+assert.ok(js.includes('setTimeout(()=>controller.abort(),20000)'),'public data API requests must have a bounded timeout');
+assert.ok(js.includes("td.textContent=value===null||value===undefined||value===''?'—':String(value)"),"external dataset values must be rendered as text, not HTML");
+assert.ok(js.includes('data-skp-export-open-data') && js.includes('exportOpenDataCsv'),'live query results must be exportable as CSV');
+assert.ok(js.includes('openDataRequestId') && js.includes('requestId===openDataRequestId'),'only the latest open-data query may update the result panel');
+assert.ok(js.includes('function safeOpenDataHref') && js.includes("url.protocol==='https:'") && js.includes('allowedHosts.includes(url.hostname)'),'cached data-source links must be HTTPS and host allowlisted');
+assert.ok(js.includes('openDataHostPolicy(result.source)'),'live API and documentation links must be selected from source-specific host policies');
+assert.ok(js.includes('https://techdocs.gbif.org/en/openapi/v1/occurrence') && js.includes('https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest'),'failed live queries must expose official source documentation');
+assert.ok(js.includes('浏览器跨源限制或数据源限流'),'failed live queries must explain browser/network/rate-limit failure modes');
+assert.ok(js.includes('maxAgeMs=6*60*60*1000'),'research searches must be cached for six hours');
+assert.ok(js.includes("const title=document.createElement('h4');title.textContent=item.title||'未提供标题';") && js.includes("meta.textContent=[item.publication_year") && js.includes("card.append(title,meta,link)"),'untrusted research metadata must be inserted as text nodes');
+assert.ok(js.includes("parsedUrl.protocol==='https:'"),'external research result links must reject non-HTTPS protocols');
+assert.ok(js.includes('localStorage.setItem(STORE_KEY'),'learning progress must persist locally');
+assert.ok(js.includes('validIds.has(id)'),'local mastery records must reject unknown topic identifiers');
+assert.ok(js.includes('data-skp-complete'),'learner can record topic completion');
+assert.ok(js.includes('data-skp-review') && js.includes('recordTopicReview'),'learners must be able to self-rate active recall');
+assert.ok(js.includes('nextReviewDate') && js.includes('replayFsrsShadow') && js.includes('fsrsRatingFromQuality'),'science reviews must reuse the existing scheduler and FSRS-6 shadow');
+assert.ok(js.includes('FSRS-6 影子估算') && js.includes('不参与排期'),'the FSRS shadow estimate must not be presented as the live due-date authority');
+assert.ok(js.includes('store.items.length>=DOMAIN.MAX_EXPERIMENTS'),'experiment notebook must not silently evict old evidence records');
+assert.ok(js.includes('stateStorageLocked') && js.includes('data-skp-export-state-recovery') && js.includes("stateRecoveryReason = 'storage-write-failed'"),'corrupt or unwritable learner state must be write-protected and recoverable');
+assert.ok(js.includes('stateRecoveryReason = \'review-entry-invalid\''),'malformed review entries must lock the science learning archive');
+assert.ok(js.includes('slice(-100)'),'science topic review history must have a bounded 100-entry retention limit');
+assert.ok(js.includes("import(REVIEW_DOMAIN_URL)"),'science reviews must dynamically reuse the repository domain module');
+assert.ok(js.includes('DOMAIN.buildPath') && js.includes('DOMAIN.connectionsFor'),'UI must use the graph domain instead of hard-coded path guesses');
+assert.ok(js.includes('DOMAIN.normalizeExperiment') && js.includes('EXPERIMENT_KEY'),'lab records must use the domain schema and a separate storage key');
+assert.ok(js.includes('store.locked'),'invalid experiment records must be write-protected');
+assert.ok(js.includes('data-skp-export-experiments'),'experiment records must have an export path');
+assert.ok(js.includes('document.querySelectorAll(\'.skp-modal-backdrop\').forEach'),'opening a related concept must not stack stale dialogs');
+assert.ok(css.includes('.skp-subject-grid') && css.includes('.skp-research-form') &&
+  css.includes('.skp-edge-list') && css.includes('.skp-experiment-record') &&
+  css.includes('.skp-review-buttons') && css.includes('.skp-due-topic') &&
+  css.includes('@media(max-width:520px)'),'platform must provide distinct graph, notebook, review and mobile layouts');
+
+// Execute the pure domain module in isolation and test the actual graph algorithms
+// and experiment validation rules, not only the existence of their source strings.
+const sandbox = { window:{}, URL };
+vm.runInNewContext(domainSource,sandbox,{filename:'science-domain-v1.js'});
+const domain = sandbox.window.PennyScienceDomain;
+assert.ok(domain,'domain module must publish its API');
+
+const ids = ['functions','statistics','mechanics','energy','reactions','electrochem',
+  'cell','ecosystem','algorithms','ml','climate','remote','materials','systems','solar','stars'];
+const nodes = ids.map(id=>({id}));
+const graphCheck = domain.validateGraph(nodes);
+assert.equal(graphCheck.valid,true,'the curated prerequisite graph must be valid');
+assert.equal(graphCheck.nodeCount,16,'graph must cover the 16 starter concepts');
+assert.equal(graphCheck.edgeCount,17,'graph must expose 17 typed relationships');
+
+const mlPath = domain.buildPath('ml',nodes);
+assert.equal(mlPath.valid,true,'ML learning path must be generated');
+assert.deepEqual(Array.from(mlPath.steps,step=>step.id),['statistics','algorithms','ml'],
+  'statistics and algorithms must precede machine learning');
+const remotePath = domain.buildPath('remote',nodes);
+assert.deepEqual(Array.from(remotePath.steps,step=>step.id),['functions','remote'],
+  'functions must precede remote-sensing analysis');
+assert.ok(domain.connectionsFor('electrochem',nodes).some(edge=>edge.type==='application'&&edge.to.id==='materials'),
+  'electrochemistry must connect to materials engineering');
+
+const cycle = domain.validateGraph([{id:'a'},{id:'b'}],[
+  {from:'a',to:'b',type:'prerequisite',label:'a before b'},
+  {from:'b',to:'a',type:'prerequisite',label:'b before a'}
+]);
+assert.equal(cycle.valid,false,'prerequisite cycles must be rejected');
+assert.ok(cycle.errors.includes('prerequisite-cycle'),'cycle diagnosis must be explicit');
+const dangling = domain.validateGraph([{id:'a'}],[{from:'a',to:'missing',type:'connection'}]);
+assert.equal(dangling.valid,false,'relationships to missing concepts must be rejected');
+
+const draft = {
+  title:'Temperature response experiment',
+  subjectId:'physics',
+  question:'How does temperature affect resistance?',
+  hypothesis:'Resistance changes with temperature.',
+  independentVariable:'Temperature (°C)',
+  dependentVariable:'Resistance (Ω)',
+  controlVariables:'Same sample and measurement current',
+  method:'Measure resistance at controlled temperature steps.',
+  observation:'Record each stabilized reading.',
+  conclusion:'Compare observed trend against the hypothesis.',
+  uncertainty:'Instrument resolution and thermal lag.',
+  sourceUrl:'https://example.org/dataset'
+};
+const normalized = domain.normalizeExperiment(draft,['physics'],'2026-12-15T00:00:00.000Z');
+assert.equal(normalized.valid,true,'complete experiment record must validate');
+assert.equal(normalized.record.schemaVersion,1,'experiment records must be versioned');
+assert.equal(normalized.record.sourceUrl,'https://example.org/dataset','HTTPS provenance must be normalized');
+assert.equal(domain.normalizeExperiment({...draft,subjectId:'unknown'},['physics']).error,'subject-invalid',
+  'experiment subject must be drawn from the supported disciplines');
+assert.equal(domain.normalizeExperiment({...draft,sourceUrl:'http://example.org'},['physics']).error,'source-url-must-be-https',
+  'non-HTTPS provenance links must be rejected');
+assert.equal(domain.normalizeExperiment({...draft,conclusion:''},['physics']).error,'required-fields-missing',
+  'records without an evidence-based conclusion must be rejected');
+const many = Array.from({length:55},(_,index)=>({...normalized.record,id:'exp-'+index}));
+assert.equal(domain.normalizeExperimentList(many,['physics']).length,50,
+  'local experiment archive must enforce its 50-record bound');
+assert.equal(domain.normalizeExperimentList([{...normalized.record,subjectId:'unknown'}],['physics']).length,0,
+  'imported experiment records must reject unknown disciplines');
+
+(async function validateSharedReviewScheduler() {
+  const scheduler = await import(pathToFileURL(path.resolve('src/domain/index.js')).href);
+  const first = scheduler.nextReviewDate({
+    reviewedAt:'2026-12-15T00:00:00.000Z',
+    quality:4,
+    previousIntervalDays:0
+  });
+  assert.equal(first.intervalDays,1,'first successful science review must use the shared one-day starter interval');
+  const second = scheduler.nextReviewDate({
+    reviewedAt:'2026-12-16T00:00:00.000Z',
+    quality:4,
+    previousIntervalDays:first.intervalDays
+  });
+  assert.equal(second.intervalDays,3,'the shared live scheduler should expand a repeated good recall interval');
+  const lapse = scheduler.nextReviewDate({
+    reviewedAt:'2026-12-19T00:00:00.000Z',
+    quality:1,
+    previousIntervalDays:3
+  });
+  assert.equal(lapse.intervalDays,1,'a failed recall must return to the shared one-day interval');
+  assert.equal(scheduler.fsrsRatingFromQuality(1),1,'forgotten recall must map to FSRS Again');
+  assert.equal(scheduler.fsrsRatingFromQuality(3),2,'difficult recall must map to FSRS Hard');
+  assert.equal(scheduler.fsrsRatingFromQuality(4),3,'good recall must map to FSRS Good');
+  assert.equal(scheduler.fsrsRatingFromQuality(5),4,'easy recall must map to FSRS Easy');
+  const shadow = scheduler.replayFsrsShadow([
+    {at:Date.parse('2026-12-15T00:00:00.000Z'),rating:3},
+    {at:Date.parse('2026-12-16T00:00:00.000Z'),rating:4},
+    {at:Date.parse('2026-12-19T00:00:00.000Z'),rating:3}
+  ]);
+  assert.ok(shadow && shadow.intervalDays>=1,'FSRS-6 shadow replay must return a nonzero research estimate');
+  console.log('Penny Science Platform integration, prerequisite graph, experiment schema, shared live scheduler, FSRS-6 shadow and offline-shell checks passed.');
+})().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});

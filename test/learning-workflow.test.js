@@ -297,5 +297,6 @@ test("static wiring: classroom inserts the section after topicMap; page precache
   assert.ok(workerSource.includes(
     "'./assets/css/learning-workflow-v1.css?v=20261211-workflow-v1'"),
     "service worker must precache the workflow stylesheet");
-  assert.match(workerSource, /const CACHE_NAME = 'penny-study-shell-v45'/);
+  assert.match(workerSource, /const CACHE_NAME = 'penny-study-shell-v\d+'/,
+    'the offline shell must use an explicit versioned cache key');
 });

@@ -1,7 +1,7 @@
 {
-  "name": "星赛通 · 天文竞赛学习中心",
-  "short_name": "星赛通",
-  "description": "小学与初中天文知识学习、专项练习和模拟竞赛",
+  "name": "Penny Science Lab · 全科学知识学习平台",
+  "short_name": "Penny Science",
+  "description": "跨学科科学知识、科研发现、开放数据、实验记录与天文竞赛学习",
   "lang": "zh-CN",
   "start_url": "./",
   "scope": "./",
