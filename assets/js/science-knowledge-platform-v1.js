@@ -163,7 +163,11 @@
         const authors = Array.isArray(item.authorships) ? item.authorships.slice(0,3).map(author=>author.author && author.author.display_name).filter(Boolean).join(', ') : '';
         meta.textContent = [item.publication_year || '年份未知', item.type || '类型未知', authors].filter(Boolean).join(' · ');
         const link = document.createElement('a');
-        link.href = item.doi || item.id || 'https://openalex.org/';
+        const candidateUrl = item.doi || item.id || 'https://openalex.org/';
+        try {
+          const parsedUrl = new URL(candidateUrl);
+          link.href = parsedUrl.protocol === 'https:' ? parsedUrl.href : 'https://openalex.org/';
+        } catch (_) { link.href = 'https://openalex.org/'; }
         link.target = '_blank'; link.rel = 'noopener noreferrer';
         link.textContent = item.doi ? '查看 DOI 原文 ↗' : '查看 OpenAlex 记录 ↗';
         card.append(title,meta,link);
