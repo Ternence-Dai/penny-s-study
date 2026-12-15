@@ -35,15 +35,15 @@ assert.ok(html.includes('./assets/js/science-practice-bank-v1.js?v=20261215-prac
 assert.ok(html.includes('./assets/js/science-lesson-content-v1.js?v=20261215-lessons-v1'),'page must load structured lesson content before the platform UI');
 assert.ok(html.includes('./assets/css/science-data-workbench-v1.css?v=20261215-data-workbench-v6'),'page must load local data workbench styles');
 assert.ok(html.includes('./assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v6'),'page must load the local data workbench module');
-assert.ok(worker.includes("'./assets/css/science-knowledge-platform-v1.css?v=20261215-full-lessons-v1'"),'science stylesheet must be precached');
+assert.ok(worker.includes("'./assets/css/science-knowledge-platform-v1.css?v=20261215-learning-artifacts-v1'"),'science stylesheet must be precached');
 assert.ok(worker.includes("'./assets/js/science-domain-v1.js?v=20261215-daily-plan-v1'"),'science domain module must be precached');
-assert.ok(worker.includes("'./assets/js/science-knowledge-platform-v1.js?v=20261215-full-lessons-v1'"),'science module must be precached');
+assert.ok(worker.includes("'./assets/js/science-knowledge-platform-v1.js?v=20261215-learning-artifacts-v1'"),'science module must be precached');
 assert.ok(worker.includes("'./assets/js/science-topic-evidence-v1.js?v=20261215-evidence-registry-v1'"),'topic evidence registry must be precached');
 assert.ok(worker.includes("'./assets/js/science-practice-bank-v1.js?v=20261215-practice-bank-v2'"),'formative practice bank must be precached');
 assert.ok(worker.includes("'./assets/js/science-lesson-content-v1.js?v=20261215-lessons-v1'"),'full science lesson content must be precached for offline study');
 assert.ok(worker.includes("'./assets/css/science-data-workbench-v1.css?v=20261215-data-workbench-v6'"),'data workbench stylesheet must be precached');
 assert.ok(worker.includes("'./assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v6'"),'data workbench module must be precached');
-assert.match(worker,/const CACHE_NAME = 'penny-study-shell-v63'/,'new offline shell version must invalidate stale platform shell');
+assert.match(worker,/const CACHE_NAME = 'penny-study-shell-v64'/,'new offline shell version must invalidate stale platform shell');
 assert.ok(worker.includes("'./src/domain/index.js?v=20261215-science-review-v1'"),'existing review scheduler must be cached for offline learning');
 assert.ok(worker.includes("'/src/domain/'"),'service worker must serve the local review domain path');
 assert.match(manifest.name,/Penny Science Lab/,'installable app name must reflect the cross-disciplinary platform');
