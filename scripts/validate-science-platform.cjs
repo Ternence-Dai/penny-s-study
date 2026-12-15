@@ -100,6 +100,7 @@ assert.ok(dataWorkbenchSource.includes('加载模拟示例数据') && dataWorkbe
 assert.ok(dataWorkbenchSource.includes('const formulaLike =') && dataWorkbenchSource.includes('test(text)'), 'CSV export must mitigate spreadsheet formulas and control-character prefixes');
 assert.ok(dataWorkbenchSource.includes('安全导出当前视图 CSV'), 'CSV export action must identify the filtered working view without claiming automatic data cleaning');
 assert.ok(dataWorkbenchSource.includes('penny-science:import-dataset') && dataWorkbenchSource.includes('function importExternalDataset'), 'local workbench must receive supported public API records via the dataset import event');
+assert.ok(dataWorkbenchSource.includes("['openalex', 'pubchem', 'gbif', 'exoplanet']"), 'NASA Exoplanet Archive must be an allowed source for local workbench import');
 assert.ok(js.includes('data-skp-import-open-data') && js.includes('data-skp-import-research') && js.includes("source: 'openalex'"), 'OpenAlex, PubChem and GBIF results must expose a workbench import action');
 assert.ok(dataWorkbenchSource.includes('function filterRows') && dataWorkbenchSource.includes('function removeDuplicateRows') && dataWorkbenchSource.includes('function trimRows'), 'workbench must filter data and provide reversible cleaning primitives');
 assert.ok(dataWorkbenchSource.includes('function correlationMatrix') && dataWorkbenchSource.includes('Pearson r'), 'workbench must provide pairwise multivariate correlation analysis');
