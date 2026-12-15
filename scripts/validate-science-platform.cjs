@@ -41,6 +41,8 @@ assert.ok(js.includes('select top 12 pl_name,hostname,pl_rade,pl_masse,ra,dec fr
 assert.ok(js.includes("url.searchParams.set('hasCoordinate','true')") && js.includes("url.searchParams.set('limit','12')"),'GBIF search must constrain coordinates and result volume');
 assert.ok(js.includes('MolecularFormula,MolecularWeight,IUPACName'),'PubChem query must select defined chemical properties');
 assert.ok(js.includes('DATA_CACHE_TTL = 6 * 60 * 60 * 1000'),'scientific API results must use bounded six-hour caching');
+assert.ok(js.includes("const spacing=source==='pubchem'?1000:500") && js.includes('openDataFetchQueue'),'public data API requests must be serialized and rate spaced');
+assert.ok(js.includes('setTimeout(()=>controller.abort(),20000)'),'public data API requests must have a bounded timeout');
 assert.ok(js.includes("td.textContent=value===null||value===undefined||value===''?'—':String(value)"),"external dataset values must be rendered as text, not HTML");
 assert.ok(js.includes('data-skp-export-open-data') && js.includes('exportOpenDataCsv'),'live query results must be exportable as CSV');
 assert.ok(js.includes('openDataRequestId') && js.includes('requestId===openDataRequestId'),'only the latest open-data query may update the result panel');
