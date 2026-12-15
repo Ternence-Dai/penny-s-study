@@ -433,3 +433,103 @@ test('practical learning artifacts persist as drafts, submit with self-review an
     await context.close();
   }
 });
+
+
+test('learning portfolio aggregates, filters, exports and reopens course artifacts', async (t) => {
+  const session = await openWorkbench(t);
+  if (!session) return;
+  const { context, page } = session;
+  try {
+    await page.locator('#tabbar button[data-tab="science"]').click();
+    await page.waitForSelector('.science-knowledge-platform');
+    await page.locator('[data-skp-subject="physics"]').click();
+
+    const mechanicsButton = page.locator('.skp-subject-detail [data-skp-topic="mechanics"]');
+    await mechanicsButton.click();
+    const mechanicsForm = page.locator('[data-skp-artifact-form][data-skp-artifact-topic="mechanics"]');
+    await mechanicsForm.waitFor();
+    await mechanicsForm.locator('textarea[name="workSummary"]').fill(
+      '完成小车运动视频逐帧定位，整理位置时间表，计算速度和加速度，并保存拟合过程与结果。'
+    );
+    await mechanicsForm.locator('textarea[name="evidence"]').fill(
+      '证据：视频帧号 001-120、标尺标定记录、原始位置表和本机计算工作表。'
+    );
+    await mechanicsForm.locator('textarea[name="reflection"]').fill(
+      '反思：像素标定和视频帧率可能引入系统误差，后续需要用独立距离测量复核。'
+    );
+    await mechanicsForm.locator('[data-skp-artifact-action="save"]').click();
+    await page.waitForFunction(() =>
+      document.querySelector('[data-skp-artifact-status]')?.textContent.includes('已写入当前设备')
+    );
+    await page.keyboard.press('Escape');
+
+    await page.locator('.skp-subject-detail [data-skp-topic="energy"]').click();
+    const energyForm = page.locator('[data-skp-artifact-form][data-skp-artifact-topic="energy"]');
+    await energyForm.waitFor();
+    await energyForm.locator('textarea[name="workSummary"]').fill(
+      '完成量热实验的系统边界定义，记录水样质量和温升，计算吸热量并比较电输入能量与理想估算。'
+    );
+    await energyForm.locator('textarea[name="evidence"]').fill(
+      '证据：温度记录表、质量记录、加热电压电流与计时读数，以及计算表。'
+    );
+    await energyForm.locator('textarea[name="reflection"]').fill(
+      '反思：容器热容量和环境散热尚未完全量化，下一轮将做空白实验并估算热损失。'
+    );
+    for (const key of ['accuracy','method','evidence','limitations']) {
+      await energyForm.locator('select[name="score_' + key + '"]').selectOption('2');
+    }
+    await energyForm.locator('[data-skp-artifact-action="submit"]').click();
+    await page.waitForFunction(() =>
+      document.querySelector('[data-skp-artifact-badge]')?.textContent === '已提交'
+    );
+    await page.keyboard.press('Escape');
+    await page.locator('.skp-subject-detail [data-skp-close-subject]').click();
+
+    await page.locator('[data-skp-open-portfolio]').click();
+    await page.waitForSelector('.skp-portfolio-page');
+    assert.equal(await page.locator('.skp-portfolio-metrics article').count(), 4);
+    assert.equal(await page.locator('[data-skp-portfolio-record]').count(), 2);
+    assert.match(await page.locator('.skp-portfolio-metrics').innerText(), /2/);
+    assert.match(await page.locator('.skp-portfolio-subjects').innerText(), /物理学/);
+    assert.match(await page.locator('.skp-portfolio-subjects').innerText(), /1 \/ 2/);
+
+    const subjectFilter = page.locator('[data-skp-portfolio-filter="subject"]');
+    const statusFilter = page.locator('[data-skp-portfolio-filter="status"]');
+    await subjectFilter.selectOption('chemistry');
+    assert.match(await page.locator('[data-skp-portfolio-result-count]').innerText(), /0 \/ 2/);
+    await subjectFilter.selectOption('');
+    await statusFilter.selectOption('submitted');
+    assert.equal(await page.locator('[data-skp-portfolio-record]:visible').count(), 1);
+    assert.match(await page.locator('[data-skp-portfolio-record]:visible').innerText(), /能量与热力学/);
+    await statusFilter.selectOption('');
+    await page.locator('[data-skp-portfolio-search]').fill('小车');
+    assert.equal(await page.locator('[data-skp-portfolio-record]:visible').count(), 1);
+    assert.match(await page.locator('[data-skp-portfolio-record]:visible').innerText(), /力学与运动/);
+    await page.locator('[data-skp-portfolio-search]').fill('');
+
+    const downloadPromise = page.waitForEvent('download');
+    await page.locator('[data-skp-export-portfolio]').click();
+    const download = await downloadPromise;
+    assert.match(download.suggestedFilename(), /^penny-science-learning-portfolio-\d{4}-\d{2}-\d{2}\.json$/);
+
+    await page.locator('[data-skp-portfolio-record] [data-skp-topic="mechanics"]').click();
+    const editForm = page.locator('[data-skp-artifact-form][data-skp-artifact-topic="mechanics"]');
+    await editForm.waitFor();
+    assert.match(await editForm.locator('textarea[name="workSummary"]').inputValue(), /小车运动视频逐帧定位/);
+    await editForm.locator('textarea[name="workSummary"]').fill(
+      '更新：完成小车运动视频逐帧定位，整理位置时间表，计算速度和加速度，并复查拟合残差与不确定度。'
+    );
+    await editForm.locator('[data-skp-artifact-action="save"]').click();
+    await page.waitForFunction(() =>
+      document.querySelector('[data-skp-artifact-status]')?.textContent.includes('已写入当前设备')
+    );
+    await page.keyboard.press('Escape');
+    await page.locator('[data-skp-back-portfolio]').click();
+    await page.locator('[data-skp-open-portfolio]').click();
+    await page.waitForSelector('.skp-portfolio-page');
+    assert.match(await page.locator('[data-skp-portfolio-record][data-subject="physics"]').first().innerText(), /更新：完成小车运动视频/);
+    assertClean(session);
+  } finally {
+    await context.close();
+  }
+});
