@@ -78,15 +78,16 @@
     return {completed,reviewed,streak:Number.isFinite(state.streak) ? Math.max(0, state.streak) : 0};
   }
   function readExperimentStore() {
+    let raw=null;
     try {
-      const raw=localStorage.getItem(EXPERIMENT_KEY);
+      raw=localStorage.getItem(EXPERIMENT_KEY);
       if(raw===null)return {items:[],locked:false,raw:null};
       const parsed=JSON.parse(raw);
       if(!Array.isArray(parsed))return {items:[],locked:true,raw,reason:'记录格式不是数组'};
       const items=DOMAIN.normalizeExperimentList(parsed,subjects.map(subject=>subject.id));
       if(items.length!==parsed.length)return {items,locked:true,raw,reason:'部分记录字段不完整或来源链接不安全'};
       return {items,locked:false,raw};
-    } catch (_) { return {items:[],locked:true,raw:null,reason:'本地实验记录无法解析'}; }
+    } catch (_) { return {items:[],locked:true,raw,reason:'本地实验记录无法解析'}; }
   }
   function writeExperiments(items) {
     try { localStorage.setItem(EXPERIMENT_KEY,JSON.stringify(items.slice(-DOMAIN.MAX_EXPERIMENTS))); return true; }
