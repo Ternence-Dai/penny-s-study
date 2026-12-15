@@ -118,4 +118,4 @@ assert.ok(worker.includes("'/assets/data/'") && worker.includes("'.json'"),
 assert.ok(worker.includes('PRECACHED_URLS.has(url.href)') &&
           worker.includes('if (url.search && !PRECACHED_URLS.has(url.href)) return;'),
   'runtime cache must serve exact precached versioned assets while skipping arbitrary query variants');
-console.log('StarStudy PWA manifest, offline shell and versioned script checks passed.');
+console.log('Penny Science Lab PWA manifest, offline shell and versioned script checks passed.');
