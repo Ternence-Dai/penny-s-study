@@ -46,6 +46,7 @@ assert.ok(js.includes('https://exoplanetarchive.ipac.caltech.edu/TAP/sync'),'NAS
 assert.ok(js.includes('requestEndpoint=definition.endpoint(term)') && js.includes('metadata.map(column=>column&&column.name)'),'NASA TAP requests and result normalization must use the same-origin response and support structured TAP JSON tables');
 assert.ok(js.includes("'/api/exoplanet?name='") && js.includes('officialEndpoint'),'NASA Exoplanet Archive must be queried through the same-origin Pages Function while retaining the official TAP source URL');
 assert.ok(js.includes('select top 50 pl_name,hostname,pl_rade,pl_masse,ra,dec from ps where default_flag=1'),'NASA TAP query must be bounded and select the default parameter set');
+const syntaxRoots = fs.readFileSync('scripts/check-js-syntax.cjs','utf8');
 const nasaProxy = fs.readFileSync('functions/api/exoplanet.js','utf8');
 const pagesRoutes = JSON.parse(fs.readFileSync('_routes.json','utf8'));
 assert.equal(pagesRoutes.version,1,'Pages Functions route manifest must use version 1');
@@ -54,6 +55,10 @@ assert.deepEqual(pagesRoutes.exclude,[],'static page paths must remain served as
 assert.ok(nasaProxy.includes("https://exoplanetarchive.ipac.caltech.edu") && nasaProxy.includes('select top ') && nasaProxy.includes('MAX_ROWS = 100'),'NASA proxy must target only the fixed archive host and cap queries at 100 rows');
 assert.ok(nasaProxy.includes("request.method !== 'GET'") && nasaProxy.includes('MAX_RESPONSE_BYTES = 512 * 1024') && nasaProxy.includes('setTimeout(() => controller.abort(), 15000)'),'NASA proxy must be read-only and bound method, response size, and upstream duration');
 assert.ok(nasaProxy.includes('upper(pl_name) like upper(') && nasaProxy.includes('redirect: \'error\''),'NASA proxy must validate bounded search terms and disallow upstream redirects');
+assert.ok(nasaProxy.includes('cf: { cacheTtl: 300, cacheEverything: true }'),'NASA upstream queries must use a short, bounded edge cache');
+assert.ok(nasaProxy.includes('TextEncoder().encode(raw).byteLength'),'NASA proxy response size must be checked in UTF-8 bytes, not JavaScript character count');
+assert.ok(syntaxRoots.includes('"functions"'),'shared JS syntax gate must parse deployed Pages Functions');
+
 assert.ok(js.includes("url.searchParams.set('hasCoordinate','true')") && js.includes("url.searchParams.set('limit',String(limit))") && js.includes("url.searchParams.set('offset',String(offset))") && js.includes('Math.min(300,100000-offset'),'GBIF search must constrain coordinates, dynamic page size, and safe offsets');
 assert.ok(js.includes('MolecularFormula,MolecularWeight,IUPACName'),'PubChem query must select defined chemical properties');
 assert.ok(js.includes('DATA_CACHE_TTL = 6 * 60 * 60 * 1000'),'scientific API results must use bounded six-hour caching');

@@ -336,7 +336,7 @@
       const controller=new AbortController();
       const timeout=setTimeout(()=>controller.abort(),20000);
       try {
-        return await fetch(endpoint,{headers:{Accept:'application/json'},signal:controller.signal});
+        return await fetch(endpoint,{headers:{Accept:'application/json'},credentials:'omit',cache:'no-store',signal:controller.signal});
       } finally {
         clearTimeout(timeout);
       }

@@ -99,6 +99,7 @@ export async function onRequest({ request }) {
       method: 'GET',
       headers: { Accept: 'application/json' },
       redirect: 'error',
+      cf: { cacheTtl: 300, cacheEverything: true },
       signal: controller.signal
     });
 
@@ -115,7 +116,7 @@ export async function onRequest({ request }) {
     }
 
     const raw = await upstream.text();
-    if (raw.length > MAX_RESPONSE_BYTES) {
+    if (new TextEncoder().encode(raw).byteLength > MAX_RESPONSE_BYTES) {
       return jsonResponse({ error: 'NASA response exceeded the 512 KB response limit.' }, 502);
     }
 

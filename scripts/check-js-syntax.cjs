@@ -8,7 +8,7 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
 const root = process.cwd();
-const roots = ["assets/js", "src", "test", "tests", "scripts"];
+const roots = ["assets/js", "src", "test", "tests", "scripts", "functions"];
 const extensions = new Set([".js", ".cjs", ".mjs"]);
 const files = [];
 
