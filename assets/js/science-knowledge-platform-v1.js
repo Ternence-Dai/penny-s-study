@@ -602,6 +602,49 @@
     setTimeout(()=>URL.revokeObjectURL(url),0);
     return true;
   }
+
+  function renderDailyPlan(root) {
+    const previous = root.querySelector('#skp-daily-plan');
+    if (previous) previous.remove();
+    const state = readState();
+    const supportedGoals = [15,30,45,60];
+    const goal = supportedGoals.includes(state.dailyPlanMinutes) ? state.dailyPlanMinutes : 30;
+    const p = progress();
+    const plan = DOMAIN.buildDailyPlan({
+      topics: allTopics(),
+      completed: p.completed,
+      reviewQueue: reviewSummary(state).due,
+      minutesAvailable: goal,
+      now: Date.now()
+    });
+    const tasks = plan.tasks.map((task,index) =>
+      '<article class="skp-daily-task skp-daily-task--'+task.type+'">'+
+        '<span class="skp-daily-task-number">'+String(index+1).padStart(2,'0')+'</span>'+
+        '<div class="skp-daily-task-copy"><div><span class="skp-daily-task-type">'+(task.type==='review'?'到期复习':'新主题')+'</span><span class="skp-daily-task-time">'+task.minutes+' 分钟</span></div>'+
+        '<strong>'+escapeHtml(task.subjectName+' · '+task.title)+'</strong><small>'+escapeHtml(task.reason)+'</small></div>'+
+        '<button type="button" data-skp-topic="'+escapeHtml(task.topicId)+'">'+(task.type==='review'?'开始复习':'开始学习')+' ↗</button>'+
+      '</article>'
+    ).join('');
+    const emptyText = plan.dueReviewCount === 0 && plan.remainingLearningCount === 0
+      ? '当前 16 个入门主题均已标记完成，也没有到期复习。可以从知识图谱选择进阶主题，或开展一个科研数据实验。'
+      : plan.tasks.length === 0
+        ? '当前时间预算不足以容纳下一项主题。请增加今日学习时间，或先完成已解锁主题的先修知识。'
+        : '本次时间预算内没有可安排的任务。请检查知识图谱中的先修关系。';
+    const section = document.createElement('section');
+    section.className = 'skp-section skp-daily-plan';
+    section.id = 'skp-daily-plan';
+    section.innerHTML =
+      '<div class="skp-section-heading"><div><span class="skp-eyebrow">TODAY / PERSONAL STUDY QUEUE</span><h3>今日学习任务</h3><p>先处理已到期的主动回忆，再安排先修条件满足的新知识。任务由本机进度和知识图谱确定，不依赖黑箱推荐。</p></div>'+
+      '<label class="skp-daily-goal" for="skp-plan-minutes"><span>今日可用时间</span><select id="skp-plan-minutes" '+(stateStorageLocked?'disabled':'')+'>'+supportedGoals.map(value=>'<option value="'+value+'" '+(goal===value?'selected':'')+'>'+value+' 分钟</option>').join('')+'</select></label></div>'+
+      '<div class="skp-daily-summary"><article><span>计划安排</span><strong>'+plan.plannedMinutes+' / '+plan.minutesAvailable+' 分钟</strong></article><article><span>到期复习</span><strong>'+plan.dueReviewCount+'</strong></article><article><span>等待先修</span><strong>'+plan.blockedTopicCount+'</strong></article></div>'+
+      '<div class="skp-daily-task-list">'+(tasks||'<p class="skp-empty">'+emptyText+'</p>')+'</div>'+
+      '<p class="skp-daily-note">安排依据：到期记录按最早到期时间优先；新主题必须满足图谱中全部先修条件。复习任务按 5 分钟估算，主题学习时长沿用课程建议值。完成或复习后，计划会根据实际记录重新计算。</p>'+
+      '<span id="skp-daily-plan-status" class="skp-daily-status" role="status" aria-live="polite"></span>';
+    const anchor = root.querySelector('#skp-subjects');
+    if (anchor) anchor.before(section);
+    else root.querySelector('.science-knowledge-platform').appendChild(section);
+  }
+
   function renderReviewQueue(root) {
     const summary=reviewSummary();
     const section=document.createElement('section');
@@ -709,6 +752,7 @@
       warning.innerHTML='<strong>科学学习记录已锁定保护。</strong>'+escapeHtml(recoveryMessage)+(stateRecoveryRaw!==null?' <button type="button" data-skp-export-state-recovery>导出原始记录</button>':'');
       root.querySelector('.science-knowledge-platform').prepend(warning);
     }
+    renderDailyPlan(root);
     renderKnowledgeGraph(root);
     renderReviewQueue(root);
     renderOpenDataLab(root);
@@ -989,6 +1033,25 @@
       }
       const scroll = event.target.closest('[data-skp-scroll]');
       if (scroll) { const id=scroll.dataset.skpScroll==='subjects'?'skp-subjects':'skp-research'; const node=document.getElementById(id); if(node)node.scrollIntoView({behavior:'smooth'}); }
+    });
+    document.addEventListener('change', event => {
+      if (event.target.id !== 'skp-plan-minutes') return;
+      const minutes = Number(event.target.value);
+      if (![15,30,45,60].includes(minutes)) return;
+      if (stateStorageLocked) {
+        const status = document.getElementById('skp-daily-plan-status');
+        if (status) status.textContent = '本机学习记录处于保护锁定状态，未修改今日时间预算。';
+        return;
+      }
+      const state = readState();
+      state.dailyPlanMinutes = minutes;
+      state.updatedAt = new Date().toISOString();
+      if (!writeState(state)) {
+        const status = document.getElementById('skp-daily-plan-status');
+        if (status) status.textContent = '今日时间预算未能保存，请检查浏览器本地存储。';
+        return;
+      }
+      render();
     });
     document.addEventListener('submit', event => {
       if(event.target.id==='skp-research-form'){
