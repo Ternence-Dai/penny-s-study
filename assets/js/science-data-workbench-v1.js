@@ -135,6 +135,7 @@
     }
     const normalized = headers.map(value => String(value || '').trim().toLocaleLowerCase());
     if (normalized.some(value => !value)) throw new TypeError('表头存在空字段，请先补齐列名。');
+    if (headers.some(value => String(value).length > 120)) throw new RangeError('字段名超过 120 个字符。');
     if (new Set(normalized).size !== normalized.length) throw new TypeError('表头存在重复字段名，请先去重。');
   }
 
@@ -231,7 +232,7 @@
 
   function buildHistogram(values, requestedBins) {
     const numbers = (Array.isArray(values) ? values : [])
-      .map(value => Number(value))
+      .map(value => value === null || value === undefined || String(value).trim() === '' ? NaN : Number(value))
       .filter(Number.isFinite);
     if (!numbers.length) return [];
     const min = Math.min(...numbers);
@@ -270,7 +271,7 @@
     function quote(value, column) {
       let text = asCell(value);
       const trimmed = text.trim();
-      const formulaLike = /^[=+\-@\\t\\r]/.test(trimmed);
+      const formulaLike = /^[=+\-@]/.test(trimmed) || /^[\t\r]/.test(trimmed);
       const numericText = trimmed !== '' && Number.isFinite(Number(trimmed));
       if (typeof value === 'string' && formulaLike && !numericColumns.has(column) && !numericText) text = "'" + text;
       return '"' + text.replace(/"/g, '""') + '"';
