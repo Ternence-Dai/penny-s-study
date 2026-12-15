@@ -41,7 +41,8 @@ test('NASA TAP proxy issues a fixed bounded query and returns allowlisted planet
     const query = target.searchParams.get('query');
     assert.match(query, /^select top 2 pl_name,hostname,pl_rade,pl_masse,ra,dec from ps /);
     assert.match(query, /default_flag=1/);
-    assert.match(query, /upper\(pl_name\) like upper\('%Kepler-186%'\)/);
+    assert.match(query, /upper\(hostname\)=upper\('Kepler-186'\)/);
+    assert.match(query, /upper\(pl_name\) like upper\('Kepler-186 %'\)/);
     assert.match(query, /order by pl_name$/);
     assert.equal(target.searchParams.get('format'), 'json');
     return new Response(JSON.stringify([{

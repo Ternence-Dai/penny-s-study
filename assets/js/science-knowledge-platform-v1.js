@@ -358,9 +358,9 @@
         endpoint:value=>'/api/exoplanet?name='+encodeURIComponent(value)+'&limit=50',
         officialEndpoint:value=>{
           const escaped=value.replace(/'/g,"''");
-          const nameFilter=/^[A-Za-z][A-Za-z0-9. -]*\\d+$/.test(value)
+          const nameFilter=/^[A-Za-z][A-Za-z0-9. -]*\d+$/.test(value)
             ?"(upper(hostname)=upper('"+escaped+"') or upper(pl_name)=upper('"+escaped+"') or upper(pl_name) like upper('"+escaped+" %'))"
-            :/\\s+[A-Za-z]$/i.test(value)
+            :/\s+[A-Za-z]$/i.test(value)
               ?"upper(pl_name)=upper('"+escaped+"')"
               :"upper(pl_name) like upper('%"+escaped+"%')";
           const sql="select top 50 pl_name,hostname,pl_rade,pl_masse,ra,dec from ps where default_flag=1 and "+nameFilter+" order by pl_name";
