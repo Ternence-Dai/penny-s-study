@@ -84,10 +84,10 @@ test('future, malformed and unknown review rows are ignored', () => {
 test('daily plan validates time limits, graph integrity and duplicate topic ids', () => {
   assert.throws(() => domain.buildDailyPlan({
     topics, edges, completed: [], reviewQueue: [], minutesAvailable: 0, now
-  }), RangeError);
+  }), /5 到 240/);
   assert.throws(() => domain.buildDailyPlan({
     topics, edges, completed: [], reviewQueue: [], minutesAvailable: 15.5, now
-  }), RangeError);
+  }), /5 到 240/);
   assert.throws(() => domain.buildDailyPlan({
     topics: topics.concat(topics[0]), edges, completed: [], reviewQueue: [], minutesAvailable: 30, now
   }), /知识图谱无效/);
