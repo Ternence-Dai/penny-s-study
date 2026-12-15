@@ -289,7 +289,7 @@ body[data-workspace="study"] .science-knowledge-platform{--skp-ink:#f0f5ff;--skp
 .skp-artifact-field{display:grid;gap:6px}
 .skp-artifact-field>span{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px;color:#e1f1e9;font-size:10px;font-weight:850}
 .skp-artifact-field>span b{color:#d8bc8e;font-size:8px;font-weight:700}
-.skp-artifact-field textarea{width:100%;min-height:80px;padding:10px 11px;border:1px solid #476b69;border-radius:8px;background:#102a35;color:#edf7f2;font:11px/1.75 inherit;resize:vertical}
+.skp-artifact-field textarea{width:100%;min-height:80px;padding:10px 11px;border:1px solid #476b69;border-radius:8px;background:#102a35;color:#edf7f2;font:inherit;font-size:11px;line-height:1.75;resize:vertical}
 .skp-artifact-field textarea::placeholder{color:#789b9a}
 .skp-artifact-field textarea:focus,.skp-artifact-rubric select:focus{outline:3px solid #80cdb5;outline-offset:2px;border-color:#80cdb5}
 .skp-artifact-rubric{display:grid;gap:8px;margin:2px 0 0;padding:12px;border:1px solid #49675f;border-radius:9px}
