@@ -249,7 +249,7 @@ test('science topic knowledge check renders and records formative feedback', asy
     assert.equal(answerResult.completed, completionBefore);
     assert.match(answerResult.feedback, /牛顿第二定律/);
     assert.match(await page.locator('[data-skp-quiz-summary]').innerText(), /1 次答题 · 1 次答对/);
-    await page.locator('[data-skp-quiz-retry]').click();
+    await page.locator('.skp-quiz-question-card[data-skp-question-id="mechanics-core-01"] [data-skp-quiz-retry]').click();
     await page.locator('#skp-quiz-mechanics-a').check();
     await page.locator('[data-skp-quiz-submit]').click();
     await page.waitForFunction(() =>
@@ -308,6 +308,56 @@ test('all eight science categories open substantial local lessons', async (t) =>
       await page.locator('.skp-subject-detail [data-skp-close-subject]').click();
       await page.waitForSelector('.skp-subject-detail', { state:'detached' });
     }
+    assertClean(session);
+  } finally {
+    await context.close();
+  }
+});
+
+
+test('all four mechanics practice levels can be completed and tracked independently', async (t) => {
+  const session = await openWorkbench(t);
+  if (!session) return;
+  const { context, page } = session;
+  try {
+    await page.locator('#tabbar button[data-tab="science"]').click();
+    await page.locator('[data-skp-subject="physics"]').click();
+    await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').click();
+    const section = page.locator('[data-skp-topic-quiz][data-skp-topic-id="mechanics"]');
+    await section.waitFor();
+    assert.equal(await section.locator('[data-skp-question-id]').count(), 4);
+    assert.match(await section.innerText(), /基础回忆/);
+    assert.match(await section.innerText(), /概念理解/);
+    assert.match(await section.innerText(), /应用计算/);
+    assert.match(await section.innerText(), /分析诊断/);
+    const answerPlan = [
+      ['mechanics-core-01','skp-quiz-mechanics-d'],
+      ['mechanics-core-02','skp-quiz-mechanics-02-b'],
+      ['mechanics-core-03','skp-quiz-mechanics-03-b'],
+      ['mechanics-core-04','skp-quiz-mechanics-04-c'],
+    ];
+    for (const [questionId,inputId] of answerPlan) {
+      const card = section.locator('[data-skp-question-id="' + questionId + '"]');
+      await card.locator('#' + inputId).check();
+      await card.locator('[data-skp-quiz-submit]').click();
+      await page.waitForFunction((id) =>
+        document.querySelector('[data-skp-question-id="' + id + '"] [data-skp-quiz-feedback]')?.dataset.result === 'correct',
+        questionId
+      );
+    }
+    assert.match(await section.locator('.skp-quiz-progress').innerText(), /4 \/ 4 个不同题目/);
+    const result = await page.evaluate(() => {
+      const state = JSON.parse(localStorage.getItem('penny-science-hub-v1') || '{}');
+      const attempts = Array.isArray(state.topicQuizAttempts) ? state.topicQuizAttempts : [];
+      return {
+        mechanicsAttempts: attempts.filter(row => row.topicId === 'mechanics'),
+        mechanicsCompleted: Array.isArray(state.completed) && state.completed.includes('mechanics')
+      };
+    });
+    assert.equal(result.mechanicsAttempts.length, 4);
+    assert.deepEqual(result.mechanicsAttempts.map(row => row.questionId), answerPlan.map(row => row[0]));
+    assert.equal(result.mechanicsAttempts.every(row => row.correct), true);
+    assert.equal(result.mechanicsCompleted, false);
     assertClean(session);
   } finally {
     await context.close();
