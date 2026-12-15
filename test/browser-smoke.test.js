@@ -207,3 +207,62 @@ test('NASA exoplanet panel is mounted without loading data', async (t) => {
     await context.close();
   }
 });
+
+
+test('science topic knowledge check renders and records formative feedback', async (t) => {
+  const session = await openWorkbench(t);
+  if (!session) return;
+  const { context, page } = session;
+  try {
+    await page.locator('#tabbar button[data-tab="science"]').click();
+    await page.waitForSelector('.science-knowledge-platform');
+    await page.locator('[data-skp-subject="physics"]').click();
+    await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').click();
+    await page.waitForSelector('.skp-topic-evidence');
+    await page.waitForSelector('[data-skp-topic-quiz]');
+    assert.match(await page.locator('.skp-topic-evidence').innerText(), /待人工审核/);
+    assert.match(await page.locator('.skp-topic-evidence').innerText(), /OpenStax/);
+    assert.match(await page.locator('.skp-topic-quiz').innerText(), /合力保持不变/);
+    const completionBefore = await page.evaluate(() => {
+      const state = JSON.parse(localStorage.getItem('penny-science-hub-v1') || '{}');
+      return Array.isArray(state.completed) ? state.completed.includes('mechanics') : false;
+    });
+    await page.locator('#skp-quiz-mechanics-d').check();
+    await page.locator('[data-skp-quiz-submit]').click();
+    await page.waitForFunction(() =>
+      document.querySelector('[data-skp-quiz-feedback]')?.textContent.includes('回答正确。')
+    );
+    const answerResult = await page.evaluate(() => {
+      const state = JSON.parse(localStorage.getItem('penny-science-hub-v1') || '{}');
+      const attempts = Array.isArray(state.topicQuizAttempts) ? state.topicQuizAttempts : [];
+      return {
+        last: attempts[attempts.length - 1],
+        attemptCount: attempts.length,
+        completed: Array.isArray(state.completed) ? state.completed.includes('mechanics') : false,
+        feedback: document.querySelector('[data-skp-quiz-feedback]')?.textContent || ''
+      };
+    });
+    assert.equal(answerResult.attemptCount, 1);
+    assert.equal(answerResult.last.topicId, 'mechanics');
+    assert.equal(answerResult.last.selectedOptionId, 'd');
+    assert.equal(answerResult.last.correct, true);
+    assert.equal(answerResult.completed, completionBefore);
+    assert.match(answerResult.feedback, /牛顿第二定律/);
+    assert.match(await page.locator('[data-skp-quiz-summary]').innerText(), /1 次答题 · 1 次答对/);
+    await page.locator('[data-skp-quiz-retry]').click();
+    await page.locator('#skp-quiz-mechanics-a').check();
+    await page.locator('[data-skp-quiz-submit]').click();
+    await page.waitForFunction(() =>
+      document.querySelector('[data-skp-quiz-feedback]')?.textContent.includes('这次没有答对。')
+    );
+    const retryResult = await page.evaluate(() => {
+      const state = JSON.parse(localStorage.getItem('penny-science-hub-v1') || '{}');
+      return Array.isArray(state.topicQuizAttempts) ? state.topicQuizAttempts : [];
+    });
+    assert.equal(retryResult.length, 2);
+    assert.equal(retryResult[1].correct, false);
+    assertClean(session);
+  } finally {
+    await context.close();
+  }
+});
