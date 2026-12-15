@@ -9,7 +9,8 @@ A cross-disciplinary scientific learning environment combining a knowledge atlas
 - Eight-domain science atlas and a prerequisite-aware graph with typed cross-disciplinary and engineering-application relationships
 - Structured learning topics, self-recall ratings, due-review queue, and local progress records
 - Shared live review scheduling through the repository's existing domain module, with FSRS-6 shadow estimates clearly separated from live scheduling
-- OpenAlex research discovery with a six-hour local cache and 13 open-education, Notebook, research, simulation, and scientific-data resource entry points
+- OpenAlex research discovery and a scientific data lab with PubChem compound-property and GBIF occurrence queries, six-hour local caches, safe text rendering, and CSV export; NASA Exoplanet Archive TAP queries open through the official endpoint because a static site cannot assume cross-origin response access
+- 13 open-education, Notebook, research, simulation, and scientific-data resource entry points
 - Versioned local experiment notebook for questions, hypotheses, variables, methods, observations, conclusions, uncertainty, and JSON export
 - Preserved astronomy competition workflows: sourced question bank, six-type grading, timed exams, wrong-answer review, and astronomy exploration
 
