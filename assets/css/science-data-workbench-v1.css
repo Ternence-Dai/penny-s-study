@@ -1,0 +1,59 @@
+/* Penny Science local data workbench */
+.pdw-workbench{margin:26px 0 34px;padding:clamp(16px,2.6vw,26px);border:1px solid #426d72;border-radius:16px;background:linear-gradient(145deg,#102831 0%,#12283b 52%,#14283c 100%);color:#e5f2f2;box-shadow:0 18px 42px #07131d44}
+.pdw-heading,.pdw-dataset-head,.pdw-chart-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.pdw-kicker{display:inline-block;margin-bottom:8px;color:#83d6cb;font-size:9px;font-weight:900;letter-spacing:.16em}
+.pdw-heading h3{margin:0;color:#f3fbfb;font-size:clamp(20px,3vw,27px);letter-spacing:-.035em}
+.pdw-heading p{max-width:700px;margin:8px 0 0;color:#a9c4ca;font-size:12px;line-height:1.75}
+.pdw-local-mark{flex:0 0 auto;padding:7px 10px;border:1px solid #4f8780;border-radius:7px;background:#173e42;color:#a9efe0;font-size:8px;font-weight:900;letter-spacing:.08em}
+.pdw-import-row{display:grid;grid-template-columns:minmax(220px,.8fr) minmax(0,1.2fr);gap:13px;margin-top:19px}
+.pdw-upload{display:flex;align-items:center;gap:13px;min-height:84px;padding:14px;border:1px dashed #65a79c;border-radius:11px;background:#183c43;cursor:pointer;transition:background .18s,border-color .18s}
+.pdw-upload:hover,.pdw-upload:focus-within{border-color:#a1f0df;background:#1b4a4b}
+.pdw-upload input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.pdw-upload-icon{display:grid;place-items:center;flex:0 0 42px;height:42px;border-radius:10px;background:#255c5b;color:#d4fff0;font-size:25px}
+.pdw-upload strong,.pdw-upload small{display:block}
+.pdw-upload strong{color:#e6fffa;font-size:13px}
+.pdw-upload small{margin-top:5px;color:#9fc5c4;font-size:10px}
+.pdw-import-hint{display:flex;flex-direction:column;justify-content:center;gap:6px;padding:13px 16px;border:1px solid #365d67;border-radius:10px;background:#142f3b;color:#a9c3ca;font-size:10px}
+.pdw-import-hint b{margin-bottom:1px;color:#d8eeee;font-size:11px}
+.pdw-status{margin-top:11px;padding:9px 12px;border-left:3px solid #58aaa0;background:#173a42;color:#a9d4d0;font-size:10px;line-height:1.6}
+.pdw-content{display:grid;gap:12px;margin-top:14px}
+.pdw-empty-state{padding:23px;border:1px dashed #426d72;border-radius:10px;background:#122d39;text-align:center}
+.pdw-empty-state strong{color:#d9f2ed;font-size:13px}
+.pdw-empty-state p{max-width:560px;margin:8px auto 0;color:#94b3bb;font-size:11px;line-height:1.7}
+.pdw-dataset-head{align-items:center;padding:11px 13px;border:1px solid #3b646d;border-radius:9px;background:#173844}
+.pdw-dataset-head strong,.pdw-dataset-head small{display:block;overflow-wrap:anywhere}
+.pdw-dataset-head strong{color:#e6f5f3;font-size:12px}
+.pdw-dataset-head small{margin-top:4px;color:#8fb2b7;font-size:9px}
+.pdw-actions{display:flex;flex-wrap:wrap;gap:7px}
+.pdw-action{min-height:34px;padding:7px 10px;border:1px solid #557681;border-radius:7px;background:#1a3948;color:#cfe1e4;font-size:9px;font-weight:800;cursor:pointer}
+.pdw-action-primary{border-color:#5caaa0;background:#23615f;color:#e1fff5}
+.pdw-action:hover{filter:brightness(1.15)}
+.pdw-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.pdw-metric{display:flex;flex-direction:column;gap:6px;padding:12px;border:1px solid #385c68;border-radius:9px;background:#153541}
+.pdw-metric span{color:#9abac0;font-size:9px}
+.pdw-metric strong{color:#effbf8;font-size:22px;font-variant-numeric:tabular-nums}
+.pdw-panel{min-width:0;padding:14px;border:1px solid #355c67;border-radius:10px;background:#122e3a}
+.pdw-panel h4{margin:0;color:#e1f4f0;font-size:12px}
+.pdw-panel-note{margin:5px 0 11px;color:#8faeb6;font-size:9px;line-height:1.65}
+.pdw-table-wrap{width:100%;overflow:auto;border:1px solid #355965;border-radius:8px}
+.pdw-table{width:100%;min-width:560px;border-collapse:collapse;font-size:9px}
+.pdw-table th{padding:9px 10px;background:#1b414c;color:#9edbd1;text-align:left;white-space:nowrap}
+.pdw-table td{max-width:260px;padding:8px 10px;border-top:1px solid #294c57;color:#d1e1e3;overflow-wrap:anywhere;line-height:1.55}
+.pdw-table tbody tr:nth-child(even){background:#173743}
+.pdw-chart-header{align-items:center}
+.pdw-select{max-width:min(46%,280px);min-height:36px;padding:7px 10px;border:1px solid #49717a;border-radius:7px;background:#0f2935;color:#e1f4f0;font-size:10px}
+.pdw-chart-caption{margin:12px 0;color:#9bc4c4;font-size:9px;line-height:1.6}
+.pdw-bars{display:grid;gap:9px;padding:3px 0}
+.pdw-bar-row{display:grid;gap:5px}
+.pdw-bar-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#b9d2d3;font-size:9px}
+.pdw-bar-meta span{overflow-wrap:anywhere}
+.pdw-bar-meta strong{color:#e4f8f1;font-variant-numeric:tabular-nums}
+.pdw-bar-track{height:9px;overflow:hidden;border-radius:20px;background:#203f4d}
+.pdw-bar-fill{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#397d87,#78d2b7)}
+.pdw-numeric-stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pdw-numeric-stats span{padding:7px 9px;border:1px solid #385d66;border-radius:7px;background:#173a43;color:#9bbdc0;font-size:9px}
+.pdw-numeric-stats b{color:#dff7ed;font-variant-numeric:tabular-nums}
+@media(max-width:700px){.pdw-import-row{grid-template-columns:1fr}.pdw-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.pdw-dataset-head{align-items:flex-start;flex-direction:column}.pdw-actions{width:100%}.pdw-action{flex:1}.pdw-heading{flex-direction:column}.pdw-local-mark{order:-1}.pdw-chart-header{align-items:flex-start;flex-direction:column}.pdw-select{max-width:100%;width:100%}}
+@media(prefers-reduced-motion:reduce){.pdw-upload{transition:none}}
+
+.pdw-demo-warning{display:block;max-width:720px;margin-top:7px;padding:7px 9px;border-left:3px solid #d1a15c;border-radius:4px;background:#3e3428;color:#f3ddb4!important;font-size:9px!important;line-height:1.65}
