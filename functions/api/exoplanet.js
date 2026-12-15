@@ -142,7 +142,16 @@ export async function onRequest({ request }) {
     if (error && error.name === 'AbortError') {
       return jsonResponse({ error: 'NASA Exoplanet Archive request timed out after 15 seconds.' }, 504);
     }
-    return jsonResponse({ error: 'NASA Exoplanet Archive is temporarily unavailable.' }, 502);
+    const diagnostic = {
+      name: String(error && error.name || 'Error').slice(0, 48),
+      message: String(error && error.message || '').slice(0, 180),
+      causeCode: String(error && error.cause && error.cause.code || '').slice(0, 48)
+    };
+    console.error('[nasa-exoplanet-proxy] upstream request failed', diagnostic);
+    return jsonResponse({
+      error: 'NASA Exoplanet Archive is temporarily unavailable.',
+      diagnostic
+    }, 502);
   } finally {
     clearTimeout(timeout);
   }
