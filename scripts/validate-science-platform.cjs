@@ -121,7 +121,7 @@ const artifactModel = artifactSandbox.window.PennyScienceArtifacts;
 assert.equal(artifactModel.version,'1.0.0');
 assert.equal(artifactModel.criteria.length,4,'learning portfolio must contain four self-assessment criteria');
 assert.ok(js.includes('readLearningArtifacts') && js.includes('saveLearningArtifact') && js.includes('data-skp-artifact-action'),'lesson view must persist and operate on learning portfolio records');
-assert.ok(js.includes("reviewerStatus:'not-reviewed'"),'learner submission must never imply expert review');
+assert.ok(artifactSource.includes("reviewerStatus:'not-reviewed'"),'learner submission must never imply expert review');
 assert.ok(css.includes('.skp-lesson-artifact') && css.includes('.skp-artifact-rubric-item'),'learning portfolio must have a responsive styled form and rubric');
 assert.ok(css.includes('.skp-full-lesson') && css.includes('.skp-lesson-example') && css.includes('.skp-lesson-activity'),'full lesson view must style explanations, worked examples and practical activities');
 assert.ok(practiceSource.includes('review-needed') && practiceSource.includes('exactly-four-options-required') && practiceSource.includes('all-four-cognitive-levels-required'),'formative question bank must validate four cognitive levels and remain explicitly unreviewed');
