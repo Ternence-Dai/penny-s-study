@@ -609,3 +609,73 @@ test('local evidence attachments persist in IndexedDB, download byte-for-byte an
     await context.close();
   }
 });
+
+
+test('complete ZIP backup packages portfolio metadata and original IndexedDB attachment bytes', async (t) => {
+  const session = await openWorkbench(t);
+  if (!session) return;
+  const { context, page } = session;
+  const csv = 'time_s,voltage_V,current_A\n0,0.91,0.10\n1,0.87,0.20\n';
+  try {
+    await page.locator('#tabbar button[data-tab="science"]').click();
+    await page.waitForSelector('.science-knowledge-platform');
+    await page.locator('[data-skp-subject="physics"]').click();
+    await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').click();
+    const manager = page.locator('[data-skp-evidence-files][data-skp-evidence-topic="mechanics"]').first();
+    await manager.waitFor();
+    await manager.locator('[data-skp-evidence-upload]').setInputFiles({
+      name:'bench-voltage.csv',
+      mimeType:'text/csv',
+      buffer:Buffer.from(csv,'utf8')
+    });
+    await manager.locator('.skp-evidence-file-row').waitFor();
+    await page.keyboard.press('Escape');
+    await page.locator('.skp-subject-detail [data-skp-close-subject]').click();
+    await page.locator('[data-skp-open-portfolio]').click();
+    await page.waitForSelector('.skp-portfolio-page');
+
+    const downloadPromise = page.waitForEvent('download');
+    await page.locator('[data-skp-export-backup]').click();
+    const download = await downloadPromise;
+    assert.match(download.suggestedFilename(), /^penny-science-learning-backup-\d{4}-\d{2}-\d{2}\.zip$/);
+    const archivePath = await download.path();
+    assert.ok(archivePath,'complete backup must be downloaded as a real file');
+    const archive = await readFile(archivePath);
+    const eocdSignature = Buffer.from([0x50,0x4b,0x05,0x06]);
+    const eocd = archive.lastIndexOf(eocdSignature);
+    assert.ok(eocd >= 0,'ZIP end-of-central-directory must be present');
+    const entryCount = archive.readUInt16LE(eocd + 10);
+    let cursor = archive.readUInt32LE(eocd + 16);
+    const entries = new Map();
+    for (let i=0;i<entryCount;i++) {
+      assert.equal(archive.readUInt32LE(cursor),0x02014b50,'central directory entry signature must be valid');
+      const size = archive.readUInt32LE(cursor + 24);
+      const nameLength = archive.readUInt16LE(cursor + 28);
+      const extraLength = archive.readUInt16LE(cursor + 30);
+      const commentLength = archive.readUInt16LE(cursor + 32);
+      const localOffset = archive.readUInt32LE(cursor + 42);
+      const name = archive.subarray(cursor + 46,cursor + 46 + nameLength).toString('utf8');
+      assert.equal(archive.readUInt32LE(localOffset),0x04034b50,'local file header must be valid');
+      const localNameLength = archive.readUInt16LE(localOffset + 26);
+      const localExtraLength = archive.readUInt16LE(localOffset + 28);
+      const dataStart = localOffset + 30 + localNameLength + localExtraLength;
+      entries.set(name,archive.subarray(dataStart,dataStart + size));
+      cursor += 46 + nameLength + extraLength + commentLength;
+    }
+    assert.ok(entries.has('backup.json'),'ZIP must contain the full learning backup manifest');
+    const attachmentPath = Array.from(entries.keys()).find(name =>
+      name.startsWith('attachments/mechanics/') && name.endsWith('-bench-voltage.csv')
+    );
+    assert.ok(attachmentPath,'ZIP must contain the original topic evidence file');
+    assert.equal(entries.get(attachmentPath).toString('utf8'),csv,'ZIP evidence bytes must equal the original upload');
+    const manifest = JSON.parse(entries.get('backup.json').toString('utf8'));
+    assert.equal(manifest.format,'penny-science-learning-backup');
+    assert.equal(manifest.attachmentCount,1);
+    const manifestFile = manifest.attachmentManifest.find(row=>row.topicId==='mechanics')
+      ?.files.find(file=>file.name==='bench-voltage.csv');
+    assert.equal(manifestFile.archivePath,attachmentPath,'manifest archive path must resolve to the bundled binary');
+    assertClean(session);
+  } finally {
+    await context.close();
+  }
+});
