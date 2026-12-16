@@ -116,9 +116,27 @@
   }
 
   function makePath(points) {
-    return points.map((point, index) =>
+    const segments = [];
+    let segment = [];
+    let previousYear = null;
+    for (const point of points) {
+      if (!Number.isFinite(point.y)) {
+        if (segment.length) segments.push(segment);
+        segment = [];
+        previousYear = null;
+        continue;
+      }
+      if (previousYear !== null && Number.isFinite(point.year) && point.year !== previousYear + 1) {
+        if (segment.length) segments.push(segment);
+        segment = [];
+      }
+      segment.push(point);
+      previousYear = Number.isFinite(point.year) ? point.year : null;
+    }
+    if (segment.length) segments.push(segment);
+    return segments.map(items => items.map((point, index) =>
       (index === 0 ? 'M' : 'L') + format(point.x, 2) + ' ' + format(point.y, 2)
-    ).join(' ');
+    ).join(' ')).join(' ');
   }
 
   function renderChart(series, selectedIndex) {
@@ -137,7 +155,7 @@
     const plotHeight = height - top - bottom;
     const x = year => left + (year - firstYear) / Math.max(1, lastYear - firstYear) * plotWidth;
     const y = value => top + (yMax - value) / (yMax - yMin) * plotHeight;
-    const annualPoints = series.map(row => ({ x: x(row.year), y: y(row.anomalyC) }));
+    const annualPoints = series.map(row => ({ year: row.year, x: x(row.year), y: y(row.anomalyC) }));
     const rollingPoints = series.map((row, index) => ({
       year: row.year, x: x(row.year), y: rolling[index] === null ? null : y(rolling[index])
     })).filter(point => point.y !== null);
@@ -183,7 +201,7 @@
       '<article><span>最新 5 年平均</span><strong>' + format(fiveYear, 2) + '</strong><small>°C 异常</small></article>' +
       '<article><span>首末年度异常差</span><strong>' + (change >= 0 ? '+' : '') + format(change, 2) + '</strong><small>°C（不是绝对气温差）</small></article>' +
       '<article><span>完整年度样本</span><strong>' + series.length + '</strong><small>' + first.year + '—' + latest.year + '</small></article></div>' +
-      renderChart(series, selectedIndex) +
+      '<div class="skp-gistemp-chart-wrap">' + renderChart(series, selectedIndex) + '</div>' +
       '<div class="skp-gistemp-year-control"><label for="skp-gistemp-year">选择年份</label><input id="skp-gistemp-year" type="range" min="0" max="' + (series.length - 1) + '" step="1" value="' + selectedIndex + '" data-gistemp-index><strong data-gistemp-selected-year>' + selected.year + '</strong></div>' +
       '<p class="skp-gistemp-readout" data-gistemp-selected-value aria-live="polite">所选年份的年度异常为 <strong>' + format(selected.anomalyC, 2) + ' °C</strong>；5 年滑动均值为 <strong>' + format(rollingAverage(series, selectedIndex, 5), 2) + ' °C</strong>。</p>' +
       '<p class="skp-gistemp-retrieved">本次读取时间：' + retrievedAt + '。只显示 NASA 已发布年度 J-D 数值的完整年度；当前未完成年度的 “***” 不参与年度均值。</p>';
@@ -222,9 +240,6 @@
       if (chart && oldReadout) {
         const wrapper = output.querySelector('.skp-gistemp-chart-wrap');
         if (wrapper) wrapper.innerHTML = renderChart(series, safeIndex);
-        else {
-          chart.outerHTML = renderChart(series, safeIndex).replace(/^.*?(<svg)/s, '$1');
-        }
       }
     }
   }
@@ -264,8 +279,7 @@
         cachedDataset = dataset;
       }
       if (output) {
-        output.innerHTML = '<div class="skp-gistemp-chart-wrap">' +
-          renderResult(dataset.series, dataset.retrievedAt, dataset.series.length - 1) + '</div>';
+        output.innerHTML = renderResult(dataset.series, dataset.retrievedAt, dataset.series.length - 1);
       }
       if (status) {
         const first = dataset.series[0].year;
