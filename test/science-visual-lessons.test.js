@@ -46,3 +46,39 @@ test('figures state that they are original schematics rather than measurements o
     assert.match(api.render(topicId), /不是实测数据或教材原图/);
   }
 });
+
+
+test('all 16 topic figures expose three guided visual stages with grounded SVG focus targets', () => {
+  assert.deepEqual(Array.from(api.guidedTopicIds), expectedTopics);
+  for (const topicId of expectedTopics) {
+    const figure = api.get(topicId);
+    const steps = api.getGuidedSteps(topicId);
+    assert.equal(steps.length, 3, topicId + ' must have three guided visual stages');
+    steps.forEach((step,index) => {
+      assert.ok(step.title.length > 1, topicId + ' stage ' + index + ' needs a short action label');
+      assert.ok(step.note.length > 15, topicId + ' stage ' + index + ' needs a useful explanation');
+      assert.ok(step.focus.length > 0, topicId + ' stage ' + index + ' needs one or more visual focus targets');
+      for (const target of step.focus) {
+        assert.ok(figure.svg.includes('class="' + target) || figure.svg.includes(' ' + target + '"'),
+          topicId + ' stage ' + index + ' target ' + target + ' must exist in its actual SVG');
+      }
+    });
+    const html = api.render(topicId, null, {interactive:true});
+    assert.match(html, /data-visual-stage="0"/);
+    assert.match(html, /class="skp-visual-lesson__stepper"/);
+    assert.match(html, /data-skp-visual-step="0"[^>]+aria-pressed="true"/);
+    assert.match(html, /data-skp-visual-step="1"/);
+    assert.match(html, /data-skp-visual-step="2"/);
+    assert.match(html, /data-skp-visual-step-note aria-live="polite"/);
+    assert.match(html, /is-visual-focus/);
+    assert.doesNotMatch(api.render(topicId), /skp-visual-lesson__stepper/,
+      'homepage diagram cards stay compact; guided stages appear inside full lessons');
+  }
+});
+
+test('guided diagram interaction is mounted by event delegation and keeps accessible button state', () => {
+  assert.match(source, /container\.addEventListener\('click'/);
+  assert.match(source, /control\.setAttribute\('aria-pressed', active \? 'true' : 'false'\)/);
+  assert.match(source, /step\.focus\.forEach/);
+  assert.match(source, /data-skp-visual-step-note/);
+});
