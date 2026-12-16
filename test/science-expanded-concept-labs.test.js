@@ -11,6 +11,8 @@ const sandbox = { window: {} };
 vm.runInNewContext(source, sandbox, { filename: 'science-concept-labs-v1.js' });
 const expandedSource = fs.readFileSync(path.resolve(here, '../assets/js/science-expanded-concept-labs-v1.js'), 'utf8');
 vm.runInNewContext(expandedSource, sandbox, { filename: 'science-expanded-concept-labs-v1.js' });
+const expandedV2Source = fs.readFileSync(path.resolve(here, '../assets/js/science-expanded-concept-labs-v2.js'), 'utf8');
+vm.runInNewContext(expandedV2Source, sandbox, { filename: 'science-expanded-concept-labs-v2.js' });
 const labs = sandbox.window.PennyScienceConceptLabs;
 
 test('the next four science topics are registered as interactive labs', () => {
@@ -87,4 +89,43 @@ test('new labs clamp parameter boundaries and reject unsupported topic IDs', () 
   assert.equal(labs.calculate('solar', { semiMajorAxis: 99, eccentricity: 1, phaseDeg: 720 }).semiMajorAxis, 5);
   assert.equal(labs.calculate('solar', { semiMajorAxis: 99, eccentricity: 1, phaseDeg: 720 }).eccentricity, 0.8);
   assert.throws(() => labs.calculate('not-a-topic', {}), /未知/);
+});
+
+
+test('remote sensing lab computes a bounded NDVI index and explains the teaching threshold', () => {
+  const result = labs.calculate('remote', { redReflectance: 8, nirReflectance: 55 });
+  assert.ok(Math.abs(result.ndvi - (47 / 63)) < 1e-12);
+  assert.equal(result.interpretation, '较高植被指数（教学阈值）');
+  assert.equal(labs.calculate('remote', { redReflectance: 0, nirReflectance: 0 }).ndvi, 0);
+  assert.equal(labs.calculate('remote', { redReflectance: 100, nirReflectance: -10 }).redReflectance, 60);
+  assert.match(labs.render('remote'), /data-concept-topic="remote"/);
+  assert.match(labs.renderOutput('remote', result), /NDVI/);
+  assert.match(labs.renderOutput('remote', result), /role="img"/);
+});
+
+test('materials lab exposes normalized illustrative strength trends, not measured MPa', () => {
+  const reference = labs.calculate('materials', { grainSize: 20, porosity: 0 });
+  const finer = labs.calculate('materials', { grainSize: 10, porosity: 0 });
+  const porous = labs.calculate('materials', { grainSize: 20, porosity: 20 });
+  assert.equal(reference.relativeStrengthIndex, 1);
+  assert.ok(finer.relativeStrengthIndex > reference.relativeStrengthIndex);
+  assert.ok(porous.relativeStrengthIndex < reference.relativeStrengthIndex);
+  assert.ok(reference.relativeStrengthIndex >= 0 && reference.relativeStrengthIndex <= 3);
+  assert.match(labs.render('materials'), /data-concept-topic="materials"/);
+  assert.match(labs.renderOutput('materials', reference), /微观组织/);
+  assert.match(labs.renderOutput('materials', reference), /示意趋势/);
+});
+
+test('stellar evolution lab links mass to luminosity, temperature, and approximate main-sequence lifetime', () => {
+  const solar = labs.calculate('stars', { massSolar: 1 });
+  const heavier = labs.calculate('stars', { massSolar: 2 });
+  assert.ok(Math.abs(solar.luminositySolar - 1) < 1e-12);
+  assert.ok(Math.abs(solar.temperatureK - 5772) < 1e-9);
+  assert.ok(Math.abs(solar.mainSequenceLifetimeGyr - 10) < 1e-12);
+  assert.ok(heavier.luminositySolar > solar.luminositySolar);
+  assert.ok(heavier.temperatureK > solar.temperatureK);
+  assert.ok(heavier.mainSequenceLifetimeGyr < solar.mainSequenceLifetimeGyr);
+  assert.match(labs.render('stars'), /data-concept-topic="stars"/);
+  assert.match(labs.renderOutput('stars', solar), /赫罗图/);
+  assert.match(labs.renderOutput('stars', solar), /近似标度关系/);
 });
