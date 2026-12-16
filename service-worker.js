@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'penny-study-shell-v80';
+const CACHE_NAME = 'penny-study-shell-v81';
 const APP_SHELL = [
   './',
   './index.html',
@@ -58,6 +58,8 @@ const APP_SHELL = [
   './assets/js/science-climate-case-v1.js?v=20261216-gistemp-case-v1',
   './assets/js/science-noaa-co2-case-v1.js?v=20261216-noaa-co2-v1',
   './assets/js/science-knowledge-platform-v1.js?v=20261216-noaa-co2-v1',
+  './assets/js/science-studio-shell-v1.js?v=20261216-studio-rebuild-v1',
+  './assets/css/science-studio-shell-v1.css?v=20261216-studio-rebuild-v1',
   './assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v6'
 ];
 const PRECACHED_URLS = new Set(APP_SHELL.map(asset => new URL(asset, self.location.href).href));
