@@ -295,6 +295,22 @@ const fs = require('node:fs');
     await page.waitForSelector('.skp-modal [data-motion-lab]');
     const motionHeading = await page.locator('.skp-motion-head h5').innerText();
     if (!motionHeading.includes('运动学数据实验台')) throw new Error('Mechanics course did not mount the interactive motion lab');
+    const projectileLab = page.locator('.skp-modal [data-concept-topic="mechanics"]');
+    if (await projectileLab.count() !== 1) throw new Error('Mechanics course did not mount the parameter-driven projectile lab');
+    await projectileLab.locator('[data-concept-field="angleDeg"]').evaluate(node => {
+      node.value = '60';
+      node.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const projectileInteraction = await projectileLab.evaluate(node => ({
+      angle: node.querySelector('[data-concept-value="angleDeg"]')?.textContent || '',
+      range: node.querySelector('.skp-concept-lab-metrics article:nth-child(2) strong')?.textContent || '',
+      chart: !!node.querySelector('svg[aria-labelledby="skp-mechanics-title skp-mechanics-desc"]'),
+      explanation: node.querySelector('[data-concept-output]')?.innerText || ''
+    }));
+    if (projectileInteraction.angle !== '60' || projectileInteraction.range !== '35.35' ||
+        !projectileInteraction.chart || !projectileInteraction.explanation.includes('vₓ')) {
+      throw new Error('Projectile experiment did not update its value, graph and explanation after input: ' + JSON.stringify(projectileInteraction));
+    }
     await page.locator('[data-motion-action="sample"]').click();
     const syntheticDisclosure = await page.locator('[data-motion-status]').innerText();
     if (!syntheticDisclosure.includes('合成演示数据（非真实实验测量）')) {
@@ -1028,6 +1044,7 @@ const fs = require('node:fs');
         './assets/css/science-concept-labs-v1.css?v=20261216-concept-labs-v1',
         './assets/js/science-stoichiometry-lab-v1.js?v=20261216-stoichiometry-lab-v1',
         './assets/js/science-concept-labs-v1.js?v=20261216-concept-labs-v1',
+        './assets/js/science-expanded-concept-labs-v1.js?v=20261216-expanded-labs-v1',
         './assets/js/science-knowledge-platform-v1.js?v=20261216-concept-labs-v1'
       ];
       const assets = await Promise.all(required.map(async path => ({
