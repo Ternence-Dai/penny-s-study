@@ -334,6 +334,26 @@ const fs = require('node:fs');
       throw new Error('Guided visual stage did not update its SVG highlights, explanation and accessible state: ' + JSON.stringify(visualStepState));
     }
     await visualStepper.locator('[data-skp-visual-step="0"]').click();
+    const lessonReadingDetails = page.locator('.skp-modal .skp-lesson-reading');
+    if (await lessonReadingDetails.count() !== 3 ||
+        await page.locator('.skp-modal details[open]').count() !== 0) {
+      throw new Error('Visual-first course should keep long-form explanation collapsed until the learner opens it');
+    }
+    await lessonReadingDetails.first().locator('summary').click();
+    if (!(await lessonReadingDetails.first().evaluate(node => node.open))) {
+      throw new Error('A learner must be able to expand an individual section explanation');
+    }
+    const textToggle = page.locator('.skp-modal [data-skp-lesson-text-toggle]');
+    await textToggle.click();
+    const expandedTextCount = await page.locator('.skp-modal details[open]').count();
+    if (expandedTextCount < 7 || (await textToggle.innerText()) !== '收起全部文字') {
+      throw new Error('Expand-all control did not reveal all course explanations, example and practice content');
+    }
+    await textToggle.click();
+    if (await page.locator('.skp-modal details[open]').count() !== 0 ||
+        (await textToggle.innerText()) !== '展开全部文字') {
+      throw new Error('Collapse-all control did not restore the visual-first reading layout');
+    }
     const motionHeading = await page.locator('.skp-motion-head h5').innerText();
     if (!motionHeading.includes('运动学数据实验台')) throw new Error('Mechanics course did not mount the interactive motion lab');
     const projectileLab = page.locator('.skp-modal [data-concept-topic="mechanics"]');
