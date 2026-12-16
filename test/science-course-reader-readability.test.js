@@ -23,6 +23,14 @@ test('mobile course reader keeps body copy at or above 15px', () => {
   assert.match(mobile, /\.skp-modal\s*\{[^}]*width:calc\(100vw - 12px\)/s);
 });
 
+test('lesson workspace provides working chapter navigation and progress states', () => {
+  assert.match(ui, /data-skp-lesson-jump/);
+  assert.match(ui, /targetSection\.scrollIntoView\(\{behavior:'smooth',block:'start'\}\)/);
+  assert.match(ui, /navigationItem\.classList\.toggle\('is-complete',toggle\.checked\)/);
+  assert.match(reader, /\.skp-lesson-layout\s*\{[^}]*grid-template-columns:minmax\(190px,230px\)/s);
+  assert.match(reader, /@media\(max-width:900px\)/);
+});
+
 test('reader upgrade stays scoped and does not change the pending-review state', () => {
   assert.match(reader, /\.skp-modal \.skp-lesson-section p/);
   assert.match(reader, /\.skp-modal \.skp-topic-evidence/);
