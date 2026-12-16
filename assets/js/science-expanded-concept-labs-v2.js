@@ -244,7 +244,7 @@
       '<text x="310" y="225" text-anchor="middle" class="skp-concept-chart-caption">转录：T → U；翻译：每 3 个 RNA 碱基对应 1 个密码子</text></svg>' +
       '<section class="skp-concept-sequence-grid"><article><strong>原始 DNA（5′→3′）</strong><div class="skp-concept-sequence">' + result.original.dna + '</div><strong>原始 mRNA</strong><div class="skp-concept-codons">' + codonMarkup(result.original) + '</div><strong>原始蛋白质简写</strong><div class="skp-concept-sequence">' + protein(result.original) + '</div></article>' +
       '<article><strong>当前 DNA（5′→3′）</strong><div class="skp-concept-sequence">' + result.mutated.dna + '</div><strong>当前 mRNA</strong><div class="skp-concept-codons">' + codonMarkup(result.mutated) + '</div><strong>当前蛋白质简写</strong><div class="skp-concept-sequence">' + protein(result.mutated) + '</div></article></section>' +
-      '<p class="skp-concept-lab-equation">当前位点：第 ' + result.mutation.position + ' 位，' + result.mutation.originalBase + ' → ' + result.mutation.replacementBase + '；密码子：' + (result.mutation.originalCodon || '—') + ' → ' + (result.mutation.mutatedCodon || '—') + '。</p>' +
+      '<p class="skp-concept-lab-equation">DNA → mRNA → 蛋白质；当前位点：第 ' + result.mutation.position + ' 位，' + result.mutation.originalBase + ' → ' + result.mutation.replacementBase + '；密码子：' + (result.mutation.originalCodon || '—') + ' → ' + (result.mutation.mutatedCodon || '—') + '。</p>' +
       '<p class="skp-concept-lab-explain">' + (result.mutated.startCodonIntact ? '起始密码子 AUG 保持完整。' : '起始密码子 AUG 已改变，真实细胞中的翻译起始可能受影响。') +
       ' 本模型只比较序列翻译结果，不等于真实蛋白质功能或疾病预测。</p>' +
       sourceLink('https://www.ncbi.nlm.nih.gov/books/NBK21050/','NCBI：DNA → RNA → protein');
