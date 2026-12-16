@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'penny-study-shell-v79';
+const CACHE_NAME = 'penny-study-shell-v80';
 const APP_SHELL = [
   './',
   './index.html',
@@ -18,6 +18,7 @@ const APP_SHELL = [
   './assets/css/science-illustrated-lessons-v1.css?v=20261216-illustrated-v1',
   './assets/css/science-motion-lab-v1.css?v=20261216-motion-lab-v1',
   './assets/css/science-concept-labs-v1.css?v=20261216-concept-labs-v1',
+  './assets/css/science-expanded-concept-labs-v2.css?v=20261216-expanded-labs-v2',
   './assets/css/science-climate-case-v1.css?v=20261216-gistemp-case-v1',
   './assets/css/science-noaa-co2-case-v1.css?v=20261216-noaa-co2-v1',
   './assets/css/science-stoichiometry-lab-v1.css?v=20261216-stoichiometry-lab-v1',
@@ -53,6 +54,7 @@ const APP_SHELL = [
   './assets/js/science-stoichiometry-lab-v1.js?v=20261216-stoichiometry-lab-v1',
   './assets/js/science-concept-labs-v1.js?v=20261216-concept-labs-v1',
   './assets/js/science-expanded-concept-labs-v1.js?v=20261216-expanded-labs-v1',
+  './assets/js/science-expanded-concept-labs-v2.js?v=20261216-expanded-labs-v2',
   './assets/js/science-climate-case-v1.js?v=20261216-gistemp-case-v1',
   './assets/js/science-noaa-co2-case-v1.js?v=20261216-noaa-co2-v1',
   './assets/js/science-knowledge-platform-v1.js?v=20261216-noaa-co2-v1',
