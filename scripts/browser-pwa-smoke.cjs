@@ -25,6 +25,8 @@ const fs = require('node:fs');
         !workerSource.includes("nasa-exoplanet-explorer-v1.css?v=20261022-nasa-tap-v1") ||
         !workerSource.includes("nasa-exoplanet-explorer-v1.js?v=20261022-nasa-tap-v1") ||
         !workerSource.includes("science-zip-archive-v1.js?v=20261215-zip-archive-v1") ||
+        !workerSource.includes("science-motion-lab-v1.js?v=20261216-motion-lab-v1") ||
+        !workerSource.includes("science-motion-lab-v1.css?v=20261216-motion-lab-v1") ||
         !workerSource.includes("reference-shell-v4-boot.js?v=20261022-reference-v6") ||
         workerSource.includes("product-system-v9.css")) {
       throw new Error('PWA shell does not version and precache the new astronomy classroom interface');
@@ -214,6 +216,68 @@ const fs = require('node:fs');
     if (!studyHome.heading || !studyHome.command || !studyHome.tabbarOutsideLearningView || studyHome.activeTab !== 'home') {
       throw new Error('Study homepage is not a dedicated observatory command center: ' + JSON.stringify(studyHome));
     }
+
+    // Exercise the actual mechanics course UI rather than testing the calculation module alone.
+    const scienceTab = page.locator('#tabbar [data-tab="science"]');
+    if (await scienceTab.count() !== 1) throw new Error('Penny Science Lab navigation entry is missing');
+    await scienceTab.click();
+    await page.waitForSelector('#view .science-knowledge-platform');
+    await page.locator('#view [data-skp-subject="physics"]').click();
+    await page.waitForSelector('#view .skp-subject-detail');
+    await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').click();
+    await page.waitForSelector('.skp-modal [data-motion-lab]');
+    const motionHeading = await page.locator('.skp-motion-head h5').innerText();
+    if (!motionHeading.includes('运动学数据实验台')) throw new Error('Mechanics course did not mount the interactive motion lab');
+    await page.locator('[data-motion-action="sample"]').click();
+    const syntheticDisclosure = await page.locator('[data-motion-status]').innerText();
+    if (!syntheticDisclosure.includes('合成演示数据（非真实实验测量）')) {
+      throw new Error('Demonstration motion data must be explicitly labelled synthetic');
+    }
+    await page.locator('[data-motion-action="calculate"]').click();
+    await page.waitForSelector('.skp-motion-result .skp-motion-chart');
+    if (!(await page.locator('.skp-motion-result-grid tbody tr').count())) {
+      throw new Error('Motion analysis did not render interval velocity/acceleration tables');
+    }
+    await page.locator('[data-motion-import]').setInputFiles({
+      name: 'constant-acceleration.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from('time_s,position_m\\n0,0\\n1,1.5\\n2,6\\n3,13.5\\n')
+    });
+    await page.waitForFunction(() =>
+      document.querySelector('[data-motion-status]')?.textContent.includes('已从本机 CSV 导入 4 个测量点'));
+    await page.locator('[data-motion-action="calculate"]').click();
+    const motionRegression = await page.evaluate(() => ({
+      acceleration: document.querySelector('.skp-motion-metrics article strong')?.textContent || '',
+      rSquared: document.querySelectorAll('.skp-motion-metrics article strong')[3]?.textContent || '',
+      pointCount: document.querySelectorAll('[data-motion-rows] tr').length,
+      residualRows: document.querySelectorAll('.skp-motion-residuals tbody tr').length
+    }));
+    if (motionRegression.acceleration !== '3' || motionRegression.rSquared !== '1' ||
+        motionRegression.pointCount !== 4 || motionRegression.residualRows !== 4) {
+      throw new Error('Motion lab did not recover the known acceleration/fit from imported CSV: ' + JSON.stringify(motionRegression));
+    }
+    const [motionDownload] = await Promise.all([
+      page.waitForEvent('download'),
+      page.locator('[data-motion-action="export"]').click()
+    ]);
+    if (motionDownload.suggestedFilename() !== 'penny-motion-lab-results.csv' || await motionDownload.failure()) {
+      throw new Error('Motion lab CSV export did not produce a usable download');
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    const motionMobile = await page.locator('.skp-motion-lab').evaluate(node => ({
+      width: node.getBoundingClientRect().width,
+      clientWidth: node.clientWidth,
+      scrollWidth: node.scrollWidth,
+      chartWidth: node.querySelector('.skp-motion-chart')?.getBoundingClientRect().width || 0
+    }));
+    if (!motionMobile.width || motionMobile.scrollWidth > motionMobile.clientWidth + 2 ||
+        motionMobile.chartWidth > motionMobile.width + 1) {
+      throw new Error('Motion lab is horizontally clipped on mobile: ' + JSON.stringify(motionMobile));
+    }
+    await page.setViewportSize({ width: 1365, height: 900 });
+    await page.locator('.skp-modal [data-skp-close]').first().click();
+    await page.locator('#tabbar [data-tab="home"]').click();
+    await page.waitForSelector('#view .w9-study-command');
 
     // Verify the study command center reads the same local question and interval-review ledgers as the rest of the app.
     const commandFixture = await page.evaluate(() => {
@@ -790,6 +854,8 @@ const fs = require('node:fs');
         './assets/js/science-learning-artifacts-v1.js?v=20261215-learning-artifacts-v1',
         './assets/js/science-evidence-files-v1.js?v=20261215-evidence-files-v1',
         './assets/js/science-zip-archive-v1.js?v=20261215-zip-archive-v1',
+        './assets/css/science-motion-lab-v1.css?v=20261216-motion-lab-v1',
+        './assets/js/science-motion-lab-v1.js?v=20261216-motion-lab-v1',
         './assets/js/science-knowledge-platform-v1.js?v=20261215-learning-artifacts-v4'
       ];
       const assets = await Promise.all(required.map(async path => ({
