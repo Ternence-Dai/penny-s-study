@@ -24,7 +24,7 @@
       if (line.startsWith('#')) continue;
       const cells = line.split(',').map(value => value.trim());
       if (!/^\d{4}$/.test(cells[0] || '')) continue;
-      if (cells.length !== 3) throw new TypeError('NOAA CO₂ 数据行必须包含 year、mean、unc 三列。');
+      if (cells.length !== 3 || !cells[1] || !cells[2]) throw new TypeError('NOAA CO₂ 数据行必须包含有效的 year、mean、unc 三列。');
       const year = Number(cells[0]);
       const meanPpm = Number(cells[1]);
       const uncertaintyPpm = Number(cells[2]);
