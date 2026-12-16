@@ -260,7 +260,8 @@
       '分别调整三次营养级传递效率，比较生产者、初级、次级和三级消费者可获得的能量。每一级的效率都可以不同。',
       controls, renderEcosystemOutput(calculateEcosystem({})),
       '所有输入都是教学假设，不是某个生态系统的观测值。不同生态系统、物种和营养级效率会变化；“10% 规则”是粗略经验，不是固定定律。' +
-      sourceLink('https://openstax.org/books/biology-2e/pages/46-2-energy-flow-through-ecosystems','OpenStax Biology 2e：Energy Flow through Ecosystems'));
+      sourceLink('https://openstax.org/books/biology-2e/pages/46-2-energy-flow-through-ecosystems','OpenStax Biology 2e：Energy Flow through Ecosystems') +
+      sourceLink('https://www.gbif.org/occurrence/search','GBIF：全球物种观测记录'));
   }
 
   function renderEcosystemOutput(result) {
@@ -322,7 +323,7 @@
       '<text x="15" y="135" class="skp-concept-chart-caption">索引从 0 开始；本步中间位置使用金色标记，已排除位置变灰。</text></svg>' +
       '<p class="skp-concept-lab-success">' + status + '</p>' +
       '<ol class="skp-concept-trace-list">' + (trace || '<li>推进步骤滑块，执行第一次比较。</li>') + '</ol>' +
-      '<p class="skp-concept-lab-equation">每次比较后候选元素数量约减半；时间复杂度 O(log₂ n)。若数组无序，必须先排序或改用适合无序数据的搜索方法。</p>';
+      '<p class="skp-concept-lab-equation">前提：数组已按升序排列。每次比较后候选元素数量约减半；时间复杂度 O(log₂ n)。若数组无序，必须先排序或改用适合无序数据的搜索方法。</p>';
   }
 
   function renderClimate() {
