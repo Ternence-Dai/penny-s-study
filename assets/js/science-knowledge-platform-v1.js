@@ -1633,6 +1633,8 @@
         const progressFill = modal.querySelector('[data-skp-lesson-progress-fill]');
         const progressBar = modal.querySelector('.skp-lesson-progress-bar[role="progressbar"]');
         const progressNote = modal.querySelector('[data-skp-lesson-progress-note]');
+        const navigationItem = modal.querySelector('[data-skp-lesson-jump="'+index+'"]');
+        if (navigationItem) navigationItem.classList.toggle('is-complete',toggle.checked);
         if (progressText) progressText.textContent = count+' / '+lesson.sections.length+' 节';
         if (progressFill) progressFill.style.width = percent+'%';
         if (progressBar) progressBar.setAttribute('aria-valuenow', String(count));
