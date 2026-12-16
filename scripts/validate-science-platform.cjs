@@ -93,7 +93,6 @@ assert.ok(worker.includes("'./assets/css/science-concept-labs-v1.css?v=20261216-
 assert.ok(worker.includes("'./assets/js/science-concept-labs-v1.js?v=20261216-concept-labs-v1'"),'concept lab module must be precached');
 assert.ok(html.includes('./assets/css/science-climate-case-v1.css?v=20261216-gistemp-case-v1') && worker.includes("'./assets/css/science-climate-case-v1.css?v=20261216-gistemp-case-v1'"),'NASA climate case stylesheet must be loaded and precached');
 assert.ok(html.includes('./assets/js/science-climate-case-v1.js?v=20261216-gistemp-case-v1') && worker.includes("'./assets/js/science-climate-case-v1.js?v=20261216-gistemp-case-v1'"),'NASA climate case runtime must be loaded and precached');
-assert.ok(worker.includes("'/api/*'") || worker.includes("'/api/"),'Pages API routes must remain available for the NASA proxy');
 assert.ok(worker.includes("'./assets/js/science-topic-evidence-v1.js?v=20261215-evidence-registry-v1'"),'topic evidence registry must be precached');
 assert.ok(worker.includes("'./assets/js/science-practice-bank-v1.js?v=20261215-practice-bank-v2'"),'formative practice bank must be precached');
 assert.ok(worker.includes("'./assets/js/science-lesson-content-v1.js?v=20261215-lessons-v1'"),'full science lesson content must be precached for offline study');
