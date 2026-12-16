@@ -317,6 +317,44 @@ const fs = require('node:fs');
       return section.top >= modal.top - 4 && section.top < modal.bottom;
     });
     if (!chapterJump) throw new Error('Course chapter navigation did not scroll the selected lesson section into the reading window');
+    const visualStepper = page.locator('.skp-modal .skp-visual-lesson__stepper');
+    if (await visualStepper.count() !== 1 ||
+        await visualStepper.locator('[data-skp-visual-step]').count() !== 3) {
+      throw new Error('Mechanics course must expose its three-step guided visual explainer');
+    }
+    await visualStepper.locator('[data-skp-visual-step="1"]').click();
+    const visualStepState = await page.locator('.skp-modal .skp-visual-lesson').evaluate(node => ({
+      stage: node.dataset.visualStage,
+      note: node.querySelector('[data-skp-visual-step-note]')?.textContent || '',
+      focused: node.querySelectorAll('svg .is-visual-focus').length,
+      pressed: node.querySelector('[data-skp-visual-step="1"]')?.getAttribute('aria-pressed')
+    }));
+    if (visualStepState.stage !== '1' || !visualStepState.note.includes('初速度分解') ||
+        visualStepState.focused < 2 || visualStepState.pressed !== 'true') {
+      throw new Error('Guided visual stage did not update its SVG highlights, explanation and accessible state: ' + JSON.stringify(visualStepState));
+    }
+    await visualStepper.locator('[data-skp-visual-step="0"]').click();
+    const lessonReadingDetails = page.locator('.skp-modal .skp-lesson-reading');
+    const allCourseDetails = '.skp-modal .skp-topic-brief[open], .skp-modal .skp-lesson-reading[open], .skp-modal .skp-lesson-example[open], .skp-modal .skp-lesson-activity[open], .skp-modal .skp-lesson-summary[open]';
+    if (await lessonReadingDetails.count() !== 3 ||
+        await page.locator(allCourseDetails).count() !== 0) {
+      throw new Error('Visual-first course should keep long-form explanation collapsed until the learner opens it');
+    }
+    await lessonReadingDetails.first().locator('summary').click();
+    if (!(await lessonReadingDetails.first().evaluate(node => node.open))) {
+      throw new Error('A learner must be able to expand an individual section explanation');
+    }
+    const textToggle = page.locator('.skp-modal [data-skp-lesson-text-toggle]');
+    await textToggle.click();
+    const expandedTextCount = await page.locator(allCourseDetails).count();
+    if (expandedTextCount < 7 || (await textToggle.innerText()) !== '收起全部文字') {
+      throw new Error('Expand-all control did not reveal all course explanations, example and practice content');
+    }
+    await textToggle.click();
+    if (await page.locator(allCourseDetails).count() !== 0 ||
+        (await textToggle.innerText()) !== '展开全部文字') {
+      throw new Error('Collapse-all control did not restore the visual-first reading layout');
+    }
     const motionHeading = await page.locator('.skp-motion-head h5').innerText();
     if (!motionHeading.includes('运动学数据实验台')) throw new Error('Mechanics course did not mount the interactive motion lab');
     const projectileLab = page.locator('.skp-modal [data-concept-topic="mechanics"]');
@@ -445,6 +483,20 @@ const fs = require('node:fs');
         readerMobile.bodyFont < 15 || readerMobile.tocWidth < 200 ||
         readerMobile.tocScrollWidth > readerMobile.tocWidth + 2) {
       throw new Error('Course reader or chapter navigation is clipped on mobile: ' + JSON.stringify(readerMobile));
+    }
+    const visualStepperMobile = await page.locator('.skp-modal .skp-visual-lesson__stepper').evaluate(node => ({
+      width: node.clientWidth,
+      scrollWidth: node.scrollWidth,
+      buttons: [...node.querySelectorAll('[data-skp-visual-step]')].map(button => ({
+        width: button.getBoundingClientRect().width,
+        height: button.getBoundingClientRect().height,
+        text: button.innerText
+      }))
+    }));
+    if (!visualStepperMobile.width || visualStepperMobile.scrollWidth > visualStepperMobile.width + 2 ||
+        visualStepperMobile.buttons.length !== 3 ||
+        visualStepperMobile.buttons.some(button => button.width < 60 || button.height < 40)) {
+      throw new Error('Guided visual stepper is clipped or too small on mobile: ' + JSON.stringify(visualStepperMobile));
     }
     await page.setViewportSize({ width: 1365, height: 900 });
     await page.locator('.skp-modal [data-skp-close]').first().click();
@@ -1177,10 +1229,10 @@ const fs = require('node:fs');
         './assets/js/question-bank.js',
         './assets/js/legacy-app.js?v=20261216-science-route-ownership-v1',
         './assets/js/workspace-v5.js?v=20261019-v52',
-        './assets/css/science-knowledge-platform-v1.css?v=20261216-course-reader-v1',
-        './assets/css/science-illustrated-lessons-v1.css?v=20261216-illustrated-v1',
+        './assets/css/science-knowledge-platform-v1.css?v=20261216-visual-first-v1',
+        './assets/css/science-illustrated-lessons-v1.css?v=20261216-guided-visual-v1',
         './assets/js/science-lesson-progress-v1.js?v=20261216-lesson-progress-v1',
-        './assets/js/science-visual-lessons-v1.js?v=20261216-illustrated-v1',
+        './assets/js/science-visual-lessons-v1.js?v=20261216-guided-visual-v1',
         './assets/js/reference-shell-v4-boot.js?v=20261216-science-workspace-guard-v1',
         './assets/js/science-learning-artifacts-v1.js?v=20261215-learning-artifacts-v1',
         './assets/js/science-evidence-files-v1.js?v=20261215-evidence-files-v1',
@@ -1199,7 +1251,7 @@ const fs = require('node:fs');
         './assets/js/science-climate-case-v1.js?v=20261216-gistemp-case-v1',
         './assets/js/science-noaa-co2-case-v1.js?v=20261216-noaa-co2-v1',
         './assets/js/science-wrong-answer-review-v1.js?v=20261216-wrong-answer-center-v1',
-        './assets/js/science-knowledge-platform-v1.js?v=20261216-course-navigation-v1'
+        './assets/js/science-knowledge-platform-v1.js?v=20261216-visual-first-v1'
       ];
       const assets = await Promise.all(required.map(async path => ({
         path,

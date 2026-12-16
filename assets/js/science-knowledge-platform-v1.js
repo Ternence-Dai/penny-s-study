@@ -1358,7 +1358,8 @@
       return '<section class="skp-full-lesson skp-full-lesson--missing" role="alert"><h4>课程内容尚未建立</h4><p>该主题当前没有结构化课程，不能用简介或完成标记代替教学内容。</p></section>';
     }
     const objectives = lesson.objectives.map(item => '<li>'+escapeHtml(item)+'</li>').join('');
-    const visualUi = VISUAL_LESSONS && typeof VISUAL_LESSONS.render === 'function' ? VISUAL_LESSONS.render(topicId) : '';
+    const visualUi = VISUAL_LESSONS && typeof VISUAL_LESSONS.render === 'function'
+      ? VISUAL_LESSONS.render(topicId,undefined,{interactive:true}) : '';
     const progress = LESSON_PROGRESS
       ? LESSON_PROGRESS.get(topicId, lesson.sections.length)
       : {completedSections:[], complete:false, locked:true, reason:'章节进度模块未加载。'};
@@ -1367,7 +1368,7 @@
       '<section class="skp-lesson-section'+(completed.has(index)?' is-complete':'')+'" id="skp-lesson-section-'+index+'" data-skp-lesson-section="'+index+'">'+
       '<div class="skp-lesson-section-heading"><span>'+String(index+1).padStart(2,'0')+'</span><div><h5>'+escapeHtml(section.heading)+'</h5><small>第 '+(index+1)+' 节 / '+lesson.sections.length+'</small></div>'+
       '<label class="skp-lesson-section-check"><input type="checkbox" data-skp-lesson-section-toggle value="'+index+'" '+(completed.has(index)?'checked ':'')+(progress.locked?'disabled ':'')+'><span>已学完</span></label></div>'+
-      section.paragraphs.map(paragraph=>'<p>'+escapeHtml(paragraph)+'</p>').join('')+'</section>'
+      '<details class="skp-lesson-reading"><summary>展开本节文字讲解 · '+section.paragraphs.length+' 段</summary><div class="skp-lesson-reading-copy">'+section.paragraphs.map(paragraph=>'<p>'+escapeHtml(paragraph)+'</p>').join('')+'</div></details></section>'
     ).join('');
     const completedCount = progress.completedSections.length;
     const progressPercent = lesson.sections.length ? Math.round(completedCount / lesson.sections.length * 100) : 0;
@@ -1392,14 +1393,15 @@
     const lessonNavigation = '<nav class="skp-lesson-toc" aria-label="本课章节导航"><div class="skp-lesson-toc-heading"><strong>本课章节</strong><small>'+lesson.sections.length+' 个学习单元</small></div><ol>'+lesson.sections.map((section,index)=>'<li><button type="button" data-skp-lesson-jump="'+index+'"'+(completed.has(index)?' class="is-complete"':'')+'><span>'+String(index+1).padStart(2,'0')+'</span><b>'+escapeHtml(section.heading)+'</b></button></li>').join('')+'</ol><p>按顺序阅读，也可直接跳转到需要复习的章节。</p></nav>';
     return '<article class="skp-full-lesson" data-skp-lesson="'+escapeHtml(lesson.topicId)+'" data-lesson-version="'+escapeHtml(LESSONS.version)+'">'+
       '<header class="skp-lesson-header"><div><span class="skp-eyebrow">FULL LESSON / '+escapeHtml(LESSONS.version)+'</span><h4>'+escapeHtml(lesson.title)+'</h4></div><span class="skp-lesson-duration">'+escapeHtml(lesson.duration)+'</span></header>'+
+      visualUi+
       '<div class="skp-lesson-objectives"><strong>本课学习目标</strong><ul>'+objectives+'</ul>'+
       '<small>难度：'+escapeHtml(lesson.level)+' · 学习内容版本：'+escapeHtml(LESSONS.version)+' · 状态：待学科审校</small></div>'+
-      visualUi+
       progressUi+
+      '<div class="skp-lesson-reading-toolbar"><div><strong>图解优先</strong><small>先观察、再操作；文字推导与实践说明按需展开</small></div><button type="button" data-skp-lesson-text-toggle>展开全部文字</button></div>'+
       '<div class="skp-lesson-layout">'+lessonNavigation+
       '<div class="skp-lesson-main"><div class="skp-lesson-body">'+sections+'</div>'+
-      '<section class="skp-lesson-example"><span class="skp-eyebrow">WORKED EXAMPLE / 逐步推导</span><h5>'+escapeHtml(example.title)+'</h5><p class="skp-lesson-question">'+escapeHtml(example.question)+'</p><ol>'+example.steps.map(step=>'<li>'+escapeHtml(step)+'</li>').join('')+'</ol><p class="skp-lesson-result"><strong>结论：</strong>'+escapeHtml(example.result)+'</p></section>'+
-      '<section class="skp-lesson-activity"><span class="skp-eyebrow">HANDS-ON / 实践任务</span><h5>'+escapeHtml(activity.title)+'</h5><p>'+escapeHtml(activity.purpose)+'</p><ol>'+activity.steps.map(step=>'<li>'+escapeHtml(step)+'</li>').join('')+'</ol><p><strong>应提交的学习成果：</strong>'+escapeHtml(activity.deliverable)+'</p><p class="skp-lesson-caution"><strong>实验与数据边界：</strong>'+escapeHtml(activity.caution)+'</p></section>'+
+      '<details class="skp-lesson-example skp-lesson-extra"><summary><span class="skp-eyebrow">WORKED EXAMPLE / 逐步推导</span><strong>'+escapeHtml(example.title)+'</strong><small>展开例题与推导步骤</small></summary><div class="skp-lesson-extra-content"><h5>'+escapeHtml(example.title)+'</h5><p class="skp-lesson-question">'+escapeHtml(example.question)+'</p><ol>'+example.steps.map(step=>'<li>'+escapeHtml(step)+'</li>').join('')+'</ol><p class="skp-lesson-result"><strong>结论：</strong>'+escapeHtml(example.result)+'</p></div></details>'+
+      '<details class="skp-lesson-activity skp-lesson-extra"><summary><span class="skp-eyebrow">HANDS-ON / 实践任务</span><strong>'+escapeHtml(activity.title)+'</strong><small>展开操作步骤、成果与安全边界</small></summary><div class="skp-lesson-extra-content"><h5>'+escapeHtml(activity.title)+'</h5><p>'+escapeHtml(activity.purpose)+'</p><ol>'+activity.steps.map(step=>'<li>'+escapeHtml(step)+'</li>').join('')+'</ol><p><strong>应提交的学习成果：</strong>'+escapeHtml(activity.deliverable)+'</p><p class="skp-lesson-caution"><strong>实验与数据边界：</strong>'+escapeHtml(activity.caution)+'</p></div></details>'+
       motionLabUi+
       stoichLabUi+
       conceptLabUi+
@@ -1444,8 +1446,9 @@
     }).join('')+'</div></div>':'';
     const modal = document.createElement('div');
     modal.className = 'skp-modal-backdrop';
-    modal.innerHTML = '<section class="skp-modal" role="dialog" aria-modal="true" aria-labelledby="skp-modal-title"><button class="skp-modal-close" type="button" data-skp-close aria-label="关闭">×</button><span class="skp-eyebrow">'+escapeHtml(subject.name)+' / '+escapeHtml(topic.level)+'</span><h3 id="skp-modal-title">'+escapeHtml(topic.name)+'</h3><p class="skp-modal-question">'+escapeHtml(topic.question)+'</p><div class="skp-modal-body">'+escapeHtml(topic.body)+'</div>'+lessonUi+quizUi+evidenceUi+relatedHtml+reviewUi+'<div class="skp-modal-actions"><button type="button" class="skp-secondary" data-skp-close>稍后学习</button><button type="button" class="skp-primary" data-skp-complete="'+escapeHtml(id)+'">'+(done?'取消完成标记':'标记已学完')+'</button></div><small>学习完成标记仅表示你主动记录了本主题，不代表通过考试或获得知识认证。</small></section>';
+    modal.innerHTML = '<section class="skp-modal" role="dialog" aria-modal="true" aria-labelledby="skp-modal-title"><button class="skp-modal-close" type="button" data-skp-close aria-label="关闭">×</button><span class="skp-eyebrow">'+escapeHtml(subject.name)+' / '+escapeHtml(topic.level)+'</span><h3 id="skp-modal-title">'+escapeHtml(topic.name)+'</h3><p class="skp-modal-question">'+escapeHtml(topic.question)+'</p><details class="skp-topic-brief"><summary>主题背景 · 展开文字介绍</summary><div class="skp-modal-body">'+escapeHtml(topic.body)+'</div></details>'+lessonUi+quizUi+evidenceUi+relatedHtml+reviewUi+'<div class="skp-modal-actions"><button type="button" class="skp-secondary" data-skp-close>稍后学习</button><button type="button" class="skp-primary" data-skp-complete="'+escapeHtml(id)+'">'+(done?'取消完成标记':'标记已学完')+'</button></div><small>学习完成标记仅表示你主动记录了本主题，不代表通过考试或获得知识认证。</small></section>';
     document.body.appendChild(modal);
+    if (VISUAL_LESSONS && typeof VISUAL_LESSONS.mount === 'function') VISUAL_LESSONS.mount(modal);
     if (id === 'mechanics' && MOTION_LAB) MOTION_LAB.mount(modal);
     if (id === 'reactions' && STOICH_LAB) STOICH_LAB.mount(modal);
     if (CONCEPT_LABS) CONCEPT_LABS.mount(modal);
@@ -1461,6 +1464,14 @@
       if (returnTarget && typeof returnTarget.focus === 'function') returnTarget.focus();
     };
     modal.addEventListener('click', event => {
+      const textToggle = event.target.closest('[data-skp-lesson-text-toggle]');
+      if (textToggle) {
+        const details = Array.from(modal.querySelectorAll('.skp-topic-brief,.skp-lesson-reading,.skp-lesson-example,.skp-lesson-activity,.skp-lesson-summary'));
+        const openAll = details.some(detail => !detail.open);
+        details.forEach(detail => { detail.open = openAll; });
+        textToggle.textContent = openAll ? '收起全部文字' : '展开全部文字';
+        return;
+      }
       const lessonJump = event.target.closest('[data-skp-lesson-jump]');
       if (lessonJump) {
         const targetSection = modal.querySelector('[data-skp-lesson-section="'+lessonJump.dataset.skpLessonJump+'"]');

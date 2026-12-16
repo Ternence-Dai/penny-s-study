@@ -23,10 +23,59 @@
     stars:{title:'赫罗图：恒星温度与光度的关系',alt:'赫罗图横轴从左向右温度降低，纵轴向上光度增大。主序星沿左上到右下分布，巨星位于右上，白矮星位于左下。',caption:'赫罗图以表面温度和光度组织恒星。它帮助比较恒星的结构与演化阶段，但单张图不能直接给出完整演化历史。',guide:'横轴方向容易看反：高温恒星在左侧，低温恒星在右侧。主序星沿左上至右下分布，巨星和白矮星位于不同区域。',relation:'光度与半径、表面温度相关：L = 4πR²σT⁴',svg:'<path class="skp-v-axis" d="M88 276H700 M88 276V52"/><path class="skp-v-grid" d="M88 220H700 M88 165H700 M88 110H700 M240 52V276 M395 52V276 M550 52V276"/><path class="skp-v-main-sequence" d="M145 65L630 252"/><ellipse class="skp-v-giants" cx="550" cy="83" rx="100" ry="38"/><ellipse class="skp-v-white-dwarf" cx="215" cy="240" rx="90" ry="27"/><g class="skp-v-label"><text x="620" y="75">巨星</text><text x="190" y="242">白矮星</text><text x="390" y="144" text-anchor="middle">主序星</text><text x="695" y="302">温度低</text><text x="88" y="302">温度高</text><text x="22" y="50">光度高</text><text x="22" y="274">光度低</text></g>'}
   });
   const ORDER = Object.freeze(['functions','statistics','mechanics','energy','reactions','electrochem','cell','ecosystem','algorithms','ml','climate','remote','materials','systems','solar','stars']);
+
+  const GUIDED_STEPS = Object.freeze({"functions":[{"title":"认坐标","note":"先确认横轴是时间 t（秒）、纵轴是位置 s（米）；单位决定斜率的物理意义。","focus":["skp-v-axis","skp-v-grid"]},{"title":"看趋势","note":"观察直线和测量点：位置随时间匀速增加，直线斜率保持不变。","focus":["skp-v-line","skp-v-point"]},{"title":"量斜率","note":"比较 Δs 与 Δt：位置增加 4 m、时间增加 2 s，因此速度为 2 m/s。","focus":["skp-v-measure","skp-v-label"]}],"statistics":[{"title":"定总体","note":"先确定研究对象和目标总体；样本能否代表总体取决于抽样设计。","focus":["skp-v-node"]},{"title":"看抽样","note":"样本统计量会随抽样波动；抽样分布描述这种重复抽样的不确定性。","focus":["skp-v-curve"]},{"title":"读区间","note":"区间宽度与标准误和置信水平有关；它表达估计的不确定性，不是个体数据范围。","focus":["skp-v-band","skp-v-interval","skp-v-estimate"]}],"mechanics":[{"title":"看轨迹","note":"抛体轨迹是水平与竖直两个方向运动的合成；图形是忽略空气阻力的模型。","focus":["skp-v-trajectory"]},{"title":"拆速度","note":"初速度分解为 v₀x 与 v₀y；两个分量共享同一个时间变量。","focus":["skp-v-arrow","skp-v-measure"]},{"title":"找最高点","note":"最高点的竖直速度瞬时为零，但重力加速度仍然向下。","focus":["skp-v-guide","skp-v-point"]}],"energy":[{"title":"定边界","note":"先圈定研究系统；边界内是系统，边界外是环境。","focus":["skp-v-system"]},{"title":"看热量","note":"热量 Q 跨越边界进入系统，会增加系统内能（本图按给定符号约定）。","focus":["skp-v-arrow"]},{"title":"看做功","note":"系统对外做功 W 会减少系统内能：ΔU = Q − W。","focus":["skp-v-arrow--work","skp-v-guide"]}],"reactions":[{"title":"数反应物","note":"先识别反应前的 H₂ 与 O₂ 分子；图中的分子数量是粒子数示意。","focus":["skp-v-molecule"]},{"title":"看反应方向","note":"反应箭头表示反应物转化为生成物；配平时只能调整化学计量系数。","focus":["skp-v-arrow"]},{"title":"核对守恒","note":"反应前后氢、氧原子总数分别为 4 和 2；原子种类与总数守恒。","focus":["skp-v-molecule","skp-v-label"]}],"electrochem":[{"title":"认电极","note":"锌电极发生氧化，铜电极发生还原；先按反应类型识别阳极和阴极。","focus":["skp-v-beaker","skp-v-metal"]},{"title":"追电子","note":"原电池放电时，电子经外电路由锌阳极流向铜阴极。","focus":["skp-v-wire","skp-v-arrow"]},{"title":"看盐桥","note":"盐桥中的离子迁移帮助维持两侧溶液的电荷平衡。","focus":["skp-v-salt","skp-v-liquid"]}],"cell":[{"title":"DNA 信息","note":"DNA 保存遗传信息；图中双链示意遗传物质的结构。","focus":["skp-v-dna"]},{"title":"转录成 RNA","note":"转录过程形成 mRNA，携带可被核糖体读取的序列信息。","focus":["skp-v-rna"]},{"title":"翻译成蛋白质","note":"核糖体读取密码子并连接氨基酸；图中链条为概念示意。","focus":["skp-v-ribosome","skp-v-protein"]}],"ecosystem":[{"title":"生产者","note":"能量金字塔底层为生产者；示例数值用于说明层级关系，并非普遍固定比例。","focus":["skp-v-pyramid--base"]},{"title":"消费者","note":"初级消费者利用生产者形成的生物量，能量向更高营养级传递时会减少。","focus":["skp-v-pyramid--mid"]},{"title":"高营养级","note":"次级消费者可利用的能量通常更少；传递效率会随生态系统而变化。","focus":["skp-v-pyramid","skp-v-arrow"]}],"algorithms":[{"title":"确认有序","note":"二分查找必须先有序；数组当前从左到右递增。","focus":["skp-v-array"]},{"title":"比较中点","note":"先比较中间值 10；目标 17 更大，因此排除左侧不可能区间。","focus":["skp-v-arrow"]},{"title":"缩小范围","note":"在剩余右半区继续比较，第二次命中 17；每一步缩小候选范围。","focus":["skp-v-array","skp-v-label"]}],"ml":[{"title":"训练集","note":"训练集用于拟合模型和预处理参数；拟合过程只能看训练数据。","focus":["skp-v-train"]},{"title":"验证集","note":"验证集用于模型选择和超参数调整，不应参与预处理器拟合。","focus":["skp-v-validate"]},{"title":"测试集","note":"测试集留到最后评估泛化表现；模型选择期间应保持封存。","focus":["skp-v-test"]}],"climate":[{"title":"太阳入射","note":"太阳短波辐射进入地球系统；黄色箭头表示能量入射路径。","focus":["skp-v-sun","skp-v-arrow--solar"]},{"title":"地表与大气","note":"地表吸收能量，大气中的温室气体会影响红外辐射传输。","focus":["skp-v-atmosphere","skp-v-surface"]},{"title":"红外收支","note":"地表释放长波辐射，其中一部分向太空逸出，一部分被吸收并再辐射。","focus":["skp-v-arrow--infrared","skp-v-arrow--return","skp-v-arrow--space"]}],"remote":[{"title":"传感器","note":"卫星传感器记录特定波段的电磁辐射，不会直接读出地物名称。","focus":["skp-v-satellite"]},{"title":"扫描区域","note":"扫描视场覆盖地面区域；观测结果受空间分辨率和成像条件影响。","focus":["skp-v-scan"]},{"title":"像元与波段","note":"影像由像元组成，每个像元可包含多个波段的观测值。","focus":["skp-v-pixels"]}],"materials":[{"title":"读坐标","note":"横轴是应变 ε，纵轴是应力 σ；曲线是定性示意，不代表具体材料实测数据。","focus":["skp-v-axis","skp-v-grid"]},{"title":"看弹塑性","note":"初始近似线性区反映弹性响应，后续屈服后出现塑性变形。","focus":["skp-v-curve--stress"]},{"title":"识别失效","note":"曲线峰值附近对应抗拉强度，之后可能出现颈缩并最终断裂。","focus":["skp-v-guide","skp-v-label"]}],"systems":[{"title":"看信号流","note":"设定值进入控制器，再作用于被控对象，形成系统输出。","focus":["skp-v-node-box"]},{"title":"看反馈","note":"传感器把输出反馈回来，控制器据此计算误差并调整输入。","focus":["skp-v-feedback"]},{"title":"看动态响应","note":"一阶系统阶跃响应逐渐接近目标值；时间常数 τ 处约达到最终变化量的 63.2%。","focus":["skp-v-curve","skp-v-guide"]}],"solar":[{"title":"轨道形状","note":"行星沿椭圆轨道运动；太阳位于椭圆的一个焦点，而不是几何中心。","focus":["skp-v-orbit","skp-v-sun"]},{"title":"近日点","note":"行星靠近近日点时轨道速度较快；图示位置用于说明相对关系。","focus":["skp-v-planet","skp-v-sector"]},{"title":"远日点","note":"行星到达远日点时速度较慢；相等时间内扫过的面积仍相等。","focus":["skp-v-planet","skp-v-label"]}],"stars":[{"title":"认坐标","note":"纵轴为光度，横轴温度从左向右降低；先读懂横轴方向。","focus":["skp-v-axis","skp-v-grid"]},{"title":"主序星","note":"主序星沿赫罗图中一条斜带分布，是恒星分类的重要区域。","focus":["skp-v-main-sequence"]},{"title":"比较区域","note":"巨星位于右上区域，白矮星位于左下区域；位置反映光度与温度特征。","focus":["skp-v-giants","skp-v-white-dwarf"]}]});
+  function enhanceInitialSvg(svg, focusClasses) {
+    const focus = new Set(focusClasses || []);
+    return svg.replace(/class="([^"]+)"/g, (match, value) => {
+      const names = value.split(/\s+/);
+      return names.some(name => focus.has(name))
+        ? 'class="' + value + ' is-visual-focus"'
+        : match;
+    });
+  }
+  function renderGuidedSteps(topicId, steps) {
+    return '<section class="skp-visual-lesson__stepper" aria-label="分步探索图解">' +
+      '<div class="skp-visual-lesson__stepper-heading"><span>GUIDED VIEW / 图解探索</span>' +
+      '<p data-skp-visual-step-note aria-live="polite">' + escapeHtml(steps[0].note) + '</p></div>' +
+      '<div class="skp-visual-lesson__step-buttons">' +
+      steps.map((step,index) => '<button type="button" data-skp-visual-step="' + index +
+        '" class="' + (index === 0 ? 'is-active' : '') + '" aria-pressed="' +
+        (index === 0 ? 'true' : 'false') + '"><span>0' + (index+1) +
+        '</span><b>' + escapeHtml(step.title) + '</b></button>').join('') +
+      '</div></section>';
+  }
+  function mount(container) {
+    if (!container || container.dataset.skpVisualStepsMounted === 'true') return;
+    container.dataset.skpVisualStepsMounted = 'true';
+    container.addEventListener('click', event => {
+      const button = event.target.closest('[data-skp-visual-step]');
+      if (!button || !container.contains(button)) return;
+      const figure = button.closest('.skp-visual-lesson[data-skp-visual-topic]');
+      if (!figure) return;
+      const steps = GUIDED_STEPS[figure.dataset.skpVisualTopic];
+      const index = Number(button.dataset.skpVisualStep);
+      const step = steps && steps[index];
+      const svg = figure.querySelector('.skp-visual-lesson__svg');
+      if (!step || !svg) return;
+      figure.dataset.visualStage = String(index);
+      svg.querySelectorAll('.is-visual-focus').forEach(node => node.classList.remove('is-visual-focus'));
+      step.focus.forEach(className => {
+        svg.querySelectorAll('.' + className).forEach(node => node.classList.add('is-visual-focus'));
+      });
+      figure.querySelectorAll('[data-skp-visual-step]').forEach(control => {
+        const active = control === button;
+        control.classList.toggle('is-active', active);
+        control.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+      const note = figure.querySelector('[data-skp-visual-step-note]');
+      if (note) note.textContent = step.note;
+    });
+  }
   function escapeHtml(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   }
-  function render(topicId, evidenceRegistry) {
+  function render(topicId, evidenceRegistry, options) {
     const figure = FIGURES[topicId];
     if (!figure) return '';
     const registry = evidenceRegistry || root.PennyScienceEvidence;
@@ -34,14 +83,18 @@
     const titleId = 'skp-visual-title-' + topicId;
     const descId = 'skp-visual-desc-' + topicId;
     const source = evidence && typeof evidence.sourceUrl === 'string' && /^https:\/\//i.test(evidence.sourceUrl) ? evidence : null;
+    const guidedSteps = options && options.interactive === true ? GUIDED_STEPS[topicId] : null;
+    const stageAttr = guidedSteps ? ' data-visual-stage="0"' : '';
+    const svgMarkup = guidedSteps ? enhanceInitialSvg(figure.svg, guidedSteps[0].focus) : figure.svg;
+    const stepperMarkup = guidedSteps ? renderGuidedSteps(topicId, guidedSteps) : '';
     const sourceLink = source
       ? '<a href="' + escapeHtml(source.sourceUrl) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(source.publisher + ' · ' + source.sourceTitle) + ' ↗</a>'
       : '<span>该主题的来源登记暂不可用；请勿将图解视为已审校教材。</span>';
-    return '<figure class="skp-visual-lesson" data-skp-visual-topic="' + topicId + '">' +
+    return '<figure class="skp-visual-lesson" data-skp-visual-topic="' + topicId + '"' + stageAttr + '>' +
       '<div class="skp-visual-lesson__canvas">' +
       '<svg class="skp-visual-lesson__svg" viewBox="0 0 760 340" role="img" aria-labelledby="' + titleId + ' ' + descId + '" xmlns="http://www.w3.org/2000/svg">' +
       '<title id="' + titleId + '">' + escapeHtml(figure.title) + '</title><desc id="' + descId + '">' + escapeHtml(figure.alt) + '</desc>' +
-      '<rect class="skp-v-background" x="0" y="0" width="760" height="340" rx="16"/>' + '<defs><marker id="vf-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="none" stroke="#82d6c5" stroke-width="1.4"/></marker><marker id="ec-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="none" stroke="#f0c16e" stroke-width="1.4"/></marker></defs>' + figure.svg + '</svg></div>' +
+      '<rect class="skp-v-background" x="0" y="0" width="760" height="340" rx="16"/>' + '<defs><marker id="vf-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="none" stroke="#82d6c5" stroke-width="1.4"/></marker><marker id="ec-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="none" stroke="#f0c16e" stroke-width="1.4"/></marker></defs>' + svgMarkup + '</svg></div>' + stepperMarkup +
       '<figcaption class="skp-visual-lesson__caption"><div class="skp-visual-lesson__eyebrow">VISUAL EXPLAINER / 图解概念</div>' +
       '<h5>' + escapeHtml(figure.title) + '</h5><p>' + escapeHtml(figure.caption) + '</p>' +
       '<div class="skp-visual-lesson__reading"><strong>如何读图</strong><span>' + escapeHtml(figure.guide) + '</span></div>' +
@@ -49,9 +102,10 @@
       '<div class="skp-visual-lesson__source"><span>图为本项目原创概念示意，不是实测数据或教材原图。</span>' + sourceLink + '</div></figcaption></figure>';
   }
   root.PennyScienceVisualLessons = Object.freeze({
-    version:'1.0.0',topicIds:ORDER,
+    version:'1.1.0',topicIds:ORDER,guidedTopicIds:Object.freeze(Object.keys(GUIDED_STEPS)),
     has:topicId=>Object.prototype.hasOwnProperty.call(FIGURES,topicId),
     get:topicId=>FIGURES[topicId]||null,
-    render:render
+    getGuidedSteps:topicId=>GUIDED_STEPS[topicId]||null,
+    render:render,mount:mount
   });
 })(window);

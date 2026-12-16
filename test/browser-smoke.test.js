@@ -310,11 +310,17 @@ test('all eight science categories open substantial local lessons', async (t) =>
         const lesson = page.locator('.skp-modal .skp-full-lesson[data-skp-lesson="' + topicId + '"]');
         await lesson.waitFor();
         assert.equal(await lesson.locator('.skp-lesson-section').count(), 3, topicId+' course sections');
+        assert.equal(await lesson.locator('.skp-lesson-reading').count(), 3, topicId+' must keep all three section explanations available');
+        assert.equal(await lesson.locator('.skp-lesson-reading[open]').count(), 0, topicId+' should open in visual-first mode');
         assert.ok(await lesson.locator('.skp-lesson-objectives li').count() >= 3);
         assert.equal(await lesson.locator('.skp-lesson-example li').count() >= 3, true);
         assert.ok(await lesson.locator('.skp-lesson-activity li').count() >= 4);
-        assert.ok((await lesson.innerText()).length > 1100, topicId+' course must contain substantive local teaching content');
-        assert.match(await lesson.innerText(), /结论：|应提交的学习成果/);
+        const fullLessonText = (await lesson.textContent()) || '';
+        assert.ok(fullLessonText.length > 1100, topicId+' course must retain substantive local teaching content in collapsed details');
+        assert.match(fullLessonText, /结论：|应提交的学习成果/);
+        await lesson.locator('.skp-lesson-reading').first().locator('summary').click();
+        assert.equal(await lesson.locator('.skp-lesson-reading[open]').count(), 1,
+          topicId+' learner must be able to expand an individual section explanation');
         await page.keyboard.press('Escape');
         await page.waitForSelector('.skp-modal-backdrop', { state:'detached' });
       }

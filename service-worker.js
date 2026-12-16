@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'penny-study-shell-v84';
+const CACHE_NAME = 'penny-study-shell-v85';
 const APP_SHELL = [
   './',
   './index.html',
@@ -14,8 +14,8 @@ const APP_SHELL = [
   './assets/css/nasa-exoplanet-explorer-v1.css?v=20261022-nasa-tap-v1',
   './assets/css/topic-mastery-map-v1.css?v=20261023-topic-map-v1',
   './assets/css/learning-workflow-v1.css?v=20261211-workflow-v1',
-  './assets/css/science-knowledge-platform-v1.css?v=20261216-course-reader-v1',
-  './assets/css/science-illustrated-lessons-v1.css?v=20261216-illustrated-v1',
+  './assets/css/science-knowledge-platform-v1.css?v=20261216-visual-first-v1',
+  './assets/css/science-illustrated-lessons-v1.css?v=20261216-guided-visual-v1',
   './assets/css/science-motion-lab-v1.css?v=20261216-motion-lab-v1',
   './assets/css/science-concept-labs-v1.css?v=20261216-concept-labs-v1',
   './assets/css/science-expanded-concept-labs-v2.css?v=20261216-expanded-labs-v2',
@@ -45,7 +45,7 @@ const APP_SHELL = [
   './assets/js/science-topic-evidence-v1.js?v=20261215-evidence-registry-v1',
   './assets/js/science-practice-bank-v1.js?v=20261215-practice-bank-v2',
   './assets/js/science-lesson-content-v1.js?v=20261215-lessons-v1',
-  './assets/js/science-visual-lessons-v1.js?v=20261216-illustrated-v1',
+  './assets/js/science-visual-lessons-v1.js?v=20261216-guided-visual-v1',
   './assets/js/science-lesson-progress-v1.js?v=20261216-lesson-progress-v1',
   './assets/js/science-learning-artifacts-v1.js?v=20261215-learning-artifacts-v1',
   './assets/js/science-evidence-files-v1.js?v=20261215-evidence-files-v1',
@@ -58,7 +58,7 @@ const APP_SHELL = [
   './assets/js/science-climate-case-v1.js?v=20261216-gistemp-case-v1',
   './assets/js/science-noaa-co2-case-v1.js?v=20261216-noaa-co2-v1',
   './assets/js/science-wrong-answer-review-v1.js?v=20261216-wrong-answer-center-v1',
-  './assets/js/science-knowledge-platform-v1.js?v=20261216-course-navigation-v1',
+  './assets/js/science-knowledge-platform-v1.js?v=20261216-visual-first-v1',
   './assets/js/science-studio-shell-v1.js?v=20261216-studio-rebuild-v1',
   './assets/css/science-studio-shell-v1.css?v=20261216-studio-rebuild-v1',
   './assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v6'
