@@ -27,6 +27,8 @@ const fs = require('node:fs');
         !workerSource.includes("science-zip-archive-v1.js?v=20261215-zip-archive-v1") ||
         !workerSource.includes("science-motion-lab-v1.js?v=20261216-motion-lab-v1") ||
         !workerSource.includes("science-motion-lab-v1.css?v=20261216-motion-lab-v1") ||
+        !workerSource.includes("science-stoichiometry-lab-v1.js?v=20261216-stoichiometry-lab-v1") ||
+        !workerSource.includes("science-stoichiometry-lab-v1.css?v=20261216-stoichiometry-lab-v1") ||
         !workerSource.includes("reference-shell-v4-boot.js?v=20261022-reference-v6") ||
         workerSource.includes("product-system-v9.css")) {
       throw new Error('PWA shell does not version and precache the new astronomy classroom interface');
@@ -223,10 +225,10 @@ const fs = require('node:fs');
     await scienceTab.evaluate(node => node.click());
     await page.waitForSelector('#view .science-knowledge-platform');
     await page.waitForFunction(() => !!document.querySelector('#view [data-skp-subject="physics"]'));
-    await page.locator('#view [data-skp-subject="physics"]').evaluate(node => node.click());
+    await page.locator('#view [data-skp-subject="physics"]').click({ force: true });
     await page.waitForSelector('#view .skp-subject-detail');
     await page.waitForFunction(() => !!document.querySelector('.skp-subject-detail [data-skp-topic="mechanics"]'));
-    await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').evaluate(node => node.click());
+    await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').click({ force: true });
     await page.waitForSelector('.skp-modal [data-motion-lab]');
     const motionHeading = await page.locator('.skp-motion-head h5').innerText();
     if (!motionHeading.includes('运动学数据实验台')) throw new Error('Mechanics course did not mount the interactive motion lab');
@@ -277,6 +279,58 @@ const fs = require('node:fs');
       throw new Error('Motion lab is horizontally clipped on mobile: ' + JSON.stringify(motionMobile));
     }
     await page.setViewportSize({ width: 1365, height: 900 });
+    await page.locator('.skp-modal [data-skp-close]').first().click();
+    // Re-enter the science workspace after closing the full-screen course modal.
+    await page.locator('#tabbar [data-tab="science"]').evaluate(node => node.click());
+    await page.waitForSelector('#view .science-knowledge-platform');
+
+    // Exercise the actual chemistry course UI, including limiting-reagent and measured-yield analysis.
+    await page.waitForFunction(() => !!document.querySelector('#view [data-skp-subject="chemistry"]'));
+    await page.locator('#view [data-skp-subject="chemistry"]').click({ force: true });
+    await page.waitForFunction(() => !!document.querySelector('.skp-subject-detail [data-skp-topic="reactions"]'));
+    await page.locator('.skp-subject-detail [data-skp-topic="reactions"]').click({ force: true });
+    await page.waitForSelector('.skp-modal [data-stoich-lab]');
+    if (!(await page.locator('.skp-stoich-head h5').innerText()).includes('反应计量与限量试剂实验台')) {
+      throw new Error('Chemistry reaction lesson did not mount the interactive stoichiometry lab');
+    }
+    await page.locator('[data-stoich-action="sample"]').click();
+    if (!(await page.locator('[data-stoich-status]').innerText()).includes('合成演示数据')) {
+      throw new Error('Stoichiometry sample must be labelled as synthetic demonstration data');
+    }
+    await page.locator('[data-stoich-action="calculate"]').click();
+    await page.waitForSelector('.skp-stoich-result');
+    const stoichiometryRegression = await page.evaluate(() => ({
+      limiting: document.querySelector('.skp-stoich-result header h6')?.textContent || '',
+      productMass: Number(document.querySelectorAll('.skp-stoich-metrics article strong')[4]?.textContent),
+      excessB: Number(document.querySelector('.skp-stoich-leftovers article strong')?.textContent.replace(' mol','')),
+      metrics: document.querySelectorAll('.skp-stoich-metrics article').length
+    }));
+    if (!stoichiometryRegression.limiting.includes('反应物 A 是限量试剂') ||
+        !(stoichiometryRegression.productMass > 35.7 && stoichiometryRegression.productMass < 35.8) ||
+        !(stoichiometryRegression.excessB > 0) || stoichiometryRegression.metrics !== 5) {
+      throw new Error('Stoichiometry lab did not identify the limiting reactant and theoretical yield: ' + JSON.stringify(stoichiometryRegression));
+    }
+    await page.locator('.skp-stoich-form [name="actualProductMass"]').fill('36');
+    await page.locator('[data-stoich-action="calculate"]').click();
+    const measuredYield = await page.locator('.skp-stoich-warning').innerText();
+    if (!measuredYield.includes('超过 100%') ||
+        !(await page.locator('.skp-stoich-metrics').innerText()).includes('实际产率')) {
+      throw new Error('Measured product yield and the >100% integrity warning were not shown');
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    const stoichMobile = await page.locator('.skp-stoich-lab').evaluate(node => ({
+      width: node.getBoundingClientRect().width,
+      clientWidth: node.clientWidth,
+      scrollWidth: node.scrollWidth
+    }));
+    if (!stoichMobile.width || stoichMobile.scrollWidth > stoichMobile.clientWidth + 2) {
+      throw new Error('Stoichiometry lab is horizontally clipped on mobile: ' + JSON.stringify(stoichMobile));
+    }
+    await page.setViewportSize({ width: 1365, height: 900 });
+    await page.locator('[data-stoich-action="reset"]').click();
+    if (await page.locator('.skp-stoich-form [name="massA"]').inputValue() !== '') {
+      throw new Error('Stoichiometry lab reset did not clear user input');
+    }
     await page.locator('.skp-modal [data-skp-close]').first().click();
     await page.locator('#tabbar [data-tab="home"]').click();
     await page.waitForSelector('#view .w9-study-command');
@@ -858,6 +912,8 @@ const fs = require('node:fs');
         './assets/js/science-zip-archive-v1.js?v=20261215-zip-archive-v1',
         './assets/css/science-motion-lab-v1.css?v=20261216-motion-lab-v1',
         './assets/js/science-motion-lab-v1.js?v=20261216-motion-lab-v1',
+        './assets/css/science-stoichiometry-lab-v1.css?v=20261216-stoichiometry-lab-v1',
+        './assets/js/science-stoichiometry-lab-v1.js?v=20261216-stoichiometry-lab-v1',
         './assets/js/science-knowledge-platform-v1.js?v=20261215-learning-artifacts-v4'
       ];
       const assets = await Promise.all(required.map(async path => ({

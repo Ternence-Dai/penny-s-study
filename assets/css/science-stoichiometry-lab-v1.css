@@ -1,0 +1,43 @@
+/* Penny Science interactive stoichiometry lab */
+.skp-stoich-lab{display:grid;gap:12px;margin:16px 0;padding:16px;border:1px solid #8b704a;border-radius:12px;background:linear-gradient(145deg,#352a20,#292b38);color:#f4eee4}
+.skp-stoich-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.skp-stoich-head h5{margin:6px 0;color:#fff6e9;font-size:16px}
+.skp-stoich-head p{max-width:760px;margin:5px 0 0;color:#d2c5ad;font-size:10px;line-height:1.75}
+.skp-stoich-tag{flex:0 0 auto;padding:5px 8px;border:1px solid #a78b5b;border-radius:999px;color:#f2d7a3;background:#51402a;font-size:8px;font-weight:900}
+.skp-stoich-notice{padding:10px 12px;border-left:3px solid #dfb96d;background:#463825;color:#efdfbd;font-size:9px;line-height:1.7}
+.skp-stoich-toolbar{display:flex;flex-wrap:wrap;gap:7px}
+.skp-stoich-toolbar button{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:8px 11px;border:1px solid #886f4d;border-radius:7px;background:#473a2d;color:#f2e8d6;font:800 9px/1.4 system-ui,sans-serif;cursor:pointer}
+.skp-stoich-toolbar .skp-stoich-primary{border-color:#c49e5e;background:#806033;color:#fff7e7}
+.skp-stoich-toolbar button:focus-visible{outline:3px solid #f2d18a;outline-offset:2px}
+.skp-stoich-form{display:grid;gap:10px}
+.skp-stoich-form fieldset{min-width:0;margin:0;padding:12px;border:1px solid #6a5c48;border-radius:9px;background:#302f31}
+.skp-stoich-form legend{padding:0 7px;color:#e8c98d;font-size:9px;font-weight:900;letter-spacing:.08em}
+.skp-stoich-equation{display:flex;align-items:end;justify-content:center;gap:8px;flex-wrap:wrap}
+.skp-stoich-equation>label{display:grid;gap:5px;min-width:100px;color:#e5d7bf;font-size:9px;text-align:center}
+.skp-stoich-equation>label input{width:100%;min-height:38px;padding:8px;border:1px solid #857255;border-radius:6px;background:#201f24;color:#fff8eb;font:12px system-ui,sans-serif;text-align:center}
+.skp-stoich-equation>b{padding-bottom:10px;color:#f4d28c;font:900 15px system-ui,sans-serif}
+.skp-stoich-form fieldset>small{display:block;margin-top:8px;color:#b4a78f;font-size:8px;line-height:1.6}
+.skp-stoich-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.skp-stoich-grid>label{display:grid;gap:5px;min-width:0;color:#e5d7bf;font-size:9px;line-height:1.5}
+.skp-stoich-grid input{width:100%;min-width:0;min-height:38px;padding:8px;border:1px solid #75664f;border-radius:6px;background:#211f23;color:#fff8eb;font:11px system-ui,sans-serif}
+.skp-stoich-form input:focus{outline:3px solid #e4c17b;outline-offset:1px}
+.skp-stoich-status{margin:0;padding:9px 11px;border-left:3px solid #d9b26d;background:#463b2d;color:#f1dfbc;font-size:9px;line-height:1.65}
+.skp-stoich-output{min-width:0}
+.skp-stoich-empty,.skp-stoich-error{padding:13px;border:1px dashed #8e7a5b;border-radius:8px;color:#c7b89e;font-size:10px;line-height:1.7}
+.skp-stoich-error{border-style:solid;border-color:#bd7168;background:#4b2c2b;color:#ffe0d7}
+.skp-stoich-result{display:grid;gap:11px}
+.skp-stoich-result>header h6{margin:5px 0;color:#ffe6b8;font-size:13px}
+.skp-stoich-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.skp-stoich-metrics article,.skp-stoich-leftovers article{display:flex;flex-direction:column;gap:4px;min-width:0;padding:10px;border:1px solid #766044;border-radius:8px;background:#403528}
+.skp-stoich-metrics article span,.skp-stoich-leftovers article span{color:#d9c7a6;font-size:8px;line-height:1.5}
+.skp-stoich-metrics article strong,.skp-stoich-leftovers article strong{color:#fff3dd;font-size:15px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.skp-stoich-metrics article small,.skp-stoich-leftovers article small{color:#cbb487;font-size:8px}
+.skp-stoich-leftovers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.skp-stoich-result details{padding:10px;border:1px solid #67563e;border-radius:8px;background:#302d2d}
+.skp-stoich-result details summary{color:#f0d39d;font-size:9px;font-weight:850;cursor:pointer}
+.skp-stoich-result details ol{margin:8px 0 0;padding-left:20px;color:#e0d1b4;font-size:9px;line-height:1.8}
+.skp-stoich-warning{margin:0;padding:10px;border-left:3px solid #e2a06e;background:#4a3029;color:#ffe2cb;font-size:9px;line-height:1.7}
+.skp-stoich-interpretation,.skp-stoich-disclaimer{margin:0;color:#c5b59a;font-size:9px;line-height:1.7}
+.skp-stoich-interpretation{padding:9px;border-left:3px solid #b09262;background:#3b352d}
+@media(max-width:680px){.skp-stoich-head{flex-direction:column}.skp-stoich-toolbar>*{flex:1 1 calc(50% - 7px)}.skp-stoich-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.skp-stoich-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:380px){.skp-stoich-grid{grid-template-columns:1fr}.skp-stoich-equation>label{min-width:85px}}
