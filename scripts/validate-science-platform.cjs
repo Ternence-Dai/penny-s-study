@@ -21,6 +21,9 @@ const motionLabSource = fs.readFileSync('assets/js/science-motion-lab-v1.js','ut
 const stoichiometryLabSource = fs.readFileSync('assets/js/science-stoichiometry-lab-v1.js','utf8');
 const conceptLabSource = fs.readFileSync('assets/js/science-concept-labs-v1.js','utf8');
 const conceptLabCss = fs.readFileSync('assets/css/science-concept-labs-v1.css','utf8');
+const climateCaseSource = fs.readFileSync('assets/js/science-climate-case-v1.js','utf8');
+const climateCaseCss = fs.readFileSync('assets/css/science-climate-case-v1.css','utf8');
+const gistempProxySource = fs.readFileSync('functions/api/gistemp.js','utf8');
 const css = fs.readFileSync('assets/css/science-knowledge-platform-v1.css','utf8');
 const stoichiometryLabCss = fs.readFileSync('assets/css/science-stoichiometry-lab-v1.css','utf8');
 const dataWorkbenchSource = fs.readFileSync('assets/js/science-data-workbench-v1.js','utf8');
@@ -42,6 +45,8 @@ assert.doesNotThrow(()=>new vm.Script(zipSource,{filename:'science-zip-archive-v
 assert.doesNotThrow(()=>new vm.Script(motionLabSource,{filename:'science-motion-lab-v1.js'}),'interactive motion lab must parse');
 assert.doesNotThrow(()=>new vm.Script(stoichiometryLabSource,{filename:'science-stoichiometry-lab-v1.js'}),'interactive stoichiometry lab must parse');
 assert.doesNotThrow(()=>new vm.Script(conceptLabSource,{filename:'science-concept-labs-v1.js'}),'parameter-driven concept labs must parse');
+assert.doesNotThrow(()=>new vm.Script(climateCaseSource,{filename:'science-climate-case-v1.js'}),'NASA climate data case must parse');
+assert.doesNotThrow(()=>new vm.Script(gistempProxySource.replace('export async function onRequest','async function onRequest'),{filename:'functions/api/gistemp.js'}),'NASA GISTEMP proxy must parse');
 assert.doesNotThrow(()=>new vm.Script(dataWorkbenchSource,{filename:'science-data-workbench-v1.js'}),'local data workbench must parse');
 assert.ok(html.includes('Penny Science Lab · 全科学知识学习平台'),'document title must identify the new platform');
 assert.ok(html.includes('./assets/css/science-knowledge-platform-v1.css?v=20261216-lesson-progress-v1'),'page must load the platform stylesheet');
@@ -50,6 +55,10 @@ assert.ok(html.includes('./assets/js/science-visual-lessons-v1.js?v=20261216-ill
 assert.ok(visualSource.includes('DNA —转录→ mRNA —翻译→ 多肽链') && visualSource.includes('一阶阶跃响应') && visualSource.includes('NDVI ='),'visual figures must cover core concepts across the disciplines');
 assert.ok(js.includes('VISUAL_LESSONS.render(topicId)') && js.includes('visualUi+'),'every structured topic lesson must render its own visual explanation before the lesson text');
 assert.ok(js.includes('CONCEPT_LABS.render(topicId)') && js.includes('conceptLabUi+') && js.includes('CONCEPT_LABS.mount(modal)'),'interactive topic labs must render and mount in the selected lesson modal');
+assert.ok(js.includes("topicId === 'climate' && CLIMATE_CASE") && js.includes('climateCaseUi+') && js.includes("id === 'climate' && CLIMATE_CASE.mount(modal)"),'NASA GISTEMP real-data case must render and mount inside the climate lesson');
+assert.ok(climateCaseSource.includes("const ENDPOINT = '/api/gistemp'") && climateCaseSource.includes('1951—1980') && climateCaseSource.includes('parseCsv'),'climate case must load source-backed observations, declare the baseline, and parse the official data format');
+assert.ok(climateCaseCss.includes('.skp-gistemp-chart') && climateCaseCss.includes('@media(max-width:680px)'),'climate case must have responsive chart styling');
+assert.ok(gistempProxySource.includes('https://data.giss.nasa.gov/gistemp/tabledata_v4/GLB.Ts+dSST.csv') && gistempProxySource.includes('MAX_RESPONSE_BYTES = 256 * 1024') && gistempProxySource.includes("redirect: 'manual'"),'NASA proxy must use a fixed official endpoint and bounded non-redirecting upstream request');
 assert.ok(conceptLabSource.includes("['statistics', 'energy', 'ml', 'systems']") && conceptLabSource.includes('data-concept-field') && conceptLabSource.includes('aria-live="polite"'),'four concept labs must expose parameter controls and accessible live output');
 assert.ok(conceptLabCss.includes('.skp-concept-lab') && conceptLabCss.includes('@media(max-width:680px)'),'concept lab styling must include responsive layout');
 assert.ok(html.includes('./assets/js/science-domain-v1.js?v=20261215-daily-plan-v1'),'page must load the domain module');
@@ -59,7 +68,7 @@ assert.ok(referenceShellSource.indexOf('window.PennyScienceHub.isActive()') < re
 assert.ok(html.includes('./assets/js/science-lesson-progress-v1.js?v=20261216-lesson-progress-v1'),'page must load chapter progress before the lesson UI');
 assert.ok(worker.includes("'./assets/js/science-lesson-progress-v1.js?v=20261216-lesson-progress-v1'"),'offline shell must precache the chapter progress module');
 assert.ok(html.includes('./assets/js/science-learning-artifacts-v1.js?v=20261215-learning-artifacts-v1'),'page must load the learning artifact model before the platform');
-assert.ok(html.includes('./assets/js/science-knowledge-platform-v1.js?v=20261216-concept-labs-v1'),'page must load the platform module');
+assert.ok(html.includes('./assets/js/science-knowledge-platform-v1.js?v=20261216-gistemp-case-v1'),'page must load the platform module');
 assert.ok(html.includes('./assets/css/science-motion-lab-v1.css?v=20261216-motion-lab-v1'),'page must load the motion lab stylesheet');
 assert.ok(html.includes('./assets/js/science-motion-lab-v1.js?v=20261216-motion-lab-v1'),'page must load the motion lab before the platform UI');
 assert.ok(html.includes('./assets/css/science-stoichiometry-lab-v1.css?v=20261216-stoichiometry-lab-v1'),'page must load the stoichiometry lab stylesheet');
@@ -82,6 +91,9 @@ assert.ok(worker.includes("'./assets/css/science-stoichiometry-lab-v1.css?v=2026
 assert.ok(worker.includes("'./assets/js/science-stoichiometry-lab-v1.js?v=20261216-stoichiometry-lab-v1'"),'stoichiometry lab module must be precached');
 assert.ok(worker.includes("'./assets/css/science-concept-labs-v1.css?v=20261216-concept-labs-v1'"),'concept lab stylesheet must be precached');
 assert.ok(worker.includes("'./assets/js/science-concept-labs-v1.js?v=20261216-concept-labs-v1'"),'concept lab module must be precached');
+assert.ok(html.includes('./assets/css/science-climate-case-v1.css?v=20261216-gistemp-case-v1') && worker.includes("'./assets/css/science-climate-case-v1.css?v=20261216-gistemp-case-v1'"),'NASA climate case stylesheet must be loaded and precached');
+assert.ok(html.includes('./assets/js/science-climate-case-v1.js?v=20261216-gistemp-case-v1') && worker.includes("'./assets/js/science-climate-case-v1.js?v=20261216-gistemp-case-v1'"),'NASA climate case runtime must be loaded and precached');
+assert.ok(worker.includes("'/api/*'") || worker.includes("'/api/"),'Pages API routes must remain available for the NASA proxy');
 assert.ok(worker.includes("'./assets/js/science-topic-evidence-v1.js?v=20261215-evidence-registry-v1'"),'topic evidence registry must be precached');
 assert.ok(worker.includes("'./assets/js/science-practice-bank-v1.js?v=20261215-practice-bank-v2'"),'formative practice bank must be precached');
 assert.ok(worker.includes("'./assets/js/science-lesson-content-v1.js?v=20261215-lessons-v1'"),'full science lesson content must be precached for offline study');
@@ -89,7 +101,7 @@ assert.ok(worker.includes("'./assets/js/science-learning-artifacts-v1.js?v=20261
 assert.ok(worker.includes("'./assets/js/science-zip-archive-v1.js?v=20261215-zip-archive-v1'"),'offline ZIP backup module must be precached');
 assert.ok(worker.includes("'./assets/css/science-data-workbench-v1.css?v=20261215-data-workbench-v6'"),'data workbench stylesheet must be precached');
 assert.ok(worker.includes("'./assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v6'"),'data workbench module must be precached');
-assert.match(worker,/const CACHE_NAME = 'penny-study-shell-v76'/,'chapter progress assets must invalidate stale platform shell');
+assert.match(worker,/const CACHE_NAME = 'penny-study-shell-v77'/,'chapter progress assets must invalidate stale platform shell');
 assert.ok(worker.includes("'./src/domain/index.js?v=20261215-science-review-v1'"),'existing review scheduler must be cached for offline learning');
 assert.ok(worker.includes("'/src/domain/'"),'service worker must serve the local review domain path');
 assert.match(manifest.name,/Penny Science Lab/,'installable app name must reflect the cross-disciplinary platform');
