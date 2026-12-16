@@ -44,6 +44,6 @@ assert.ok(css.includes('.nasa-exoplanet-explorer__table-wrap') &&
 assert.ok(/const CACHE_NAME = 'penny-study-shell-v\d+'/.test(worker) &&
           worker.includes("nasa-exoplanet-explorer-v1.css?v=20261022-nasa-tap-v1") &&
           worker.includes("nasa-exoplanet-explorer-v1.js?v=20261022-nasa-tap-v1") &&
-          worker.includes("reference-shell-v4-boot.js?v=20261022-reference-v6"),
+          worker.includes("reference-shell-v4-boot.js?v=20261216-science-workspace-guard-v1"),
   'versioned PWA shell must precache the NASA explorer and route-safe reference boot');
 console.log('NASA Exoplanet Archive TAP integration and data-provenance checks passed.');

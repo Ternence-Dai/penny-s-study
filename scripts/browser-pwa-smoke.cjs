@@ -30,7 +30,7 @@ const fs = require('node:fs');
         !workerSource.includes("science-stoichiometry-lab-v1.js?v=20261216-stoichiometry-lab-v1") ||
         !workerSource.includes("science-stoichiometry-lab-v1.css?v=20261216-stoichiometry-lab-v1") ||
         !workerSource.includes("science-lesson-progress-v1.js?v=20261216-lesson-progress-v1") ||
-        !workerSource.includes("reference-shell-v4-boot.js?v=20261022-reference-v6") ||
+        !workerSource.includes("reference-shell-v4-boot.js?v=20261216-science-workspace-guard-v1") ||
         workerSource.includes("product-system-v9.css")) {
       throw new Error('PWA shell does not version and precache the new astronomy classroom interface');
     }
