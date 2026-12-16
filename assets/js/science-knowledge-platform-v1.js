@@ -730,47 +730,13 @@
 
 
   function collectWrongAnswerReviewItems(state=readState()) {
-    if(!PRACTICE)return {items:[],wrongAttemptCount:0,unresolvedCount:0,correctedCount:0};
-    const topicById=new Map(allTopics().map(topic=>[topic.id,topic]));
-    const grouped=new Map();
-    readTopicQuizAttempts(state).forEach(attempt=>{
-      const topic=topicById.get(attempt.topicId);
-      const question=topic&&PRACTICE.getQuestion(attempt.topicId,attempt.questionId);
-      if(!topic||!question)return;
-      const key=attempt.topicId+':'+attempt.questionId;
-      if(!grouped.has(key))grouped.set(key,{topic,question,attempts:[]});
-      grouped.get(key).attempts.push(attempt);
-    });
-    const items=[];
-    let wrongAttemptCount=0;
-    grouped.forEach(group=>{
-      const history=group.attempts.slice().sort((a,b)=>Date.parse(a.at)-Date.parse(b.at));
-      const wrongHistory=history.filter(row=>!row.correct);
-      if(!wrongHistory.length)return;
-      wrongAttemptCount+=wrongHistory.length;
-      const lastAttempt=history[history.length-1];
-      const lastWrong=wrongHistory[wrongHistory.length-1];
-      const selectedOption=group.question.options.find(option=>option.id===lastWrong.selectedOptionId);
-      const correctOption=group.question.options.find(option=>option.id===group.question.answerId);
-      items.push({
-        topic:group.topic,
-        question:group.question,
-        wrongCount:wrongHistory.length,
-        lastWrongAt:lastWrong.at,
-        firstWrongAt:wrongHistory[0].at,
-        lastWrongOptionLabel:selectedOption?selectedOption.label:'选项记录不可用',
-        correctOptionLabel:correctOption?correctOption.label:'标准答案记录不可用',
-        resolved:lastAttempt.correct===true,
-        lastAttemptAt:lastAttempt.at
-      });
-    });
-    items.sort((a,b)=>Date.parse(b.lastWrongAt)-Date.parse(a.lastWrongAt));
-    return {
-      items,
-      wrongAttemptCount,
-      unresolvedCount:items.filter(item=>!item.resolved).length,
-      correctedCount:items.filter(item=>item.resolved).length
-    };
+    const review=window.PennyScienceWrongAnswerReview;
+    if(!review||typeof review.collect!=='function')throw new Error('错题复盘模块未能加载，已停止生成复习列表。');
+    return review.collect(
+      readTopicQuizAttempts(state),
+      allTopics(),
+      (topicId,questionId)=>PRACTICE&&PRACTICE.getQuestion(topicId,questionId)
+    );
   }
 
   function renderWrongAnswerReview(root) {
