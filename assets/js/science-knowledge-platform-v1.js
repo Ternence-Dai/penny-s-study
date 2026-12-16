@@ -1358,7 +1358,8 @@
       return '<section class="skp-full-lesson skp-full-lesson--missing" role="alert"><h4>课程内容尚未建立</h4><p>该主题当前没有结构化课程，不能用简介或完成标记代替教学内容。</p></section>';
     }
     const objectives = lesson.objectives.map(item => '<li>'+escapeHtml(item)+'</li>').join('');
-    const visualUi = VISUAL_LESSONS && typeof VISUAL_LESSONS.render === 'function' ? VISUAL_LESSONS.render(topicId) : '';
+    const visualUi = VISUAL_LESSONS && typeof VISUAL_LESSONS.render === 'function'
+      ? VISUAL_LESSONS.render(topicId,undefined,{interactive:true}) : '';
     const progress = LESSON_PROGRESS
       ? LESSON_PROGRESS.get(topicId, lesson.sections.length)
       : {completedSections:[], complete:false, locked:true, reason:'章节进度模块未加载。'};
@@ -1446,6 +1447,7 @@
     modal.className = 'skp-modal-backdrop';
     modal.innerHTML = '<section class="skp-modal" role="dialog" aria-modal="true" aria-labelledby="skp-modal-title"><button class="skp-modal-close" type="button" data-skp-close aria-label="关闭">×</button><span class="skp-eyebrow">'+escapeHtml(subject.name)+' / '+escapeHtml(topic.level)+'</span><h3 id="skp-modal-title">'+escapeHtml(topic.name)+'</h3><p class="skp-modal-question">'+escapeHtml(topic.question)+'</p><div class="skp-modal-body">'+escapeHtml(topic.body)+'</div>'+lessonUi+quizUi+evidenceUi+relatedHtml+reviewUi+'<div class="skp-modal-actions"><button type="button" class="skp-secondary" data-skp-close>稍后学习</button><button type="button" class="skp-primary" data-skp-complete="'+escapeHtml(id)+'">'+(done?'取消完成标记':'标记已学完')+'</button></div><small>学习完成标记仅表示你主动记录了本主题，不代表通过考试或获得知识认证。</small></section>';
     document.body.appendChild(modal);
+    if (VISUAL_LESSONS && typeof VISUAL_LESSONS.mount === 'function') VISUAL_LESSONS.mount(modal);
     if (id === 'mechanics' && MOTION_LAB) MOTION_LAB.mount(modal);
     if (id === 'reactions' && STOICH_LAB) STOICH_LAB.mount(modal);
     if (CONCEPT_LABS) CONCEPT_LABS.mount(modal);
