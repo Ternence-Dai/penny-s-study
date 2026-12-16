@@ -1364,7 +1364,7 @@
       : {completedSections:[], complete:false, locked:true, reason:'章节进度模块未加载。'};
     const completed = new Set(progress.completedSections);
     const sections = lesson.sections.map((section,index) =>
-      '<section class="skp-lesson-section'+(completed.has(index)?' is-complete':'')+'" data-skp-lesson-section="'+index+'">'+
+      '<section class="skp-lesson-section'+(completed.has(index)?' is-complete':'')+'" id="skp-lesson-section-'+index+'" data-skp-lesson-section="'+index+'">'+
       '<div class="skp-lesson-section-heading"><span>'+String(index+1).padStart(2,'0')+'</span><div><h5>'+escapeHtml(section.heading)+'</h5><small>第 '+(index+1)+' 节 / '+lesson.sections.length+'</small></div>'+
       '<label class="skp-lesson-section-check"><input type="checkbox" data-skp-lesson-section-toggle value="'+index+'" '+(completed.has(index)?'checked ':'')+(progress.locked?'disabled ':'')+'><span>已学完</span></label></div>'+
       section.paragraphs.map(paragraph=>'<p>'+escapeHtml(paragraph)+'</p>').join('')+'</section>'
@@ -1389,13 +1389,15 @@
     const conceptLabUi = CONCEPT_LABS && typeof CONCEPT_LABS.render === 'function' ? CONCEPT_LABS.render(topicId) : '';
     const climateCaseUi = topicId === 'climate' && CLIMATE_CASE ? CLIMATE_CASE.render() : '';
     const noaaCo2CaseUi = topicId === 'climate' && NOAA_CO2_CASE ? NOAA_CO2_CASE.render() : '';
+    const lessonNavigation = '<nav class="skp-lesson-toc" aria-label="本课章节导航"><div class="skp-lesson-toc-heading"><strong>本课章节</strong><small>'+lesson.sections.length+' 个学习单元</small></div><ol>'+lesson.sections.map((section,index)=>'<li><button type="button" data-skp-lesson-jump="'+index+'"'+(completed.has(index)?' class="is-complete"':'')+'><span>'+String(index+1).padStart(2,'0')+'</span><b>'+escapeHtml(section.heading)+'</b></button></li>').join('')+'</ol><p>按顺序阅读，也可直接跳转到需要复习的章节。</p></nav>';
     return '<article class="skp-full-lesson" data-skp-lesson="'+escapeHtml(lesson.topicId)+'" data-lesson-version="'+escapeHtml(LESSONS.version)+'">'+
       '<header class="skp-lesson-header"><div><span class="skp-eyebrow">FULL LESSON / '+escapeHtml(LESSONS.version)+'</span><h4>'+escapeHtml(lesson.title)+'</h4></div><span class="skp-lesson-duration">'+escapeHtml(lesson.duration)+'</span></header>'+
       '<div class="skp-lesson-objectives"><strong>本课学习目标</strong><ul>'+objectives+'</ul>'+
       '<small>难度：'+escapeHtml(lesson.level)+' · 学习内容版本：'+escapeHtml(LESSONS.version)+' · 状态：待学科审校</small></div>'+
       visualUi+
       progressUi+
-      '<div class="skp-lesson-body">'+sections+'</div>'+
+      '<div class="skp-lesson-layout">'+lessonNavigation+
+      '<div class="skp-lesson-main"><div class="skp-lesson-body">'+sections+'</div>'+
       '<section class="skp-lesson-example"><span class="skp-eyebrow">WORKED EXAMPLE / 逐步推导</span><h5>'+escapeHtml(example.title)+'</h5><p class="skp-lesson-question">'+escapeHtml(example.question)+'</p><ol>'+example.steps.map(step=>'<li>'+escapeHtml(step)+'</li>').join('')+'</ol><p class="skp-lesson-result"><strong>结论：</strong>'+escapeHtml(example.result)+'</p></section>'+
       '<section class="skp-lesson-activity"><span class="skp-eyebrow">HANDS-ON / 实践任务</span><h5>'+escapeHtml(activity.title)+'</h5><p>'+escapeHtml(activity.purpose)+'</p><ol>'+activity.steps.map(step=>'<li>'+escapeHtml(step)+'</li>').join('')+'</ol><p><strong>应提交的学习成果：</strong>'+escapeHtml(activity.deliverable)+'</p><p class="skp-lesson-caution"><strong>实验与数据边界：</strong>'+escapeHtml(activity.caution)+'</p></section>'+
       motionLabUi+
@@ -1404,7 +1406,7 @@
       climateCaseUi+
       noaaCo2CaseUi+
       artifactUi+
-      '<details class="skp-lesson-summary"><summary>展开本课知识总结</summary><ul>'+lesson.summary.map(item=>'<li>'+escapeHtml(item)+'</li>').join('')+'</ul></details>'+
+      '<details class="skp-lesson-summary"><summary>展开本课知识总结</summary><ul>'+lesson.summary.map(item=>'<li>'+escapeHtml(item)+'</li>').join('')+'</ul></details></div></div>'+
       '</article>';
   }
 
@@ -1459,6 +1461,12 @@
       if (returnTarget && typeof returnTarget.focus === 'function') returnTarget.focus();
     };
     modal.addEventListener('click', event => {
+      const lessonJump = event.target.closest('[data-skp-lesson-jump]');
+      if (lessonJump) {
+        const targetSection = modal.querySelector('[data-skp-lesson-section="'+lessonJump.dataset.skpLessonJump+'"]');
+        if (targetSection) targetSection.scrollIntoView({behavior:'smooth',block:'start'});
+        return;
+      }
       const nextLesson = event.target.closest('[data-skp-lesson-next]');
       if (nextLesson && !nextLesson.disabled) {
         const targetSection = modal.querySelector('[data-skp-lesson-section="'+nextLesson.dataset.skpLessonNext+'"]');
@@ -1625,6 +1633,8 @@
         const progressFill = modal.querySelector('[data-skp-lesson-progress-fill]');
         const progressBar = modal.querySelector('.skp-lesson-progress-bar[role="progressbar"]');
         const progressNote = modal.querySelector('[data-skp-lesson-progress-note]');
+        const navigationItem = modal.querySelector('[data-skp-lesson-jump="'+index+'"]');
+        if (navigationItem) navigationItem.classList.toggle('is-complete',toggle.checked);
         if (progressText) progressText.textContent = count+' / '+lesson.sections.length+' 节';
         if (progressFill) progressFill.style.width = percent+'%';
         if (progressBar) progressBar.setAttribute('aria-valuenow', String(count));

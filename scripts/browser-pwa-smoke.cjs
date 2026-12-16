@@ -293,6 +293,30 @@ const fs = require('node:fs');
     }
     await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').evaluate(node => node.click());
     await page.waitForSelector('.skp-modal [data-motion-lab]');
+    const courseReaderLayout = await page.locator('.skp-modal').evaluate(node => {
+      const paragraph = node.querySelector('.skp-lesson-section p');
+      const toc = node.querySelector('.skp-lesson-toc');
+      const main = node.querySelector('.skp-lesson-main');
+      return {
+        width: node.getBoundingClientRect().width,
+        bodyFont: paragraph ? parseFloat(getComputedStyle(paragraph).fontSize) : 0,
+        chapterLinks: node.querySelectorAll('[data-skp-lesson-jump]').length,
+        tocVisible: !!toc && getComputedStyle(toc).display !== 'none',
+        mainVisible: !!main && main.getBoundingClientRect().width > 300
+      };
+    });
+    if (courseReaderLayout.width < 1100 || courseReaderLayout.bodyFont < 15 ||
+        courseReaderLayout.chapterLinks !== 3 || !courseReaderLayout.tocVisible ||
+        !courseReaderLayout.mainVisible) {
+      throw new Error('Course reader workspace is not readable or navigable on desktop: ' + JSON.stringify(courseReaderLayout));
+    }
+    await page.locator('.skp-modal [data-skp-lesson-jump="1"]').click();
+    const chapterJump = await page.locator('.skp-modal [data-skp-lesson-section="1"]').evaluate(node => {
+      const section = node.getBoundingClientRect();
+      const modal = node.closest('.skp-modal').getBoundingClientRect();
+      return section.top >= modal.top - 4 && section.top < modal.bottom;
+    });
+    if (!chapterJump) throw new Error('Course chapter navigation did not scroll the selected lesson section into the reading window');
     const motionHeading = await page.locator('.skp-motion-head h5').innerText();
     if (!motionHeading.includes('运动学数据实验台')) throw new Error('Mechanics course did not mount the interactive motion lab');
     const projectileLab = page.locator('.skp-modal [data-concept-topic="mechanics"]');
@@ -369,6 +393,9 @@ const fs = require('node:fs');
     if ((await page.locator('[data-skp-lesson-progress-text]').innerText()) !== '1 / 3 节') {
       throw new Error('Chapter progress did not update immediately after marking a section complete');
     }
+    if (!(await page.locator('.skp-lesson-toc [data-skp-lesson-jump="0"]').getAttribute('class') || '').includes('is-complete')) {
+      throw new Error('Chapter navigation did not reflect the newly completed lesson section');
+    }
     const nextSectionButton = page.locator('[data-skp-lesson-next]');
     if (!(await nextSectionButton.innerText()).includes('继续第 2 节')) {
       throw new Error('Resume action did not select the first unfinished section');
@@ -401,6 +428,23 @@ const fs = require('node:fs');
     }));
     if (!progressMobile.width || progressMobile.scrollWidth > progressMobile.clientWidth + 2) {
       throw new Error('Lesson progress controls are horizontally clipped on mobile: ' + JSON.stringify(progressMobile));
+    }
+    const readerMobile = await page.locator('.skp-modal .skp-lesson-layout').evaluate(node => {
+      const paragraph = node.querySelector('.skp-lesson-section p');
+      const toc = node.querySelector('.skp-lesson-toc');
+      return {
+        width: node.getBoundingClientRect().width,
+        clientWidth: node.clientWidth,
+        scrollWidth: node.scrollWidth,
+        bodyFont: paragraph ? parseFloat(getComputedStyle(paragraph).fontSize) : 0,
+        tocWidth: toc ? toc.getBoundingClientRect().width : 0,
+        tocScrollWidth: toc ? toc.scrollWidth : 0
+      };
+    });
+    if (!readerMobile.width || readerMobile.scrollWidth > readerMobile.clientWidth + 2 ||
+        readerMobile.bodyFont < 15 || readerMobile.tocWidth < 200 ||
+        readerMobile.tocScrollWidth > readerMobile.tocWidth + 2) {
+      throw new Error('Course reader or chapter navigation is clipped on mobile: ' + JSON.stringify(readerMobile));
     }
     await page.setViewportSize({ width: 1365, height: 900 });
     await page.locator('.skp-modal [data-skp-close]').first().click();
@@ -1133,7 +1177,7 @@ const fs = require('node:fs');
         './assets/js/question-bank.js',
         './assets/js/legacy-app.js?v=20261216-science-route-ownership-v1',
         './assets/js/workspace-v5.js?v=20261019-v52',
-        './assets/css/science-knowledge-platform-v1.css?v=20261216-wrong-answer-center-v1',
+        './assets/css/science-knowledge-platform-v1.css?v=20261216-course-reader-v1',
         './assets/css/science-illustrated-lessons-v1.css?v=20261216-illustrated-v1',
         './assets/js/science-lesson-progress-v1.js?v=20261216-lesson-progress-v1',
         './assets/js/science-visual-lessons-v1.js?v=20261216-illustrated-v1',
@@ -1155,7 +1199,7 @@ const fs = require('node:fs');
         './assets/js/science-climate-case-v1.js?v=20261216-gistemp-case-v1',
         './assets/js/science-noaa-co2-case-v1.js?v=20261216-noaa-co2-v1',
         './assets/js/science-wrong-answer-review-v1.js?v=20261216-wrong-answer-center-v1',
-        './assets/js/science-knowledge-platform-v1.js?v=20261216-wrong-answer-center-v1'
+        './assets/js/science-knowledge-platform-v1.js?v=20261216-course-navigation-v1'
       ];
       const assets = await Promise.all(required.map(async path => ({
         path,
