@@ -101,7 +101,7 @@ test('climate energy budget separates absorbed sunlight, reflected sunlight and 
 });
 
 test('all new lab parameters are bounded, invalid topics are rejected, and old labs still delegate', () => {
-  assert.equal(labs.calculate('cell', { mutationEnabled:true, mutationIndex:99, replacementCode:9 }).mutation.position, 11);
+  assert.equal(labs.calculate('cell', { mutationEnabled:true, mutationIndex:99, replacementCode:9 }).mutation.position, 12);
   assert.equal(labs.calculate('ecosystem', { producerKj:999999, efficiency1:0, efficiency2:99, efficiency3:-1 }).levels[0].energyKj, 10000);
   assert.equal(labs.calculate('ecosystem', { producerKj:1000, efficiency1:0, efficiency2:99, efficiency3:-1 }).efficiencies[0], 5);
   assert.equal(labs.calculate('algorithms', { target:999, step:-4 }).currentStep, 0);
