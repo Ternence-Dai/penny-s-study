@@ -21,6 +21,8 @@ const motionLabSource = fs.readFileSync('assets/js/science-motion-lab-v1.js','ut
 const stoichiometryLabSource = fs.readFileSync('assets/js/science-stoichiometry-lab-v1.js','utf8');
 const conceptLabSource = fs.readFileSync('assets/js/science-concept-labs-v1.js','utf8');
 const expandedConceptLabSource = fs.readFileSync('assets/js/science-expanded-concept-labs-v1.js','utf8');
+const expandedConceptLabV2Source = fs.readFileSync('assets/js/science-expanded-concept-labs-v2.js','utf8');
+const expandedConceptLabV2Css = fs.readFileSync('assets/css/science-expanded-concept-labs-v2.css','utf8');
 const conceptLabCss = fs.readFileSync('assets/css/science-concept-labs-v1.css','utf8');
 const climateCaseSource = fs.readFileSync('assets/js/science-climate-case-v1.js','utf8');
 const climateCaseCss = fs.readFileSync('assets/css/science-climate-case-v1.css','utf8');
@@ -50,6 +52,7 @@ assert.doesNotThrow(()=>new vm.Script(motionLabSource,{filename:'science-motion-
 assert.doesNotThrow(()=>new vm.Script(stoichiometryLabSource,{filename:'science-stoichiometry-lab-v1.js'}),'interactive stoichiometry lab must parse');
 assert.doesNotThrow(()=>new vm.Script(conceptLabSource,{filename:'science-concept-labs-v1.js'}),'parameter-driven concept labs must parse');
 assert.doesNotThrow(()=>new vm.Script(expandedConceptLabSource,{filename:'science-expanded-concept-labs-v1.js'}),'expanded interactive science labs must parse');
+assert.doesNotThrow(()=>new vm.Script(expandedConceptLabV2Source,{filename:'science-expanded-concept-labs-v2.js'}),'second tranche of interactive science labs must parse');
 assert.doesNotThrow(()=>new vm.Script(climateCaseSource,{filename:'science-climate-case-v1.js'}),'NASA climate data case must parse');
 assert.doesNotThrow(()=>new vm.Script(gistempProxySource.replace('export async function onRequest','async function onRequest'),{filename:'functions/api/gistemp.js'}),'NASA GISTEMP proxy must parse');
 assert.doesNotThrow(()=>new vm.Script(noaaCo2CaseSource,{filename:'science-noaa-co2-case-v1.js'}),'NOAA CO2 learning case must parse');
@@ -73,6 +76,10 @@ assert.ok(gistempProxySource.includes('https://data.giss.nasa.gov/gistemp/tabled
 assert.ok(conceptLabSource.includes("['statistics', 'energy', 'ml', 'systems']") && conceptLabSource.includes('data-concept-field') && conceptLabSource.includes('aria-live="polite"'),'four original concept labs must expose parameter controls and accessible live output');
 assert.ok(expandedConceptLabSource.includes("['functions', 'mechanics', 'electrochem', 'solar']") && expandedConceptLabSource.includes('P² = a³') && expandedConceptLabSource.includes('能斯特方程') && expandedConceptLabSource.includes('抛体轨迹') && expandedConceptLabSource.includes('dy/dx'),'four additional interactive labs must cover functions, projectile motion, electrochemistry and orbital mechanics');
 assert.ok(html.includes('./assets/js/science-expanded-concept-labs-v1.js?v=20261216-expanded-labs-v1') && worker.includes("'./assets/js/science-expanded-concept-labs-v1.js?v=20261216-expanded-labs-v1'"),'expanded interactive labs must load before the science platform and remain available offline');
+assert.ok(expandedConceptLabV2Source.includes("['cell', 'ecosystem', 'algorithms', 'climate']") && expandedConceptLabV2Source.includes('translateCodingStrand') && expandedConceptLabV2Source.includes('calculateAlgorithms') && expandedConceptLabV2Source.includes('calculateClimate'),'second tranche must include gene translation, ecosystem energy transfer, stepwise binary search and climate energy budget models');
+assert.ok(html.includes('./assets/js/science-expanded-concept-labs-v2.js?v=20261216-expanded-labs-v2') && worker.includes("'./assets/js/science-expanded-concept-labs-v2.js?v=20261216-expanded-labs-v2'"),'second tranche of experiments must load before the lesson UI and be precached offline');
+assert.ok(html.includes('./assets/css/science-expanded-concept-labs-v2.css?v=20261216-expanded-labs-v2') && worker.includes("'./assets/css/science-expanded-concept-labs-v2.css?v=20261216-expanded-labs-v2'"),'second tranche visual styles must load and remain available offline');
+assert.ok(expandedConceptLabV2Css.includes('.skp-concept-sequence-grid') && expandedConceptLabV2Css.includes('.skp-concept-trace-list') && expandedConceptLabV2Css.includes('@media(max-width:680px)'),'new learning diagrams need readable, responsive styles');
 assert.ok(conceptLabCss.includes('.skp-concept-lab') && conceptLabCss.includes('@media(max-width:680px)'),'concept lab styling must include responsive layout');
 assert.ok(html.includes('./assets/js/science-domain-v1.js?v=20261215-daily-plan-v1'),'page must load the domain module');
 assert.ok(html.includes('./assets/js/reference-shell-v4-boot.js?v=20261216-science-workspace-guard-v1'),'page must load the science-aware reference shell');
@@ -115,7 +122,7 @@ assert.ok(worker.includes("'./assets/js/science-learning-artifacts-v1.js?v=20261
 assert.ok(worker.includes("'./assets/js/science-zip-archive-v1.js?v=20261215-zip-archive-v1'"),'offline ZIP backup module must be precached');
 assert.ok(worker.includes("'./assets/css/science-data-workbench-v1.css?v=20261215-data-workbench-v6'"),'data workbench stylesheet must be precached');
 assert.ok(worker.includes("'./assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v6'"),'data workbench module must be precached');
-assert.match(worker,/const CACHE_NAME = 'penny-study-shell-v79'/,'chapter progress assets must invalidate stale platform shell');
+assert.match(worker,/const CACHE_NAME = 'penny-study-shell-v80'/,'chapter progress assets must invalidate stale platform shell');
 assert.ok(worker.includes("'./src/domain/index.js?v=20261215-science-review-v1'"),'existing review scheduler must be cached for offline learning');
 assert.ok(worker.includes("'/src/domain/'"),'service worker must serve the local review domain path');
 assert.match(manifest.name,/Penny Science Lab/,'installable app name must reflect the cross-disciplinary platform');
