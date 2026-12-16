@@ -1731,16 +1731,23 @@
     }
     const oldHome=nav.querySelector('button[data-tab="home"]');
     if(oldHome)oldHome.innerHTML='<span class="ico">🪐</span>天文';
-    nav.addEventListener('click', event => {
-      const target = event.target.closest('button[data-tab]');
-      if (!target) return;
-      if (target.dataset.tab === 'science') {
-        event.preventDefault(); event.stopImmediatePropagation();
-        activate();
-      } else if (scienceViewActive) {
-        event.preventDefault(); event.stopImmediatePropagation();
-        restoreTab(target);
-      }
+    // Bind the science tab at the target itself so the legacy tabbar delegate
+    // cannot consume the navigation event before the science workspace runs.
+    button.onclick = event => {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      activate();
+    };
+    // When science is active, restore legacy routes at Window capture, before
+    // the legacy tabbar's bubble listener can render over the science workspace.
+    window.addEventListener('click', event => {
+      if (!scienceViewActive) return;
+      const target = event.target && typeof event.target.closest === 'function'
+        ? event.target.closest('#tabbar button[data-tab]') : null;
+      if (!target || target.dataset.tab === 'science') return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      restoreTab(target);
     }, true);
     document.addEventListener('click', event => {
       const evidenceAction=event.target.closest('[data-skp-evidence-action]');
