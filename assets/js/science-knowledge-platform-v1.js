@@ -825,15 +825,25 @@
       '<div class="skp-source-grid">'+sources.map(source=>'<a class="skp-source" href="'+escapeHtml(source.url)+'" target="_blank" rel="noopener noreferrer"><span>'+escapeHtml(source.kind)+'</span><strong>'+escapeHtml(source.name)+'</strong><p>'+escapeHtml(source.desc)+'</p><small>'+escapeHtml(source.license)+'</small><b>访问资源 ↗</b></a>').join('')+'</div></section>'+
       '<section class="skp-section skp-integrity"><div><span class="skp-eyebrow">05 / EVIDENCE & INTEGRITY</span><h3>科学学习，必须尊重证据。</h3><p>16 个入门主题已登记学习目标、参考来源、内容版本与来源检查日期；当前全部明确标记为“待人工审核”。来源链接不代表本平台正文和练习已经逐条核验。生成式 AI 的建议与已审校知识分开呈现；模型答案不自动成为标准答案。</p></div><ul><li>区分事实、假设、模型与观点</li><li>数据保留原始出处和许可信息</li><li>动态数据标注时间、单位和口径</li><li>实验结论报告误差与可重复性</li></ul></section>'+
       '<footer class="skp-footer">PENNY SCIENCE LAB · 本地学习进度保存在当前浏览器设备 · 外部数据按来源许可使用</footer></div>';
-    // Bind subject cards directly after each workspace render. This keeps the
-    // primary course-navigation action independent of legacy page-level click
-    // handlers while the document delegate continues to handle other controls.
+    // Own subject navigation on the button itself. Do not rely on a page-level
+    // delegated click handler: the legacy app also has global navigation handlers.
     root.querySelectorAll('[data-skp-subject]').forEach(button => {
-      button.addEventListener('click', event => {
+      button.onclick = event => {
         event.preventDefault();
         event.stopPropagation();
-        showSubject(button.dataset.skpSubject);
-      });
+        try {
+          showSubject(button.dataset.skpSubject);
+        } catch (error) {
+          console.error('Science subject view failed to render:', error);
+          const detail = root.querySelector('.skp-subject-detail');
+          if (detail) detail.remove();
+          const notice = document.createElement('p');
+          notice.className = 'skp-storage-warning';
+          notice.setAttribute('role', 'alert');
+          notice.textContent = '学科课程暂时无法打开，请刷新页面后重试。';
+          button.closest('.skp-subject')?.appendChild(notice);
+        }
+      };
     });
     if (stateStorageLocked) {
       const warning=document.createElement('section');
@@ -1565,6 +1575,24 @@
       '<section class="skp-subject-course-intro"><div><span class="skp-eyebrow">课程结构</span><strong>'+availableLessons+' / '+subject.topics.length+' 个完整课程已配置</strong><p>每个课程都包含学习目标、分节知识讲解、逐步推导例题、动手实践任务和形成性知识检查。点击下方课程进入完整学习内容。</p></div><div class="skp-course-map">'+courseUnits+'</div></section>'+
       '<div class="skp-topic-grid">'+subject.topics.map(topic=>topicCard(subject,topic)).join('')+'</div>';
     section.after(detail);
+    // Bind course and close actions to the newly-created subject detail itself.
+    detail.querySelectorAll('[data-skp-topic]').forEach(button => {
+      button.onclick = event => {
+        event.preventDefault();
+        event.stopPropagation();
+        showTopic(button.dataset.skpTopic);
+      };
+    });
+    const closeSubject = detail.querySelector('[data-skp-close-subject]');
+    if (closeSubject) closeSubject.onclick = event => {
+      event.preventDefault();
+      event.stopPropagation();
+      detail.remove();
+    };
+    const renderedCourseCount = detail.querySelectorAll('[data-skp-topic]').length;
+    if (renderedCourseCount !== subject.topics.length) {
+      throw new Error('Subject course-card rendering mismatch: '+renderedCourseCount+' / '+subject.topics.length);
+    }
     detail.scrollIntoView({behavior:'smooth',block:'start'});
   }
   async function searchResearch(query) {
@@ -1686,16 +1714,6 @@
       } else if (document.querySelector('.science-knowledge-platform')) {
         restoreTab(target);
       }
-    }, true);
-    // Intercept subject navigation at Window capture, before any legacy document-level
-    // capture listeners can consume the event.
-    window.addEventListener('click', event => {
-      const target = event.target && typeof event.target.closest === 'function'
-        ? event.target.closest('[data-skp-subject]') : null;
-      if (!target) return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      showSubject(target.dataset.skpSubject);
     }, true);
     document.addEventListener('click', event => {
       const evidenceAction=event.target.closest('[data-skp-evidence-action]');
