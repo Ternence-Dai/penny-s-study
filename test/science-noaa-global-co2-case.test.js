@@ -35,7 +35,7 @@ test('NOAA case teaches ppm concentration, uncertainty and distinction from temp
  assert.match(html,/不确定度/);
  assert.match(html,/浓度是大气中 CO₂ 的存量指标/);
  assert.match(html,/不能单独证明因果关系/);
- assert.match(source,/const ENDPOINT = '\\/api\\/noaa-global-co2'/);
+ assert.ok(source.includes("const ENDPOINT = '/api/noaa-global-co2'"));
  assert.doesNotMatch(html,/336\.85|425\.65/);
 });
 
