@@ -16,7 +16,7 @@ test('quadratic least-squares fit recovers a known constant-acceleration motion'
   const result = lab.analyze(rows);
   assert.ok(Math.abs(result.acceleration - 3) < 1e-10);
   assert.ok(Math.abs(result.velocityAtCenter - 8) < 1e-10);
-  assert.ok(Math.abs(result.centerPosition - 1 + 0) < 1e-10);
+  assert.ok(Math.abs(result.centerPosition - 11) < 1e-10);
   assert.ok(Math.abs(result.rSquared - 1) < 1e-10);
   assert.ok(result.rmse < 1e-10);
   assert.equal(result.velocities.length, 4);
@@ -27,6 +27,7 @@ test('analysis rejects missing measurements, duplicate time and unsafe ranges', 
   assert.throws(() => lab.analyze([{time:0,position:0},{time:1,position:1}]), /至少需要 3 个/);
   assert.throws(() => lab.analyze([{time:0,position:0},{time:1,position:1},{time:1,position:2}]), /严格递增/);
   assert.throws(() => lab.analyze([{time:-1,position:0},{time:1,position:1},{time:2,position:2}]), /超出允许范围/);
+  assert.throws(() => lab.analyze([{time:'',position:0},{time:1,position:1},{time:2,position:2}]), /不能为空/);
   assert.throws(() => lab.analyze(Array.from({length:31}, (_,time)=>({time,position:time}))), /最多允许/);
 });
 
