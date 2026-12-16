@@ -265,6 +265,9 @@ body[data-workspace="study"] .science-knowledge-platform{--skp-ink:#f0f5ff;--skp
 .skp-quiz-guide{margin:8px 0 12px;color:#a9bfd0;font-size:10px;line-height:1.75}
 .skp-quiz-progress{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid #365970;border-radius:8px;background:#10263b;color:#a8c3d5;font-size:9px}
 .skp-quiz-progress strong{color:#b8eade;font-size:10px}
+.skp-quiz-filter{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#91abc0;font-size:9px}
+.skp-quiz-filter button[aria-pressed="true"]{border-color:#76c8b6;background:#173d43;color:#c6f3e8}
+.skp-quiz-question-card[hidden]{display:none!important}
 .skp-quiz-question-list{display:grid;gap:10px;margin-top:10px}
 .skp-quiz-question-card{display:grid;gap:10px;padding:13px;border:1px solid #3b5c73;border-radius:10px;background:#122a40}
 .skp-quiz-question-heading{display:flex;align-items:center;justify-content:space-between;gap:9px}
