@@ -152,8 +152,11 @@
     const trainWidth = result.trainPct * 5.2;
     const valWidth = result.validationPct * 5.2;
     const testWidth = result.testPct * 5.2;
+    const pipeline = result.leakage
+      ? '<text x="38" y="132" class="skp-concept-pipeline-warning">错误路径：先用全部数据 fit 预处理器，再切分（发生信息泄漏）</text>'
+      : '<text x="38" y="132" class="skp-concept-pipeline-good">正确路径：先切分 → 仅用训练集 fit → 验证 / 测试只做 transform</text>';
     return '<svg class="skp-concept-chart" viewBox="0 0 620 190" role="img" aria-labelledby="skp-ml-title skp-ml-desc">' +
-      '<title id="skp-ml-title">训练、验证和测试数据分区</title><desc id="skp-ml-desc">总计一千条示意记录，按当前滑块比例拆分为训练、验证、测试三组。</desc>' +
+      '<title id="skp-ml-title">训练、验证和测试数据分区</title><desc id="skp-ml-desc">总计一千条示意记录，按当前滑块比例拆分为训练、验证、测试三组；下方流程会根据数据泄漏开关改变。</desc>' +
       '<rect x="38" y="54" width="' + trainWidth + '" height="45" rx="5" class="skp-concept-split-train"/>' +
       '<rect x="' + (38+trainWidth) + '" y="54" width="' + valWidth + '" height="45" class="skp-concept-split-validation"/>' +
       '<rect x="' + (38+trainWidth+valWidth) + '" y="54" width="' + testWidth + '" height="45" rx="5" class="skp-concept-split-test"/>' +
@@ -161,10 +164,8 @@
       '<text x="' + (38+trainWidth/2) + '" y="81" text-anchor="middle" class="skp-concept-split-label">训练</text>' +
       '<text x="' + (38+trainWidth+valWidth/2) + '" y="81" text-anchor="middle" class="skp-concept-split-label">验证</text>' +
       '<text x="' + (38+trainWidth+valWidth+testWidth/2) + '" y="81" text-anchor="middle" class="skp-concept-split-label">测试</text>' +
-      '<text x="38" y="130" class="skp-concept-chart-caption">拟合参数</text><path d="M95 126 H175" class="skp-concept-flow-line"/><text x="188" y="130" class="skp-concept-chart-caption">仅训练集拟合预处理器</text>' +
-      '<path d="M360 126 H420" class="skp-concept-flow-line"/><text x="433" y="130" class="skp-concept-chart-caption">验证 / 测试只做变换</text></svg>';
+      pipeline + '</svg>';
   }
-
   function systemChart(result) {
     const width=620, height=220, left=48, right=20, top=18, bottom=44;
     const maxTime=Math.max(3*result.tau,result.time,1);
