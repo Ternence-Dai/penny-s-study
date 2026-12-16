@@ -9,6 +9,7 @@
   const SOURCE_URL = 'https://data.giss.nasa.gov/gistemp/';
   const DOWNLOADS_URL = 'https://data.giss.nasa.gov/gistemp/data_v4.html';
   const CACHE_TTL_MS = 30 * 60 * 1000;
+  const STORAGE_KEY = 'penny-gistemp-cache-v1';
   let cachedDataset = null;
 
   function parseCsvLine(line) {
@@ -207,6 +208,40 @@
       '<p class="skp-gistemp-retrieved">本次读取时间：' + retrievedAt + '。只显示 NASA 已发布年度 J-D 数值的完整年度；当前未完成年度的 “***” 不参与年度均值。</p>';
   }
 
+  function persistDataset(csv, dataset) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        version: 1,
+        source: 'NASA GISS GISTEMP v4',
+        csv,
+        retrievedAt: dataset.retrievedAt,
+        retrievedAtMs: dataset.retrievedAtMs
+      }));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function readPersistedDataset() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw || raw.length > 300 * 1024) return null;
+      const entry = JSON.parse(raw);
+      if (!entry || entry.version !== 1 || entry.source !== 'NASA GISS GISTEMP v4' ||
+          typeof entry.csv !== 'string' || typeof entry.retrievedAt !== 'string' ||
+          !Number.isFinite(entry.retrievedAtMs)) return null;
+      return {
+        series: parseCsv(entry.csv),
+        retrievedAt: entry.retrievedAt,
+        retrievedAtMs: entry.retrievedAtMs,
+        cachedOffline: true
+      };
+    } catch (_) {
+      return null;
+    }
+  }
+
   function render() {
     return '<section class="skp-gistemp-case" data-gistemp-case aria-labelledby="skp-gistemp-title">' +
       '<header class="skp-gistemp-head"><div><span class="skp-eyebrow">REAL DATA CASE / NASA GISTEMP v4</span><h5 id="skp-gistemp-title">全球地表温度异常：1880 年至今</h5>' +
@@ -277,6 +312,7 @@
           retrievedAtMs: Date.now()
         };
         cachedDataset = dataset;
+        persistDataset(csv, dataset);
       }
       if (output) {
         output.innerHTML = renderResult(dataset.series, dataset.retrievedAt, dataset.series.length - 1);
@@ -288,11 +324,21 @@
           ' 个完整年度，覆盖 ' + first + '—' + last + '。';
       }
     } catch (error) {
-      if (output) output.innerHTML = '<div class="skp-gistemp-error" role="alert">' +
-        String(error && error.message ? error.message : 'NASA 数据读取失败。')
-          .replace(/[&<>"]/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[character]) +
-        '<p>请检查网络后重试，或直接打开 NASA 官方数据下载页。此案例不会使用虚构数据替代加载失败。</p></div>';
-      if (status) status.textContent = '未取得可验证的 NASA 数据。';
+      const offlineDataset = readPersistedDataset();
+      if (offlineDataset) {
+        cachedDataset = offlineDataset;
+        if (output) output.innerHTML = renderResult(
+          offlineDataset.series, offlineDataset.retrievedAt + '（本地缓存）',
+          offlineDataset.series.length - 1
+        );
+        if (status) status.textContent = '网络不可用，已使用此前成功校验的本机数据缓存；数据读取时间：' + offlineDataset.retrievedAt + '。';
+      } else {
+        if (output) output.innerHTML = '<div class="skp-gistemp-error" role="alert">' +
+          String(error && error.message ? error.message : 'NASA 数据读取失败。')
+            .replace(/[&<>"]/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[character]) +
+          '<p>请检查网络后重试，或直接打开 NASA 官方数据下载页。此案例不会使用虚构数据替代加载失败。</p></div>';
+        if (status) status.textContent = '未取得可验证的 NASA 数据。';
+      }
     } finally {
       if (button) button.disabled = false;
     }
