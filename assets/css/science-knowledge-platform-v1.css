@@ -581,3 +581,88 @@ body[data-workspace="study"] .science-knowledge-platform{--skp-ink:#f0f5ff;--skp
 @media(prefers-reduced-motion:reduce){
   .skp-modal .skp-lesson-progress-bar>span{transition:none!important}
 }
+
+
+/* Course reading workspace: chapter map + focused lesson column. */
+.skp-modal .skp-full-lesson{grid-template-columns:minmax(0,1fr)}
+.skp-modal .skp-lesson-layout{
+  display:grid;
+  grid-template-columns:minmax(190px,230px) minmax(0,1fr);
+  align-items:start;
+  gap:22px;
+}
+.skp-modal .skp-lesson-toc{
+  position:sticky;
+  top:12px;
+  display:grid;
+  align-self:start;
+  gap:12px;
+  padding:17px;
+  border:1px solid #42647c;
+  border-radius:14px;
+  background:linear-gradient(160deg,#112b42,#102338);
+}
+.skp-modal .skp-lesson-toc-heading{display:grid;gap:4px}
+.skp-modal .skp-lesson-toc-heading strong{color:#eaf7fb;font-size:16px}
+.skp-modal .skp-lesson-toc-heading small{color:#86b6c2;font-size:12px}
+.skp-modal .skp-lesson-toc ol{display:grid;gap:7px;margin:0;padding:0;list-style:none}
+.skp-modal .skp-lesson-toc button{
+  display:grid;
+  grid-template-columns:30px minmax(0,1fr);
+  align-items:start;
+  gap:9px;
+  width:100%;
+  min-height:46px;
+  padding:10px;
+  border:1px solid #36536b;
+  border-radius:9px;
+  background:#152f48;
+  color:#d3e4ef;
+  text-align:left;
+  cursor:pointer;
+}
+.skp-modal .skp-lesson-toc button>span{
+  display:grid;
+  place-items:center;
+  width:27px;
+  height:27px;
+  border-radius:7px;
+  background:#21485a;
+  color:#9be0d5;
+  font-size:12px;
+  font-weight:900;
+}
+.skp-modal .skp-lesson-toc button>b{font-size:13px;line-height:1.55}
+.skp-modal .skp-lesson-toc button:hover,
+.skp-modal .skp-lesson-toc button:focus-visible{
+  border-color:#73cbbc;
+  background:#1b4050;
+}
+.skp-modal .skp-lesson-toc button.is-complete{
+  border-color:#4e8176;
+  background:#173b3d;
+}
+.skp-modal .skp-lesson-toc button.is-complete>span{
+  background:#27615a;
+  color:#c1f1e4;
+}
+.skp-modal .skp-lesson-toc>p{
+  margin:0;
+  padding-top:10px;
+  border-top:1px solid #315269;
+  color:#8eabbc;
+  font-size:12px;
+  line-height:1.7;
+}
+.skp-modal .skp-lesson-main{display:grid;gap:18px;min-width:0}
+.skp-modal [data-skp-lesson-section]{scroll-margin-top:24px}
+@media(max-width:900px){
+  .skp-modal .skp-lesson-layout{grid-template-columns:minmax(0,1fr);gap:15px}
+  .skp-modal .skp-lesson-toc{position:static}
+  .skp-modal .skp-lesson-toc ol{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .skp-modal .skp-lesson-toc button{min-height:54px}
+}
+@media(max-width:420px){
+  .skp-modal .skp-lesson-toc{padding:13px}
+  .skp-modal .skp-lesson-toc ol{grid-template-columns:minmax(0,1fr)}
+}
