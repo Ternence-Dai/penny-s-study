@@ -302,9 +302,13 @@ const fs = require('node:fs');
     });
     if (!nextSectionFocused) throw new Error('Resume action did not focus the next unfinished section');
     await page.locator('.skp-modal [data-skp-close]').first().click();
+    if (await page.locator('.skp-subject-detail').count() === 0) {
+      await page.locator('#view [data-skp-subject="physics"]').click({ force: true });
+      await page.waitForSelector('#view .skp-subject-detail');
+    }
     const courseProgress = page.locator('.skp-subject-detail [data-course-unit="mechanics"] [data-skp-course-progress]');
     if (!(await courseProgress.innerText()).includes('1 / 3 节已学习')) {
-      throw new Error('Course card did not reflect the saved chapter progress');
+      throw new Error('Course card did not restore the saved chapter progress after re-entering the subject');
     }
     await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').click({ force: true });
     await page.waitForSelector('.skp-modal [data-skp-lesson-section-toggle]');
