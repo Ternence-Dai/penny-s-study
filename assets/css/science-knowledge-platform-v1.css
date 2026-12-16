@@ -460,3 +460,32 @@ body[data-workspace="study"] .science-knowledge-platform{--skp-ink:#f0f5ff;--skp
 .skp-wrong-review-note{display:block}
 @media(max-width:720px){.skp-wrong-review-grid{grid-template-columns:1fr}}
 @media(max-width:520px){.skp-wrong-review-summary{grid-template-columns:1fr 1fr}.skp-wrong-review-summary article:last-child{grid-column:1/-1}.skp-wrong-review-actions button{width:100%}}
+
+/* Cross-subject error review: derived only from saved learner attempts. */
+.skp-wrong-review{display:grid;gap:12px}
+.skp-wrong-review-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.skp-wrong-review-summary article{display:grid;gap:5px;padding:12px;border:1px solid #395b70;border-radius:9px;background:#102a3c}
+.skp-wrong-review-summary article span{color:#9bb6c8;font-size:9px}
+.skp-wrong-review-summary article strong{color:#e2f2f7;font-size:21px;font-variant-numeric:tabular-nums}
+.skp-wrong-review-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.skp-wrong-review-toolbar button,.skp-wrong-review-actions button{min-height:36px;padding:8px 12px;border:1px solid #52877e;border-radius:7px;background:#194148;color:#c7eee4;font-size:9px;font-weight:850;cursor:pointer}
+.skp-wrong-review-toolbar button:focus-visible,.skp-wrong-review-actions button:focus-visible{outline:3px solid #8edccd;outline-offset:2px}
+.skp-wrong-review-toolbar span,.skp-wrong-review-note{color:#8faabd;font-size:9px;line-height:1.65}
+.skp-wrong-review-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.skp-wrong-review-card{display:grid;align-content:start;gap:9px;padding:13px;border:1px solid #3a5b70;border-radius:10px;background:linear-gradient(150deg,#132f43,#102738)}
+.skp-wrong-review-card[hidden]{display:none!important}
+.skp-wrong-review-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.skp-wrong-review-card-top span{color:#9ab7c9;font-size:9px}
+.skp-wrong-review-card-top b{flex:0 0 auto;padding:4px 7px;border-radius:999px;font-size:8px}
+.skp-wrong-review-card-top b.is-pending{border:1px solid #936d50;background:#493729;color:#f4cda5}
+.skp-wrong-review-card-top b.is-corrected{border:1px solid #4f8277;background:#173b39;color:#b8e8d9}
+.skp-wrong-review-card h4{margin:0;color:#e4f0f5;font-size:12px;line-height:1.65}
+.skp-wrong-review-meta{margin:0;color:#8faabd;font-size:8px;line-height:1.6}
+.skp-wrong-review-explanation{padding:9px;border:1px solid #35566a;border-radius:7px;background:#0d2232}
+.skp-wrong-review-explanation summary{color:#b8d9e5;font-size:9px;font-weight:800;cursor:pointer}
+.skp-wrong-review-explanation p{margin:8px 0 0;color:#b8cbd5;font-size:9px;line-height:1.7;overflow-wrap:anywhere}
+.skp-wrong-review-actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.skp-wrong-review-actions span{color:#7f9bae;font-size:8px}
+.skp-wrong-review-note{display:block}
+@media(max-width:720px){.skp-wrong-review-grid{grid-template-columns:1fr}}
+@media(max-width:520px){.skp-wrong-review-summary{grid-template-columns:1fr 1fr}.skp-wrong-review-summary article:last-child{grid-column:1/-1}.skp-wrong-review-actions button{width:100%}}
