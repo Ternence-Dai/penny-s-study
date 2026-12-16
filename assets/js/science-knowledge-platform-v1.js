@@ -728,6 +728,86 @@
     else root.querySelector('.science-knowledge-platform').appendChild(section);
   }
 
+
+  function collectWrongAnswerReviewItems(state=readState()) {
+    if(!PRACTICE)return {items:[],wrongAttemptCount:0,unresolvedCount:0,correctedCount:0};
+    const topicById=new Map(allTopics().map(topic=>[topic.id,topic]));
+    const grouped=new Map();
+    readTopicQuizAttempts(state).forEach(attempt=>{
+      const topic=topicById.get(attempt.topicId);
+      const question=topic&&PRACTICE.getQuestion(attempt.topicId,attempt.questionId);
+      if(!topic||!question)return;
+      const key=attempt.topicId+':'+attempt.questionId;
+      if(!grouped.has(key))grouped.set(key,{topic,question,attempts:[]});
+      grouped.get(key).attempts.push(attempt);
+    });
+    const items=[];
+    let wrongAttemptCount=0;
+    grouped.forEach(group=>{
+      const history=group.attempts.slice().sort((a,b)=>Date.parse(a.at)-Date.parse(b.at));
+      const wrongHistory=history.filter(row=>!row.correct);
+      if(!wrongHistory.length)return;
+      wrongAttemptCount+=wrongHistory.length;
+      const lastAttempt=history[history.length-1];
+      const lastWrong=wrongHistory[wrongHistory.length-1];
+      const selectedOption=group.question.options.find(option=>option.id===lastWrong.selectedOptionId);
+      const correctOption=group.question.options.find(option=>option.id===group.question.answerId);
+      items.push({
+        topic:group.topic,
+        question:group.question,
+        wrongCount:wrongHistory.length,
+        lastWrongAt:lastWrong.at,
+        firstWrongAt:wrongHistory[0].at,
+        lastWrongOptionLabel:selectedOption?selectedOption.label:'选项记录不可用',
+        correctOptionLabel:correctOption?correctOption.label:'标准答案记录不可用',
+        resolved:lastAttempt.correct===true,
+        lastAttemptAt:lastAttempt.at
+      });
+    });
+    items.sort((a,b)=>Date.parse(b.lastWrongAt)-Date.parse(a.lastWrongAt));
+    return {
+      items,
+      wrongAttemptCount,
+      unresolvedCount:items.filter(item=>!item.resolved).length,
+      correctedCount:items.filter(item=>item.resolved).length
+    };
+  }
+
+  function renderWrongAnswerReview(root) {
+    const previous=root.querySelector('#skp-wrong-answer-review');
+    if(previous)previous.remove();
+    const summary=collectWrongAnswerReviewItems();
+    const cards=summary.items.map(item=>
+      '<article class="skp-wrong-review-card" data-skp-wrong-state="'+(item.resolved?'corrected':'pending')+'" '+(item.resolved?'hidden':'')+'>'+
+      '<div class="skp-wrong-review-card-top"><span>'+escapeHtml(item.topic.subjectName)+' · '+escapeHtml(item.topic.name)+'</span>'+
+      '<b class="'+(item.resolved?'is-corrected':'is-pending')+'">'+(item.resolved?'最近一次已答对':'待再次练习')+'</b></div>'+
+      '<h4>'+escapeHtml(item.question.prompt)+'</h4>'+
+      '<p class="skp-wrong-review-meta">错误作答 '+item.wrongCount+' 次 · 最近一次错误 '+escapeHtml(new Date(item.lastWrongAt).toLocaleString())+'</p>'+
+      '<details class="skp-wrong-review-explanation"><summary>查看错因线索与正确答案</summary>'+
+      '<p><strong>最近一次错误选择：</strong>'+escapeHtml(item.lastWrongOptionLabel)+'</p>'+
+      '<p><strong>正确答案：</strong>'+escapeHtml(item.correctOptionLabel)+'</p>'+
+      '<p><strong>题目解析：</strong>'+escapeHtml(item.question.explanation)+'</p></details>'+
+      '<div class="skp-wrong-review-actions"><button type="button" data-skp-wrong-review-topic="'+escapeHtml(item.topic.id)+'" data-skp-wrong-review-question="'+escapeHtml(item.question.questionId)+'">回到这道题练习 ↗</button>'+
+      '<span>最近作答 '+escapeHtml(new Date(item.lastAttemptAt).toLocaleString())+'</span></div></article>'
+    ).join('');
+    const section=document.createElement('section');
+    section.className='skp-section skp-wrong-review';
+    section.id='skp-wrong-answer-review';
+    section.innerHTML=
+      '<div class="skp-section-heading"><div><span class="skp-eyebrow">04 / ERROR-DRIVEN RETRIEVAL</span><h3>错题复盘中心</h3><p>跨学科汇总本机已保存的题目作答历史。最近一次仍答错的题目优先显示；后续答对只标记为“最近一次已答对”，不代表永久掌握。</p></div>'+
+      '<span class="skp-open-label">'+summary.unresolvedCount+' TO REVIEW</span></div>'+
+      '<div class="skp-wrong-review-summary"><article><span>待再次练习</span><strong>'+summary.unresolvedCount+'</strong></article>'+
+      '<article><span>最近一次已答对</span><strong>'+summary.correctedCount+'</strong></article>'+
+      '<article><span>历史错误作答</span><strong>'+summary.wrongAttemptCount+'</strong></article></div>'+
+      (summary.correctedCount?'<div class="skp-wrong-review-toolbar"><button type="button" data-skp-wrong-review-toggle aria-expanded="false">显示最近一次已答对的题目（'+summary.correctedCount+'）</button><span data-skp-wrong-review-status role="status" aria-live="polite">默认只显示最近一次仍答错的题目。</span></div>':'')+
+      '<div class="skp-wrong-review-grid">'+(cards||'<div class="skp-empty">当前设备尚无已保存的错题记录。完成任意学科练习后，错误作答会自动出现在这里；不会展示虚构样例。</div>')+'</div>'+
+      '<small class="skp-wrong-review-note">数据范围：当前浏览器设备的本机答题历史。清除浏览器数据或更换设备后，记录可能不可用；请定期导出学习档案。</small>';
+    const anchor=root.querySelector('#skp-daily-plan');
+    if(anchor)anchor.after(section);
+    else root.querySelector('.science-knowledge-platform').appendChild(section);
+  }
+
+
   function renderReviewQueue(root) {
     const summary=reviewSummary();
     const section=document.createElement('section');
@@ -881,6 +961,7 @@
       root.querySelector('.science-knowledge-platform').prepend(warning);
     }
     renderDailyPlan(root);
+    renderWrongAnswerReview(root);
     renderKnowledgeGraph(root);
     renderReviewQueue(root);
     renderOpenDataLab(root);
@@ -1839,6 +1920,35 @@
         exportLearningPortfolio().then(ok=>{
           if(status)status.textContent=ok?'完整作品集 JSON 与附件清单已生成；附件文件需单独下载。':'当前没有可导出的学习成果，或浏览器无法创建下载文件。';
         }).catch(error=>{if(status)status.textContent='作品集导出失败：'+error.message;});
+        return;
+      }
+      const wrongReviewToggle=event.target.closest('[data-skp-wrong-review-toggle]');
+      if(wrongReviewToggle){
+        const section=wrongReviewToggle.closest('#skp-wrong-answer-review');
+        if(section){
+          const showCorrected=wrongReviewToggle.getAttribute('aria-expanded')!=='true';
+          section.querySelectorAll('[data-skp-wrong-state="corrected"]').forEach(card=>{card.hidden=!showCorrected;});
+          wrongReviewToggle.setAttribute('aria-expanded',String(showCorrected));
+          wrongReviewToggle.textContent=(showCorrected?'隐藏':'显示')+'最近一次已答对的题目（'+section.querySelectorAll('[data-skp-wrong-state="corrected"]').length+'）';
+          const status=section.querySelector('[data-skp-wrong-review-status]');
+          if(status)status.textContent=showCorrected?'已显示全部历史错题；仍需复习的题目保持优先状态。':'当前仅显示最近一次仍答错的题目。';
+        }
+        return;
+      }
+      const wrongReviewOpen=event.target.closest('[data-skp-wrong-review-topic]');
+      if(wrongReviewOpen){
+        const topicId=wrongReviewOpen.dataset.skpWrongReviewTopic;
+        const questionId=wrongReviewOpen.dataset.skpWrongReviewQuestion;
+        showTopic(topicId);
+        const modal=document.querySelector('.skp-modal-backdrop');
+        const wrongFilter=modal&&modal.querySelector('[data-skp-quiz-wrong-filter]');
+        if(wrongFilter&&wrongFilter.disabled===false&&wrongFilter.getAttribute('aria-pressed')!=='true')wrongFilter.click();
+        const questionCard=modal&&Array.from(modal.querySelectorAll('[data-skp-question-id]')).find(card=>card.dataset.skpQuestionId===questionId);
+        if(questionCard){
+          questionCard.scrollIntoView({behavior:'smooth',block:'center'});
+          const answerInput=questionCard.querySelector('input[type="radio"]:not(:disabled)');
+          if(answerInput)answerInput.focus({preventScroll:true});
+        }
         return;
       }
       const topic = event.target.closest('[data-skp-topic]');
