@@ -1,0 +1,51 @@
+/* NASA GISTEMP real-data classroom case */
+.skp-gistemp-case{display:grid;gap:13px;margin:16px 0;padding:16px;border:1px solid #3f6b79;border-radius:13px;background:linear-gradient(145deg,#102b37,#1a3044);color:#e8f4f6}
+.skp-gistemp-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.skp-gistemp-head h5{margin:6px 0;color:#f2fbfc;font-size:16px}
+.skp-gistemp-head p{max-width:760px;margin:5px 0 0;color:#b4cbd1;font-size:10px;line-height:1.8}
+.skp-gistemp-tag{flex:0 0 auto;padding:5px 9px;border:1px solid #4e8b90;border-radius:999px;background:#183d43;color:#bcebe2;font-size:8px;font-weight:850}
+.skp-gistemp-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.skp-gistemp-toolbar button{min-height:39px;padding:9px 13px;border:1px solid #6aa99b;border-radius:7px;background:#21594f;color:#f0fffa;font:850 10px system-ui,sans-serif;cursor:pointer}
+.skp-gistemp-toolbar button:disabled{opacity:.55;cursor:wait}
+.skp-gistemp-toolbar button:focus-visible{outline:3px solid #b1e9da;outline-offset:3px}
+.skp-gistemp-toolbar [data-gistemp-status]{color:#a9c9ce;font-size:9px;line-height:1.6}
+.skp-gistemp-output{display:grid;gap:12px;min-width:0}
+.skp-gistemp-empty,.skp-gistemp-error{padding:14px;border:1px dashed #52717e;border-radius:8px;color:#b5cbd1;font-size:10px;line-height:1.8}
+.skp-gistemp-error{border-style:solid;border-color:#a65e60;background:#442d36;color:#ffdcdd}
+.skp-gistemp-error p{margin:7px 0 0;color:#eac5c8}
+.skp-gistemp-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.skp-gistemp-summary article{display:flex;flex-direction:column;gap:5px;min-width:0;padding:11px;border:1px solid #3b6572;border-radius:9px;background:#173744}
+.skp-gistemp-summary article span{color:#afcbd1;font-size:8px;line-height:1.5}
+.skp-gistemp-summary article strong{color:#f0fbf8;font-size:18px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.skp-gistemp-summary article small{color:#8ac9ba;font-size:8px}
+.skp-gistemp-chart{display:block;width:100%;height:auto;max-height:340px;border:1px solid #365e6b;border-radius:9px;background:#0b2230}
+.skp-gistemp-chart text{fill:#a9c7cf;font:10px system-ui,sans-serif}
+.skp-gistemp-grid{stroke:#294b59;stroke-width:1}
+.skp-gistemp-axis,.skp-gistemp-zero{stroke:#759ba6;stroke-width:1.2}
+.skp-gistemp-zero{stroke-dasharray:5 4;opacity:.8}
+.skp-gistemp-annual{fill:none;stroke:#6bb6c5;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.skp-gistemp-average{fill:none;stroke:#f0bd76;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.skp-gistemp-dot{fill:#79b9c4;stroke:#153542;stroke-width:.7}
+.skp-gistemp-selected-line{stroke:#f0c07c;stroke-width:1.4;stroke-dasharray:4 4}
+.skp-gistemp-selected{fill:#ffe0a5;stroke:#6e583d;stroke-width:2}
+.skp-gistemp-legend text{font-size:9px}
+.skp-gistemp-selected-readout{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;padding:10px 12px;border:1px solid #406674;border-radius:8px;background:#153645;color:#c7dfe1;font-size:10px}
+.skp-gistemp-selected-readout strong{color:#ffe2ac;font-size:12px}
+.skp-gistemp-year-control{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;color:#c2d9df;font-size:10px}
+.skp-gistemp-year-control input{width:100%;accent-color:#e8b66f}
+.skp-gistemp-year-control input:focus-visible{outline:3px solid #b1e9da;outline-offset:3px}
+.skp-gistemp-year-control strong{color:#ffe0aa;font-size:13px;font-variant-numeric:tabular-nums}
+.skp-gistemp-readout,.skp-gistemp-retrieved{margin:0;padding:10px 12px;border-left:3px solid #75bda9;background:#143b3e;color:#cce6de;font-size:9px;line-height:1.8}
+.skp-gistemp-readout strong{color:#fff0c7}
+.skp-gistemp-retrieved{border-left-color:#7897af;background:#152f43;color:#a9c3d0}
+.skp-gistemp-method{padding:12px;border:1px solid #466574;border-radius:9px;background:#142e40}
+.skp-gistemp-method>strong{color:#e8d6b1;font-size:11px}
+.skp-gistemp-method p{margin:7px 0 0;color:#c2d5d9;font-size:9px;line-height:1.85}
+.skp-gistemp-method code{color:#f4d4a1}
+.skp-gistemp-exercise{padding:11px;border:1px solid #476573;border-radius:8px;background:#142f40}
+.skp-gistemp-exercise summary{color:#f1d7a9;font-size:10px;font-weight:850;cursor:pointer}
+.skp-gistemp-exercise ol{margin:9px 0 0;padding-left:20px;color:#c8dce0;font-size:9px;line-height:2}
+.skp-gistemp-source{color:#99b8c1;font-size:9px;line-height:1.7}
+.skp-gistemp-source a{color:#8ed6cb;text-decoration:underline;text-underline-offset:2px}
+@media(max-width:680px){.skp-gistemp-head{flex-direction:column}.skp-gistemp-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.skp-gistemp-year-control{grid-template-columns:1fr auto}.skp-gistemp-year-control label{grid-column:1/-1}.skp-gistemp-chart{min-height:185px}}
+@media(prefers-reduced-motion:reduce){.skp-gistemp-case *{scroll-behavior:auto!important;transition:none!important}}
