@@ -1977,35 +1977,6 @@
         }
         return;
       }
-      const wrongReviewToggle=event.target.closest('[data-skp-wrong-review-toggle]');
-      if(wrongReviewToggle){
-        const section=wrongReviewToggle.closest('#skp-wrong-answer-review');
-        if(section){
-          const showCorrected=wrongReviewToggle.getAttribute('aria-expanded')!=='true';
-          section.querySelectorAll('[data-skp-wrong-state="corrected"]').forEach(card=>{card.hidden=!showCorrected;});
-          wrongReviewToggle.setAttribute('aria-expanded',String(showCorrected));
-          wrongReviewToggle.textContent=(showCorrected?'隐藏':'显示')+'最近一次已答对的题目（'+section.querySelectorAll('[data-skp-wrong-state="corrected"]').length+'）';
-          const status=section.querySelector('[data-skp-wrong-review-status]');
-          if(status)status.textContent=showCorrected?'已显示全部历史错题；仍需复习的题目保持优先状态。':'当前仅显示最近一次仍答错的题目。';
-        }
-        return;
-      }
-      const wrongReviewOpen=event.target.closest('[data-skp-wrong-review-topic]');
-      if(wrongReviewOpen){
-        const topicId=wrongReviewOpen.dataset.skpWrongReviewTopic;
-        const questionId=wrongReviewOpen.dataset.skpWrongReviewQuestion;
-        showTopic(topicId);
-        const modal=document.querySelector('.skp-modal-backdrop');
-        const wrongFilter=modal&&modal.querySelector('[data-skp-quiz-wrong-filter]');
-        if(wrongFilter&&wrongFilter.disabled===false&&wrongFilter.getAttribute('aria-pressed')!=='true')wrongFilter.click();
-        const questionCard=modal&&Array.from(modal.querySelectorAll('[data-skp-question-id]')).find(card=>card.dataset.skpQuestionId===questionId);
-        if(questionCard){
-          questionCard.scrollIntoView({behavior:'smooth',block:'center'});
-          const answerInput=questionCard.querySelector('input[type="radio"]:not(:disabled)');
-          if(answerInput)answerInput.focus({preventScroll:true});
-        }
-        return;
-      }
       const topic = event.target.closest('[data-skp-topic]');
       if (topic) { showTopic(topic.dataset.skpTopic); return; }
       const subject = event.target.closest('[data-skp-subject]');
