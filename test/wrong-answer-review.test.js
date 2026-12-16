@@ -83,7 +83,7 @@ test('ignores unknown topics, missing questions, invalid attempts and questions 
 });
 
 test('rejects invalid integration arguments instead of silently manufacturing an empty queue', () => {
-  assert.throws(() => review.collect(null, topics, lookup), TypeError);
-  assert.throws(() => review.collect([], null, lookup), TypeError);
-  assert.throws(() => review.collect([], topics, null), TypeError);
+  assert.throws(() => review.collect(null, topics, lookup), /Wrong-answer review requires attempts/);
+  assert.throws(() => review.collect([], null, lookup), /Wrong-answer review requires attempts/);
+  assert.throws(() => review.collect([], topics, null), /Wrong-answer review requires attempts/);
 });
