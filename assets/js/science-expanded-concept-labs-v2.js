@@ -297,9 +297,9 @@
     const rows = Math.ceil(height / rowStep);
     const grains = [];
     for (let row = 0; row < rows; row += 1) {
-      for (let column = 0; column < columns + 1; column += 1) {
-        const cx = column * cell + (row % 2 ? cell / 2 : 0);
-        const cy = row * rowStep;
+      for (let column = 0; column < columns; column += 1) {
+        const cx = 38 + column * cell + (row % 2 ? cell / 2 : 0);
+        const cy = 28 + row * rowStep;
         const points = [];
         for (let point = 0; point < 6; point += 1) {
           const angle = (Math.PI / 3) * point;
@@ -329,7 +329,7 @@
       '<text x="22" y="229" class="skp-concept-chart-caption">晶粒尺寸减小 → 晶界密度增加；孔隙增加 → 有效承载截面下降（示意）</text></svg>' +
       '<div class="skp-material-strength"><span>相对强度趋势</span><div class="skp-material-strength-track"><i style="width:' + relativePercent + '%"></i></div><strong>' + fmt(result.relativeStrengthIndex,3) + '</strong></div>' +
       '<p class="skp-concept-lab-equation">相对指数 = √(20 / d) × (1 − P/100)² = ' + fmt(result.relativeStrengthIndex,3) + '；d=' + fmt(result.grainSize,0) + ' µm，P=' + fmt(result.porosity,0) + '%。</p>' +
-      '<p class="skp-concept-lab-explain">当前趋势仅用于观察变量方向。多晶材料在适用范围内可用 Hall–Petch 关系讨论晶粒尺寸与屈服强度；孔隙对性能的影响还取决于孔洞形状、尺寸、取向和载荷方式。不要把本指数换算成真实材料强度。</p>';
+      '<p class="skp-concept-lab-explain">当前为示意趋势，仅用于观察变量方向。多晶材料在适用范围内可用 Hall–Petch 关系讨论晶粒尺寸与屈服强度；孔隙对性能的影响还取决于孔洞形状、尺寸、取向和载荷方式。不要把本指数换算成真实材料强度。</p>';
   }
 
   function renderStars() {
@@ -371,7 +371,7 @@
       '<text x="10" y="24">光度</text><text x="10" y="187">低</text><text x="10" y="45">高</text><text x="300" y="239" text-anchor="middle">表面有效温度（向右降低）</text>' +
       '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="9" class="skp-stars-current"/><circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="17" class="skp-stars-halo"/>' +
       '</svg>' +
-      '<p class="skp-concept-lab-equation">L/L☉ ≈ (M/M☉)³·⁵ = ' + fmt(result.luminositySolar,2) + '；主序寿命 ≈ 10 Gyr × (M/M☉)⁻²·⁵ = ' + fmt(result.mainSequenceLifetimeGyr,2) + ' Gyr。</p>' +
+      '<p class="skp-concept-lab-equation">近似标度关系：L/L☉ ≈ (M/M☉)³·⁵ = ' + fmt(result.luminositySolar,2) + '；主序寿命 ≈ 10 Gyr × (M/M☉)⁻²·⁵ = ' + fmt(result.mainSequenceLifetimeGyr,2) + ' Gyr。</p>' +
       '<p class="skp-concept-lab-explain">质量较大的恒星通常光度更高、燃烧燃料更快，因此主序寿命更短。赫罗图横轴温度方向是反向的：越往左温度越高；本图仅表示简化主序关系。</p>';
   }
 
