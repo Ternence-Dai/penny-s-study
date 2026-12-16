@@ -1615,6 +1615,16 @@
         restoreTab(target);
       }
     }, true);
+    // Route subject navigation in the capture phase so earlier legacy view handlers
+    // cannot swallow the click before the science curriculum listener sees it.
+    document.addEventListener('click', event => {
+      const target = event.target && typeof event.target.closest === 'function'
+        ? event.target.closest('[data-skp-subject]') : null;
+      if (!target) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      showSubject(target.dataset.skpSubject);
+    }, true);
     document.addEventListener('click', event => {
       const evidenceAction=event.target.closest('[data-skp-evidence-action]');
       if(evidenceAction){event.preventDefault();handleEvidenceFileAction(evidenceAction);return;}
