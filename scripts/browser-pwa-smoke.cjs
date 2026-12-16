@@ -280,6 +280,9 @@ const fs = require('node:fs');
     }
     await page.setViewportSize({ width: 1365, height: 900 });
     await page.locator('.skp-modal [data-skp-close]').first().click();
+    // Re-enter the science workspace after closing the full-screen course modal.
+    await page.locator('#tabbar [data-tab="science"]').evaluate(node => node.click());
+    await page.waitForSelector('#view .science-knowledge-platform');
 
     // Exercise the actual chemistry course UI, including limiting-reagent and measured-yield analysis.
     await page.waitForFunction(() => !!document.querySelector('#view [data-skp-subject="chemistry"]'));
