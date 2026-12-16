@@ -335,8 +335,9 @@ const fs = require('node:fs');
     }
     await visualStepper.locator('[data-skp-visual-step="0"]').click();
     const lessonReadingDetails = page.locator('.skp-modal .skp-lesson-reading');
+    const allCourseDetails = '.skp-modal .skp-topic-brief[open], .skp-modal .skp-lesson-reading[open], .skp-modal .skp-lesson-example[open], .skp-modal .skp-lesson-activity[open], .skp-modal .skp-lesson-summary[open]';
     if (await lessonReadingDetails.count() !== 3 ||
-        await page.locator('.skp-modal details[open]').count() !== 0) {
+        await page.locator(allCourseDetails).count() !== 0) {
       throw new Error('Visual-first course should keep long-form explanation collapsed until the learner opens it');
     }
     await lessonReadingDetails.first().locator('summary').click();
@@ -345,7 +346,7 @@ const fs = require('node:fs');
     }
     const textToggle = page.locator('.skp-modal [data-skp-lesson-text-toggle]');
     await textToggle.click();
-    const expandedTextCount = await page.locator('.skp-modal details[open]').count();
+    const expandedTextCount = await page.locator(allCourseDetails).count();
     if (expandedTextCount < 7 || (await textToggle.innerText()) !== '收起全部文字') {
       throw new Error('Expand-all control did not reveal all course explanations, example and practice content');
     }
