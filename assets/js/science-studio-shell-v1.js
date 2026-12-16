@@ -18,10 +18,10 @@
     physics:'从运动、能量到电磁与波：建立模型，再用实验检验。',
     chemistry:'从原子结构到反应计量：看见微观结构如何决定宏观性质。',
     biology:'从细胞、遗传到生态：理解生命系统的结构、信息与演化。',
-    computing:'从算法、数据结构到人工智能：把问题转化为可执行模型。',
+    computer:'从算法、数据结构到人工智能：把问题转化为可执行模型。',
     earth:'从地质、海洋到气候：用地球观测数据理解复杂系统。',
     engineering:'从材料、机械到能源系统：把科学原理转化为工程方案。',
-    astronomy:'从太阳系到系外行星：保留原有天文竞赛课程与观测探索。'
+    space:'从太阳系到系外行星：保留原有天文竞赛课程与观测探索。'
   };
   function addStyles() {
     if (document.getElementById('science-studio-runtime-style')) return;
