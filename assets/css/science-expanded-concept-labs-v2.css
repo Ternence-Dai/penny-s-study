@@ -1,0 +1,31 @@
+/* Penny Science v2 interactive lesson surfaces */
+.skp-concept-sequence-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.skp-concept-sequence-grid article{display:grid;gap:8px;min-width:0;padding:12px;border:1px solid #365b68;border-radius:9px;background:#102a38}
+.skp-concept-sequence-grid article>strong{color:#bed5df;font-size:10px}
+.skp-concept-sequence{padding:9px;border-radius:7px;background:#0a1e2c;color:#e6f4f5;font:600 13px/1.5 ui-monospace,monospace;letter-spacing:.08em;overflow-wrap:anywhere}
+.skp-concept-codons{display:flex;flex-wrap:wrap;gap:5px}
+.skp-concept-codon{display:inline-flex;justify-content:center;min-width:48px;padding:7px 8px;border:1px solid #50798b;border-radius:6px;background:#173b4a;color:#def5ef;font:700 12px ui-monospace,monospace}
+.skp-concept-lab-source{margin:0;color:#9cb7c5;font-size:9px;line-height:1.7}
+.skp-concept-lab-source a{color:#8fd8cd;text-decoration:underline;text-underline-offset:3px}
+.skp-concept-eco-label{fill:#c5dce5!important;font-size:11px!important}
+.skp-concept-eco-value{fill:#f4e0b8!important;font-size:11px!important;font-weight:750}
+.skp-concept-eco-producer{fill:#3a927b}
+.skp-concept-eco-primary{fill:#7ea85c}
+.skp-concept-eco-secondary{fill:#d0a15e}
+.skp-concept-eco-tertiary{fill:#c17d6e}
+.skp-concept-binary-cell--candidate{fill:#286d75;stroke:#8acfc3;stroke-width:1.5}
+.skp-concept-binary-cell--mid{fill:#e0ad67;stroke:#fff0ce;stroke-width:2}
+.skp-concept-binary-cell--discarded{fill:#263e4c;stroke:#47606f;stroke-width:1}
+.skp-concept-chart .skp-concept-binary-cell--candidate+text{fill:#f0f7f8}
+.skp-concept-trace-list{display:grid;gap:6px;margin:0;padding-left:24px;color:#bfd3dc;font-size:10px;line-height:1.75}
+.skp-concept-trace-list li{padding:8px 10px;border:1px solid #335566;border-radius:7px;background:#102a38}
+.skp-concept-trace-list li.is-current{border-color:#dfb16f;background:#3a3027;color:#fff0d5}
+.skp-concept-climate-in{fill:#d7ad61}
+.skp-concept-climate-reflect{fill:#688fc1}
+.skp-concept-climate-absorb{fill:#4b9e8c}
+.skp-concept-climate-out{fill:#c57d65}
+@media(max-width:680px){
+  .skp-concept-sequence-grid{grid-template-columns:1fr}
+  .skp-concept-sequence{font-size:12px}
+  .skp-concept-trace-list{padding-left:20px}
+}
