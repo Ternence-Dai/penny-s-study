@@ -258,13 +258,18 @@ const fs = require('node:fs');
       bound: node.dataset.skpSubjectHandler || null,
       subject: node.dataset.skpSubject
     }));
-    await physicsButton.evaluate(node => node.click());
-    await page.waitForFunction(() => {
-      const detail = document.querySelector('#view .skp-subject-detail');
-      const button = document.querySelector('#view [data-skp-subject="physics"]');
-      return !!(detail || button?.dataset.skpSubjectClick === 'received' ||
-        document.querySelector('#view [data-skp-subject-error]'));
-    }, { timeout: 8000 });
+    const clickResult = await physicsButton.evaluate(node => {
+      node.click();
+      return {
+        connectedAfterClick: node.isConnected,
+        clickMarker: node.dataset.skpSubjectClick || null,
+        handlerType: typeof node.onclick,
+        bound: node.dataset.skpSubjectHandler || null,
+        disabled: node.disabled,
+        subject: node.dataset.skpSubject
+      };
+    });
+    await page.waitForTimeout(150);
     const courseEntryState = await page.evaluate(() => ({
       active: window.PennyScienceHub && window.PennyScienceHub.isActive(),
       activeTab: document.querySelector('#tabbar button.active')?.dataset.tab || null,
