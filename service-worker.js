@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'penny-study-shell-v78';
+const CACHE_NAME = 'penny-study-shell-v79';
 const APP_SHELL = [
   './',
   './index.html',
@@ -19,6 +19,7 @@ const APP_SHELL = [
   './assets/css/science-motion-lab-v1.css?v=20261216-motion-lab-v1',
   './assets/css/science-concept-labs-v1.css?v=20261216-concept-labs-v1',
   './assets/css/science-climate-case-v1.css?v=20261216-gistemp-case-v1',
+  './assets/css/science-noaa-co2-case-v1.css?v=20261216-noaa-co2-v1',
   './assets/css/science-stoichiometry-lab-v1.css?v=20261216-stoichiometry-lab-v1',
   './assets/css/science-data-workbench-v1.css?v=20261215-data-workbench-v6',
   './assets/css/product-system.css?v=20261019-v8',
@@ -53,7 +54,8 @@ const APP_SHELL = [
   './assets/js/science-concept-labs-v1.js?v=20261216-concept-labs-v1',
   './assets/js/science-expanded-concept-labs-v1.js?v=20261216-expanded-labs-v1',
   './assets/js/science-climate-case-v1.js?v=20261216-gistemp-case-v1',
-  './assets/js/science-knowledge-platform-v1.js?v=20261216-gistemp-case-v1',
+  './assets/js/science-noaa-co2-case-v1.js?v=20261216-noaa-co2-v1',
+  './assets/js/science-knowledge-platform-v1.js?v=20261216-noaa-co2-v1',
   './assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v6'
 ];
 const PRECACHED_URLS = new Set(APP_SHELL.map(asset => new URL(asset, self.location.href).href));

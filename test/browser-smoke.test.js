@@ -796,3 +796,50 @@ test('NASA GISTEMP case loads a validated data response and keeps year selection
     await context.close();
   }
 });
+
+
+test('NOAA global annual CO2 case loads official-shaped records and updates the selected year', async (t) => {
+  const session = await openWorkbench(t);
+  if (!session) return;
+  const { context, page } = session;
+  const rows = [
+    '# NOAA GML global annual CO2',
+    '# CO2 expressed as a mole fraction in dry air, micromol/mol, abbreviated as ppm',
+    'year,mean,unc'
+  ];
+  for (let index = 0; index < 12; index += 1) {
+    rows.push([1979 + index, (336.85 + index * 1.8).toFixed(2), '0.08'].join(','));
+  }
+  await page.route('**/api/noaa-global-co2', route => route.fulfill({
+    status: 200,
+    contentType: 'text/csv; charset=utf-8',
+    body: rows.join('\n') + '\n'
+  }));
+  try {
+    await page.locator('#tabbar button[data-tab="science"]').click();
+    await page.waitForSelector('.science-knowledge-platform');
+    await page.locator('[data-skp-subject="earth"]').click();
+    await page.locator('.skp-subject-detail [data-skp-topic="climate"]').click();
+    const climate = page.locator('[data-noaa-co2-case]');
+    await climate.waitFor();
+    assert.match(await climate.innerText(), /CO₂ 年均浓度/);
+    assert.match(await climate.innerText(), /存量指标/);
+    await climate.locator('[data-noaa-co2-load]').click();
+    await page.waitForFunction(() =>
+      document.querySelector('[data-noaa-co2-status]')?.textContent.includes('1979—1990')
+    );
+    assert.match(await climate.locator('[data-noaa-co2-output]').innerText(), /356\.65 ppm/);
+    assert.equal(await climate.locator('svg[aria-labelledby="skp-noaa-co2-chart-title skp-noaa-co2-chart-desc"]').count(), 1);
+    await climate.locator('[data-noaa-co2-index]').evaluate(node => {
+      node.value = '5';
+      node.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    assert.match(await climate.locator('[data-noaa-co2-year]').innerText(), /1984/);
+    assert.match(await climate.locator('[data-noaa-co2-readout]').innerText(), /345\.85 ppm/);
+    assert.equal(await climate.locator('[data-noaa-co2-index]').count(), 1,
+      'updating the chart must keep the selected-year control mounted');
+    assertClean(session);
+  } finally {
+    await context.close();
+  }
+});

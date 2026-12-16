@@ -28,6 +28,7 @@
   const STOICH_LAB = window.PennyStoichiometryLab;
   const CONCEPT_LABS = window.PennyScienceConceptLabs;
   const CLIMATE_CASE = window.PennyClimateCase;
+  const NOAA_CO2_CASE = window.PennyScienceNoaaCo2Case;
   const MAX_TOPIC_QUIZ_ATTEMPTS = 500;
   const REVIEW_DOMAIN_URL = '../../src/domain/index.js?v=20261215-science-review-v1';
   let reviewDomainPromise = null;
@@ -1329,6 +1330,7 @@
     const stoichLabUi = topicId === 'reactions' && STOICH_LAB ? STOICH_LAB.render() : '';
     const conceptLabUi = CONCEPT_LABS && typeof CONCEPT_LABS.render === 'function' ? CONCEPT_LABS.render(topicId) : '';
     const climateCaseUi = topicId === 'climate' && CLIMATE_CASE ? CLIMATE_CASE.render() : '';
+    const noaaCo2CaseUi = topicId === 'climate' && NOAA_CO2_CASE ? NOAA_CO2_CASE.render() : '';
     return '<article class="skp-full-lesson" data-skp-lesson="'+escapeHtml(lesson.topicId)+'" data-lesson-version="'+escapeHtml(LESSONS.version)+'">'+
       '<header class="skp-lesson-header"><div><span class="skp-eyebrow">FULL LESSON / '+escapeHtml(LESSONS.version)+'</span><h4>'+escapeHtml(lesson.title)+'</h4></div><span class="skp-lesson-duration">'+escapeHtml(lesson.duration)+'</span></header>'+
       '<div class="skp-lesson-objectives"><strong>本课学习目标</strong><ul>'+objectives+'</ul>'+
@@ -1342,6 +1344,7 @@
       stoichLabUi+
       conceptLabUi+
       climateCaseUi+
+      noaaCo2CaseUi+
       artifactUi+
       '<details class="skp-lesson-summary"><summary>展开本课知识总结</summary><ul>'+lesson.summary.map(item=>'<li>'+escapeHtml(item)+'</li>').join('')+'</ul></details>'+
       '</article>';
@@ -1387,6 +1390,7 @@
     if (id === 'reactions' && STOICH_LAB) STOICH_LAB.mount(modal);
     if (CONCEPT_LABS) CONCEPT_LABS.mount(modal);
     if (id === 'climate' && CLIMATE_CASE) CLIMATE_CASE.mount(modal);
+    if (id === 'climate' && NOAA_CO2_CASE) NOAA_CO2_CASE.mount(modal);
     refreshEvidenceFileManagers(modal);
     modal.querySelector('.skp-modal-close').focus();
     const closeTopicModal = () => {
