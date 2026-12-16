@@ -238,13 +238,14 @@
     const history=readTopicQuizAttempts().filter(row=>row.topicId===topicId);
     const correct=history.filter(row=>row.correct).length;
     const answeredIds=new Set(history.map(row=>row.questionId));
+    const wrongQuestionIds=new Set(history.filter(row=>!row.correct).map(row=>row.questionId));
     const labels={recall:'基础回忆',understand:'概念理解',apply:'应用计算',analyze:'分析诊断'};
     const cards=questions.map((question,index)=>{
       const ordinal=String(index+1).padStart(2,'0');
       const inputPrefix=index===0?'skp-quiz-'+topicId:'skp-quiz-'+topicId+'-'+ordinal;
       const attemptHistory=history.filter(row=>row.questionId===question.questionId);
       const attemptCorrect=attemptHistory.filter(row=>row.correct).length;
-      return '<article class="skp-quiz-question-card" data-skp-question-id="'+escapeHtml(question.questionId)+'" data-question-level="'+escapeHtml(question.level)+'">'+
+      return '<article class="skp-quiz-question-card" data-skp-question-id="'+escapeHtml(question.questionId)+'" data-question-level="'+escapeHtml(question.level)+'" data-skp-question-wrong="'+(wrongQuestionIds.has(question.questionId)?'true':'false')+'">'+
         '<div class="skp-quiz-question-heading"><span>第 '+(index+1)+' / '+questions.length+' 题</span><b>'+escapeHtml(labels[question.level]||question.level)+'</b></div>'+
         '<p class="skp-quiz-prompt">'+escapeHtml(question.prompt)+'</p>'+
         '<fieldset><legend>选择一个答案</legend>'+
@@ -256,6 +257,7 @@
       '<div class="skp-quiz-heading"><div><span class="skp-eyebrow">FORMATIVE CHECK / '+escapeHtml(topic.questionVersion)+'</span><h4 id="skp-quiz-title-'+escapeHtml(topicId)+'">分层知识检验 · '+questions.length+' 题</h4></div><span class="skp-quiz-review-state">题目待学科审校</span></div>'+
       '<p class="skp-quiz-guide">按照基础回忆 → 概念理解 → 应用计算 → 分析诊断完成练习。每道题独立反馈并保存记录；练习正确率不等于正式考试成绩或课程掌握认证。</p>'+
       '<div class="skp-quiz-progress"><span>已完成 '+answeredIds.size+' / '+questions.length+' 个不同题目</span><strong data-skp-quiz-summary>'+history.length+' 次答题 · '+correct+' 次答对</strong></div>'+
+      '<div class="skp-quiz-filter"><button type="button" class="skp-secondary" data-skp-quiz-wrong-filter aria-pressed="false" '+(wrongQuestionIds.size?'':'disabled')+'>仅看错题（'+wrongQuestionIds.size+'）</button><span data-skp-quiz-filter-status aria-live="polite">错题筛选依据本机已保存的答题记录。</span></div>'+
       '<div class="skp-quiz-question-list">'+cards+'</div>'+
       '<p class="skp-quiz-disclaimer">题库版本 '+escapeHtml(topic.questionVersion)+' · 所有题目当前均待人工审核。该练习不替代正式考试或专业判断。</p></section>';
   }
@@ -1431,6 +1433,21 @@
         }
         return;
       }
+      const wrongFilter=event.target.closest('[data-skp-quiz-wrong-filter]');
+      if(wrongFilter){
+        const section=wrongFilter.closest('[data-skp-topic-quiz]');
+        if(!section)return;
+        const active=wrongFilter.getAttribute('aria-pressed')==='true';
+        const nextActive=!active;
+        const cards=Array.from(section.querySelectorAll('[data-skp-question-id]'));
+        const wrongCount=cards.filter(card=>card.dataset.skpQuestionWrong==='true').length;
+        cards.forEach(card=>{card.hidden=nextActive&&card.dataset.skpQuestionWrong!=='true';});
+        wrongFilter.setAttribute('aria-pressed',String(nextActive));
+        wrongFilter.textContent=(nextActive?'显示全部题目（':'仅看错题（')+wrongCount+'）';
+        const status=section.querySelector('[data-skp-quiz-filter-status]');
+        if(status)status.textContent=nextActive?'当前仅显示有过错误作答记录的题目。':'已显示全部题目；错题筛选依据本机已保存的答题记录。';
+        return;
+      }
       const quizSubmit=event.target.closest('[data-skp-quiz-submit]');
       if(quizSubmit){
         const section=quizSubmit.closest('[data-skp-topic-quiz]');
@@ -1451,12 +1468,20 @@
         try{recordTopicQuizAttempt(quizTopicId,questionId,selected.value);}catch(error){saved=false;saveError=error.message;}
         if(saved){
           const summary=section.querySelector('[data-skp-quiz-summary]');
+          const filter=section.querySelector('[data-skp-quiz-wrong-filter]');
+          if(!isCorrect)questionCard.dataset.skpQuestionWrong='true';
           if(summary){
             const attempts=readTopicQuizAttempts().filter(row=>row.topicId===quizTopicId);
             const completedIds=new Set(attempts.map(row=>row.questionId));
             summary.textContent=attempts.length+' 次答题 · '+attempts.filter(row=>row.correct).length+' 次答对';
             const progress=section.querySelector('.skp-quiz-progress>span');
             if(progress)progress.textContent='已完成 '+completedIds.size+' / '+(PRACTICE.get(quizTopicId).questions||[]).length+' 个不同题目';
+          }
+          if(filter){
+            const wrongCount=section.querySelectorAll('[data-skp-question-wrong="true"]').length;
+            filter.disabled=wrongCount===0;
+            filter.textContent=(filter.getAttribute('aria-pressed')==='true'?'显示全部题目（':'仅看错题（')+wrongCount+'）';
+            if(filter.getAttribute('aria-pressed')==='true')questionCard.hidden=false;
           }
         }
         if(feedback){
