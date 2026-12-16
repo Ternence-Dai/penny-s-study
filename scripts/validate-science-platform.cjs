@@ -12,6 +12,7 @@ const domainSource = fs.readFileSync('assets/js/science-domain-v1.js','utf8');
 const evidenceSource = fs.readFileSync('assets/js/science-topic-evidence-v1.js','utf8');
 const practiceSource = fs.readFileSync('assets/js/science-practice-bank-v1.js','utf8');
 const lessonSource = fs.readFileSync('assets/js/science-lesson-content-v1.js','utf8');
+const lessonProgressSource = fs.readFileSync('assets/js/science-lesson-progress-v1.js','utf8');
 const artifactSource = fs.readFileSync('assets/js/science-learning-artifacts-v1.js','utf8');
 const attachmentSource = fs.readFileSync('assets/js/science-evidence-files-v1.js','utf8');
 const zipSource = fs.readFileSync('assets/js/science-zip-archive-v1.js','utf8');
@@ -28,6 +29,7 @@ assert.doesNotThrow(()=>new vm.Script(domainSource,{filename:'science-domain-v1.
 assert.doesNotThrow(()=>new vm.Script(evidenceSource,{filename:'science-topic-evidence-v1.js'}),'topic evidence registry must parse');
 assert.doesNotThrow(()=>new vm.Script(practiceSource,{filename:'science-practice-bank-v1.js'}),'topic practice bank must parse');
 assert.doesNotThrow(()=>new vm.Script(lessonSource,{filename:'science-lesson-content-v1.js'}),'structured lesson content must parse');
+assert.doesNotThrow(()=>new vm.Script(lessonProgressSource,{filename:'science-lesson-progress-v1.js'}),'lesson chapter progress module must parse');
 assert.doesNotThrow(()=>new vm.Script(artifactSource,{filename:'science-learning-artifacts-v1.js'}),'learning artifact model must parse');
 assert.doesNotThrow(()=>new vm.Script(attachmentSource,{filename:'science-evidence-files-v1.js'}),'local evidence attachment store must parse');
 assert.doesNotThrow(()=>new vm.Script(zipSource,{filename:'science-zip-archive-v1.js'}),'portable ZIP backup module must parse');
@@ -35,8 +37,10 @@ assert.doesNotThrow(()=>new vm.Script(motionLabSource,{filename:'science-motion-
 assert.doesNotThrow(()=>new vm.Script(stoichiometryLabSource,{filename:'science-stoichiometry-lab-v1.js'}),'interactive stoichiometry lab must parse');
 assert.doesNotThrow(()=>new vm.Script(dataWorkbenchSource,{filename:'science-data-workbench-v1.js'}),'local data workbench must parse');
 assert.ok(html.includes('Penny Science Lab · 全科学知识学习平台'),'document title must identify the new platform');
-assert.ok(html.includes('./assets/css/science-knowledge-platform-v1.css?v=20261215-learning-artifacts-v4'),'page must load the platform stylesheet');
+assert.ok(html.includes('./assets/css/science-knowledge-platform-v1.css?v=20261216-lesson-progress-v1'),'page must load the platform stylesheet');
 assert.ok(html.includes('./assets/js/science-domain-v1.js?v=20261215-daily-plan-v1'),'page must load the domain module');
+assert.ok(html.includes('./assets/js/science-lesson-progress-v1.js?v=20261216-lesson-progress-v1'),'page must load chapter progress before the lesson UI');
+assert.ok(worker.includes("'./assets/js/science-lesson-progress-v1.js?v=20261216-lesson-progress-v1'"),'offline shell must precache the chapter progress module');
 assert.ok(html.includes('./assets/js/science-learning-artifacts-v1.js?v=20261215-learning-artifacts-v1'),'page must load the learning artifact model before the platform');
 assert.ok(html.includes('./assets/js/science-knowledge-platform-v1.js?v=20261215-learning-artifacts-v4'),'page must load the platform module');
 assert.ok(html.includes('./assets/css/science-motion-lab-v1.css?v=20261216-motion-lab-v1'),'page must load the motion lab stylesheet');
@@ -50,7 +54,7 @@ assert.ok(html.includes('./assets/js/science-practice-bank-v1.js?v=20261215-prac
 assert.ok(html.includes('./assets/js/science-lesson-content-v1.js?v=20261215-lessons-v1'),'page must load structured lesson content before the platform UI');
 assert.ok(html.includes('./assets/css/science-data-workbench-v1.css?v=20261215-data-workbench-v6'),'page must load local data workbench styles');
 assert.ok(html.includes('./assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v6'),'page must load the local data workbench module');
-assert.ok(worker.includes("'./assets/css/science-knowledge-platform-v1.css?v=20261215-learning-artifacts-v4'"),'science stylesheet must be precached');
+assert.ok(worker.includes("'./assets/css/science-knowledge-platform-v1.css?v=20261216-lesson-progress-v1'"),'science stylesheet must be precached');
 assert.ok(worker.includes("'./assets/js/science-domain-v1.js?v=20261215-daily-plan-v1'"),'science domain module must be precached');
 assert.ok(worker.includes("'./assets/js/science-knowledge-platform-v1.js?v=20261215-learning-artifacts-v4'"),'science module must be precached');
 assert.ok(worker.includes("'./assets/css/science-motion-lab-v1.css?v=20261216-motion-lab-v1'"),'motion lab stylesheet must be precached');
@@ -131,6 +135,11 @@ assert.ok(css.includes('.skp-daily-plan') && css.includes('.skp-daily-task--revi
 assert.ok(js.includes('EVIDENCE.get(id)') && js.includes('skp-topic-evidence') && evidenceSource.includes('review-needed'),'each topic modal must distinguish cited reference sources from human-reviewed content');
 assert.ok(js.includes('renderTopicQuiz(id)') && js.includes('recordTopicQuizAttempt') && js.includes('skp-quiz-feedback'),'topic modal must run an answer-checked practice flow with a feedback panel');
 assert.ok(js.includes('renderTopicLesson(id)') && js.includes('skp-full-lesson') && js.includes('CURRICULUM /'),'subject and topic views must expose complete, structured course content');
+assert.ok(js.includes('LESSON_PROGRESS.get(topicId, lesson.sections.length)') && js.includes('data-skp-lesson-section-toggle') && js.includes('data-skp-lesson-next'),'lesson UI must expose persisted section-level completion and resume actions');
+assert.ok(js.includes('data-skp-course-progress') && css.includes('.skp-lesson-progress') && css.includes('.skp-lesson-section-check'),'course cards and lesson progress controls must have visible responsive progress states');
+const lessonProgressSandbox={window:{}};
+vm.runInNewContext(lessonProgressSource,lessonProgressSandbox,{filename:'science-lesson-progress-v1.js'});
+assert.equal(lessonProgressSandbox.window.PennyScienceLessonProgress.version,'1.0.0','chapter progress module version must be explicit');
 assert.ok(js.includes("root.querySelectorAll('[data-skp-subject]')") && js.includes('showSubject(button.dataset.skpSubject)'),'subject cards must bind their course navigation action after each workspace render');
 assert.ok(js.includes('MOTION_LAB.render()') && js.includes('MOTION_LAB.mount(modal)'),'mechanics lesson must render and mount the interactive motion lab');
 assert.ok(js.includes('STOICH_LAB.render()') && js.includes('STOICH_LAB.mount(modal)'),'reaction stoichiometry lesson must render and mount the calculator');

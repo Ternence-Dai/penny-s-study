@@ -19,6 +19,7 @@
   const EVIDENCE = window.PennyScienceEvidence;
   const PRACTICE = window.PennySciencePractice;
   const LESSONS = window.PennyScienceLessons;
+  const LESSON_PROGRESS = window.PennyScienceLessonProgress;
   const ARTIFACTS = window.PennyScienceArtifacts;
   const EVIDENCE_FILES = window.PennyScienceEvidenceFiles;
   const ZIP_ARCHIVE = window.PennyScienceZipArchive;
@@ -793,9 +794,12 @@
     const lesson = LESSONS && LESSONS.get(topic.id);
     const duration = lesson ? lesson.duration : topic.time;
     const preview = lesson ? lesson.objectives[0] : topic.question;
+    const lessonProgress = lesson && LESSON_PROGRESS ? LESSON_PROGRESS.get(topic.id, lesson.sections.length) : null;
+    const progressLabel = !lesson ? '' : !lessonProgress ? '进度模块不可用' : lessonProgress.locked
+      ? '进度不可读' : lessonProgress.completedSections.length+' / '+lesson.sections.length+' 节已学习';
     return '<article class="skp-topic-card" data-course-unit="'+escapeHtml(topic.id)+'"><div class="skp-topic-meta"><span>'+escapeHtml(subject.group)+'</span><span>'+escapeHtml(duration)+'</span></div>'+
       '<h4>'+escapeHtml(topic.name)+'</h4><p>'+escapeHtml(preview)+'</p>'+
-      '<div class="skp-course-unit-details"><span>'+(lesson?lesson.sections.length+' 节系统讲解':'课程内容待编写')+'</span><span>'+(lesson?'逐步例题 · 实践任务 · 答案检查':'暂无完整课程')+'</span></div>'+
+      '<div class="skp-course-unit-details"><span>'+(lesson?lesson.sections.length+' 节系统讲解':'课程内容待编写')+'</span><span>'+(lesson?'逐步例题 · 实践任务 · 答案检查':'暂无完整课程')+'</span>'+(lesson?'<span data-skp-course-progress>'+escapeHtml(progressLabel)+'</span>':'')+'</div>'+
       '<div class="skp-topic-foot"><span>'+escapeHtml(topic.level)+'</span><button type="button" data-skp-topic="'+escapeHtml(topic.id)+'">'+(done?'继续复习':'进入完整课程')+' ↗</button></div></article>';
   }
   function render() {
@@ -1261,10 +1265,28 @@
       return '<section class="skp-full-lesson skp-full-lesson--missing" role="alert"><h4>课程内容尚未建立</h4><p>该主题当前没有结构化课程，不能用简介或完成标记代替教学内容。</p></section>';
     }
     const objectives = lesson.objectives.map(item => '<li>'+escapeHtml(item)+'</li>').join('');
+    const progress = LESSON_PROGRESS
+      ? LESSON_PROGRESS.get(topicId, lesson.sections.length)
+      : {completedSections:[], complete:false, locked:true, reason:'章节进度模块未加载。'};
+    const completed = new Set(progress.completedSections);
     const sections = lesson.sections.map((section,index) =>
-      '<section class="skp-lesson-section"><div class="skp-lesson-section-heading"><span>'+String(index+1).padStart(2,'0')+'</span><h5>'+escapeHtml(section.heading)+'</h5></div>'+
+      '<section class="skp-lesson-section'+(completed.has(index)?' is-complete':'')+'" data-skp-lesson-section="'+index+'">'+
+      '<div class="skp-lesson-section-heading"><span>'+String(index+1).padStart(2,'0')+'</span><div><h5>'+escapeHtml(section.heading)+'</h5><small>第 '+(index+1)+' 节 / '+lesson.sections.length+'</small></div>'+
+      '<label class="skp-lesson-section-check"><input type="checkbox" data-skp-lesson-section-toggle value="'+index+'" '+(completed.has(index)?'checked ':'')+(progress.locked?'disabled ':'')+'><span>已学完</span></label></div>'+
       section.paragraphs.map(paragraph=>'<p>'+escapeHtml(paragraph)+'</p>').join('')+'</section>'
     ).join('');
+    const completedCount = progress.completedSections.length;
+    const progressPercent = lesson.sections.length ? Math.round(completedCount / lesson.sections.length * 100) : 0;
+    const nextSection = progress.locked ? -1 : lesson.sections.findIndex((_,index)=>!completed.has(index));
+    const nextDisabled = progress.locked || nextSection < 0;
+    const nextLabel = progress.locked ? '进度不可读取' : nextSection < 0 ? '本课章节已全部标记学完' : '继续第 '+(nextSection+1)+' 节 ↘';
+    const progressNote = progress.locked
+      ? (progress.reason || '进度记录不可读取；原始数据未覆盖。')
+      : progress.complete ? '本课所有章节均已标记学完；这不代表已掌握或通过测验。'
+      : '每完成一节就保存一次；下次打开本课可继续未完成章节。';
+    const progressUi = '<section class="skp-lesson-progress" aria-label="本课章节进度"><div class="skp-lesson-progress-heading"><strong>章节进度</strong><span data-skp-lesson-progress-text>'+completedCount+' / '+lesson.sections.length+' 节</span></div>'+
+      '<div class="skp-lesson-progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="'+lesson.sections.length+'" aria-valuenow="'+completedCount+'"><span data-skp-lesson-progress-fill style="width:'+progressPercent+'%"></span></div>'+
+      '<div class="skp-lesson-progress-actions"><button type="button" class="skp-lesson-next" data-skp-lesson-next="'+(nextSection>=0?nextSection:'')+'" '+(nextDisabled?'disabled':'')+'>'+nextLabel+'</button><small data-skp-lesson-progress-note>'+escapeHtml(progressNote)+'</small></div></section>';
     const example = lesson.example;
     const activity = lesson.activity;
     const artifactUi = renderLearningArtifact(topicId, lesson);
@@ -1274,6 +1296,7 @@
       '<header class="skp-lesson-header"><div><span class="skp-eyebrow">FULL LESSON / '+escapeHtml(LESSONS.version)+'</span><h4>'+escapeHtml(lesson.title)+'</h4></div><span class="skp-lesson-duration">'+escapeHtml(lesson.duration)+'</span></header>'+
       '<div class="skp-lesson-objectives"><strong>本课学习目标</strong><ul>'+objectives+'</ul>'+
       '<small>难度：'+escapeHtml(lesson.level)+' · 学习内容版本：'+escapeHtml(LESSONS.version)+' · 状态：待学科审校</small></div>'+
+      progressUi+
       '<div class="skp-lesson-body">'+sections+'</div>'+
       '<section class="skp-lesson-example"><span class="skp-eyebrow">WORKED EXAMPLE / 逐步推导</span><h5>'+escapeHtml(example.title)+'</h5><p class="skp-lesson-question">'+escapeHtml(example.question)+'</p><ol>'+example.steps.map(step=>'<li>'+escapeHtml(step)+'</li>').join('')+'</ol><p class="skp-lesson-result"><strong>结论：</strong>'+escapeHtml(example.result)+'</p></section>'+
       '<section class="skp-lesson-activity"><span class="skp-eyebrow">HANDS-ON / 实践任务</span><h5>'+escapeHtml(activity.title)+'</h5><p>'+escapeHtml(activity.purpose)+'</p><ol>'+activity.steps.map(step=>'<li>'+escapeHtml(step)+'</li>').join('')+'</ol><p><strong>应提交的学习成果：</strong>'+escapeHtml(activity.deliverable)+'</p><p class="skp-lesson-caution"><strong>实验与数据边界：</strong>'+escapeHtml(activity.caution)+'</p></section>'+
@@ -1332,6 +1355,16 @@
       if (returnTarget && typeof returnTarget.focus === 'function') returnTarget.focus();
     };
     modal.addEventListener('click', event => {
+      const nextLesson = event.target.closest('[data-skp-lesson-next]');
+      if (nextLesson && !nextLesson.disabled) {
+        const targetSection = modal.querySelector('[data-skp-lesson-section="'+nextLesson.dataset.skpLessonNext+'"]');
+        if (targetSection) {
+          targetSection.scrollIntoView({behavior:'smooth',block:'start'});
+          const checkbox = targetSection.querySelector('[data-skp-lesson-section-toggle]');
+          if (checkbox && !checkbox.disabled) checkbox.focus();
+        }
+        return;
+      }
       const artifactAction=event.target.closest('[data-skp-artifact-action]');
       if(artifactAction){
         const form=artifactAction.closest('[data-skp-artifact-form]');
@@ -1448,6 +1481,45 @@
       }
       modal.remove();
       render();
+    });
+    modal.addEventListener('change', event => {
+      const toggle = event.target.closest('[data-skp-lesson-section-toggle]');
+      if (!toggle || !LESSON_PROGRESS) return;
+      const section = toggle.closest('[data-skp-lesson-section]');
+      const lesson = LESSONS && LESSONS.get(id);
+      if (!section || !lesson) return;
+      const index = Number(toggle.value);
+      try {
+        const result = LESSON_PROGRESS.toggle(id, index, lesson.sections.length);
+        section.classList.toggle('is-complete', toggle.checked);
+        const count = result.completedSections.length;
+        const percent = Math.round(count / lesson.sections.length * 100);
+        const progressText = modal.querySelector('[data-skp-lesson-progress-text]');
+        const progressFill = modal.querySelector('[data-skp-lesson-progress-fill]');
+        const progressBar = modal.querySelector('.skp-lesson-progress-bar[role="progressbar"]');
+        const progressNote = modal.querySelector('[data-skp-lesson-progress-note]');
+        if (progressText) progressText.textContent = count+' / '+lesson.sections.length+' 节';
+        if (progressFill) progressFill.style.width = percent+'%';
+        if (progressBar) progressBar.setAttribute('aria-valuenow', String(count));
+        if (progressNote) progressNote.textContent = result.complete
+          ? '本课所有章节均已标记学完；这不代表已掌握或通过测验。'
+          : '进度已保存到当前设备；关闭后再次进入会从下一节未完成内容继续。';
+        const nextIndex = lesson.sections.findIndex((_,sectionIndex)=>!result.completedSections.includes(sectionIndex));
+        const nextButton = modal.querySelector('[data-skp-lesson-next]');
+        if (nextButton) {
+          nextButton.disabled = nextIndex < 0;
+          nextButton.dataset.skpLessonNext = nextIndex < 0 ? '' : String(nextIndex);
+          nextButton.textContent = nextIndex < 0 ? '本课章节已全部标记学完' : '继续第 '+(nextIndex+1)+' 节 ↘';
+        }
+        const card = Array.from(document.querySelectorAll('.skp-topic-card[data-course-unit]'))
+          .find(node => node.dataset.courseUnit === id);
+        const cardProgress = card && card.querySelector('[data-skp-course-progress]');
+        if (cardProgress) cardProgress.textContent = count+' / '+lesson.sections.length+' 节已学习';
+      } catch (error) {
+        toggle.checked = !toggle.checked;
+        const progressNote = modal.querySelector('[data-skp-lesson-progress-note]');
+        if (progressNote) progressNote.textContent = '进度未能保存：'+error.message;
+      }
     });
     modal.addEventListener('keydown', event => {
       if (event.key === 'Escape') {

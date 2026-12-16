@@ -29,6 +29,7 @@ const fs = require('node:fs');
         !workerSource.includes("science-motion-lab-v1.css?v=20261216-motion-lab-v1") ||
         !workerSource.includes("science-stoichiometry-lab-v1.js?v=20261216-stoichiometry-lab-v1") ||
         !workerSource.includes("science-stoichiometry-lab-v1.css?v=20261216-stoichiometry-lab-v1") ||
+        !workerSource.includes("science-lesson-progress-v1.js?v=20261216-lesson-progress-v1") ||
         !workerSource.includes("reference-shell-v4-boot.js?v=20261022-reference-v6") ||
         workerSource.includes("product-system-v9.css")) {
       throw new Error('PWA shell does not version and precache the new astronomy classroom interface');
@@ -277,6 +278,47 @@ const fs = require('node:fs');
     if (!motionMobile.width || motionMobile.scrollWidth > motionMobile.clientWidth + 2 ||
         motionMobile.chartWidth > motionMobile.width + 1) {
       throw new Error('Motion lab is horizontally clipped on mobile: ' + JSON.stringify(motionMobile));
+    }
+    await page.setViewportSize({ width: 1365, height: 900 });
+    // Persist chapter-level progress, resume the next unfinished section and reflect it on the course card.
+    const chapterChecks = page.locator('.skp-modal [data-skp-lesson-section-toggle]');
+    if (await chapterChecks.count() !== 3) throw new Error('Mechanics course must expose three independently trackable lesson sections');
+    await chapterChecks.nth(0).check();
+    await page.waitForFunction(() => {
+      const state = JSON.parse(localStorage.getItem('penny-science-lesson-progress-v1') || '{}');
+      return !!(state.mechanics && Array.isArray(state.mechanics.completedSections) && state.mechanics.completedSections.includes(0));
+    });
+    if ((await page.locator('[data-skp-lesson-progress-text]').innerText()) !== '1 / 3 节') {
+      throw new Error('Chapter progress did not update immediately after marking a section complete');
+    }
+    const nextSectionButton = page.locator('[data-skp-lesson-next]');
+    if (!(await nextSectionButton.innerText()).includes('继续第 2 节')) {
+      throw new Error('Resume action did not select the first unfinished section');
+    }
+    await nextSectionButton.click();
+    const nextSectionFocused = await page.evaluate(() => {
+      const active = document.activeElement;
+      return !!(active && active.matches('[data-skp-lesson-section-toggle]') && active.value === '1');
+    });
+    if (!nextSectionFocused) throw new Error('Resume action did not focus the next unfinished section');
+    await page.locator('.skp-modal [data-skp-close]').first().click();
+    const courseProgress = page.locator('.skp-subject-detail [data-course-unit="mechanics"] [data-skp-course-progress]');
+    if (!(await courseProgress.innerText()).includes('1 / 3 节已学习')) {
+      throw new Error('Course card did not reflect the saved chapter progress');
+    }
+    await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').click({ force: true });
+    await page.waitForSelector('.skp-modal [data-skp-lesson-section-toggle]');
+    if (!(await page.locator('.skp-modal [data-skp-lesson-section-toggle]').nth(0).isChecked())) {
+      throw new Error('Lesson did not restore the completed section when reopened');
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    const progressMobile = await page.locator('.skp-modal .skp-lesson-progress').evaluate(node => ({
+      width: node.getBoundingClientRect().width,
+      clientWidth: node.clientWidth,
+      scrollWidth: node.scrollWidth
+    }));
+    if (!progressMobile.width || progressMobile.scrollWidth > progressMobile.clientWidth + 2) {
+      throw new Error('Lesson progress controls are horizontally clipped on mobile: ' + JSON.stringify(progressMobile));
     }
     await page.setViewportSize({ width: 1365, height: 900 });
     await page.locator('.skp-modal [data-skp-close]').first().click();
@@ -906,7 +948,8 @@ const fs = require('node:fs');
         './assets/js/question-bank.js',
         './assets/js/legacy-app.js?v=20261130-fsrs6-v1',
         './assets/js/workspace-v5.js?v=20261019-v52',
-        './assets/css/science-knowledge-platform-v1.css?v=20261215-learning-artifacts-v4',
+        './assets/css/science-knowledge-platform-v1.css?v=20261216-lesson-progress-v1',
+        './assets/js/science-lesson-progress-v1.js?v=20261216-lesson-progress-v1',
         './assets/js/science-learning-artifacts-v1.js?v=20261215-learning-artifacts-v1',
         './assets/js/science-evidence-files-v1.js?v=20261215-evidence-files-v1',
         './assets/js/science-zip-archive-v1.js?v=20261215-zip-archive-v1',
