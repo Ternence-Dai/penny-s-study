@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'penny-study-shell-v70';
+const CACHE_NAME = 'penny-study-shell-v71';
 const APP_SHELL = [
   './',
   './index.html',
@@ -30,7 +30,7 @@ const APP_SHELL = [
   './assets/data/question-evidence.json?v=20261106-evidence-index-v5',
   './assets/js/question-grading.js',
   './assets/js/pwa-install-prompt.js',
-  './assets/js/legacy-app.js?v=20261130-fsrs6-v1',
+  './assets/js/legacy-app.js?v=20261216-science-route-ownership-v1',
   './assets/js/astronomy-classroom-v3.js?v=20261023-topic-map-v1',
   './assets/js/reference-shell-v4-boot.js?v=20261022-reference-v6',
   './assets/js/nasa-exoplanet-explorer-v1.js?v=20261022-nasa-tap-v1',
@@ -46,7 +46,7 @@ const APP_SHELL = [
   './assets/js/science-zip-archive-v1.js?v=20261215-zip-archive-v1',
   './assets/js/science-motion-lab-v1.js?v=20261216-motion-lab-v1',
   './assets/js/science-stoichiometry-lab-v1.js?v=20261216-stoichiometry-lab-v1',
-  './assets/js/science-knowledge-platform-v1.js?v=20261216-science-workspace-navigation-v2',
+  './assets/js/science-knowledge-platform-v1.js?v=20261216-science-workspace-navigation-v3',
   './assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v6'
 ];
 const PRECACHED_URLS = new Set(APP_SHELL.map(asset => new URL(asset, self.location.href).href));

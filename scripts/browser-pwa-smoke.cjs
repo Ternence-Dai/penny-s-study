@@ -950,7 +950,7 @@ const fs = require('node:fs');
         './assets/css/nasa-exoplanet-explorer-v1.css?v=20261022-nasa-tap-v1',
         './assets/js/nasa-exoplanet-explorer-v1.js?v=20261022-nasa-tap-v1',
         './assets/js/question-bank.js',
-        './assets/js/legacy-app.js?v=20261130-fsrs6-v1',
+        './assets/js/legacy-app.js?v=20261216-science-route-ownership-v1',
         './assets/js/workspace-v5.js?v=20261019-v52',
         './assets/css/science-knowledge-platform-v1.css?v=20261216-lesson-progress-v1',
         './assets/js/science-lesson-progress-v1.js?v=20261216-lesson-progress-v1',
@@ -961,7 +961,7 @@ const fs = require('node:fs');
         './assets/js/science-motion-lab-v1.js?v=20261216-motion-lab-v1',
         './assets/css/science-stoichiometry-lab-v1.css?v=20261216-stoichiometry-lab-v1',
         './assets/js/science-stoichiometry-lab-v1.js?v=20261216-stoichiometry-lab-v1',
-        './assets/js/science-knowledge-platform-v1.js?v=20261216-science-workspace-navigation-v2'
+        './assets/js/science-knowledge-platform-v1.js?v=20261216-science-workspace-navigation-v3'
       ];
       const assets = await Promise.all(required.map(async path => ({
         path,
