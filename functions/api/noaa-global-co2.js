@@ -28,7 +28,7 @@ function validGlobalCo2Csv(csv) {
     const year = Number(cells[0]);
     const mean = Number(cells[1]);
     const uncertainty = Number(cells[2]);
-    if (cells.length !== 3 || year <= previousYear || year > new Date().getUTCFullYear() + 1 ||
+    if (cells.length !== 3 || !cells[1] || !cells[2] || year <= previousYear || year > new Date().getUTCFullYear() + 1 ||
         !Number.isFinite(mean) || mean < 200 || mean > 600 ||
         !Number.isFinite(uncertainty) || uncertainty < 0 || uncertainty > 10) {
       return false;
