@@ -840,8 +840,9 @@
           if (detail) detail.remove();
           const notice = document.createElement('p');
           notice.className = 'skp-storage-warning';
+          notice.dataset.skpSubjectError = String(error && error.message || 'unknown-error');
           notice.setAttribute('role', 'alert');
-          notice.textContent = '学科课程暂时无法打开，请刷新页面后重试。';
+          notice.textContent = '学科课程暂时无法打开：' + (error && error.message || '未知错误') + '。';
           button.closest('.skp-subject')?.appendChild(notice);
         }
       };

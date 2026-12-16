@@ -227,9 +227,26 @@ const fs = require('node:fs');
     await page.waitForSelector('#view .science-knowledge-platform');
     await page.waitForFunction(() => !!document.querySelector('#view [data-skp-subject="physics"]'));
     await page.locator('#view [data-skp-subject="physics"]').click({ force: true });
-    await page.waitForSelector('#view .skp-subject-detail');
-    await page.waitForFunction(() => !!document.querySelector('.skp-subject-detail [data-skp-topic="mechanics"]'));
-    await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').click({ force: true });
+    await page.waitForFunction(() => {
+      const detail = document.querySelector('#view .skp-subject-detail');
+      return !!(detail && (detail.dataset.skpSubjectId === 'physics' || detail.querySelector('[data-skp-subject-error]')));
+    });
+    const courseEntryState = await page.evaluate(() => ({
+      active: window.PennyScienceHub && window.PennyScienceHub.isActive(),
+      detailSubject: document.querySelector('#view .skp-subject-detail')?.dataset.skpSubjectId || null,
+      topicButtons: [...document.querySelectorAll('.skp-subject-detail [data-skp-topic]')].map(node => node.dataset.skpTopic),
+      subjectError: document.querySelector('[data-skp-subject-error]')?.dataset.skpSubjectError || null,
+      subjectNotice: document.querySelector('[data-skp-subject-error]')?.textContent || null,
+      physicsButton: document.querySelector('#view [data-skp-subject="physics"]')?.outerHTML || null
+    }));
+    if (courseEntryState.subjectError || !courseEntryState.topicButtons.includes('mechanics')) {
+      throw new Error('Physics course cards did not render: ' + JSON.stringify({
+        ...courseEntryState,
+        pageErrors,
+        consoleMessages: consoleMessages.slice(-12)
+      }));
+    }
+    await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').evaluate(node => node.click());
     await page.waitForSelector('.skp-modal [data-motion-lab]');
     const motionHeading = await page.locator('.skp-motion-head h5').innerText();
     if (!motionHeading.includes('运动学数据实验台')) throw new Error('Mechanics course did not mount the interactive motion lab');
@@ -961,7 +978,7 @@ const fs = require('node:fs');
         './assets/js/science-motion-lab-v1.js?v=20261216-motion-lab-v1',
         './assets/css/science-stoichiometry-lab-v1.css?v=20261216-stoichiometry-lab-v1',
         './assets/js/science-stoichiometry-lab-v1.js?v=20261216-stoichiometry-lab-v1',
-        './assets/js/science-knowledge-platform-v1.js?v=20261216-science-workspace-navigation-v3'
+        './assets/js/science-knowledge-platform-v1.js?v=20261216-science-workspace-navigation-v4'
       ];
       const assets = await Promise.all(required.map(async path => ({
         path,
