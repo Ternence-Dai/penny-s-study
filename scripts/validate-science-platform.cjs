@@ -139,6 +139,8 @@ assert.ok(domainSource.includes('function buildDailyPlan') && domainSource.inclu
 assert.ok(css.includes('.skp-daily-plan') && css.includes('.skp-daily-task--review') && css.includes('@media(max-width:620px)'),'daily learning queue must have responsive and task-state styles');
 assert.ok(js.includes('EVIDENCE.get(id)') && js.includes('skp-topic-evidence') && evidenceSource.includes('review-needed'),'each topic modal must distinguish cited reference sources from human-reviewed content');
 assert.ok(js.includes('renderTopicQuiz(id)') && js.includes('recordTopicQuizAttempt') && js.includes('skp-quiz-feedback'),'topic modal must run an answer-checked practice flow with a feedback panel');
+assert.ok(js.includes('data-skp-quiz-wrong-filter') && js.includes('data-skp-question-wrong') && js.includes('aria-pressed'),'topic quiz must filter questions with previously incorrect saved attempts');
+assert.ok(js.includes("card.hidden=nextActive&&card.dataset.skpQuestionWrong!=='true'") && js.includes('当前仅显示有过错误作答记录的题目'),'wrong-answer filter must hide and restore question cards with an announced state');
 assert.ok(js.includes('renderTopicLesson(id)') && js.includes('skp-full-lesson') && js.includes('CURRICULUM /'),'subject and topic views must expose complete, structured course content');
 assert.ok(js.includes('LESSON_PROGRESS.get(topicId, lesson.sections.length)') && js.includes('data-skp-lesson-section-toggle') && js.includes('data-skp-lesson-next'),'lesson UI must expose persisted section-level completion and resume actions');
 assert.ok(js.includes('data-skp-course-progress') && css.includes('.skp-lesson-progress') && css.includes('.skp-lesson-section-check'),'course cards and lesson progress controls must have visible responsive progress states');
