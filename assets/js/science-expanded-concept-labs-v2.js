@@ -226,7 +226,7 @@
     const relativeStrengthIndex = Math.sqrt(20 / grainSize) * Math.pow(1 - porosity / 100, 2);
     return {
       grainSize, porosity, relativeStrengthIndex,
-      grainColumns: Math.round(clamp(200 / grainSize, 3, 8)),
+      grainColumns: Math.round(clamp(140 / grainSize, 3, 10)),
       poreCount: Math.round(porosity * 0.55)
     };
   }
@@ -290,16 +290,16 @@
   }
 
   function grainMarkup(columns, poreCount) {
-    const width = 560;
+    const width = 520;
     const height = 190;
     const cell = width / columns;
     const rowStep = cell * 0.82;
-    const rows = Math.ceil(height / rowStep);
+    const rows = Math.max(1, Math.floor((height - cell * 0.45) / rowStep) + 1);
     const grains = [];
     for (let row = 0; row < rows; row += 1) {
       for (let column = 0; column < columns; column += 1) {
-        const cx = 38 + column * cell + (row % 2 ? cell / 2 : 0);
-        const cy = 28 + row * rowStep;
+        const cx = 18 + cell / 2 + column * cell + (row % 2 ? cell / 2 : 0);
+        const cy = 18 + cell * 0.45 + row * rowStep;
         const points = [];
         for (let point = 0; point < 6; point += 1) {
           const angle = (Math.PI / 3) * point;
