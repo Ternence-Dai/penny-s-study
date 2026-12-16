@@ -9,6 +9,8 @@ const worker = fs.readFileSync('service-worker.js', 'utf8');
 const runtime = fs.readFileSync('assets/js/legacy-app.js', 'utf8');
 const scienceRuntime = fs.readFileSync('assets/js/science-knowledge-platform-v1.js', 'utf8');
 const studioRuntime = fs.readFileSync('assets/js/science-studio-shell-v1.js', 'utf8');
+const wrongReviewRuntime = fs.readFileSync('assets/js/science-wrong-answer-review-v1.js', 'utf8');
+const wrongReviewRuntime = fs.readFileSync('assets/js/science-wrong-answer-review-v1.js', 'utf8');
 assert.doesNotThrow(() => new vm.Script(worker, { filename: 'service-worker.js' }),
   'service worker must parse before the browser attempts registration');
 const requiredAssets = [
@@ -25,7 +27,7 @@ const requiredAssets = [
   './assets/css/observatory-learning-console-v2.css?v=20261022-command-center-v6',
   './assets/css/nasa-exoplanet-explorer-v1.css?v=20261022-nasa-tap-v1',
   './assets/css/topic-mastery-map-v1.css?v=20261023-topic-map-v1',
-  './assets/css/science-knowledge-platform-v1.css?v=20261216-lesson-progress-v1',
+  './assets/css/science-knowledge-platform-v1.css?v=20261216-wrong-answer-center-v1',
   './assets/css/science-illustrated-lessons-v1.css?v=20261216-illustrated-v1',
   './assets/css/science-motion-lab-v1.css?v=20261216-motion-lab-v1',
   './assets/css/science-concept-labs-v1.css?v=20261216-concept-labs-v1',
@@ -57,7 +59,9 @@ const requiredAssets = [
   './assets/js/science-expanded-concept-labs-v2.js?v=20261216-expanded-labs-v2',
   './assets/js/science-climate-case-v1.js?v=20261216-gistemp-case-v1',
   './assets/js/science-noaa-co2-case-v1.js?v=20261216-noaa-co2-v1',
-  './assets/js/science-knowledge-platform-v1.js?v=20261216-noaa-co2-v1',
+  './assets/js/science-wrong-answer-review-v1.js?v=20261216-wrong-answer-center-v1',
+  './assets/js/science-wrong-answer-review-v1.js?v=20261216-wrong-answer-center-v1',
+  './assets/js/science-knowledge-platform-v1.js?v=20261216-wrong-answer-center-v1',
   './assets/js/science-studio-shell-v1.js?v=20261216-studio-rebuild-v1',
   './assets/js/nasa-exoplanet-explorer-v1.js?v=20261022-nasa-tap-v1',
   './assets/js/workspace-v5.js?v=20261019-v52',
@@ -114,7 +118,7 @@ for (const icon of manifest.icons) {
 // and precaching alone would not fix the install check.
 assert.ok(worker.includes("'.png'"),
   'service worker static-asset allowlist must cover PNG icons so precached icons are served cache-first');
-assert.match(worker, /const CACHE_NAME = 'penny-study-shell-v81'/,
+assert.match(worker, /const CACHE_NAME = 'penny-study-shell-v82'/,
   'install-prompt asset change must invalidate the previous offline shell cache');
 assert.ok(worker.includes('request.method !== \'GET\''),
   'service worker must not intercept mutations');
@@ -132,6 +136,14 @@ assert.match(worker, /const CACHE_NAME = 'penny-study-shell-v\d+'/,
 assert.ok(worker.includes("'./assets/css/science-studio-shell-v1.css?v=20261216-studio-rebuild-v1'"),
   'offline shell must precache the dynamically loaded Science Studio stylesheet');
 assert.ok(studioRuntime.includes("./assets/css/science-studio-shell-v1.css?v=20261216-studio-rebuild-v1"),
+assert.ok(worker.includes("'./assets/js/science-wrong-answer-review-v1.js?v=20261216-wrong-answer-center-v1'"),
+  'offline shell must precache cross-subject wrong-answer review logic');
+assert.doesNotThrow(() => new vm.Script(wrongReviewRuntime, { filename: 'science-wrong-answer-review-v1.js' }),
+  'wrong-answer review logic must parse before offline launch');
+assert.ok(worker.includes("'./assets/js/science-wrong-answer-review-v1.js?v=20261216-wrong-answer-center-v1'"),
+  'offline shell must precache cross-subject wrong-answer review logic');
+assert.doesNotThrow(() => new vm.Script(wrongReviewRuntime, { filename: 'science-wrong-answer-review-v1.js' }),
+  'wrong-answer review logic must parse before offline launch');
   'Science Studio runtime must request its versioned stylesheet');
 assert.ok(worker.includes("'/src/domain/'"),
   'service worker must allow the local review domain module through its static asset policy');
