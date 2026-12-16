@@ -8,6 +8,7 @@ const path = require('node:path');
 const html = fs.readFileSync('index.html','utf8');
 const worker = fs.readFileSync('service-worker.js','utf8');
 const js = fs.readFileSync('assets/js/science-knowledge-platform-v1.js','utf8');
+const wrongAnswerReviewSource = fs.readFileSync('assets/js/science-wrong-answer-review-v1.js','utf8');
 const domainSource = fs.readFileSync('assets/js/science-domain-v1.js','utf8');
 const evidenceSource = fs.readFileSync('assets/js/science-topic-evidence-v1.js','utf8');
 const practiceSource = fs.readFileSync('assets/js/science-practice-bank-v1.js','utf8');
@@ -26,6 +27,7 @@ const referenceShellSource = fs.readFileSync('assets/js/reference-shell-v4-boot.
 const manifest = JSON.parse(fs.readFileSync('manifest.webmanifest','utf8'));
 
 assert.doesNotThrow(()=>new vm.Script(js,{filename:'science-knowledge-platform-v1.js'}),'science platform module must parse');
+assert.doesNotThrow(()=>new vm.Script(wrongAnswerReviewSource,{filename:'science-wrong-answer-review-v1.js'}),'wrong-answer aggregation module must parse');
 assert.doesNotThrow(()=>new vm.Script(referenceShellSource,{filename:'reference-shell-v4-boot.js'}),'reference shell boot module must parse');
 assert.doesNotThrow(()=>new vm.Script(domainSource,{filename:'science-domain-v1.js'}),'science domain module must parse');
 assert.doesNotThrow(()=>new vm.Script(evidenceSource,{filename:'science-topic-evidence-v1.js'}),'topic evidence registry must parse');
@@ -234,9 +236,10 @@ assert.ok(js.includes('Math.min(300,100000-offset') && js.includes('Math.min(100
 assert.ok(js.includes('result.rows.length<5000') && js.includes('offset+result.rows.length>=100000'), 'GBIF result collection must respect the workbench row cap and API offset ceiling');
 
 
-assert.ok(js.includes('function collectWrongAnswerReviewItems') && js.includes('function renderWrongAnswerReview(root)'), 'cross-subject wrong-answer review must derive its queue from saved attempts');
+assert.ok(js.includes('function collectWrongAnswerReviewItems') && js.includes('function renderWrongAnswerReview(root)') && wrongAnswerReviewSource.includes('function collect(attempts, topics, getQuestion)'), 'cross-subject wrong-answer review must derive its queue from a tested pure aggregator and saved attempts');
 assert.ok(js.includes('data-skp-wrong-review-toggle') && js.includes('data-skp-wrong-review-topic') && js.includes('data-skp-wrong-review-question'), 'wrong-answer review must reveal corrected history and deep-link to the exact practice question');
-assert.ok(js.includes('wrongAttemptCount') && js.includes('lastAttempt.correct===true') && js.includes('PRACTICE.getQuestion'), 'wrong-answer review must distinguish currently missed questions from questions answered correctly later');
+assert.ok(wrongAnswerReviewSource.includes('wrongAttemptCount') && wrongAnswerReviewSource.includes('resolved: lastAttempt.correct === true') && js.includes('PRACTICE.getQuestion'), 'wrong-answer review must distinguish currently missed questions from questions answered correctly later');
+assert.ok(html.includes('science-wrong-answer-review-v1.js?v=20261216-wrong-answer-center-v1') && worker.includes('science-wrong-answer-review-v1.js?v=20261216-wrong-answer-center-v1'), 'wrong-answer review module must be available in the online and offline app shell');
 assert.ok(css.includes('.skp-wrong-review-grid') && css.includes('.skp-wrong-review-card[hidden]') && css.includes('@media(max-width:720px)'), 'wrong-answer review must provide accessible hidden states and responsive card layout');
 
 assert.ok(css.includes('.skp-subject-grid') && css.includes('.skp-research-form') &&
