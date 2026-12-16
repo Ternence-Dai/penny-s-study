@@ -61,7 +61,7 @@ assert.doesNotThrow(()=>new vm.Script(noaaCo2CaseSource,{filename:'science-noaa-
 assert.doesNotThrow(()=>new vm.Script(noaaCo2ProxySource.replace('export async function onRequest','async function onRequest'),{filename:'functions/api/noaa-global-co2.js'}),'NOAA global CO2 proxy must parse');
 assert.doesNotThrow(()=>new vm.Script(dataWorkbenchSource,{filename:'science-data-workbench-v1.js'}),'local data workbench must parse');
 assert.ok(html.includes('Penny Science Lab · 全科学知识学习平台'),'document title must identify the new platform');
-assert.ok(html.includes('./assets/css/science-knowledge-platform-v1.css?v=20261216-wrong-answer-center-v1'),'page must load the platform stylesheet');
+assert.ok(html.includes('./assets/css/science-knowledge-platform-v1.css?v=20261216-course-reader-v1'),'page must load the platform stylesheet');
 assert.ok(html.includes('./assets/css/science-illustrated-lessons-v1.css?v=20261216-illustrated-v1'),'page must load the illustrated lesson stylesheet');
 assert.ok(html.includes('./assets/js/science-visual-lessons-v1.js?v=20261216-illustrated-v1') && worker.includes("'./assets/js/science-visual-lessons-v1.js?v=20261216-illustrated-v1'"),'visual figures must be loaded online and precached offline');
 assert.ok(visualSource.includes('DNA —转录→ mRNA —翻译→ 多肽链') && visualSource.includes('一阶阶跃响应') && visualSource.includes('NDVI ='),'visual figures must cover core concepts across the disciplines');
@@ -92,7 +92,7 @@ assert.ok(html.includes('./assets/js/science-lesson-progress-v1.js?v=20261216-le
 assert.ok(worker.includes("'./assets/js/science-lesson-progress-v1.js?v=20261216-lesson-progress-v1'"),'offline shell must precache the chapter progress module');
 assert.ok(html.includes('./assets/js/science-learning-artifacts-v1.js?v=20261215-learning-artifacts-v1'),'page must load the learning artifact model before the platform');
 assert.ok(html.includes('./assets/js/science-wrong-answer-review-v1.js?v=20261216-wrong-answer-center-v1'),'page must load local wrong-answer aggregation before the science platform');
-assert.ok(html.includes('./assets/js/science-knowledge-platform-v1.js?v=20261216-wrong-answer-center-v1'),'page must load the platform module');
+assert.ok(html.includes('./assets/js/science-knowledge-platform-v1.js?v=20261216-course-navigation-v1'),'page must load the platform module');
 assert.ok(worker.includes("'./assets/js/science-wrong-answer-review-v1.js?v=20261216-wrong-answer-center-v1'"),'wrong-answer aggregation must be precached for offline review');
 assert.ok(html.includes('./assets/css/science-motion-lab-v1.css?v=20261216-motion-lab-v1'),'page must load the motion lab stylesheet');
 assert.ok(html.includes('./assets/js/science-motion-lab-v1.js?v=20261216-motion-lab-v1'),'page must load the motion lab before the platform UI');
@@ -107,9 +107,9 @@ assert.ok(html.includes('./assets/js/science-practice-bank-v1.js?v=20261215-prac
 assert.ok(html.includes('./assets/js/science-lesson-content-v1.js?v=20261215-lessons-v1'),'page must load structured lesson content before the platform UI');
 assert.ok(html.includes('./assets/css/science-data-workbench-v1.css?v=20261215-data-workbench-v6'),'page must load local data workbench styles');
 assert.ok(html.includes('./assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v6'),'page must load the local data workbench module');
-assert.ok(worker.includes("'./assets/css/science-knowledge-platform-v1.css?v=20261216-wrong-answer-center-v1'"),'science stylesheet must be precached');
+assert.ok(worker.includes("'./assets/css/science-knowledge-platform-v1.css?v=20261216-course-reader-v1'"),'science stylesheet must be precached');
 assert.ok(worker.includes("'./assets/js/science-domain-v1.js?v=20261215-daily-plan-v1'"),'science domain module must be precached');
-assert.ok(worker.includes("'./assets/js/science-knowledge-platform-v1.js?v=20261216-wrong-answer-center-v1'"),'science module must be precached');
+assert.ok(worker.includes("'./assets/js/science-knowledge-platform-v1.js?v=20261216-course-navigation-v1'"),'science module must be precached');
 assert.ok(html.includes('./assets/css/science-climate-case-v1.css?v=20261216-gistemp-case-v1') && worker.includes("'./assets/css/science-climate-case-v1.css?v=20261216-gistemp-case-v1'"),'NASA climate case stylesheet must be loaded and precached');
 assert.ok(html.includes('./assets/js/science-climate-case-v1.js?v=20261216-gistemp-case-v1') && worker.includes("'./assets/js/science-climate-case-v1.js?v=20261216-gistemp-case-v1'"),'NASA climate case runtime must be loaded and precached');
 assert.ok(html.includes('./assets/css/science-noaa-co2-case-v1.css?v=20261216-noaa-co2-v1') && worker.includes("'./assets/css/science-noaa-co2-case-v1.css?v=20261216-noaa-co2-v1'"),'NOAA CO2 stylesheet must be loaded and precached');
