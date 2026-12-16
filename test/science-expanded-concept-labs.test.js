@@ -109,6 +109,8 @@ test('materials lab exposes normalized illustrative strength trends, not measure
   const porous = labs.calculate('materials', { grainSize: 20, porosity: 20 });
   assert.equal(reference.relativeStrengthIndex, 1);
   assert.ok(finer.relativeStrengthIndex > reference.relativeStrengthIndex);
+  assert.ok(finer.grainColumns > reference.grainColumns,
+    'finer grain size must render more visible grain cells');
   assert.ok(porous.relativeStrengthIndex < reference.relativeStrengthIndex);
   assert.ok(reference.relativeStrengthIndex >= 0 && reference.relativeStrengthIndex <= 3);
   assert.match(labs.render('materials'), /data-concept-topic="materials"/);
