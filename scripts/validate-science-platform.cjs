@@ -234,6 +234,11 @@ assert.ok(js.includes('Math.min(300,100000-offset') && js.includes('Math.min(100
 assert.ok(js.includes('result.rows.length<5000') && js.includes('offset+result.rows.length>=100000'), 'GBIF result collection must respect the workbench row cap and API offset ceiling');
 
 
+assert.ok(js.includes('function collectWrongAnswerReviewItems') && js.includes('function renderWrongAnswerReview(root)'), 'cross-subject wrong-answer review must derive its queue from saved attempts');
+assert.ok(js.includes('data-skp-wrong-review-toggle') && js.includes('data-skp-wrong-review-topic') && js.includes('data-skp-wrong-review-question'), 'wrong-answer review must reveal corrected history and deep-link to the exact practice question');
+assert.ok(js.includes('wrongAttemptCount') && js.includes('lastAttempt.correct===true') && js.includes('PRACTICE.getQuestion'), 'wrong-answer review must distinguish currently missed questions from questions answered correctly later');
+assert.ok(css.includes('.skp-wrong-review-grid') && css.includes('.skp-wrong-review-card[hidden]') && css.includes('@media(max-width:720px)'), 'wrong-answer review must provide accessible hidden states and responsive card layout');
+
 assert.ok(css.includes('.skp-subject-grid') && css.includes('.skp-research-form') &&
   css.includes('.skp-edge-list') && css.includes('.skp-experiment-record') &&
   css.includes('.skp-review-buttons') && css.includes('.skp-due-topic') &&
