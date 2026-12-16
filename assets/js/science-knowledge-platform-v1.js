@@ -23,6 +23,7 @@
   const EVIDENCE_FILES = window.PennyScienceEvidenceFiles;
   const ZIP_ARCHIVE = window.PennyScienceZipArchive;
   const MOTION_LAB = window.PennyMotionLab;
+  const STOICH_LAB = window.PennyStoichiometryLab;
   const MAX_TOPIC_QUIZ_ATTEMPTS = 500;
   const REVIEW_DOMAIN_URL = '../../src/domain/index.js?v=20261215-science-review-v1';
   let reviewDomainPromise = null;
@@ -1258,6 +1259,7 @@
     const activity = lesson.activity;
     const artifactUi = renderLearningArtifact(topicId, lesson);
     const motionLabUi = topicId === 'mechanics' && MOTION_LAB ? MOTION_LAB.render() : '';
+    const stoichLabUi = topicId === 'reactions' && STOICH_LAB ? STOICH_LAB.render() : '';
     return '<article class="skp-full-lesson" data-skp-lesson="'+escapeHtml(lesson.topicId)+'" data-lesson-version="'+escapeHtml(LESSONS.version)+'">'+
       '<header class="skp-lesson-header"><div><span class="skp-eyebrow">FULL LESSON / '+escapeHtml(LESSONS.version)+'</span><h4>'+escapeHtml(lesson.title)+'</h4></div><span class="skp-lesson-duration">'+escapeHtml(lesson.duration)+'</span></header>'+
       '<div class="skp-lesson-objectives"><strong>本课学习目标</strong><ul>'+objectives+'</ul>'+
@@ -1266,6 +1268,7 @@
       '<section class="skp-lesson-example"><span class="skp-eyebrow">WORKED EXAMPLE / 逐步推导</span><h5>'+escapeHtml(example.title)+'</h5><p class="skp-lesson-question">'+escapeHtml(example.question)+'</p><ol>'+example.steps.map(step=>'<li>'+escapeHtml(step)+'</li>').join('')+'</ol><p class="skp-lesson-result"><strong>结论：</strong>'+escapeHtml(example.result)+'</p></section>'+
       '<section class="skp-lesson-activity"><span class="skp-eyebrow">HANDS-ON / 实践任务</span><h5>'+escapeHtml(activity.title)+'</h5><p>'+escapeHtml(activity.purpose)+'</p><ol>'+activity.steps.map(step=>'<li>'+escapeHtml(step)+'</li>').join('')+'</ol><p><strong>应提交的学习成果：</strong>'+escapeHtml(activity.deliverable)+'</p><p class="skp-lesson-caution"><strong>实验与数据边界：</strong>'+escapeHtml(activity.caution)+'</p></section>'+
       motionLabUi+
+      stoichLabUi+
       artifactUi+
       '<details class="skp-lesson-summary"><summary>展开本课知识总结</summary><ul>'+lesson.summary.map(item=>'<li>'+escapeHtml(item)+'</li>').join('')+'</ul></details>'+
       '</article>';
@@ -1308,6 +1311,7 @@
     modal.innerHTML = '<section class="skp-modal" role="dialog" aria-modal="true" aria-labelledby="skp-modal-title"><button class="skp-modal-close" type="button" data-skp-close aria-label="关闭">×</button><span class="skp-eyebrow">'+escapeHtml(subject.name)+' / '+escapeHtml(topic.level)+'</span><h3 id="skp-modal-title">'+escapeHtml(topic.name)+'</h3><p class="skp-modal-question">'+escapeHtml(topic.question)+'</p><div class="skp-modal-body">'+escapeHtml(topic.body)+'</div>'+lessonUi+quizUi+evidenceUi+relatedHtml+reviewUi+'<div class="skp-modal-actions"><button type="button" class="skp-secondary" data-skp-close>稍后学习</button><button type="button" class="skp-primary" data-skp-complete="'+escapeHtml(id)+'">'+(done?'取消完成标记':'标记已学完')+'</button></div><small>学习完成标记仅表示你主动记录了本主题，不代表通过考试或获得知识认证。</small></section>';
     document.body.appendChild(modal);
     if (id === 'mechanics' && MOTION_LAB) MOTION_LAB.mount(modal);
+    if (id === 'reactions' && STOICH_LAB) STOICH_LAB.mount(modal);
     refreshEvidenceFileManagers(modal);
     modal.querySelector('.skp-modal-close').focus();
     const closeTopicModal = () => {
