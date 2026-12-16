@@ -26,6 +26,7 @@
   const ZIP_ARCHIVE = window.PennyScienceZipArchive;
   const MOTION_LAB = window.PennyMotionLab;
   const STOICH_LAB = window.PennyStoichiometryLab;
+  const CONCEPT_LABS = window.PennyScienceConceptLabs;
   const MAX_TOPIC_QUIZ_ATTEMPTS = 500;
   const REVIEW_DOMAIN_URL = '../../src/domain/index.js?v=20261215-science-review-v1';
   let reviewDomainPromise = null;
@@ -1325,6 +1326,7 @@
     const artifactUi = renderLearningArtifact(topicId, lesson);
     const motionLabUi = topicId === 'mechanics' && MOTION_LAB ? MOTION_LAB.render() : '';
     const stoichLabUi = topicId === 'reactions' && STOICH_LAB ? STOICH_LAB.render() : '';
+    const conceptLabUi = CONCEPT_LABS && typeof CONCEPT_LABS.render === 'function' ? CONCEPT_LABS.render(topicId) : '';
     return '<article class="skp-full-lesson" data-skp-lesson="'+escapeHtml(lesson.topicId)+'" data-lesson-version="'+escapeHtml(LESSONS.version)+'">'+
       '<header class="skp-lesson-header"><div><span class="skp-eyebrow">FULL LESSON / '+escapeHtml(LESSONS.version)+'</span><h4>'+escapeHtml(lesson.title)+'</h4></div><span class="skp-lesson-duration">'+escapeHtml(lesson.duration)+'</span></header>'+
       '<div class="skp-lesson-objectives"><strong>本课学习目标</strong><ul>'+objectives+'</ul>'+
@@ -1336,6 +1338,7 @@
       '<section class="skp-lesson-activity"><span class="skp-eyebrow">HANDS-ON / 实践任务</span><h5>'+escapeHtml(activity.title)+'</h5><p>'+escapeHtml(activity.purpose)+'</p><ol>'+activity.steps.map(step=>'<li>'+escapeHtml(step)+'</li>').join('')+'</ol><p><strong>应提交的学习成果：</strong>'+escapeHtml(activity.deliverable)+'</p><p class="skp-lesson-caution"><strong>实验与数据边界：</strong>'+escapeHtml(activity.caution)+'</p></section>'+
       motionLabUi+
       stoichLabUi+
+      conceptLabUi+
       artifactUi+
       '<details class="skp-lesson-summary"><summary>展开本课知识总结</summary><ul>'+lesson.summary.map(item=>'<li>'+escapeHtml(item)+'</li>').join('')+'</ul></details>'+
       '</article>';
@@ -1379,6 +1382,7 @@
     document.body.appendChild(modal);
     if (id === 'mechanics' && MOTION_LAB) MOTION_LAB.mount(modal);
     if (id === 'reactions' && STOICH_LAB) STOICH_LAB.mount(modal);
+    if (CONCEPT_LABS) CONCEPT_LABS.mount(modal);
     refreshEvidenceFileManagers(modal);
     modal.querySelector('.skp-modal-close').focus();
     const closeTopicModal = () => {
