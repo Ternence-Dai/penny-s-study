@@ -21,8 +21,12 @@
     if (input.length < 3) throw new RangeError('至少需要 3 个测量点才能拟合二次运动模型。');
     if (input.length > MAX_ROWS) throw new RangeError('最多允许 ' + MAX_ROWS + ' 个测量点。');
     const rows = input.map(function (row, index) {
-      const time = typeof row.time === 'number' ? row.time : Number(String(row.time).trim());
-      const position = typeof row.position === 'number' ? row.position : Number(String(row.position).trim());
+      if (!row || typeof row !== 'object') throw new TypeError('第 ' + (index + 1) + ' 行测量记录无效。');
+      const timeText = row.time === undefined || row.time === null ? '' : String(row.time).trim();
+      const positionText = row.position === undefined || row.position === null ? '' : String(row.position).trim();
+      if (!timeText || !positionText) throw new TypeError('第 ' + (index + 1) + ' 行的时间和位置不能为空。');
+      const time = typeof row.time === 'number' ? row.time : Number(timeText);
+      const position = typeof row.position === 'number' ? row.position : Number(positionText);
       if (!Number.isFinite(time) || !Number.isFinite(position)) {
         throw new TypeError('第 ' + (index + 1) + ' 行的时间和位置必须是有效数字。');
       }
