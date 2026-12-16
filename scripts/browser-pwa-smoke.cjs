@@ -456,6 +456,109 @@ const fs = require('node:fs');
       throw new Error('Stoichiometry lab reset did not clear user input');
     }
     await page.locator('.skp-modal [data-skp-close]').first().click();
+
+    // Exercise four new topic labs inside the real lesson modal and verify their live outputs.
+    const enterScienceHome = async () => {
+      await page.locator('#tabbar [data-tab="science"]').evaluate(node => node.click());
+      await page.waitForSelector('#view .science-knowledge-platform');
+    };
+    await enterScienceHome();
+    await page.locator('#view [data-skp-subject="biology"]').click({ force: true });
+    await page.waitForSelector('.skp-subject-detail [data-skp-topic="cell"]');
+    await page.locator('.skp-subject-detail [data-skp-topic="cell"]').click({ force: true });
+    const cellLab = page.locator('.skp-modal [data-concept-topic="cell"]');
+    await cellLab.waitFor({ state: 'visible' });
+    await cellLab.locator('[data-concept-field="mutationEnabled"]').check();
+    const cellLearning = await cellLab.evaluate(node => ({
+      protein: node.querySelector('.skp-concept-lab-metrics article:nth-child(2) strong')?.textContent || '',
+      kind: node.querySelector('.skp-concept-lab-metrics article:nth-child(3) strong')?.textContent || '',
+      sequence: node.querySelector('.skp-concept-sequence-grid')?.innerText || '',
+      hasFigure: !!node.querySelector('svg[aria-labelledby="skp-cell-title skp-cell-desc"]')
+    }));
+    if (cellLearning.protein !== 'MVF' || cellLearning.kind !== '错义突变' ||
+        !cellLearning.sequence.includes('AUGGUAUUUUAA') || !cellLearning.hasFigure) {
+      throw new Error('Cell mutation experiment did not update its DNA/RNA/protein explanation: ' + JSON.stringify(cellLearning));
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    const cellMobile = await cellLab.evaluate(node => ({ width: node.clientWidth, scrollWidth: node.scrollWidth }));
+    if (!cellMobile.width || cellMobile.scrollWidth > cellMobile.width + 2) {
+      throw new Error('Cell expression lab is horizontally clipped on mobile: ' + JSON.stringify(cellMobile));
+    }
+    await page.setViewportSize({ width: 1365, height: 900 });
+    await page.locator('.skp-modal [data-skp-close]').first().click();
+    await enterScienceHome();
+
+    await page.locator('#view [data-skp-subject="biology"]').click({ force: true });
+    await page.waitForSelector('.skp-subject-detail [data-skp-topic="ecosystem"]');
+    await page.locator('.skp-subject-detail [data-skp-topic="ecosystem"]').click({ force: true });
+    const ecosystemLab = page.locator('.skp-modal [data-concept-topic="ecosystem"]');
+    await ecosystemLab.waitFor({ state: 'visible' });
+    await ecosystemLab.locator('[data-concept-field="efficiency2"]').evaluate(node => {
+      node.value = '20';
+      node.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const ecosystemLearning = await ecosystemLab.evaluate(node => ({
+      efficiency: node.querySelector('[data-concept-value="efficiency2"]')?.textContent || '',
+      energyAtLevelTwo: node.querySelectorAll('.skp-concept-eco-value')[2]?.textContent || '',
+      chart: !!node.querySelector('svg[aria-labelledby="skp-ecosystem-title skp-ecosystem-desc"]')
+    }));
+    if (ecosystemLearning.efficiency !== '20%' || !ecosystemLearning.energyAtLevelTwo.includes('20') ||
+        !ecosystemLearning.chart) {
+      throw new Error('Ecosystem energy pyramid did not recalculate its trophic level: ' + JSON.stringify(ecosystemLearning));
+    }
+    await page.locator('.skp-modal [data-skp-close]').first().click();
+    await enterScienceHome();
+
+    await page.locator('#view [data-skp-subject="computer"]').click({ force: true });
+    await page.waitForSelector('.skp-subject-detail [data-skp-topic="algorithms"]');
+    await page.locator('.skp-subject-detail [data-skp-topic="algorithms"]').click({ force: true });
+    const algorithmLab = page.locator('.skp-modal [data-concept-topic="algorithms"]');
+    await algorithmLab.waitFor({ state: 'visible' });
+    await algorithmLab.locator('[data-concept-field="step"]').evaluate(node => {
+      node.value = '3';
+      node.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const algorithmLearning = await algorithmLab.evaluate(node => ({
+      step: node.querySelector('[data-concept-value="step"]')?.textContent || '',
+      status: node.querySelector('.skp-concept-lab-metrics article:nth-child(2) strong')?.textContent || '',
+      currentTrace: node.querySelector('.skp-concept-trace-list li.is-current')?.textContent || '',
+      chart: !!node.querySelector('svg[aria-labelledby="skp-algorithms-title skp-algorithms-desc"]')
+    }));
+    if (!algorithmLearning.step.startsWith('3 /') || algorithmLearning.status !== '命中' ||
+        !algorithmLearning.currentTrace.includes('A[mid]=17') || !algorithmLearning.chart) {
+      throw new Error('Binary-search stepper did not reveal the expected trace: ' + JSON.stringify(algorithmLearning));
+    }
+    await page.locator('.skp-modal [data-skp-close]').first().click();
+    await enterScienceHome();
+
+    await page.locator('#view [data-skp-subject="earth"]').click({ force: true });
+    await page.waitForSelector('.skp-subject-detail [data-skp-topic="climate"]');
+    await page.locator('.skp-subject-detail [data-skp-topic="climate"]').click({ force: true });
+    const climateLab = page.locator('.skp-modal [data-concept-topic="climate"]');
+    await climateLab.waitFor({ state: 'visible' });
+    await climateLab.locator('[data-concept-field="radiativeForcing"]').evaluate(node => {
+      node.value = '4';
+      node.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const climateLearning = await climateLab.evaluate(node => ({
+      forcing: node.querySelector('[data-concept-value="radiativeForcing"]')?.textContent || '',
+      netFlux: node.querySelector('.skp-concept-lab-metrics article:nth-child(3) strong')?.textContent || '',
+      balance: node.querySelector('.skp-concept-lab-success')?.textContent || '',
+      chart: !!node.querySelector('svg[aria-labelledby="skp-climate-title skp-climate-desc"]')
+    }));
+    if (climateLearning.forcing !== '4.0' || Number(climateLearning.netFlux.replace(/,/g,'')) <= 0 ||
+        !climateLearning.balance.includes('正不平衡') || !climateLearning.chart) {
+      throw new Error('Climate energy-budget model did not respond to positive radiative forcing: ' + JSON.stringify(climateLearning));
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    const climateMobile = await climateLab.evaluate(node => ({ width: node.clientWidth, scrollWidth: node.scrollWidth }));
+    if (!climateMobile.width || climateMobile.scrollWidth > climateMobile.width + 2) {
+      throw new Error('Climate energy-budget lab is horizontally clipped on mobile: ' + JSON.stringify(climateMobile));
+    }
+    await page.setViewportSize({ width: 1365, height: 900 });
+    await page.locator('.skp-modal [data-skp-close]').first().click();
+    await enterScienceHome();
+
     await page.locator('#tabbar [data-tab="home"]').click();
     await page.waitForSelector('#view .w9-study-command');
 
