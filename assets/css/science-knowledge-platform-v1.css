@@ -406,3 +406,25 @@ body[data-workspace="study"] .science-knowledge-platform{--skp-ink:#f0f5ff;--skp
 .skp-portfolio-export-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px}
 .skp-portfolio-export-actions button{min-height:39px}
 @media(max-width:560px){.skp-portfolio-export-actions{display:grid;grid-template-columns:1fr;width:100%}.skp-portfolio-export-actions button{width:100%}}
+
+/* Chapter-level progress, distinct from topic mastery and course certification. */
+.skp-lesson-progress{display:grid;gap:9px;margin:14px 0;padding:13px 14px;border:1px solid #42677b;border-radius:10px;background:#102a40}
+.skp-lesson-progress-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.skp-lesson-progress-heading strong{color:#eaf5fb;font-size:11px}
+.skp-lesson-progress-heading span{color:#9fd8d0;font-size:10px;font-variant-numeric:tabular-nums}
+.skp-lesson-progress-bar{height:7px;border-radius:999px;background:#1b3b52;overflow:hidden}
+.skp-lesson-progress-bar>span{display:block;height:100%;border-radius:inherit;background:#6cc4b5;transition:width .18s ease}
+.skp-lesson-progress-actions{display:flex;align-items:center;gap:9px}
+.skp-lesson-progress-actions small{flex:1;color:#91adbf;font-size:9px;line-height:1.6}
+.skp-lesson-next{min-height:34px;padding:7px 10px;border:1px solid #4d7e86;border-radius:7px;background:#1b4550;color:#b8efe6;font-size:9px;font-weight:850;cursor:pointer}
+.skp-lesson-next:focus-visible{outline:3px solid #83d5cb;outline-offset:2px}
+.skp-lesson-next:disabled{opacity:.6;cursor:default}
+.skp-lesson-section.is-complete{border-color:#4e7f77;background:#102d36}
+.skp-lesson-section.is-complete .skp-lesson-section-heading>span{background:#22534d;color:#b4efe4}
+.skp-lesson-section-heading>div{display:grid;gap:2px;flex:1;min-width:0}
+.skp-lesson-section-heading>div small{color:#819db2;font-size:8px}
+.skp-lesson-section-check{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;color:#8fb0c2;font-size:8px;cursor:pointer}
+.skp-lesson-section-check input{width:16px;height:16px;margin:0;accent-color:#6cc4b5}
+.skp-course-unit-details [data-skp-course-progress]{color:#83d8cd;font-weight:800}
+@media(max-width:620px){.skp-lesson-progress-heading{align-items:flex-start;flex-direction:column;gap:4px}.skp-lesson-progress-actions{align-items:stretch;flex-direction:column}.skp-lesson-next{width:100%}.skp-lesson-section-heading{align-items:flex-start;flex-wrap:wrap}.skp-lesson-section-check{width:100%;padding-left:36px}}
+@media(prefers-reduced-motion:reduce){.skp-lesson-progress-bar>span,.skp-lesson-next{transition:none!important}}

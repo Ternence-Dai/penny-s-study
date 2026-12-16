@@ -19,6 +19,7 @@
   const EVIDENCE = window.PennyScienceEvidence;
   const PRACTICE = window.PennySciencePractice;
   const LESSONS = window.PennyScienceLessons;
+  const LESSON_PROGRESS = window.PennyScienceLessonProgress;
   const ARTIFACTS = window.PennyScienceArtifacts;
   const EVIDENCE_FILES = window.PennyScienceEvidenceFiles;
   const ZIP_ARCHIVE = window.PennyScienceZipArchive;
@@ -27,6 +28,7 @@
   const MAX_TOPIC_QUIZ_ATTEMPTS = 500;
   const REVIEW_DOMAIN_URL = '../../src/domain/index.js?v=20261215-science-review-v1';
   let reviewDomainPromise = null;
+  let scienceViewActive = false;
   let stateStorageLocked = false;
   let stateRecoveryRaw = null;
   let stateRecoveryReason = null;
@@ -793,9 +795,12 @@
     const lesson = LESSONS && LESSONS.get(topic.id);
     const duration = lesson ? lesson.duration : topic.time;
     const preview = lesson ? lesson.objectives[0] : topic.question;
+    const lessonProgress = lesson && LESSON_PROGRESS ? LESSON_PROGRESS.get(topic.id, lesson.sections.length) : null;
+    const progressLabel = !lesson ? '' : !lessonProgress ? '进度模块不可用' : lessonProgress.locked
+      ? '进度不可读' : lessonProgress.completedSections.length+' / '+lesson.sections.length+' 节已学习';
     return '<article class="skp-topic-card" data-course-unit="'+escapeHtml(topic.id)+'"><div class="skp-topic-meta"><span>'+escapeHtml(subject.group)+'</span><span>'+escapeHtml(duration)+'</span></div>'+
       '<h4>'+escapeHtml(topic.name)+'</h4><p>'+escapeHtml(preview)+'</p>'+
-      '<div class="skp-course-unit-details"><span>'+(lesson?lesson.sections.length+' 节系统讲解':'课程内容待编写')+'</span><span>'+(lesson?'逐步例题 · 实践任务 · 答案检查':'暂无完整课程')+'</span></div>'+
+      '<div class="skp-course-unit-details"><span>'+(lesson?lesson.sections.length+' 节系统讲解':'课程内容待编写')+'</span><span>'+(lesson?'逐步例题 · 实践任务 · 答案检查':'暂无完整课程')+'</span>'+(lesson?'<span data-skp-course-progress>'+escapeHtml(progressLabel)+'</span>':'')+'</div>'+
       '<div class="skp-topic-foot"><span>'+escapeHtml(topic.level)+'</span><button type="button" data-skp-topic="'+escapeHtml(topic.id)+'">'+(done?'继续复习':'进入完整课程')+' ↗</button></div></article>';
   }
   function render() {
@@ -821,15 +826,43 @@
       '<div class="skp-source-grid">'+sources.map(source=>'<a class="skp-source" href="'+escapeHtml(source.url)+'" target="_blank" rel="noopener noreferrer"><span>'+escapeHtml(source.kind)+'</span><strong>'+escapeHtml(source.name)+'</strong><p>'+escapeHtml(source.desc)+'</p><small>'+escapeHtml(source.license)+'</small><b>访问资源 ↗</b></a>').join('')+'</div></section>'+
       '<section class="skp-section skp-integrity"><div><span class="skp-eyebrow">05 / EVIDENCE & INTEGRITY</span><h3>科学学习，必须尊重证据。</h3><p>16 个入门主题已登记学习目标、参考来源、内容版本与来源检查日期；当前全部明确标记为“待人工审核”。来源链接不代表本平台正文和练习已经逐条核验。生成式 AI 的建议与已审校知识分开呈现；模型答案不自动成为标准答案。</p></div><ul><li>区分事实、假设、模型与观点</li><li>数据保留原始出处和许可信息</li><li>动态数据标注时间、单位和口径</li><li>实验结论报告误差与可重复性</li></ul></section>'+
       '<footer class="skp-footer">PENNY SCIENCE LAB · 本地学习进度保存在当前浏览器设备 · 外部数据按来源许可使用</footer></div>';
-    // Bind subject cards directly after each workspace render. This keeps the
-    // primary course-navigation action independent of legacy page-level click
-    // handlers while the document delegate continues to handle other controls.
+    // Own subject navigation on the button itself. Do not rely on a page-level
+    // delegated click handler: the legacy app also has global navigation handlers.
     root.querySelectorAll('[data-skp-subject]').forEach(button => {
-      button.addEventListener('click', event => {
+      button.dataset.skpSubjectHandler = 'bound';
+      button.onclick = event => {
         event.preventDefault();
-        event.stopPropagation();
-        showSubject(button.dataset.skpSubject);
-      });
+        event.stopImmediatePropagation();
+        button.dataset.skpSubjectClick = 'received';
+        window.__pennyScienceSubjectDebug = {
+          stage: 'handler-enter',
+          subjectId: button.dataset.skpSubject,
+          scienceActive: scienceViewActive,
+          rootConnected: root.isConnected
+        };
+        try {
+          window.__pennyScienceSubjectDebug.stage = 'before-showSubject';
+          showSubject(button.dataset.skpSubject);
+          window.__pennyScienceSubjectDebug = Object.assign({}, window.__pennyScienceSubjectDebug, {
+            stage: 'handler-return',
+            detailSubject: document.querySelector('#view .skp-subject-detail')?.dataset.skpSubjectId || null,
+            currentRootConnected: document.getElementById('view')?.isConnected || false
+          });
+        } catch (error) {
+          window.__pennyScienceSubjectDebug = Object.assign({}, window.__pennyScienceSubjectDebug, {
+            stage: 'handler-catch', message: String(error && error.message || error)
+          });
+          console.error('Science subject view failed to render:', error);
+          const detail = root.querySelector('.skp-subject-detail');
+          if (detail) detail.remove();
+          const notice = document.createElement('p');
+          notice.className = 'skp-storage-warning';
+          notice.dataset.skpSubjectError = String(error && error.message || 'unknown-error');
+          notice.setAttribute('role', 'alert');
+          notice.textContent = '学科课程暂时无法打开：' + (error && error.message || '未知错误') + '。';
+          button.closest('.skp-subject')?.appendChild(notice);
+        }
+      };
     });
     if (stateStorageLocked) {
       const warning=document.createElement('section');
@@ -1261,10 +1294,28 @@
       return '<section class="skp-full-lesson skp-full-lesson--missing" role="alert"><h4>课程内容尚未建立</h4><p>该主题当前没有结构化课程，不能用简介或完成标记代替教学内容。</p></section>';
     }
     const objectives = lesson.objectives.map(item => '<li>'+escapeHtml(item)+'</li>').join('');
+    const progress = LESSON_PROGRESS
+      ? LESSON_PROGRESS.get(topicId, lesson.sections.length)
+      : {completedSections:[], complete:false, locked:true, reason:'章节进度模块未加载。'};
+    const completed = new Set(progress.completedSections);
     const sections = lesson.sections.map((section,index) =>
-      '<section class="skp-lesson-section"><div class="skp-lesson-section-heading"><span>'+String(index+1).padStart(2,'0')+'</span><h5>'+escapeHtml(section.heading)+'</h5></div>'+
+      '<section class="skp-lesson-section'+(completed.has(index)?' is-complete':'')+'" data-skp-lesson-section="'+index+'">'+
+      '<div class="skp-lesson-section-heading"><span>'+String(index+1).padStart(2,'0')+'</span><div><h5>'+escapeHtml(section.heading)+'</h5><small>第 '+(index+1)+' 节 / '+lesson.sections.length+'</small></div>'+
+      '<label class="skp-lesson-section-check"><input type="checkbox" data-skp-lesson-section-toggle value="'+index+'" '+(completed.has(index)?'checked ':'')+(progress.locked?'disabled ':'')+'><span>已学完</span></label></div>'+
       section.paragraphs.map(paragraph=>'<p>'+escapeHtml(paragraph)+'</p>').join('')+'</section>'
     ).join('');
+    const completedCount = progress.completedSections.length;
+    const progressPercent = lesson.sections.length ? Math.round(completedCount / lesson.sections.length * 100) : 0;
+    const nextSection = progress.locked ? -1 : lesson.sections.findIndex((_,index)=>!completed.has(index));
+    const nextDisabled = progress.locked || nextSection < 0;
+    const nextLabel = progress.locked ? '进度不可读取' : nextSection < 0 ? '本课章节已全部标记学完' : '继续第 '+(nextSection+1)+' 节 ↘';
+    const progressNote = progress.locked
+      ? (progress.reason || '进度记录不可读取；原始数据未覆盖。')
+      : progress.complete ? '本课所有章节均已标记学完；这不代表已掌握或通过测验。'
+      : '每完成一节就保存一次；下次打开本课可继续未完成章节。';
+    const progressUi = '<section class="skp-lesson-progress" aria-label="本课章节进度"><div class="skp-lesson-progress-heading"><strong>章节进度</strong><span data-skp-lesson-progress-text>'+completedCount+' / '+lesson.sections.length+' 节</span></div>'+
+      '<div class="skp-lesson-progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="'+lesson.sections.length+'" aria-valuenow="'+completedCount+'"><span data-skp-lesson-progress-fill style="width:'+progressPercent+'%"></span></div>'+
+      '<div class="skp-lesson-progress-actions"><button type="button" class="skp-lesson-next" data-skp-lesson-next="'+(nextSection>=0?nextSection:'')+'" '+(nextDisabled?'disabled':'')+'>'+nextLabel+'</button><small data-skp-lesson-progress-note>'+escapeHtml(progressNote)+'</small></div></section>';
     const example = lesson.example;
     const activity = lesson.activity;
     const artifactUi = renderLearningArtifact(topicId, lesson);
@@ -1274,6 +1325,7 @@
       '<header class="skp-lesson-header"><div><span class="skp-eyebrow">FULL LESSON / '+escapeHtml(LESSONS.version)+'</span><h4>'+escapeHtml(lesson.title)+'</h4></div><span class="skp-lesson-duration">'+escapeHtml(lesson.duration)+'</span></header>'+
       '<div class="skp-lesson-objectives"><strong>本课学习目标</strong><ul>'+objectives+'</ul>'+
       '<small>难度：'+escapeHtml(lesson.level)+' · 学习内容版本：'+escapeHtml(LESSONS.version)+' · 状态：待学科审校</small></div>'+
+      progressUi+
       '<div class="skp-lesson-body">'+sections+'</div>'+
       '<section class="skp-lesson-example"><span class="skp-eyebrow">WORKED EXAMPLE / 逐步推导</span><h5>'+escapeHtml(example.title)+'</h5><p class="skp-lesson-question">'+escapeHtml(example.question)+'</p><ol>'+example.steps.map(step=>'<li>'+escapeHtml(step)+'</li>').join('')+'</ol><p class="skp-lesson-result"><strong>结论：</strong>'+escapeHtml(example.result)+'</p></section>'+
       '<section class="skp-lesson-activity"><span class="skp-eyebrow">HANDS-ON / 实践任务</span><h5>'+escapeHtml(activity.title)+'</h5><p>'+escapeHtml(activity.purpose)+'</p><ol>'+activity.steps.map(step=>'<li>'+escapeHtml(step)+'</li>').join('')+'</ol><p><strong>应提交的学习成果：</strong>'+escapeHtml(activity.deliverable)+'</p><p class="skp-lesson-caution"><strong>实验与数据边界：</strong>'+escapeHtml(activity.caution)+'</p></section>'+
@@ -1332,6 +1384,16 @@
       if (returnTarget && typeof returnTarget.focus === 'function') returnTarget.focus();
     };
     modal.addEventListener('click', event => {
+      const nextLesson = event.target.closest('[data-skp-lesson-next]');
+      if (nextLesson && !nextLesson.disabled) {
+        const targetSection = modal.querySelector('[data-skp-lesson-section="'+nextLesson.dataset.skpLessonNext+'"]');
+        if (targetSection) {
+          targetSection.scrollIntoView({behavior:'smooth',block:'start'});
+          const checkbox = targetSection.querySelector('[data-skp-lesson-section-toggle]');
+          if (checkbox && !checkbox.disabled) checkbox.focus();
+        }
+        return;
+      }
       const artifactAction=event.target.closest('[data-skp-artifact-action]');
       if(artifactAction){
         const form=artifactAction.closest('[data-skp-artifact-form]');
@@ -1449,6 +1511,45 @@
       modal.remove();
       render();
     });
+    modal.addEventListener('change', event => {
+      const toggle = event.target.closest('[data-skp-lesson-section-toggle]');
+      if (!toggle || !LESSON_PROGRESS) return;
+      const section = toggle.closest('[data-skp-lesson-section]');
+      const lesson = LESSONS && LESSONS.get(id);
+      if (!section || !lesson) return;
+      const index = Number(toggle.value);
+      try {
+        const result = LESSON_PROGRESS.toggle(id, index, lesson.sections.length);
+        section.classList.toggle('is-complete', toggle.checked);
+        const count = result.completedSections.length;
+        const percent = Math.round(count / lesson.sections.length * 100);
+        const progressText = modal.querySelector('[data-skp-lesson-progress-text]');
+        const progressFill = modal.querySelector('[data-skp-lesson-progress-fill]');
+        const progressBar = modal.querySelector('.skp-lesson-progress-bar[role="progressbar"]');
+        const progressNote = modal.querySelector('[data-skp-lesson-progress-note]');
+        if (progressText) progressText.textContent = count+' / '+lesson.sections.length+' 节';
+        if (progressFill) progressFill.style.width = percent+'%';
+        if (progressBar) progressBar.setAttribute('aria-valuenow', String(count));
+        if (progressNote) progressNote.textContent = result.complete
+          ? '本课所有章节均已标记学完；这不代表已掌握或通过测验。'
+          : '进度已保存到当前设备；关闭后再次进入会从下一节未完成内容继续。';
+        const nextIndex = lesson.sections.findIndex((_,sectionIndex)=>!result.completedSections.includes(sectionIndex));
+        const nextButton = modal.querySelector('[data-skp-lesson-next]');
+        if (nextButton) {
+          nextButton.disabled = nextIndex < 0;
+          nextButton.dataset.skpLessonNext = nextIndex < 0 ? '' : String(nextIndex);
+          nextButton.textContent = nextIndex < 0 ? '本课章节已全部标记学完' : '继续第 '+(nextIndex+1)+' 节 ↘';
+        }
+        const card = Array.from(document.querySelectorAll('.skp-topic-card[data-course-unit]'))
+          .find(node => node.dataset.courseUnit === id);
+        const cardProgress = card && card.querySelector('[data-skp-course-progress]');
+        if (cardProgress) cardProgress.textContent = count+' / '+lesson.sections.length+' 节已学习';
+      } catch (error) {
+        toggle.checked = !toggle.checked;
+        const progressNote = modal.querySelector('[data-skp-lesson-progress-note]');
+        if (progressNote) progressNote.textContent = '进度未能保存：'+error.message;
+      }
+    });
     modal.addEventListener('keydown', event => {
       if (event.key === 'Escape') {
         event.preventDefault();
@@ -1476,14 +1577,28 @@
   }
   function showSubject(id) {
     const subject = subjects.find(item=>item.id===id);
-    if (!subject) return;
     const root = document.getElementById('view');
-    const section = root && root.querySelector('#skp-subjects');
-    if (!section) return;
+    window.__pennyScienceSubjectDebug = Object.assign({}, window.__pennyScienceSubjectDebug, {
+      stage: 'showSubject-enter', subjectFound: !!subject, subjectId: id,
+      rootFound: !!root, rootConnected: !!(root && root.isConnected),
+      scienceActive: scienceViewActive
+    });
+    if (!subject) throw new Error('Unknown science subject id: '+String(id));
+    if (!root) throw new Error('Science view root #view is missing.');
+    const section = root.querySelector('#skp-subjects');
+    window.__pennyScienceSubjectDebug = Object.assign({}, window.__pennyScienceSubjectDebug, {
+      stage: 'showSubject-map-checked', mapFound: !!section, rootHtmlHasMap: root.innerHTML.includes('skp-subjects')
+    });
+    if (!section) throw new Error('Science subject map #skp-subjects is missing from the active view.');
     const old = root.querySelector('.skp-subject-detail');
+    if (old && old.dataset.skpSubjectId === id) {
+      old.scrollIntoView({behavior:'auto',block:'start'});
+      return;
+    }
     if (old) old.remove();
     const detail = document.createElement('section');
     detail.className = 'skp-subject-detail';
+    detail.dataset.skpSubjectId = id;
     const availableLessons = subject.topics.filter(topic=>LESSONS&&LESSONS.get(topic.id)).length;
     const courseUnits = subject.topics.map((topic,index)=>{
       const lesson=LESSONS&&LESSONS.get(topic.id);
@@ -1493,7 +1608,37 @@
       '<section class="skp-subject-course-intro"><div><span class="skp-eyebrow">课程结构</span><strong>'+availableLessons+' / '+subject.topics.length+' 个完整课程已配置</strong><p>每个课程都包含学习目标、分节知识讲解、逐步推导例题、动手实践任务和形成性知识检查。点击下方课程进入完整学习内容。</p></div><div class="skp-course-map">'+courseUnits+'</div></section>'+
       '<div class="skp-topic-grid">'+subject.topics.map(topic=>topicCard(subject,topic)).join('')+'</div>';
     section.after(detail);
-    detail.scrollIntoView({behavior:'smooth',block:'start'});
+    window.__pennyScienceSubjectDebug = Object.assign({}, window.__pennyScienceSubjectDebug, {
+      stage: 'showSubject-detail-inserted', detailConnected: detail.isConnected,
+      rootSame: document.getElementById('view') === root,
+      detailParentClass: detail.parentElement?.className || null,
+      detailSubject: detail.dataset.skpSubjectId
+    });
+    // Bind course and close actions to the newly-created subject detail itself.
+    detail.querySelectorAll('[data-skp-topic]').forEach(button => {
+      button.onclick = event => {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        showTopic(button.dataset.skpTopic);
+      };
+    });
+    const closeSubject = detail.querySelector('[data-skp-close-subject]');
+    if (closeSubject) closeSubject.onclick = event => {
+      event.preventDefault();
+      event.stopPropagation();
+      detail.remove();
+    };
+    const renderedCourseCount = detail.querySelectorAll('[data-skp-topic]').length;
+    if (renderedCourseCount !== subject.topics.length) {
+      throw new Error('Subject course-card rendering mismatch: '+renderedCourseCount+' / '+subject.topics.length);
+    }
+    window.__pennyScienceSubjectDebug = Object.assign({}, window.__pennyScienceSubjectDebug, {
+      stage: 'showSubject-complete',
+      detailConnected: detail.isConnected,
+      detailPresentInCurrentRoot: !!document.querySelector('#view .skp-subject-detail[data-skp-subject-id="'+id+'"]'),
+      rootSame: document.getElementById('view') === root
+    });
+    detail.scrollIntoView({behavior:'auto',block:'start'});
   }
   async function searchResearch(query) {
     const target=document.getElementById('skp-research-results');
@@ -1585,45 +1730,63 @@
     importButton.textContent='导入这组文献元数据到数据工作台 ↗';
     target.appendChild(importButton);
   }
+  function updateActiveTab(activeButton) {
+    document.querySelectorAll('#tabbar button[data-tab]').forEach(button => {
+      const active = button === activeButton;
+      button.classList.toggle('active', active);
+      if (active) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
+    });
+  }
   function activate() {
-    document.querySelectorAll('#tabbar button[data-tab]').forEach(button=>button.classList.toggle('active',button.dataset.tab==='science'));
+    scienceViewActive = true;
+    const scienceButton = document.querySelector('#tabbar button[data-tab="science"]');
+    if (scienceButton) updateActiveTab(scienceButton);
     const title = document.getElementById('navTitle');
     if (title) title.textContent = 'Penny Science Lab';
     render();
   }
   function restoreTab(button) {
-    document.querySelectorAll('#tabbar button[data-tab]').forEach(item=>item.classList.toggle('active',item===button));
+    scienceViewActive = false;
+    if (typeof window.go === 'function') {
+      window.go(button.dataset.tab);
+      return;
+    }
+    updateActiveTab(button);
     const title = document.getElementById('navTitle');
     if (title) title.textContent = button.textContent.trim();
   }
+  let navigationInitialized = false;
   function init() {
     const nav = document.getElementById('tabbar');
-    if (!nav || nav.querySelector('[data-tab="science"]')) return;
-    const button = document.createElement('button');
-    button.type = 'button'; button.dataset.tab = 'science';
-    button.innerHTML = '<span class="ico">🧪</span>科学平台';
-    nav.prepend(button);
+    if (!nav || navigationInitialized) return;
+    navigationInitialized = true;
+    let button = nav.querySelector('[data-tab="science"]');
+    if (!button) {
+      button = document.createElement('button');
+      button.type = 'button'; button.dataset.tab = 'science';
+      button.innerHTML = '<span class="ico">🧪</span>科学平台';
+      nav.prepend(button);
+    }
     const oldHome=nav.querySelector('button[data-tab="home"]');
     if(oldHome)oldHome.innerHTML='<span class="ico">🪐</span>天文';
-    nav.addEventListener('click', event => {
-      const target = event.target.closest('button[data-tab]');
-      if (!target) return;
-      if (target.dataset.tab === 'science') {
-        event.preventDefault(); event.stopImmediatePropagation();
-        activate();
-      } else if (document.querySelector('.science-knowledge-platform')) {
-        restoreTab(target);
-      }
-    }, true);
-    // Route subject navigation in the capture phase so earlier legacy view handlers
-    // cannot swallow the click before the science curriculum listener sees it.
-    document.addEventListener('click', event => {
-      const target = event.target && typeof event.target.closest === 'function'
-        ? event.target.closest('[data-skp-subject]') : null;
-      if (!target) return;
+    // Bind the science tab at the target itself so the legacy tabbar delegate
+    // cannot consume the navigation event before the science workspace runs.
+    button.onclick = event => {
       event.preventDefault();
       event.stopImmediatePropagation();
-      showSubject(target.dataset.skpSubject);
+      activate();
+    };
+    // When science is active, restore legacy routes at Window capture, before
+    // the legacy tabbar's bubble listener can render over the science workspace.
+    window.addEventListener('click', event => {
+      if (!scienceViewActive) return;
+      const target = event.target && typeof event.target.closest === 'function'
+        ? event.target.closest('#tabbar button[data-tab]') : null;
+      if (!target || target.dataset.tab === 'science') return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      restoreTab(target);
     }, true);
     document.addEventListener('click', event => {
       const evidenceAction=event.target.closest('[data-skp-evidence-action]');
@@ -1820,9 +1983,14 @@
         if(nextStatus)nextStatus.textContent='实验记录已保存到当前设备；尚未同步到其他设备。';
       }
     });
-    activate();
+    // Keep the existing astronomy home as the initial route; science opens only
+    // when its navigation item is selected.
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
-  window.PennyScienceHub = {activate,render,subjects,sources,searchResearch,relationships:DOMAIN.RELATIONSHIPS};
+  window.PennyScienceHub = {
+    activate, render, subjects, sources, searchResearch,
+    isActive: () => scienceViewActive,
+    relationships: DOMAIN.RELATIONSHIPS
+  };
 })();

@@ -29,7 +29,8 @@ const fs = require('node:fs');
         !workerSource.includes("science-motion-lab-v1.css?v=20261216-motion-lab-v1") ||
         !workerSource.includes("science-stoichiometry-lab-v1.js?v=20261216-stoichiometry-lab-v1") ||
         !workerSource.includes("science-stoichiometry-lab-v1.css?v=20261216-stoichiometry-lab-v1") ||
-        !workerSource.includes("reference-shell-v4-boot.js?v=20261022-reference-v6") ||
+        !workerSource.includes("science-lesson-progress-v1.js?v=20261216-lesson-progress-v1") ||
+        !workerSource.includes("reference-shell-v4-boot.js?v=20261216-science-workspace-guard-v1") ||
         workerSource.includes("product-system-v9.css")) {
       throw new Error('PWA shell does not version and precache the new astronomy classroom interface');
     }
@@ -224,11 +225,73 @@ const fs = require('node:fs');
     if (await scienceTab.count() !== 1) throw new Error('Penny Science Lab navigation entry is missing');
     await scienceTab.evaluate(node => node.click());
     await page.waitForSelector('#view .science-knowledge-platform');
-    await page.waitForFunction(() => !!document.querySelector('#view [data-skp-subject="physics"]'));
-    await page.locator('#view [data-skp-subject="physics"]').click({ force: true });
-    await page.waitForSelector('#view .skp-subject-detail');
-    await page.waitForFunction(() => !!document.querySelector('.skp-subject-detail [data-skp-topic="mechanics"]'));
-    await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').click({ force: true });
+    await page.waitForFunction(() => {
+      const root = document.querySelector('#view');
+      return !!(root && (root.querySelector('[data-skp-subject="physics"]') ||
+        root.querySelector('[data-skp-subject-error]')));
+    }, { timeout: 15000 });
+    const scienceHomeState = await page.evaluate(() => ({
+      active: window.PennyScienceHub && window.PennyScienceHub.isActive(),
+      activeTab: document.querySelector('#tabbar button.active')?.dataset.tab || null,
+      currentTab: document.querySelector('#tabbar button[aria-current="page"]')?.dataset.tab || null,
+      subjectIds: [...document.querySelectorAll('#view [data-skp-subject]')].map(node => node.dataset.skpSubject),
+      subjectErrors: [...document.querySelectorAll('#view [data-skp-subject-error]')].map(node => ({
+        message: node.dataset.skpSubjectError, text: node.textContent
+      })),
+      viewText: document.querySelector('#view')?.innerText.slice(0, 1200) || ''
+    }));
+    if (!scienceHomeState.subjectIds.includes('physics')) {
+      throw new Error('Science home failed to expose its physics subject: ' + JSON.stringify({
+        ...scienceHomeState, pageErrors, consoleMessages: consoleMessages.slice(-20)
+      }));
+    }
+    const physicsButton = page.locator('#view [data-skp-subject="physics"]');
+    await physicsButton.waitFor({ state: 'visible' });
+    const physicsButtonVisible = await physicsButton.evaluate(node => {
+      const rect = node.getBoundingClientRect();
+      const style = getComputedStyle(node);
+      return rect.width > 0 && rect.height > 0 && style.visibility !== 'hidden' && style.display !== 'none';
+    });
+    if (!physicsButtonVisible) throw new Error('Physics subject button is not visibly interactive');
+    const physicsBinding = await physicsButton.evaluate(node => ({
+      handler: typeof node.onclick,
+      bound: node.dataset.skpSubjectHandler || null,
+      subject: node.dataset.skpSubject
+    }));
+    const clickResult = await physicsButton.evaluate(node => {
+      node.click();
+      return {
+        connectedAfterClick: node.isConnected,
+        clickMarker: node.dataset.skpSubjectClick || null,
+        handlerType: typeof node.onclick,
+        bound: node.dataset.skpSubjectHandler || null,
+        disabled: node.disabled,
+        subject: node.dataset.skpSubject
+      };
+    });
+    await page.waitForTimeout(150);
+    const courseEntryState = await page.evaluate(() => ({
+      active: window.PennyScienceHub && window.PennyScienceHub.isActive(),
+      activeTab: document.querySelector('#tabbar button.active')?.dataset.tab || null,
+      detailSubject: document.querySelector('#view .skp-subject-detail')?.dataset.skpSubjectId || null,
+      topicButtons: [...document.querySelectorAll('.skp-subject-detail [data-skp-topic]')].map(node => node.dataset.skpTopic),
+      subjectClick: document.querySelector('#view [data-skp-subject="physics"]')?.dataset.skpSubjectClick || null,
+      subjectHandler: document.querySelector('#view [data-skp-subject="physics"]')?.dataset.skpSubjectHandler || null,
+      subjectError: document.querySelector('#view [data-skp-subject-error]')?.dataset.skpSubjectError || null,
+      subjectNotice: document.querySelector('#view [data-skp-subject-error]')?.textContent || null,
+      subjectDebug: window.__pennyScienceSubjectDebug || null,
+      physicsButton: document.querySelector('#view [data-skp-subject="physics"]')?.outerHTML || null
+    }));
+    if (courseEntryState.subjectError || !courseEntryState.topicButtons.includes('mechanics')) {
+      throw new Error('Physics course cards did not render: ' + JSON.stringify({
+        ...courseEntryState,
+        physicsBinding,
+        clickResult,
+        pageErrors,
+        consoleMessages: consoleMessages.slice(-12)
+      }));
+    }
+    await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').evaluate(node => node.click());
     await page.waitForSelector('.skp-modal [data-motion-lab]');
     const motionHeading = await page.locator('.skp-motion-head h5').innerText();
     if (!motionHeading.includes('运动学数据实验台')) throw new Error('Mechanics course did not mount the interactive motion lab');
@@ -277,6 +340,51 @@ const fs = require('node:fs');
     if (!motionMobile.width || motionMobile.scrollWidth > motionMobile.clientWidth + 2 ||
         motionMobile.chartWidth > motionMobile.width + 1) {
       throw new Error('Motion lab is horizontally clipped on mobile: ' + JSON.stringify(motionMobile));
+    }
+    await page.setViewportSize({ width: 1365, height: 900 });
+    // Persist chapter-level progress, resume the next unfinished section and reflect it on the course card.
+    const chapterChecks = page.locator('.skp-modal [data-skp-lesson-section-toggle]');
+    if (await chapterChecks.count() !== 3) throw new Error('Mechanics course must expose three independently trackable lesson sections');
+    await chapterChecks.nth(0).check();
+    await page.waitForFunction(() => {
+      const state = JSON.parse(localStorage.getItem('penny-science-lesson-progress-v1') || '{}');
+      return !!(state.mechanics && Array.isArray(state.mechanics.completedSections) && state.mechanics.completedSections.includes(0));
+    });
+    if ((await page.locator('[data-skp-lesson-progress-text]').innerText()) !== '1 / 3 节') {
+      throw new Error('Chapter progress did not update immediately after marking a section complete');
+    }
+    const nextSectionButton = page.locator('[data-skp-lesson-next]');
+    if (!(await nextSectionButton.innerText()).includes('继续第 2 节')) {
+      throw new Error('Resume action did not select the first unfinished section');
+    }
+    await nextSectionButton.click();
+    const nextSectionFocused = await page.evaluate(() => {
+      const active = document.activeElement;
+      return !!(active && active.matches('[data-skp-lesson-section-toggle]') && active.value === '1');
+    });
+    if (!nextSectionFocused) throw new Error('Resume action did not focus the next unfinished section');
+    await page.locator('.skp-modal [data-skp-close]').first().click();
+    if (await page.locator('.skp-subject-detail').count() === 0) {
+      await page.locator('#view [data-skp-subject="physics"]').click({ force: true });
+      await page.waitForSelector('#view .skp-subject-detail');
+    }
+    const courseProgress = page.locator('.skp-subject-detail [data-course-unit="mechanics"] [data-skp-course-progress]');
+    if (!(await courseProgress.innerText()).includes('1 / 3 节已学习')) {
+      throw new Error('Course card did not restore the saved chapter progress after re-entering the subject');
+    }
+    await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').click({ force: true });
+    await page.waitForSelector('.skp-modal [data-skp-lesson-section-toggle]');
+    if (!(await page.locator('.skp-modal [data-skp-lesson-section-toggle]').nth(0).isChecked())) {
+      throw new Error('Lesson did not restore the completed section when reopened');
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    const progressMobile = await page.locator('.skp-modal .skp-lesson-progress').evaluate(node => ({
+      width: node.getBoundingClientRect().width,
+      clientWidth: node.clientWidth,
+      scrollWidth: node.scrollWidth
+    }));
+    if (!progressMobile.width || progressMobile.scrollWidth > progressMobile.clientWidth + 2) {
+      throw new Error('Lesson progress controls are horizontally clipped on mobile: ' + JSON.stringify(progressMobile));
     }
     await page.setViewportSize({ width: 1365, height: 900 });
     await page.locator('.skp-modal [data-skp-close]').first().click();
@@ -904,9 +1012,11 @@ const fs = require('node:fs');
         './assets/css/nasa-exoplanet-explorer-v1.css?v=20261022-nasa-tap-v1',
         './assets/js/nasa-exoplanet-explorer-v1.js?v=20261022-nasa-tap-v1',
         './assets/js/question-bank.js',
-        './assets/js/legacy-app.js?v=20261130-fsrs6-v1',
+        './assets/js/legacy-app.js?v=20261216-science-route-ownership-v1',
         './assets/js/workspace-v5.js?v=20261019-v52',
-        './assets/css/science-knowledge-platform-v1.css?v=20261215-learning-artifacts-v4',
+        './assets/css/science-knowledge-platform-v1.css?v=20261216-lesson-progress-v1',
+        './assets/js/science-lesson-progress-v1.js?v=20261216-lesson-progress-v1',
+        './assets/js/reference-shell-v4-boot.js?v=20261216-science-workspace-guard-v1',
         './assets/js/science-learning-artifacts-v1.js?v=20261215-learning-artifacts-v1',
         './assets/js/science-evidence-files-v1.js?v=20261215-evidence-files-v1',
         './assets/js/science-zip-archive-v1.js?v=20261215-zip-archive-v1',
@@ -914,7 +1024,7 @@ const fs = require('node:fs');
         './assets/js/science-motion-lab-v1.js?v=20261216-motion-lab-v1',
         './assets/css/science-stoichiometry-lab-v1.css?v=20261216-stoichiometry-lab-v1',
         './assets/js/science-stoichiometry-lab-v1.js?v=20261216-stoichiometry-lab-v1',
-        './assets/js/science-knowledge-platform-v1.js?v=20261215-learning-artifacts-v4'
+        './assets/js/science-knowledge-platform-v1.js?v=20261216-science-workspace-navigation-v6'
       ];
       const assets = await Promise.all(required.map(async path => ({
         path,

@@ -6,6 +6,10 @@
     // The legacy router already maps home -> renderAstronomyClassroom().
     // This fallback must never overwrite a learning, practice, exam, or review
     // page after a delayed DOMContentLoaded/load callback.
+    // The science workspace owns #view while active. A delayed home-shell
+    // mount must never replace its subject/course detail panel.
+    if (window.PennyScienceHub && typeof window.PennyScienceHub.isActive === 'function' &&
+        window.PennyScienceHub.isActive()) return false;
     if (!target || !window.state || window.state.page !== 'home' ||
         typeof window.renderAstronomyClassroom !== 'function') return false;
     const html = window.renderAstronomyClassroom();

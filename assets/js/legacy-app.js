@@ -3311,6 +3311,10 @@ function renderStorageRecoveryBanner(){
     '</section>';
 }
 function render(){
+  if (window.PennyScienceHub && typeof window.PennyScienceHub.isActive === 'function' &&
+      window.PennyScienceHub.isActive()) {
+    return;
+  }
   clearTimers();
   navTitle.textContent = TITLES[state.page] || '星赛通';
   if (TABS.indexOf(state.page) >= 0){
