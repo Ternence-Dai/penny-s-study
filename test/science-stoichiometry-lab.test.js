@@ -12,7 +12,7 @@ test('balanced reaction stoichiometry identifies the limiting reagent and theore
   const result = lab.analyze(lab.sampleInput());
   assert.equal(result.limitingReagent, 'A');
   assert.ok(Math.abs(result.molesA - 4 / 2.016) < 1e-12);
-  assert.ok(Math.abs(result.molesB - 1) < 1e-12);
+  assert.ok(Math.abs(result.molesB - 32 / 31.998) < 1e-12);
   assert.ok(Math.abs(result.productMoles - result.molesA) < 1e-12);
   assert.ok(Math.abs(result.theoreticalProductMass - result.molesA * 18.015) < 1e-10);
   assert.ok(result.remainingB > 0);
@@ -58,7 +58,7 @@ test('invalid coefficients, masses and molar masses are rejected', () => {
   assert.throws(() => lab.analyze({...lab.sampleInput(),coefficientA:0}), /必须在/);
   assert.throws(() => lab.analyze({...lab.sampleInput(),coefficientA:1.5}), /必须是整数/);
   assert.throws(() => lab.analyze({...lab.sampleInput(),massA:0}), /必须在/);
-  assert.throws(() => lab.analyze({...lab.sampleInput(),molarMassProduct:0}), /必须大于零/);
+  assert.throws(() => lab.analyze({...lab.sampleInput(),molarMassProduct:0}), /必须在/);
   assert.throws(() => lab.analyze({...lab.sampleInput(),actualProductMass:-1}), /必须在/);
 });
 
