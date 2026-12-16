@@ -821,6 +821,16 @@
       '<div class="skp-source-grid">'+sources.map(source=>'<a class="skp-source" href="'+escapeHtml(source.url)+'" target="_blank" rel="noopener noreferrer"><span>'+escapeHtml(source.kind)+'</span><strong>'+escapeHtml(source.name)+'</strong><p>'+escapeHtml(source.desc)+'</p><small>'+escapeHtml(source.license)+'</small><b>访问资源 ↗</b></a>').join('')+'</div></section>'+
       '<section class="skp-section skp-integrity"><div><span class="skp-eyebrow">05 / EVIDENCE & INTEGRITY</span><h3>科学学习，必须尊重证据。</h3><p>16 个入门主题已登记学习目标、参考来源、内容版本与来源检查日期；当前全部明确标记为“待人工审核”。来源链接不代表本平台正文和练习已经逐条核验。生成式 AI 的建议与已审校知识分开呈现；模型答案不自动成为标准答案。</p></div><ul><li>区分事实、假设、模型与观点</li><li>数据保留原始出处和许可信息</li><li>动态数据标注时间、单位和口径</li><li>实验结论报告误差与可重复性</li></ul></section>'+
       '<footer class="skp-footer">PENNY SCIENCE LAB · 本地学习进度保存在当前浏览器设备 · 外部数据按来源许可使用</footer></div>';
+    // Bind subject cards directly after each workspace render. This keeps the
+    // primary course-navigation action independent of legacy page-level click
+    // handlers while the document delegate continues to handle other controls.
+    root.querySelectorAll('[data-skp-subject]').forEach(button => {
+      button.addEventListener('click', event => {
+        event.preventDefault();
+        event.stopPropagation();
+        showSubject(button.dataset.skpSubject);
+      });
+    });
     if (stateStorageLocked) {
       const warning=document.createElement('section');
       warning.className='skp-storage-warning';
