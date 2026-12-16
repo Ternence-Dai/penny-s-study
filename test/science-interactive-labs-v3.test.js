@@ -59,6 +59,7 @@ test('ecosystem pyramid applies independent trophic transfer efficiencies at eac
   });
   assert.deepEqual(Array.from(result.levels, level => level.energyKj), [1000, 100, 20, 1]);
   assert.equal(result.totalTransferredPercent, 0.1);
+  assert.equal(result.efficiency2, 20);
   assert.equal(result.totalLossKj, 999);
   assert.match(labs.renderOutput('ecosystem', result), /不是固定的 10% 定律/);
   assert.match(labs.renderOutput('ecosystem', result), /role="img" aria-labelledby="skp-ecosystem-title/);
@@ -69,6 +70,7 @@ test('binary search exposes correct step-by-step bounds and handles an absent ta
   assert.equal(found.found, true);
   assert.equal(found.foundIndex, 5);
   assert.equal(found.currentStep, 3);
+  assert.equal(found.step, 3);
   assert.equal(found.steps.length, 3);
   assert.deepEqual(Array.from(found.steps, item => item.value), [25, 10, 17]);
   const absent = labs.calculate('algorithms', { target: 16, step: 99 });
