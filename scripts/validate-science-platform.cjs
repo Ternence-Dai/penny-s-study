@@ -131,6 +131,7 @@ assert.ok(css.includes('.skp-daily-plan') && css.includes('.skp-daily-task--revi
 assert.ok(js.includes('EVIDENCE.get(id)') && js.includes('skp-topic-evidence') && evidenceSource.includes('review-needed'),'each topic modal must distinguish cited reference sources from human-reviewed content');
 assert.ok(js.includes('renderTopicQuiz(id)') && js.includes('recordTopicQuizAttempt') && js.includes('skp-quiz-feedback'),'topic modal must run an answer-checked practice flow with a feedback panel');
 assert.ok(js.includes('renderTopicLesson(id)') && js.includes('skp-full-lesson') && js.includes('CURRICULUM /'),'subject and topic views must expose complete, structured course content');
+assert.ok(js.includes("root.querySelectorAll('[data-skp-subject]')") && js.includes('showSubject(button.dataset.skpSubject)'),'subject cards must bind their course navigation action after each workspace render');
 assert.ok(js.includes('MOTION_LAB.render()') && js.includes('MOTION_LAB.mount(modal)'),'mechanics lesson must render and mount the interactive motion lab');
 assert.ok(js.includes('STOICH_LAB.render()') && js.includes('STOICH_LAB.mount(modal)'),'reaction stoichiometry lesson must render and mount the calculator');
 const motionLabSandbox = {window:{}};
