@@ -29,3 +29,112 @@
   .skp-concept-sequence{font-size:12px}
   .skp-concept-trace-list{padding-left:20px}
 }
+
+
+/* Exploration stations: instrument-panel visual language, readable first. */
+.skp-concept-lab[data-concept-topic="remote"],
+.skp-concept-lab[data-concept-topic="materials"],
+.skp-concept-lab[data-concept-topic="stars"]{
+  position:relative;isolation:isolate;overflow:hidden;
+  border:1px solid #377184;border-radius:16px;
+  background:linear-gradient(145deg,#0b1c2b 0%,#102d3b 56%,#102436 100%);
+  box-shadow:inset 0 1px 0 #a8e9f522,0 16px 42px #020b1680;
+}
+.skp-concept-lab[data-concept-topic="remote"]::before,
+.skp-concept-lab[data-concept-topic="materials"]::before,
+.skp-concept-lab[data-concept-topic="stars"]::before{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background-image:linear-gradient(#9edbe70b 1px,transparent 1px),linear-gradient(90deg,#9edbe70b 1px,transparent 1px);
+  background-size:28px 28px;mask-image:linear-gradient(135deg,#000,transparent 78%);
+}
+.skp-concept-lab[data-concept-topic="remote"] .skp-concept-lab-head,
+.skp-concept-lab[data-concept-topic="materials"] .skp-concept-lab-head,
+.skp-concept-lab[data-concept-topic="stars"] .skp-concept-lab-head{
+  padding:18px 18px 10px;
+  border-bottom:1px solid #47748755;
+}
+.skp-concept-lab[data-concept-topic="remote"] .skp-concept-lab-head h5,
+.skp-concept-lab[data-concept-topic="materials"] .skp-concept-lab-head h5,
+.skp-concept-lab[data-concept-topic="stars"] .skp-concept-lab-head h5{
+  color:#effbff;letter-spacing:-.02em;
+}
+.skp-concept-lab[data-concept-topic="remote"] .skp-concept-lab-controls,
+.skp-concept-lab[data-concept-topic="materials"] .skp-concept-lab-controls,
+.skp-concept-lab[data-concept-topic="stars"] .skp-concept-lab-controls{
+  padding:14px 18px;background:#07182677;
+}
+.skp-concept-lab[data-concept-topic="remote"] .skp-concept-lab-controls label,
+.skp-concept-lab[data-concept-topic="materials"] .skp-concept-lab-controls label,
+.skp-concept-lab[data-concept-topic="stars"] .skp-concept-lab-controls label{
+  color:#c3dce5;font-size:11px;line-height:1.55;
+}
+.skp-concept-lab[data-concept-topic="remote"] .skp-concept-lab-controls strong,
+.skp-concept-lab[data-concept-topic="materials"] .skp-concept-lab-controls strong,
+.skp-concept-lab[data-concept-topic="stars"] .skp-concept-lab-controls strong{
+  color:#8de8dc;font-variant-numeric:tabular-nums;
+}
+.skp-concept-lab[data-concept-topic="remote"] input[type="range"],
+.skp-concept-lab[data-concept-topic="materials"] input[type="range"],
+.skp-concept-lab[data-concept-topic="stars"] input[type="range"]{
+  accent-color:#63d9c7;cursor:ew-resize;min-height:28px;
+}
+.skp-concept-lab[data-concept-topic="remote"] input[type="range"]:focus-visible,
+.skp-concept-lab[data-concept-topic="materials"] input[type="range"]:focus-visible,
+.skp-concept-lab[data-concept-topic="stars"] input[type="range"]:focus-visible{
+  outline:2px solid #f2c77d;outline-offset:4px;border-radius:8px;
+}
+.skp-concept-lab[data-concept-topic="remote"] .skp-concept-lab-output,
+.skp-concept-lab[data-concept-topic="materials"] .skp-concept-lab-output,
+.skp-concept-lab[data-concept-topic="stars"] .skp-concept-lab-output{
+  padding:16px 18px 10px;
+}
+.skp-remote-track{fill:#294251;stroke:#628494;stroke-width:1}
+.skp-remote-red{fill:#e78370;filter:drop-shadow(0 0 5px #e7837066)}
+.skp-remote-nir{fill:#63d6b3;filter:drop-shadow(0 0 5px #63d6b366)}
+.skp-remote-index{fill:#6ad7c6;filter:drop-shadow(0 0 6px #6ad7c677)}
+.skp-remote-pixel--dense{fill:#2f9e79;stroke:#a1f1d5;stroke-width:1}
+.skp-remote-pixel--mixed{fill:#9ab56c;stroke:#e1eaa7;stroke-width:1}
+.skp-remote-pixel--sparse{fill:#c29d62;stroke:#f3d39c;stroke-width:1}
+.skp-remote-pixel--negative{fill:#7199c4;stroke:#c2dbf6;stroke-width:1}
+.skp-remote-chart text{fill:#d8e9ef;font:600 12px system-ui,sans-serif}
+.skp-remote-chart .skp-concept-chart-caption{fill:#9dbac8;font-size:10px}
+.skp-concept-lab[data-concept-topic="materials"] .skp-material-micro-bg{fill:#0a1b28;stroke:#456879;stroke-width:1}
+.skp-material-grain{fill:#22566a;fill-opacity:.72;stroke:#81cfc1;stroke-width:1.2;vector-effect:non-scaling-stroke}
+.skp-material-grain:nth-of-type(3n){fill:#356478}
+.skp-material-grain:nth-of-type(4n){fill:#1d475c}
+.skp-material-pore{fill:#08111c;stroke:#f1bf7b;stroke-width:1.2;filter:drop-shadow(0 0 3px #f1bf7b55)}
+.skp-material-chart .skp-concept-chart-caption{fill:#9bb9c8;font-size:10px}
+.skp-material-strength{display:grid;grid-template-columns:auto minmax(80px,1fr) auto;align-items:center;gap:12px;margin:12px 0;padding:10px 12px;border:1px solid #426779;border-radius:10px;background:#0b2130}
+.skp-material-strength span{color:#b9d2de;font-size:11px}
+.skp-material-strength strong{color:#a5f1dc;font-size:13px;font-variant-numeric:tabular-nums}
+.skp-material-strength-track{height:10px;overflow:hidden;border-radius:99px;background:#253f50}
+.skp-material-strength-track i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#4fa9b6,#79e1bf);box-shadow:0 0 12px #62d9bf88;transition:width .18s ease}
+.skp-stars-chart{overflow:visible}
+.skp-stars-axis{fill:none;stroke:#90afbd;stroke-width:1.5}
+.skp-stars-grid{fill:none;stroke:#416174;stroke-width:1;stroke-dasharray:3 5;opacity:.7}
+.skp-stars-sequence{fill:none;stroke:#e5b86f;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 5px #e5b86f66)}
+.skp-stars-current{fill:#b9f7ed;stroke:#f4fff9;stroke-width:2;filter:drop-shadow(0 0 7px #82e8dc)}
+.skp-stars-halo{fill:none;stroke:#8ae8dc;stroke-width:1.2;opacity:.62}
+.skp-stars-chart text{fill:#c4dce5;font:600 10px system-ui,sans-serif}
+.skp-concept-lab[data-concept-topic="remote"] .skp-concept-lab-note,
+.skp-concept-lab[data-concept-topic="materials"] .skp-concept-lab-note,
+.skp-concept-lab[data-concept-topic="stars"] .skp-concept-lab-note{
+  margin:0;padding:0 18px 18px;color:#9eb9c8;font-size:10px;line-height:1.8;
+}
+@media(max-width:680px){
+  .skp-concept-lab[data-concept-topic="remote"] .skp-concept-lab-head,
+  .skp-concept-lab[data-concept-topic="materials"] .skp-concept-lab-head,
+  .skp-concept-lab[data-concept-topic="stars"] .skp-concept-lab-head{padding:14px 12px 8px}
+  .skp-concept-lab[data-concept-topic="remote"] .skp-concept-lab-controls,
+  .skp-concept-lab[data-concept-topic="materials"] .skp-concept-lab-controls,
+  .skp-concept-lab[data-concept-topic="stars"] .skp-concept-lab-controls,
+  .skp-concept-lab[data-concept-topic="remote"] .skp-concept-lab-output,
+  .skp-concept-lab[data-concept-topic="materials"] .skp-concept-lab-output,
+  .skp-concept-lab[data-concept-topic="stars"] .skp-concept-lab-output{padding-left:12px;padding-right:12px}
+  .skp-material-strength{grid-template-columns:1fr auto;gap:8px}
+  .skp-material-strength-track{grid-column:1/-1;grid-row:2}
+  .skp-remote-chart{max-width:100%}
+}
+@media(prefers-reduced-motion:reduce){
+  .skp-material-strength-track i{transition:none}
+}
