@@ -53,7 +53,7 @@ assert.ok(referenceShellSource.indexOf('window.PennyScienceHub.isActive()') < re
 assert.ok(html.includes('./assets/js/science-lesson-progress-v1.js?v=20261216-lesson-progress-v1'),'page must load chapter progress before the lesson UI');
 assert.ok(worker.includes("'./assets/js/science-lesson-progress-v1.js?v=20261216-lesson-progress-v1'"),'offline shell must precache the chapter progress module');
 assert.ok(html.includes('./assets/js/science-learning-artifacts-v1.js?v=20261215-learning-artifacts-v1'),'page must load the learning artifact model before the platform');
-assert.ok(html.includes('./assets/js/science-knowledge-platform-v1.js?v=20261216-science-workspace-navigation-v6'),'page must load the platform module');
+assert.ok(html.includes('./assets/js/science-knowledge-platform-v1.js?v=20261216-illustrated-lessons-v1'),'page must load the platform module');
 assert.ok(html.includes('./assets/css/science-motion-lab-v1.css?v=20261216-motion-lab-v1'),'page must load the motion lab stylesheet');
 assert.ok(html.includes('./assets/js/science-motion-lab-v1.js?v=20261216-motion-lab-v1'),'page must load the motion lab before the platform UI');
 assert.ok(html.includes('./assets/css/science-stoichiometry-lab-v1.css?v=20261216-stoichiometry-lab-v1'),'page must load the stoichiometry lab stylesheet');
@@ -67,7 +67,7 @@ assert.ok(html.includes('./assets/css/science-data-workbench-v1.css?v=20261215-d
 assert.ok(html.includes('./assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v6'),'page must load the local data workbench module');
 assert.ok(worker.includes("'./assets/css/science-knowledge-platform-v1.css?v=20261216-lesson-progress-v1'"),'science stylesheet must be precached');
 assert.ok(worker.includes("'./assets/js/science-domain-v1.js?v=20261215-daily-plan-v1'"),'science domain module must be precached');
-assert.ok(worker.includes("'./assets/js/science-knowledge-platform-v1.js?v=20261216-science-workspace-navigation-v6'"),'science module must be precached');
+assert.ok(worker.includes("'./assets/js/science-knowledge-platform-v1.js?v=20261216-illustrated-lessons-v1'"),'science module must be precached');
 assert.ok(worker.includes("'./assets/css/science-motion-lab-v1.css?v=20261216-motion-lab-v1'"),'motion lab stylesheet must be precached');
 assert.ok(worker.includes("'./assets/js/science-motion-lab-v1.js?v=20261216-motion-lab-v1'"),'motion lab module must be precached');
 assert.ok(worker.includes("'./assets/css/science-stoichiometry-lab-v1.css?v=20261216-stoichiometry-lab-v1'"),'stoichiometry lab stylesheet must be precached');
