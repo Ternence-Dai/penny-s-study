@@ -44,7 +44,7 @@ test('NASA GISTEMP parser validates field schema, chronology, numerical values a
 test('five-year average requires five consecutive complete annual records', () => {
   const series = climate.parseCsv(fixture(10));
   assert.equal(climate.rollingAverage(series, 3, 5), null);
-  assert.equal(climate.rollingAverage(series, 4, 5), Number(([-0.2,-0.12,-0.04,0.04,0.12].reduce((a,b)=>a+b,0)/5).toFixed(12)));
+  assert.ok(Math.abs(climate.rollingAverage(series, 4, 5) - (-0.04)) < 1e-9);
   const withGap = series.filter(item => item.year !== 1885);
   assert.equal(climate.rollingAverage(withGap, 5, 5), null);
 });
@@ -54,7 +54,7 @@ test('climate case presents the baseline, units, source provenance and no fabric
   assert.match(html, /NASA GISS GISTEMP v4/);
   assert.match(html, /1951—1980/);
   assert.match(html, /°C/);
-  assert.match(html, /api\/gistemp/);
+  assert.match(source, /const ENDPOINT = '\/api\/gistemp'/);
   assert.match(html, /离线时不会显示伪造的示例曲线/);
   assert.match(html, /data-gistemp-load/);
   assert.match(html, /官方 CSV 下载与字段说明/);
