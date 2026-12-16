@@ -18,6 +18,7 @@ const zipSource = fs.readFileSync('assets/js/science-zip-archive-v1.js','utf8');
 const motionLabSource = fs.readFileSync('assets/js/science-motion-lab-v1.js','utf8');
 const stoichiometryLabSource = fs.readFileSync('assets/js/science-stoichiometry-lab-v1.js','utf8');
 const css = fs.readFileSync('assets/css/science-knowledge-platform-v1.css','utf8');
+const stoichiometryLabCss = fs.readFileSync('assets/css/science-stoichiometry-lab-v1.css','utf8');
 const dataWorkbenchSource = fs.readFileSync('assets/js/science-data-workbench-v1.js','utf8');
 const dataWorkbenchCss = fs.readFileSync('assets/css/science-data-workbench-v1.css','utf8');
 const manifest = JSON.parse(fs.readFileSync('manifest.webmanifest','utf8'));
@@ -147,6 +148,10 @@ const stoichiometryResult = stoichiometryLab.analyze(stoichiometryLab.sampleInpu
 assert.equal(stoichiometryResult.limitingReagent,'A','known hydrogen/oxygen teaching fixture must identify the limiting input');
 assert.ok(Math.abs(stoichiometryResult.productMoles-stoichiometryResult.molesA)<1e-10,'theoretical product must follow the limiting stoichiometric extent');
 assert.ok(stoichiometryLab.render().includes('data-stoich-lab'),'chemistry lesson must expose the interactive stoichiometry form');
+assert.ok(Math.abs(stoichiometryResult.theoreticalProductMass-35.744047619)<1e-7,'known sample must yield the correct theoretical product mass');
+const highYield = stoichiometryLab.analyze({...stoichiometryLab.sampleInput(),actualProductMass:36});
+assert.ok(highYield.actualYieldPercent>100,'measured yield above 100 percent must remain visible for diagnosis');
+assert.ok(stoichiometryLabCss.includes('@media(max-width:680px)'),'stoichiometry lab must include responsive mobile styles');
 const lessonSandbox = { window: {}, URL };
 vm.runInNewContext(lessonSource, lessonSandbox, { filename:'science-lesson-content-v1.js' });
 assert.equal(lessonSandbox.window.PennyScienceLessons.validate().valid,true,lessonSandbox.window.PennyScienceLessons.validate().errors.join(', '));
