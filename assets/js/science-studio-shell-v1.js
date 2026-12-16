@@ -95,7 +95,7 @@
     const nav=document.createElement('nav');
     nav.className='studio-local-nav';
     nav.setAttribute('aria-label','科学工作室页面导航');
-    nav.innerHTML='<a href="#skp-daily-plan">我的学习</a><a href="#skp-subjects">探索学科</a><a href="#skp-knowledge-graph">知识关联</a><a href="#skp-research">科研发现</a><a href="#skp-open-data-lab">数据实验</a><a href="#skp-experiment-lab">实验档案</a>';
+    nav.innerHTML='<a href="#skp-daily-plan">我的学习</a><a href="#skp-subjects">探索学科</a><a href="#skp-visual-atlas">图解课程</a><a href="#skp-knowledge-graph">知识关联</a><a href="#skp-research">科研发现</a><a href="#skp-open-data-lab">数据实验</a><a href="#skp-experiment-lab">实验档案</a>';
     hero?.after(nav);
     const footer=root.querySelector('.skp-footer');
     if(footer)footer.textContent='PENNY SCIENCE STUDIO · 图解课程 · 科学实验 · 开放研究 · 本地学习档案';
