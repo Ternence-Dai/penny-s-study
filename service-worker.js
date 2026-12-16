@@ -48,7 +48,7 @@ const APP_SHELL = [
   './assets/js/science-zip-archive-v1.js?v=20261215-zip-archive-v1',
   './assets/js/science-motion-lab-v1.js?v=20261216-motion-lab-v1',
   './assets/js/science-stoichiometry-lab-v1.js?v=20261216-stoichiometry-lab-v1',
-  './assets/js/science-knowledge-platform-v1.js?v=20261216-science-workspace-navigation-v6',
+  './assets/js/science-knowledge-platform-v1.js?v=20261216-illustrated-lessons-v1',
   './assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v6'
 ];
 const PRECACHED_URLS = new Set(APP_SHELL.map(asset => new URL(asset, self.location.href).href));
