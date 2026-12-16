@@ -1,0 +1,51 @@
+/* Penny Science parameter-driven concept labs */
+.skp-concept-lab{display:grid;gap:13px;margin:16px 0;padding:16px;border:1px solid #48677c;border-radius:13px;background:linear-gradient(145deg,#102b3a,#172b40);color:#eaf4fa}
+.skp-concept-lab-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.skp-concept-lab-head h5{margin:6px 0;color:#f0f7ff;font-size:16px}
+.skp-concept-lab-head p{max-width:760px;margin:5px 0 0;color:#b3c7d4;font-size:10px;line-height:1.8}
+.skp-concept-lab-tag{flex:0 0 auto;padding:5px 8px;border:1px solid #547b92;border-radius:999px;color:#badfea;background:#19394b;font-size:8px;font-weight:850}
+.skp-concept-lab-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.skp-concept-lab-controls label{display:grid;gap:7px;padding:10px;border:1px solid #35566d;border-radius:9px;background:#142f42;color:#c1d6e2;font-size:10px}
+.skp-concept-lab-controls label strong{color:#f0d49a;font-size:13px;font-variant-numeric:tabular-nums}
+.skp-concept-lab-controls input[type=range]{width:100%;accent-color:#6bc5bd;cursor:pointer}
+.skp-concept-lab-controls input:focus-visible{outline:3px solid #8ddbd0;outline-offset:3px}
+.skp-concept-lab-controls .skp-concept-lab-check{display:flex;align-items:center;gap:9px;min-height:44px}
+.skp-concept-lab-check input{width:18px;height:18px;accent-color:#e6ad6e}
+.skp-concept-lab-output{display:grid;gap:10px;min-width:0}
+.skp-concept-lab-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.skp-concept-lab-metrics--three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.skp-concept-lab-metrics article{display:flex;flex-direction:column;gap:4px;min-width:0;padding:10px;border:1px solid #355a6b;border-radius:9px;background:#17384a}
+.skp-concept-lab-metrics article span{color:#acc8d4;font-size:9px;line-height:1.5}
+.skp-concept-lab-metrics article strong{color:#f5f8fc;font-size:18px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.skp-concept-lab-metrics article small{color:#8dc9bf;font-size:8px}
+.skp-concept-chart{display:block;width:100%;height:auto;max-height:300px;border:1px solid #315367;border-radius:9px;background:#0b2231}
+.skp-concept-chart text{font:10px system-ui,sans-serif;fill:#a9c5d0}
+.skp-concept-curve{fill:none;stroke:#79d1c2;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.skp-concept-curve-fill{fill:#4b9b93;opacity:.18}
+.skp-concept-ci-band{fill:#55b7a7;opacity:.12}
+.skp-concept-axis{stroke:#779cac;stroke-width:1.3}
+.skp-concept-axis-label{font-size:9px!important}
+.skp-concept-chart-caption{font-size:9px!important;fill:#8fadb9!important}
+.skp-concept-marker{stroke:#e8ba79;stroke-width:1.5;stroke-dasharray:4 4}
+.skp-concept-mean,.skp-concept-reference{stroke:#d1a96e;stroke-width:1.4;stroke-dasharray:5 4}
+.skp-concept-reference{opacity:.7}
+.skp-concept-system-box{fill:#1d5260;stroke:#7bc9bd;stroke-width:2}
+.skp-concept-system-label{fill:#f0f8f7!important;font-size:15px!important;font-weight:850}
+.skp-concept-system-sub,.skp-concept-flow-caption{fill:#a8c9d1!important;font-size:9px!important}
+.skp-concept-flow-label{fill:#f5e0b8!important;font-size:12px!important;font-weight:800}
+.skp-concept-flow-heat{stroke:#e9a66b;stroke-width:4;fill:none}
+.skp-concept-flow-work{stroke:#75c3db;stroke-width:4;fill:none}
+.skp-concept-arrowhead{fill:#e5c28c}
+.skp-concept-split-train{fill:#3d9d89}
+.skp-concept-split-validation{fill:#d3a15f}
+.skp-concept-split-test{fill:#688fc1}
+.skp-concept-split-label{fill:#081c27!important;font-size:11px!important;font-weight:900}
+.skp-concept-flow-line{stroke:#9ebdc9;stroke-width:1.5;fill:none}
+.skp-concept-current-point{fill:#f1c17b;stroke:#18394a;stroke-width:2}
+.skp-concept-lab-explain,.skp-concept-lab-equation{margin:0;padding:11px;border:1px solid #365b68;border-radius:8px;background:#102a38;color:#c8dfe4;font-size:10px;line-height:1.8}
+.skp-concept-lab-equation{font:11px/1.8 ui-monospace,monospace;color:#e8d2a8}
+.skp-concept-lab-warning,.skp-concept-lab-success{padding:11px;border-left:3px solid #db9a65;background:#3c302b;color:#f3d5b8;font-size:10px;line-height:1.8}
+.skp-concept-lab-success{border-left-color:#69b9a8;background:#173b3d;color:#c6e7df}
+.skp-concept-lab-note{margin:0;color:#98b2c0;font-size:9px;line-height:1.8}
+@media(max-width:680px){.skp-concept-lab-head{flex-direction:column}.skp-concept-lab-controls{grid-template-columns:1fr}.skp-concept-lab-metrics--three{grid-template-columns:1fr 1fr}.skp-concept-chart{min-height:145px}}
+@media(prefers-reduced-motion:reduce){.skp-concept-lab *{scroll-behavior:auto!important;transition:none!important}}
