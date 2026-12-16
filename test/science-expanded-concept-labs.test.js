@@ -9,6 +9,8 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const source = fs.readFileSync(path.resolve(here, '../assets/js/science-concept-labs-v1.js'), 'utf8');
 const sandbox = { window: {} };
 vm.runInNewContext(source, sandbox, { filename: 'science-concept-labs-v1.js' });
+const expandedSource = fs.readFileSync(path.resolve(here, '../assets/js/science-expanded-concept-labs-v1.js'), 'utf8');
+vm.runInNewContext(expandedSource, sandbox, { filename: 'science-expanded-concept-labs-v1.js' });
 const labs = sandbox.window.PennyScienceConceptLabs;
 
 test('the next four science topics are registered as interactive labs', () => {
