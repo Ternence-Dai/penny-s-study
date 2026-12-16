@@ -149,7 +149,7 @@
       const y = result.slope * x + result.intercept;
       points.push((i ? 'L' : 'M') + fmt(px(x), 2) + ' ' + fmt(py(y), 2));
     }
-    const formula = 'y = ' + fmt(result.slope, 1) + 'x ' + signed(result.intercept, 1);
+    const formula = 'y = ' + String(Number(result.slope.toFixed(1))) + 'x ' + (result.intercept < 0 ? '− ' : '+ ') + String(Number(Math.abs(result.intercept).toFixed(1)));
     return '<div class="skp-concept-lab-metrics"><article><span>当前函数值 f(x)</span><strong>' + fmt(result.y, 2) + '</strong><small>x = ' + fmt(result.x, 1) + '</small></article><article><span>变化率 dy/dx</span><strong>' + fmt(result.derivative, 2) + '</strong><small>直线斜率 m</small></article></div>' +
       '<svg class="skp-concept-chart" viewBox="0 0 620 300" role="img" aria-labelledby="skp-functions-title skp-functions-desc">' +
       '<title id="skp-functions-title">一次函数交互图像</title><desc id="skp-functions-desc">坐标系显示 y 等于 mx 加 b 的直线，橙色圆点表示当前 x 对应的函数值；斜率控制倾斜程度，截距控制纵轴交点。</desc>' +
@@ -193,7 +193,7 @@
       '<rect x="140" y="118" width="18" height="70" class="skp-concept-split-test"/><rect x="462" y="118" width="18" height="70" class="skp-concept-split-validation"/>' +
       '<path d="M246 105 Q310 28 374 105" fill="none" stroke="#8bc8cf" stroke-width="9" stroke-linecap="round"/><text x="310" y="119" text-anchor="middle">盐桥</text>' +
       '<text x="162" y="226" text-anchor="middle">阳极（−）：Zn → Zn²⁺ + 2e⁻</text><text x="458" y="226" text-anchor="middle">阴极（+）：Cu²⁺ + 2e⁻ → Cu</text></svg>' +
-      '<p class="skp-concept-lab-equation">E = E° − (RT/nF) ln Q = 1.10 − (' + fmt(result.nernstFactor,5) + ') ln(' + fmt(result.reactionQuotient,3) + ') = ' + fmt(result.cellPotential,4) + ' V</p>' +
+      '<p class="skp-concept-lab-equation">能斯特方程：E = E° − (RT/nF) ln Q = 1.10 − (' + fmt(result.nernstFactor,5) + ') ln(' + fmt(result.reactionQuotient,3) + ') = ' + fmt(result.cellPotential,4) + ' V</p>' +
       '<p class="skp-concept-lab-explain">T = ' + fmt(result.temperatureK,2) + ' K，n = 2；[Zn²⁺] = ' + fmt(result.zincConcentration,2) + ' mol/L，[Cu²⁺] = ' + fmt(result.copperConcentration,2) + ' mol/L。按当前简化模型，增大反应商 Q 会降低电池电势。</p>';
   }
 
@@ -213,7 +213,7 @@
       '<circle cx="' + planetX + '" cy="' + planetY + '" r="7" class="skp-concept-current-point"/><text x="' + planetX + '" y="' + (planetY-14) + '" text-anchor="middle">行星</text>' +
       '<circle cx="' + centerX + '" cy="' + centerY + '" r="3" fill="#aac4d1"/><text x="' + (centerX+8) + '" y="' + (centerY+18) + '">椭圆中心</text></svg>' +
       '<p class="skp-concept-lab-equation">r = a(1−e²)/(1+e cosν) = ' + fmt(result.radiusAU,3) + ' AU；近日点 q = a(1−e) = ' + fmt(result.perihelionAU,3) + ' AU；远日点 Q = a(1+e) = ' + fmt(result.aphelionAU,3) + ' AU</p>' +
-      '<p class="skp-concept-lab-explain">当前 ν = ' + fmt(result.phaseDeg,0) + '°。P² = a³，因此 P = a<sup>3/2</sup> = ' + fmt(result.orbitalPeriodYears,3) + ' 年（太阳质量中心天体假设）。</p>';
+      '<p class="skp-concept-lab-explain">当前 ν = ' + fmt(result.phaseDeg,0) + '°。开普勒第三定律：P² = a³，因此 P = a<sup>3/2</sup> = ' + fmt(result.orbitalPeriodYears,3) + ' 年（太阳质量中心天体假设）。</p>';
   }
 
   function renderOutput(topicId, result) {
@@ -225,11 +225,13 @@
   }
 
   function render(topicId) {
-    if (topicId === 'functions') return renderFunctions();
-    if (topicId === 'mechanics') return renderMechanics();
-    if (topicId === 'electrochem') return renderElectrochem();
-    if (topicId === 'solar') return renderSolar();
-    return base.render(topicId);
+    let html = '';
+    if (topicId === 'functions') html = renderFunctions();
+    else if (topicId === 'mechanics') html = renderMechanics();
+    else if (topicId === 'electrochem') html = renderElectrochem();
+    else if (topicId === 'solar') html = renderSolar();
+    else return base.render(topicId);
+    return html.replace('data-concept-lab ', 'data-concept-topic="' + topicId + '" data-concept-lab ');
   }
 
   function update(rootElement, topicId) {
