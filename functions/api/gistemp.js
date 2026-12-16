@@ -27,7 +27,15 @@ function validGistempCsv(csv) {
 
 export async function onRequest({ request }) {
   if (request.method !== 'GET') {
-    return errorResponse('Method not allowed.', 405);
+    return new Response(JSON.stringify({ error: 'Method not allowed.' }), {
+      status: 405,
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'Allow': 'GET',
+        'X-Content-Type-Options': 'nosniff'
+      }
+    });
   }
 
   const controller = new AbortController();
