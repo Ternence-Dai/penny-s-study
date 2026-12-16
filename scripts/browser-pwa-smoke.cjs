@@ -476,7 +476,7 @@ const fs = require('node:fs');
       hasFigure: !!node.querySelector('svg[aria-labelledby="skp-cell-title skp-cell-desc"]')
     }));
     if (cellLearning.protein !== 'MVF' || cellLearning.kind !== '错义突变' ||
-        !cellLearning.sequence.includes('AUGGUAUUUUAA') || !cellLearning.hasFigure) {
+        !cellLearning.sequence.includes('ATGGTATTTTAA') || !cellLearning.sequence.includes('GUA') || !cellLearning.hasFigure) {
       throw new Error('Cell mutation experiment did not update its DNA/RNA/protein explanation: ' + JSON.stringify(cellLearning));
     }
     await page.setViewportSize({ width: 390, height: 844 });
