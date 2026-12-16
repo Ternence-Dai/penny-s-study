@@ -28,6 +28,7 @@
   const MAX_TOPIC_QUIZ_ATTEMPTS = 500;
   const REVIEW_DOMAIN_URL = '../../src/domain/index.js?v=20261215-science-review-v1';
   let reviewDomainPromise = null;
+  let scienceViewActive = false;
   let stateStorageLocked = false;
   let stateRecoveryRaw = null;
   let stateRecoveryReason = null;
@@ -1685,24 +1686,44 @@
     importButton.textContent='导入这组文献元数据到数据工作台 ↗';
     target.appendChild(importButton);
   }
+  function updateActiveTab(activeButton) {
+    document.querySelectorAll('#tabbar button[data-tab]').forEach(button => {
+      const active = button === activeButton;
+      button.classList.toggle('active', active);
+      if (active) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
+    });
+  }
   function activate() {
-    document.querySelectorAll('#tabbar button[data-tab]').forEach(button=>button.classList.toggle('active',button.dataset.tab==='science'));
+    scienceViewActive = true;
+    const scienceButton = document.querySelector('#tabbar button[data-tab="science"]');
+    if (scienceButton) updateActiveTab(scienceButton);
     const title = document.getElementById('navTitle');
     if (title) title.textContent = 'Penny Science Lab';
     render();
   }
   function restoreTab(button) {
-    document.querySelectorAll('#tabbar button[data-tab]').forEach(item=>item.classList.toggle('active',item===button));
+    scienceViewActive = false;
+    if (typeof window.go === 'function') {
+      window.go(button.dataset.tab);
+      return;
+    }
+    updateActiveTab(button);
     const title = document.getElementById('navTitle');
     if (title) title.textContent = button.textContent.trim();
   }
+  let navigationInitialized = false;
   function init() {
     const nav = document.getElementById('tabbar');
-    if (!nav || nav.querySelector('[data-tab="science"]')) return;
-    const button = document.createElement('button');
-    button.type = 'button'; button.dataset.tab = 'science';
-    button.innerHTML = '<span class="ico">🧪</span>科学平台';
-    nav.prepend(button);
+    if (!nav || navigationInitialized) return;
+    navigationInitialized = true;
+    let button = nav.querySelector('[data-tab="science"]');
+    if (!button) {
+      button = document.createElement('button');
+      button.type = 'button'; button.dataset.tab = 'science';
+      button.innerHTML = '<span class="ico">🧪</span>科学平台';
+      nav.prepend(button);
+    }
     const oldHome=nav.querySelector('button[data-tab="home"]');
     if(oldHome)oldHome.innerHTML='<span class="ico">🪐</span>天文';
     nav.addEventListener('click', event => {
@@ -1711,7 +1732,8 @@
       if (target.dataset.tab === 'science') {
         event.preventDefault(); event.stopImmediatePropagation();
         activate();
-      } else if (document.querySelector('.science-knowledge-platform')) {
+      } else if (scienceViewActive) {
+        event.preventDefault(); event.stopImmediatePropagation();
         restoreTab(target);
       }
     }, true);
@@ -1910,9 +1932,14 @@
         if(nextStatus)nextStatus.textContent='实验记录已保存到当前设备；尚未同步到其他设备。';
       }
     });
-    activate();
+    // Keep the existing astronomy home as the initial route; science opens only
+    // when its navigation item is selected.
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
-  window.PennyScienceHub = {activate,render,subjects,sources,searchResearch,relationships:DOMAIN.RELATIONSHIPS};
+  window.PennyScienceHub = {
+    activate, render, subjects, sources, searchResearch,
+    isActive: () => scienceViewActive,
+    relationships: DOMAIN.RELATIONSHIPS
+  };
 })();
