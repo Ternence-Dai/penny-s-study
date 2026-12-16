@@ -16,6 +16,7 @@ const artifactSource = fs.readFileSync('assets/js/science-learning-artifacts-v1.
 const attachmentSource = fs.readFileSync('assets/js/science-evidence-files-v1.js','utf8');
 const zipSource = fs.readFileSync('assets/js/science-zip-archive-v1.js','utf8');
 const motionLabSource = fs.readFileSync('assets/js/science-motion-lab-v1.js','utf8');
+const stoichiometryLabSource = fs.readFileSync('assets/js/science-stoichiometry-lab-v1.js','utf8');
 const css = fs.readFileSync('assets/css/science-knowledge-platform-v1.css','utf8');
 const dataWorkbenchSource = fs.readFileSync('assets/js/science-data-workbench-v1.js','utf8');
 const dataWorkbenchCss = fs.readFileSync('assets/css/science-data-workbench-v1.css','utf8');
@@ -30,6 +31,7 @@ assert.doesNotThrow(()=>new vm.Script(artifactSource,{filename:'science-learning
 assert.doesNotThrow(()=>new vm.Script(attachmentSource,{filename:'science-evidence-files-v1.js'}),'local evidence attachment store must parse');
 assert.doesNotThrow(()=>new vm.Script(zipSource,{filename:'science-zip-archive-v1.js'}),'portable ZIP backup module must parse');
 assert.doesNotThrow(()=>new vm.Script(motionLabSource,{filename:'science-motion-lab-v1.js'}),'interactive motion lab must parse');
+assert.doesNotThrow(()=>new vm.Script(stoichiometryLabSource,{filename:'science-stoichiometry-lab-v1.js'}),'interactive stoichiometry lab must parse');
 assert.doesNotThrow(()=>new vm.Script(dataWorkbenchSource,{filename:'science-data-workbench-v1.js'}),'local data workbench must parse');
 assert.ok(html.includes('Penny Science Lab · 全科学知识学习平台'),'document title must identify the new platform');
 assert.ok(html.includes('./assets/css/science-knowledge-platform-v1.css?v=20261215-learning-artifacts-v4'),'page must load the platform stylesheet');
@@ -38,6 +40,8 @@ assert.ok(html.includes('./assets/js/science-learning-artifacts-v1.js?v=20261215
 assert.ok(html.includes('./assets/js/science-knowledge-platform-v1.js?v=20261215-learning-artifacts-v4'),'page must load the platform module');
 assert.ok(html.includes('./assets/css/science-motion-lab-v1.css?v=20261216-motion-lab-v1'),'page must load the motion lab stylesheet');
 assert.ok(html.includes('./assets/js/science-motion-lab-v1.js?v=20261216-motion-lab-v1'),'page must load the motion lab before the platform UI');
+assert.ok(html.includes('./assets/css/science-stoichiometry-lab-v1.css?v=20261216-stoichiometry-lab-v1'),'page must load the stoichiometry lab stylesheet');
+assert.ok(html.includes('./assets/js/science-stoichiometry-lab-v1.js?v=20261216-stoichiometry-lab-v1'),'page must load the stoichiometry lab before the platform UI');
 assert.ok(html.includes('./assets/js/science-evidence-files-v1.js?v=20261215-evidence-files-v1'),'page must load the local attachment store before the platform UI');
 assert.ok(html.includes('./assets/js/science-zip-archive-v1.js?v=20261215-zip-archive-v1'),'page must load the offline ZIP archive module before the platform UI');
 assert.ok(html.includes('./assets/js/science-topic-evidence-v1.js?v=20261215-evidence-registry-v1'),'page must load the topic evidence registry before the platform UI');
@@ -50,6 +54,8 @@ assert.ok(worker.includes("'./assets/js/science-domain-v1.js?v=20261215-daily-pl
 assert.ok(worker.includes("'./assets/js/science-knowledge-platform-v1.js?v=20261215-learning-artifacts-v4'"),'science module must be precached');
 assert.ok(worker.includes("'./assets/css/science-motion-lab-v1.css?v=20261216-motion-lab-v1'"),'motion lab stylesheet must be precached');
 assert.ok(worker.includes("'./assets/js/science-motion-lab-v1.js?v=20261216-motion-lab-v1'"),'motion lab module must be precached');
+assert.ok(worker.includes("'./assets/css/science-stoichiometry-lab-v1.css?v=20261216-stoichiometry-lab-v1'"),'stoichiometry lab stylesheet must be precached');
+assert.ok(worker.includes("'./assets/js/science-stoichiometry-lab-v1.js?v=20261216-stoichiometry-lab-v1'"),'stoichiometry lab module must be precached');
 assert.ok(worker.includes("'./assets/js/science-topic-evidence-v1.js?v=20261215-evidence-registry-v1'"),'topic evidence registry must be precached');
 assert.ok(worker.includes("'./assets/js/science-practice-bank-v1.js?v=20261215-practice-bank-v2'"),'formative practice bank must be precached');
 assert.ok(worker.includes("'./assets/js/science-lesson-content-v1.js?v=20261215-lessons-v1'"),'full science lesson content must be precached for offline study');
@@ -57,7 +63,7 @@ assert.ok(worker.includes("'./assets/js/science-learning-artifacts-v1.js?v=20261
 assert.ok(worker.includes("'./assets/js/science-zip-archive-v1.js?v=20261215-zip-archive-v1'"),'offline ZIP backup module must be precached');
 assert.ok(worker.includes("'./assets/css/science-data-workbench-v1.css?v=20261215-data-workbench-v6'"),'data workbench stylesheet must be precached');
 assert.ok(worker.includes("'./assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v6'"),'data workbench module must be precached');
-assert.match(worker,/const CACHE_NAME = 'penny-study-shell-v68'/,'new offline shell version must invalidate stale platform shell');
+assert.match(worker,/const CACHE_NAME = 'penny-study-shell-v69'/,'new offline shell version must invalidate stale platform shell');
 assert.ok(worker.includes("'./src/domain/index.js?v=20261215-science-review-v1'"),'existing review scheduler must be cached for offline learning');
 assert.ok(worker.includes("'/src/domain/'"),'service worker must serve the local review domain path');
 assert.match(manifest.name,/Penny Science Lab/,'installable app name must reflect the cross-disciplinary platform');
@@ -125,6 +131,7 @@ assert.ok(js.includes('EVIDENCE.get(id)') && js.includes('skp-topic-evidence') &
 assert.ok(js.includes('renderTopicQuiz(id)') && js.includes('recordTopicQuizAttempt') && js.includes('skp-quiz-feedback'),'topic modal must run an answer-checked practice flow with a feedback panel');
 assert.ok(js.includes('renderTopicLesson(id)') && js.includes('skp-full-lesson') && js.includes('CURRICULUM /'),'subject and topic views must expose complete, structured course content');
 assert.ok(js.includes('MOTION_LAB.render()') && js.includes('MOTION_LAB.mount(modal)'),'mechanics lesson must render and mount the interactive motion lab');
+assert.ok(js.includes('STOICH_LAB.render()') && js.includes('STOICH_LAB.mount(modal)'),'reaction stoichiometry lesson must render and mount the calculator');
 const motionLabSandbox = {window:{}};
 vm.runInNewContext(motionLabSource,motionLabSandbox,{filename:'science-motion-lab-v1.js'});
 const motionLab = motionLabSandbox.window.PennyMotionLab;
@@ -132,6 +139,14 @@ assert.equal(motionLab.version,'1.0.0','motion lab module version must be explic
 const motionResult = motionLab.analyze([{time:0,position:0},{time:1,position:1.5},{time:2,position:6},{time:3,position:13.5}]);
 assert.ok(Math.abs(motionResult.acceleration-3)<1e-9,'motion lab must recover a known constant acceleration');
 assert.ok(motionLab.render().includes('data-motion-lab'),'mechanics lesson must expose the live local data-entry interface');
+const stoichiometrySandbox = {window:{}};
+vm.runInNewContext(stoichiometryLabSource,stoichiometrySandbox,{filename:'science-stoichiometry-lab-v1.js'});
+const stoichiometryLab = stoichiometrySandbox.window.PennyStoichiometryLab;
+assert.equal(stoichiometryLab.version,'1.0.0','stoichiometry lab version must be explicit');
+const stoichiometryResult = stoichiometryLab.analyze(stoichiometryLab.sampleInput());
+assert.equal(stoichiometryResult.limitingReagent,'A','known hydrogen/oxygen teaching fixture must identify the limiting input');
+assert.ok(Math.abs(stoichiometryResult.productMoles-stoichiometryResult.molesA)<1e-10,'theoretical product must follow the limiting stoichiometric extent');
+assert.ok(stoichiometryLab.render().includes('data-stoich-lab'),'chemistry lesson must expose the interactive stoichiometry form');
 const lessonSandbox = { window: {}, URL };
 vm.runInNewContext(lessonSource, lessonSandbox, { filename:'science-lesson-content-v1.js' });
 assert.equal(lessonSandbox.window.PennyScienceLessons.validate().valid,true,lessonSandbox.window.PennyScienceLessons.validate().errors.join(', '));
