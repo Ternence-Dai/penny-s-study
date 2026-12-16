@@ -135,15 +135,11 @@ assert.match(worker, /const CACHE_NAME = 'penny-study-shell-v\d+'/,
 assert.ok(worker.includes("'./assets/css/science-studio-shell-v1.css?v=20261216-studio-rebuild-v1'"),
   'offline shell must precache the dynamically loaded Science Studio stylesheet');
 assert.ok(studioRuntime.includes("./assets/css/science-studio-shell-v1.css?v=20261216-studio-rebuild-v1"),
-assert.ok(worker.includes("'./assets/js/science-wrong-answer-review-v1.js?v=20261216-wrong-answer-center-v1'"),
-  'offline shell must precache cross-subject wrong-answer review logic');
-assert.doesNotThrow(() => new vm.Script(wrongReviewRuntime, { filename: 'science-wrong-answer-review-v1.js' }),
-  'wrong-answer review logic must parse before offline launch');
-assert.ok(worker.includes("'./assets/js/science-wrong-answer-review-v1.js?v=20261216-wrong-answer-center-v1'"),
-  'offline shell must precache cross-subject wrong-answer review logic');
-assert.doesNotThrow(() => new vm.Script(wrongReviewRuntime, { filename: 'science-wrong-answer-review-v1.js' }),
-  'wrong-answer review logic must parse before offline launch');
   'Science Studio runtime must request its versioned stylesheet');
+assert.ok(worker.includes("'./assets/js/science-wrong-answer-review-v1.js?v=20261216-wrong-answer-center-v1'"),
+  'offline shell must precache cross-subject wrong-answer review logic');
+assert.doesNotThrow(() => new vm.Script(wrongReviewRuntime, { filename: 'science-wrong-answer-review-v1.js' }),
+  'wrong-answer review logic must parse before offline launch');
 assert.ok(worker.includes("'/src/domain/'"),
   'service worker must allow the local review domain module through its static asset policy');
 assert.ok(scienceRuntime.includes("import(REVIEW_DOMAIN_URL)"),
