@@ -1,0 +1,37 @@
+/* Original, offline-first SVG visual explanations embedded in every science lesson. */
+.skp-visual-lesson{display:grid;gap:0;margin:14px 0 18px;overflow:hidden;border:1px solid #355a70;border-radius:12px;background:#0e2434}
+.skp-visual-lesson__canvas{padding:10px;background:radial-gradient(ellipse at 50% 0%,rgba(38,92,112,.3),transparent 75%),#0b1c2b}
+.skp-visual-lesson__svg{display:block;width:100%;height:auto;min-height:180px;max-height:360px}
+.skp-v-background{fill:#0c2030}.skp-v-grid{fill:none;stroke:#315267;stroke-width:1;stroke-dasharray:3 6;opacity:.72}
+.skp-v-axis{fill:none;stroke:#9bb6c5;stroke-width:2}.skp-v-line,.skp-v-curve{fill:none;stroke:#7bd2c4;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.skp-v-point{fill:#f3c77e;stroke:#102c3a;stroke-width:2}.skp-v-measure,.skp-v-guide{fill:none;stroke:#f3c77e;stroke-width:2;stroke-dasharray:6 5}
+.skp-v-arrow{fill:none;stroke:#82d6c5;stroke-width:3;stroke-linecap:round;marker-end:url(#vf-arrow)}
+.skp-v-label{fill:#dcebf3;font:600 14px system-ui,sans-serif}.skp-v-label text{paint-order:stroke;stroke:#0c2030;stroke-width:3px;stroke-linejoin:round}
+.skp-v-panel{fill:#142f43;stroke:#42677c;stroke-width:1.5}.skp-v-node{fill:#1d4658;stroke:#80c9bd;stroke-width:2}
+.skp-v-band{fill:#4d9f9a;opacity:.34}.skp-v-interval{fill:none;stroke:#f4c77d;stroke-width:5;stroke-linecap:round}.skp-v-estimate{fill:none;stroke:#e8a86b;stroke-width:2;stroke-dasharray:5 5}
+.skp-v-trajectory{fill:none;stroke:#81d4c4;stroke-width:4;stroke-dasharray:9 6}.skp-v-ground{fill:none;stroke:#9cb8c5;stroke-width:3}
+.skp-v-system{fill:#17374a;stroke:#71c9ba;stroke-width:3}.skp-v-arrow--work{stroke:#e6a96b}
+.skp-v-molecule circle{fill:#183e52;stroke:#91d6c8;stroke-width:2}.skp-v-molecule text{fill:#edf7fb;font:700 14px system-ui,sans-serif;text-anchor:middle}.skp-v-bond{stroke:#b9d2de;stroke-width:4}
+.skp-v-wire{fill:none;stroke:#e2b36f;stroke-width:4}.skp-v-salt{fill:none;stroke:#83c6d4;stroke-width:10;stroke-linecap:round;opacity:.5}
+.skp-v-beaker{fill:none;stroke:#8eaebe;stroke-width:4}.skp-v-metal{fill:#a6aeb3;stroke:#e0d2b8;stroke-width:2}.skp-v-metal--cu{fill:#b96d4d}.skp-v-liquid{fill:#407d8a;opacity:.28}
+.skp-v-dna{fill:none;stroke:#8ecdc2;stroke-width:5;stroke-linecap:round}.skp-v-rna{fill:none;stroke:#efc37d;stroke-width:5;stroke-linecap:round}.skp-v-ribosome{fill:#28566a;stroke:#87cfc3;stroke-width:3}.skp-v-protein circle{fill:#e0a96e;stroke:#f0d9b3;stroke-width:1.5}
+.skp-v-pyramid{fill:#9cba70;fill-opacity:.42;stroke:#b3d58d;stroke-width:2}.skp-v-pyramid--mid{fill:#65a9a2;fill-opacity:.38;stroke:#8accc2}.skp-v-pyramid--base{fill:#c58d50;fill-opacity:.34;stroke:#e0b777}
+.skp-v-array rect{fill:#173b52;stroke:#6697ac;stroke-width:2}.skp-v-array rect:nth-child(6){fill:#286c66;stroke:#8ce1ce;stroke-width:3}
+.skp-v-train{stroke:#7bcbb8;stroke-width:7;stroke-linecap:round}.skp-v-validate{stroke:#e4bc75;stroke-width:7;stroke-linecap:round}.skp-v-test{stroke:#7ca9e0;stroke-width:7;stroke-linecap:round}
+.skp-v-arrow--solar{stroke:#f0c16e}.skp-v-atmosphere{fill:none;stroke:#76a9d0;stroke-width:14;opacity:.42}.skp-v-surface{fill:none;stroke:#89be8a;stroke-width:14}
+.skp-v-arrow--infrared{stroke:#e99d62}.skp-v-arrow--return{stroke:#eab16e}.skp-v-arrow--space{stroke:#80b5df}
+.skp-v-sun{fill:#f2c56f;stroke:#f7e1ab;stroke-width:3}.skp-v-satellite{fill:#5e9aab;stroke:#b3e3e7;stroke-width:2}
+.skp-v-scan{fill:none;stroke:#76b6d0;stroke-width:2;stroke-dasharray:6 5}.skp-v-pixels rect{fill:#387b66;stroke:#b0d4be;stroke-width:2}.skp-v-pixels rect:nth-child(3n){fill:#bb9a55}
+.skp-v-curve--stress{stroke:#e9b26e}.skp-v-node-box{fill:#173b50;stroke:#6db8b4;stroke-width:2}.skp-v-feedback{fill:none;stroke:#e3bb76;stroke-width:2.5;stroke-dasharray:7 5}
+.skp-v-orbit{fill:none;stroke:#71bdc7;stroke-width:3;stroke-dasharray:8 5}.skp-v-planet{fill:#86cbd0;stroke:#d1f0e8;stroke-width:2}.skp-v-sector{fill:#e5b66c;fill-opacity:.18;stroke:#e5b66c;stroke-width:1.5}
+.skp-v-main-sequence{fill:none;stroke:#82cfbd;stroke-width:18;stroke-linecap:round;opacity:.6}.skp-v-giants{fill:#d69e65;fill-opacity:.32;stroke:#e9bf88;stroke-width:2}.skp-v-white-dwarf{fill:#7da7dc;fill-opacity:.3;stroke:#a8c9ee;stroke-width:2}
+.skp-visual-lesson__caption{display:grid;gap:8px;padding:13px 15px 15px;border-top:1px solid #34556a;background:#102a3d}
+.skp-visual-lesson__eyebrow{color:#83d2c5;font-size:9px;font-weight:900;letter-spacing:.13em}.skp-visual-lesson__caption h5{margin:0;color:#e8f4f8;font-size:13px;line-height:1.5}
+.skp-visual-lesson__caption>p{margin:0;color:#b8ccd7;font-size:10px;line-height:1.8}
+.skp-visual-lesson__reading,.skp-visual-lesson__relation{display:grid;gap:5px;padding:9px 10px;border:1px solid #365b70;border-radius:8px;background:#0b2232}
+.skp-visual-lesson__reading strong,.skp-visual-lesson__relation strong{color:#a3d9d1;font-size:9px}.skp-visual-lesson__reading span{color:#c4d5de;font-size:9px;line-height:1.7}
+.skp-visual-lesson__relation code{display:block;color:#f0d29c;font-size:10px;line-height:1.7;white-space:normal;overflow-wrap:anywhere}
+.skp-visual-lesson__source{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:7px;color:#829fb1;font-size:8px;line-height:1.7}
+.skp-visual-lesson__source a{color:#8ad9d0;text-decoration:underline;text-underline-offset:3px}.skp-visual-lesson__source a:focus-visible{outline:3px solid #8ad9d0;outline-offset:3px}
+@media(max-width:600px){.skp-visual-lesson__canvas{padding:5px}.skp-visual-lesson__svg{min-height:145px}.skp-v-label{font-size:15px}.skp-visual-lesson__caption{padding:11px}.skp-visual-lesson__source{display:grid;justify-content:start}}
+@media(prefers-reduced-motion:reduce){.skp-visual-lesson *{transition:none!important;animation:none!important}}
