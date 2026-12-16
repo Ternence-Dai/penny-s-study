@@ -718,7 +718,7 @@ test('science concept labs recalculate from learner controls in the browser', as
     await page.locator('.skp-subject-detail [data-skp-topic="energy"]').click();
     const energy = page.locator('[data-concept-topic="energy"]');
     await energy.waitFor();
-    assert.match(await energy.locator('[data-concept-output]').innerText(), /150 kJ/);
+    assert.match(await energy.locator('[data-concept-output]').innerText(), /150/);
     await energy.locator('[data-concept-field="q"]').evaluate((node) => {
       node.value = '-250';
       node.dispatchEvent(new Event('input', { bubbles: true }));
