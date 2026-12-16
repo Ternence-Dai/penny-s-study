@@ -25,6 +25,7 @@ const requiredAssets = [
   './assets/css/nasa-exoplanet-explorer-v1.css?v=20261022-nasa-tap-v1',
   './assets/css/topic-mastery-map-v1.css?v=20261023-topic-map-v1',
   './assets/css/science-knowledge-platform-v1.css?v=20261216-lesson-progress-v1',
+  './assets/css/science-illustrated-lessons-v1.css?v=20261216-illustrated-v1',
   './assets/css/science-motion-lab-v1.css?v=20261216-motion-lab-v1',
   './assets/css/science-stoichiometry-lab-v1.css?v=20261216-stoichiometry-lab-v1',
   './assets/css/readability-accessibility-v10.css?v=20261021-v10',
@@ -34,6 +35,7 @@ const requiredAssets = [
   './assets/js/science-topic-evidence-v1.js?v=20261215-evidence-registry-v1',
   './assets/js/science-practice-bank-v1.js?v=20261215-practice-bank-v2',
   './assets/js/science-lesson-content-v1.js?v=20261215-lessons-v1',
+  './assets/js/science-visual-lessons-v1.js?v=20261216-illustrated-v1',
   './assets/js/science-lesson-progress-v1.js?v=20261216-lesson-progress-v1',
   './assets/js/science-learning-artifacts-v1.js?v=20261215-learning-artifacts-v1',
   './assets/js/science-evidence-files-v1.js?v=20261215-evidence-files-v1',
@@ -45,7 +47,7 @@ const requiredAssets = [
   './assets/js/reference-shell-v4-boot.js?v=20261216-science-workspace-guard-v1',
   './assets/js/science-motion-lab-v1.js?v=20261216-motion-lab-v1',
   './assets/js/science-stoichiometry-lab-v1.js?v=20261216-stoichiometry-lab-v1',
-  './assets/js/science-knowledge-platform-v1.js?v=20261216-science-workspace-navigation-v6',
+  './assets/js/science-knowledge-platform-v1.js?v=20261216-illustrated-lessons-v1',
   './assets/js/nasa-exoplanet-explorer-v1.js?v=20261022-nasa-tap-v1',
   './assets/js/workspace-v5.js?v=20261019-v52',
   './assets/css/astronomy-classroom-v3.css?v=20261022-classroom-v5-workspace-v1',
@@ -101,7 +103,7 @@ for (const icon of manifest.icons) {
 // and precaching alone would not fix the install check.
 assert.ok(worker.includes("'.png'"),
   'service worker static-asset allowlist must cover PNG icons so precached icons are served cache-first');
-assert.match(worker, /const CACHE_NAME = 'penny-study-shell-v74'/,
+assert.match(worker, /const CACHE_NAME = 'penny-study-shell-v75'/,
   'install-prompt asset change must invalidate the previous offline shell cache');
 assert.ok(worker.includes('request.method !== \'GET\''),
   'service worker must not intercept mutations');

@@ -19,6 +19,7 @@
   const EVIDENCE = window.PennyScienceEvidence;
   const PRACTICE = window.PennySciencePractice;
   const LESSONS = window.PennyScienceLessons;
+  const VISUAL_LESSONS = window.PennyScienceVisualLessons;
   const LESSON_PROGRESS = window.PennyScienceLessonProgress;
   const ARTIFACTS = window.PennyScienceArtifacts;
   const EVIDENCE_FILES = window.PennyScienceEvidenceFiles;
@@ -1296,6 +1297,7 @@
       return '<section class="skp-full-lesson skp-full-lesson--missing" role="alert"><h4>课程内容尚未建立</h4><p>该主题当前没有结构化课程，不能用简介或完成标记代替教学内容。</p></section>';
     }
     const objectives = lesson.objectives.map(item => '<li>'+escapeHtml(item)+'</li>').join('');
+    const visualUi = VISUAL_LESSONS && typeof VISUAL_LESSONS.render === 'function' ? VISUAL_LESSONS.render(topicId) : '';
     const progress = LESSON_PROGRESS
       ? LESSON_PROGRESS.get(topicId, lesson.sections.length)
       : {completedSections:[], complete:false, locked:true, reason:'章节进度模块未加载。'};
@@ -1327,6 +1329,7 @@
       '<header class="skp-lesson-header"><div><span class="skp-eyebrow">FULL LESSON / '+escapeHtml(LESSONS.version)+'</span><h4>'+escapeHtml(lesson.title)+'</h4></div><span class="skp-lesson-duration">'+escapeHtml(lesson.duration)+'</span></header>'+
       '<div class="skp-lesson-objectives"><strong>本课学习目标</strong><ul>'+objectives+'</ul>'+
       '<small>难度：'+escapeHtml(lesson.level)+' · 学习内容版本：'+escapeHtml(LESSONS.version)+' · 状态：待学科审校</small></div>'+
+      visualUi+
       progressUi+
       '<div class="skp-lesson-body">'+sections+'</div>'+
       '<section class="skp-lesson-example"><span class="skp-eyebrow">WORKED EXAMPLE / 逐步推导</span><h5>'+escapeHtml(example.title)+'</h5><p class="skp-lesson-question">'+escapeHtml(example.question)+'</p><ol>'+example.steps.map(step=>'<li>'+escapeHtml(step)+'</li>').join('')+'</ol><p class="skp-lesson-result"><strong>结论：</strong>'+escapeHtml(example.result)+'</p></section>'+

@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'penny-study-shell-v74';
+const CACHE_NAME = 'penny-study-shell-v75';
 const APP_SHELL = [
   './',
   './index.html',
@@ -15,6 +15,7 @@ const APP_SHELL = [
   './assets/css/topic-mastery-map-v1.css?v=20261023-topic-map-v1',
   './assets/css/learning-workflow-v1.css?v=20261211-workflow-v1',
   './assets/css/science-knowledge-platform-v1.css?v=20261216-lesson-progress-v1',
+  './assets/css/science-illustrated-lessons-v1.css?v=20261216-illustrated-v1',
   './assets/css/science-motion-lab-v1.css?v=20261216-motion-lab-v1',
   './assets/css/science-stoichiometry-lab-v1.css?v=20261216-stoichiometry-lab-v1',
   './assets/css/science-data-workbench-v1.css?v=20261215-data-workbench-v6',
@@ -40,13 +41,14 @@ const APP_SHELL = [
   './assets/js/science-topic-evidence-v1.js?v=20261215-evidence-registry-v1',
   './assets/js/science-practice-bank-v1.js?v=20261215-practice-bank-v2',
   './assets/js/science-lesson-content-v1.js?v=20261215-lessons-v1',
+  './assets/js/science-visual-lessons-v1.js?v=20261216-illustrated-v1',
   './assets/js/science-lesson-progress-v1.js?v=20261216-lesson-progress-v1',
   './assets/js/science-learning-artifacts-v1.js?v=20261215-learning-artifacts-v1',
   './assets/js/science-evidence-files-v1.js?v=20261215-evidence-files-v1',
   './assets/js/science-zip-archive-v1.js?v=20261215-zip-archive-v1',
   './assets/js/science-motion-lab-v1.js?v=20261216-motion-lab-v1',
   './assets/js/science-stoichiometry-lab-v1.js?v=20261216-stoichiometry-lab-v1',
-  './assets/js/science-knowledge-platform-v1.js?v=20261216-science-workspace-navigation-v6',
+  './assets/js/science-knowledge-platform-v1.js?v=20261216-illustrated-lessons-v1',
   './assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v6'
 ];
 const PRECACHED_URLS = new Set(APP_SHELL.map(asset => new URL(asset, self.location.href).href));
