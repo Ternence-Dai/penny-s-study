@@ -34,7 +34,7 @@ test('NASA GISTEMP parser reads the official two-line CSV layout and ignores inc
 
 test('NASA GISTEMP parser validates field schema, chronology, numerical values and payload bounds', () => {
   assert.throws(() => climate.parseCsv('not NASA data\n' + header + '\n' + fixture(10).split('\n').slice(2).join('\n')), /识别/);
-  assert.throws(() => climate.parseCsv('Land-Ocean: Global Means\nYear,Jan,Feb\n1880,0,0'), /缺少/);
+  assert.throws(() => climate.parseCsv('Land-Ocean: Global Means\nYear,Jan,Feb\n1880,0,0\n' + 'padding,for,size,validation\n'.repeat(8)), /缺少/);
   assert.throws(() => climate.parseCsv(['Land-Ocean: Global Means',header,row(1880,'0.1'),row(1880,'0.2')].join('\n')), /递增/);
   assert.throws(() => climate.parseCsv(['Land-Ocean: Global Means',header,row(1880,'99'),...Array.from({length:9},(_,i)=>row(1881+i,'0.1'))].join('\n')), /不合理/);
   assert.throws(() => climate.parseCsv('x'), /为空或超过/);
