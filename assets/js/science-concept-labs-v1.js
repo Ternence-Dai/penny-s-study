@@ -84,7 +84,7 @@
       '<label>总体标准差 σ <strong data-concept-value="sigma">10</strong><input type="range" min="1" max="20" step="0.5" value="10" data-concept-field="sigma"></label>';
     return shell('抽样分布与标准误', 'INTERACTIVE LAB / STATISTICS',
       '拖动样本量与总体标准差，观察样本均值的不确定性如何变化。图中的钟形曲线表示样本均值分布的正态近似。',
-      controls, '', '这里假定独立随机抽样且总体标准差已知。±1.96×标准误是约 95% 的正态近似区间，不是所有小样本场景都适用的 t 区间。');
+      controls, renderOutput('statistics', calculate('statistics', {n:30,sigma:10})), '这里假定独立随机抽样且总体标准差已知。±1.96×标准误是约 95% 的正态近似区间，不是所有小样本场景都适用的 t 区间。');
   }
 
   function renderEnergy() {
@@ -92,7 +92,7 @@
       '<label>系统对外做功 W（kJ）<strong data-concept-value="w">100</strong><input type="range" min="-1000" max="1000" step="25" value="100" data-concept-field="w"></label>';
     return shell('热力学第一定律：能量收支', 'INTERACTIVE LAB / THERMODYNAMICS',
       '明确系统边界，再改变热量与功的方向和大小。约定 Q＞0 表示热量进入系统，W＞0 表示系统对外做功。',
-      controls, '', '模型使用 ΔU = Q − W。正负号取决于所声明的符号约定；这里的数值是教学输入，不代表任何设备的实测热量或功。');
+      controls, renderOutput('energy', calculate('energy', {q:250,w:100})), '模型使用 ΔU = Q − W。正负号取决于所声明的符号约定；这里的数值是教学输入，不代表任何设备的实测热量或功。');
   }
 
   function renderMl() {
@@ -100,7 +100,7 @@
       '<label class="skp-concept-lab-check"><input type="checkbox" data-concept-field="leakage"> 演示预处理数据泄漏</label>';
     return shell('数据划分与数据泄漏', 'INTERACTIVE LAB / MACHINE LEARNING',
       '观察训练、验证、测试三部分如何分配。样本总数固定为 1,000 条仅用于说明比例；切换泄漏开关，查看错误的数据处理顺序。',
-      controls, '', '本实验不生成模型准确率，也不暗示某种划分比例永远最佳。时间序列、分组数据和类别不平衡任务需要采用相应的划分策略。');
+      controls, renderOutput('ml', calculate('ml', {trainPct:70,leakage:false})), '本实验不生成模型准确率，也不暗示某种划分比例永远最佳。时间序列、分组数据和类别不平衡任务需要采用相应的划分策略。');
   }
 
   function renderSystems() {
@@ -108,7 +108,7 @@
       '<label>观察时刻 t（s）<strong data-concept-value="time">8</strong><input type="range" min="0" max="60" step="1" value="8" data-concept-field="time"></label>';
     return shell('一阶系统阶跃响应', 'INTERACTIVE LAB / SYSTEM DYNAMICS',
       '改变时间常数与观察时刻，观察标准化输出接近稳态值的过程。模型适用于理想的一阶、无延迟、无超调响应。',
-      controls, '', '时间常数 τ 对应约 63.2% 的最终变化量；约 3τ 达到 95%。实际温控系统可能存在纯滞后、非线性、饱和和多时间常数。');
+      controls, renderOutput('systems', calculate('systems', {tau:8,time:8})), '时间常数 τ 对应约 63.2% 的最终变化量；约 3τ 达到 95%。实际温控系统可能存在纯滞后、非线性、饱和和多时间常数。');
   }
 
   function normalChart(result) {
@@ -138,7 +138,7 @@
     const qPositive = result.q >= 0;
     const wPositive = result.w >= 0;
     const q1 = qPositive ? 34 : 215, q2 = qPositive ? 215 : 34;
-    const w1 = wPositive ? 586 : 405, w2 = wPositive ? 405 : 586;
+    const w1 = wPositive ? 405 : 586, w2 = wPositive ? 586 : 405;
     return '<svg class="skp-concept-chart" viewBox="0 0 620 210" role="img" aria-labelledby="skp-energy-title skp-energy-desc">' +
       '<title id="skp-energy-title">系统边界与能量传递方向</title><desc id="skp-energy-desc">中间矩形为研究系统，左侧箭头表示热量传递方向，右侧箭头表示功的传递方向，方向随参数正负改变。</desc>' +
       '<defs><marker id="skp-energy-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" class="skp-concept-arrowhead"/></marker></defs>' +
@@ -203,7 +203,7 @@
         ? '<div class="skp-concept-lab-warning" role="alert">⚠ ' + result.warning + '</div>'
         : '<div class="skp-concept-lab-success">' + result.warning + '</div>';
       return '<div class="skp-concept-lab-metrics skp-concept-lab-metrics--three"><article><span>训练集</span><strong>' + result.train + '</strong><small>' + result.trainPct + '%</small></article><article><span>验证集</span><strong>' + result.validation + '</strong><small>' + fmt(result.validationPct,1) + '%</small></article><article><span>测试集</span><strong>' + result.test + '</strong><small>' + fmt(result.testPct,1) + '%</small></article></div>' +
-        mlDiagram(result) + warning + '<p class="skp-concept-lab-explain">记录总数：' + result.total +。'；三组互斥且完整覆盖所有记录。改变比例会改变可用于拟合、调参和最终评估的数据量，但不能只凭比例判断模型质量。</p>';
+        mlDiagram(result) + warning + '<p class="skp-concept-lab-explain">记录总数：' + result.total + '；三组互斥且完整覆盖所有记录。改变比例会改变可用于拟合、调参和最终评估的数据量，但不能只凭比例判断模型质量。</p>';
     }
     if (topicId === 'systems') {
       return '<div class="skp-concept-lab-metrics"><article><span>当前输出</span><strong>' + fmt(result.percent,1) + '%</strong><small>相对最终变化量</small></article><article><span>63.2% 响应时间</span><strong>' + result.time63 + '</strong><small>τ（s）</small></article><article><span>约 95% 响应时间</span><strong>' + result.time95 + '</strong><small>3τ（s）</small></article></div>' +
@@ -266,7 +266,7 @@
     topicIds: TOPICS,
     calculate,
     render: renderForTopic,
-    renderOutput
+    renderOutput,
+    mount
   });
-  root.PennyScienceConceptLabs.mount = mount;
 })(typeof window !== 'undefined' ? window : globalThis);
