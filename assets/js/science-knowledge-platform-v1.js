@@ -860,6 +860,17 @@
     const p = progress();
     const total = allTopics().length;
     const percent = total ? Math.round(p.completed.length / total * 100) : 0;
+    const visualHighlights = subjects.map(subject => {
+      const topic = subject.topics[0];
+      const figure = topic && VISUAL_LESSONS && typeof VISUAL_LESSONS.get === 'function'
+        ? VISUAL_LESSONS.get(topic.id) : null;
+      const visual = figure && typeof VISUAL_LESSONS.render === 'function'
+        ? VISUAL_LESSONS.render(topic.id) : '';
+      if (!topic || !figure || !visual) return '';
+      return '<article class="studio-visual-card"><header><span>' + escapeHtml(subject.name) + '</span><strong>' +
+        escapeHtml(topic.name) + '</strong></header>' + visual +
+        '<button type="button" data-skp-topic="' + escapeHtml(topic.id) + '">进入完整图解课程 ↗</button></article>';
+    }).join('');
     root.innerHTML = '<div class="science-knowledge-platform">'+
       '<header class="skp-hero"><div class="skp-hero-copy"><span class="skp-eyebrow">PENNY SCIENCE LAB / OPEN KNOWLEDGE NETWORK</span>'+
       '<h2>把好奇心，变成<br><em>可验证的科学能力。</em></h2>'+
@@ -869,13 +880,13 @@
       '<section class="skp-stats" aria-label="学习概况"><article><span>知识主题</span><strong>'+total+'</strong><small>8 个学科领域 · 可持续扩展</small></article><article><span>已完成主题</span><strong>'+p.completed.length+'</strong><small>本设备保存 · 不虚构学习记录</small></article><article><span>学习覆盖率</span><strong>'+percent+'%</strong><small>按已完成主题计算</small></article><article><span>开放数据源</span><strong>'+sources.length+'</strong><small>外部来源 · 许可逐项核对</small></article></section>'+
       '<section class="skp-section" id="skp-subjects"><div class="skp-section-heading"><div><span class="skp-eyebrow">01 / KNOWLEDGE ATLAS</span><h3>跨学科知识地图</h3><p>从基础概念出发，连接数学方法、自然规律、工程应用和前沿研究。</p></div><span class="skp-section-index">8 DOMAINS</span></div>'+
       '<div class="skp-subject-grid">'+subjects.map(subject=>'<article class="skp-subject skp-'+subject.color+'"><div class="skp-subject-top"><span class="skp-subject-icon">'+subject.icon+'</span><span>'+escapeHtml(subject.group)+'</span></div><h4>'+escapeHtml(subject.name)+'</h4><p>'+escapeHtml(subject.summary)+'</p><div class="skp-subject-bottom"><span>'+subject.topics.length+' 个入门主题</span><button type="button" data-skp-subject="'+subject.id+'">打开知识路径 →</button></div></article>').join('')+'</div></section>'+
-      '<section class="skp-section skp-learning-path"><div class="skp-section-heading"><div><span class="skp-eyebrow">02 / LEARNING SCIENCE</span><h3>一条真正有效的学习闭环</h3><p>把学习过程拆成可观察、可复盘的动作，而不是只累计浏览时长。</p></div></div>'+
+      '<section class="skp-section studio-visual-atlas" id="skp-visual-atlas"><div class="skp-section-heading"><div><span class="skp-eyebrow">02 / ILLUSTRATED KNOWLEDGE</span><h3>先看图，再理解科学</h3><p>精选八大学科的核心知识图解。每幅图都附有读图指引、关键关系和来源状态；图解是原创概念示意，不冒充实测数据或教材原图。</p></div><span class="skp-section-index">8 VISUAL LESSONS</span></div><div class="studio-visual-grid">'+visualHighlights+'</div></section>'+\n      '<section class="skp-section skp-learning-path"><div class="skp-section-heading"><div><span class="skp-eyebrow">03 / LEARNING SCIENCE</span><h3>一条真正有效的学习闭环</h3><p>把学习过程拆成可观察、可复盘的动作，而不是只累计浏览时长。</p></div></div>'+
       '<div class="skp-cycle">'+[['01','提出问题','把模糊好奇心转成可回答的问题'],['02','建立模型','阅读教材、定义变量与核心概念'],['03','主动回忆','不看答案，先解释、推导或作答'],['04','实验验证','用模拟器、代码或真实数据检验'],['05','间隔复习','按遗忘与掌握情况安排复习'],['06','公开成果','记录方法、数据、误差与结论']].map((item,i)=>'<article><b>'+item[0]+'</b><strong>'+item[1]+'</strong><p>'+item[2]+'</p>'+(i<5?'<i aria-hidden="true">→</i>':'')+'</article>').join('')+'</div></section>'+
-      '<section class="skp-section" id="skp-research"><div class="skp-section-heading"><div><span class="skp-eyebrow">03 / RESEARCH DISCOVERY</span><h3>连接全球科研知识</h3><p>通过 OpenAlex 检索真实学术作品元数据；文献摘要与结论需回到原文核查。</p></div><span class="skp-open-label">OPENALEX · CC0 METADATA</span></div>'+
+      '<section class="skp-section" id="skp-research"><div class="skp-section-heading"><div><span class="skp-eyebrow">04 / RESEARCH DISCOVERY</span><h3>连接全球科研知识</h3><p>通过 OpenAlex 检索真实学术作品元数据；文献摘要与结论需回到原文核查。</p></div><span class="skp-open-label">OPENALEX · CC0 METADATA</span></div>'+
       '<form class="skp-research-form" id="skp-research-form"><label for="skp-research-query">搜索研究主题、论文关键词或科学问题</label><div><input id="skp-research-query" type="search" maxlength="160" placeholder="例如：solid state batteries / climate change / cell biology" required><button type="submit">检索科研文献 ↗</button></div><small>直接访问 OpenAlex 公共 API；无登录密钥。网络不可用时，仍可使用下方开放资源目录。</small></form><div id="skp-research-results" class="skp-research-results" aria-live="polite"><div class="skp-empty">输入一个科学问题，开始发现相关研究。</div></div></section>'+
-      '<section class="skp-section"><div class="skp-section-heading"><div><span class="skp-eyebrow">04 / OPEN DATA & VIRTUAL LABS</span><h3>从数据到实验</h3><p>不是只读知识：连接可下载、可分析、可重复验证的开放科学资源。</p></div></div>'+
+      '<section class="skp-section"><div class="skp-section-heading"><div><span class="skp-eyebrow">05 / OPEN DATA & VIRTUAL LABS</span><h3>从数据到实验</h3><p>不是只读知识：连接可下载、可分析、可重复验证的开放科学资源。</p></div></div>'+
       '<div class="skp-source-grid">'+sources.map(source=>'<a class="skp-source" href="'+escapeHtml(source.url)+'" target="_blank" rel="noopener noreferrer"><span>'+escapeHtml(source.kind)+'</span><strong>'+escapeHtml(source.name)+'</strong><p>'+escapeHtml(source.desc)+'</p><small>'+escapeHtml(source.license)+'</small><b>访问资源 ↗</b></a>').join('')+'</div></section>'+
-      '<section class="skp-section skp-integrity"><div><span class="skp-eyebrow">05 / EVIDENCE & INTEGRITY</span><h3>科学学习，必须尊重证据。</h3><p>16 个入门主题已登记学习目标、参考来源、内容版本与来源检查日期；当前全部明确标记为“待人工审核”。来源链接不代表本平台正文和练习已经逐条核验。生成式 AI 的建议与已审校知识分开呈现；模型答案不自动成为标准答案。</p></div><ul><li>区分事实、假设、模型与观点</li><li>数据保留原始出处和许可信息</li><li>动态数据标注时间、单位和口径</li><li>实验结论报告误差与可重复性</li></ul></section>'+
+      '<section class="skp-section skp-integrity"><div><span class="skp-eyebrow">06 / EVIDENCE & INTEGRITY</span><h3>科学学习，必须尊重证据。</h3><p>16 个入门主题已登记学习目标、参考来源、内容版本与来源检查日期；当前全部明确标记为“待人工审核”。来源链接不代表本平台正文和练习已经逐条核验。生成式 AI 的建议与已审校知识分开呈现；模型答案不自动成为标准答案。</p></div><ul><li>区分事实、假设、模型与观点</li><li>数据保留原始出处和许可信息</li><li>动态数据标注时间、单位和口径</li><li>实验结论报告误差与可重复性</li></ul></section>'+
       '<footer class="skp-footer">PENNY SCIENCE LAB · 本地学习进度保存在当前浏览器设备 · 外部数据按来源许可使用</footer></div>';
     // Own subject navigation on the button itself. Do not rely on a page-level
     // delegated click handler: the legacy app also has global navigation handlers.
