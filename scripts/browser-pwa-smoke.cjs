@@ -225,10 +225,10 @@ const fs = require('node:fs');
     await scienceTab.evaluate(node => node.click());
     await page.waitForSelector('#view .science-knowledge-platform');
     await page.waitForFunction(() => !!document.querySelector('#view [data-skp-subject="physics"]'));
-    await page.locator('#view [data-skp-subject="physics"]').evaluate(node => node.click());
+    await page.locator('#view [data-skp-subject="physics"]').click({ force: true });
     await page.waitForSelector('#view .skp-subject-detail');
     await page.waitForFunction(() => !!document.querySelector('.skp-subject-detail [data-skp-topic="mechanics"]'));
-    await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').evaluate(node => node.click());
+    await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').click({ force: true });
     await page.waitForSelector('.skp-modal [data-motion-lab]');
     const motionHeading = await page.locator('.skp-motion-head h5').innerText();
     if (!motionHeading.includes('运动学数据实验台')) throw new Error('Mechanics course did not mount the interactive motion lab');
@@ -286,9 +286,9 @@ const fs = require('node:fs');
 
     // Exercise the actual chemistry course UI, including limiting-reagent and measured-yield analysis.
     await page.waitForFunction(() => !!document.querySelector('#view [data-skp-subject="chemistry"]'));
-    await page.locator('#view [data-skp-subject="chemistry"]').evaluate(node => node.click());
+    await page.locator('#view [data-skp-subject="chemistry"]').click({ force: true });
     await page.waitForFunction(() => !!document.querySelector('.skp-subject-detail [data-skp-topic="reactions"]'));
-    await page.locator('.skp-subject-detail [data-skp-topic="reactions"]').evaluate(node => node.click());
+    await page.locator('.skp-subject-detail [data-skp-topic="reactions"]').click({ force: true });
     await page.waitForSelector('.skp-modal [data-stoich-lab]');
     if (!(await page.locator('.skp-stoich-head h5').innerText()).includes('反应计量与限量试剂实验台')) {
       throw new Error('Chemistry reaction lesson did not mount the interactive stoichiometry lab');
