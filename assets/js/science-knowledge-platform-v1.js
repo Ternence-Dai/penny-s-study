@@ -1687,9 +1687,9 @@
         restoreTab(target);
       }
     }, true);
-    // Route subject navigation in the capture phase so earlier legacy view handlers
-    // cannot swallow the click before the science curriculum listener sees it.
-    document.addEventListener('click', event => {
+    // Intercept subject navigation at Window capture, before any legacy document-level
+    // capture listeners can consume the event.
+    window.addEventListener('click', event => {
       const target = event.target && typeof event.target.closest === 'function'
         ? event.target.closest('[data-skp-subject]') : null;
       if (!target) return;
