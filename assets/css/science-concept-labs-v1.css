@@ -41,6 +41,8 @@
 .skp-concept-split-test{fill:#688fc1}
 .skp-concept-split-label{fill:#081c27!important;font-size:11px!important;font-weight:900}
 .skp-concept-flow-line{stroke:#9ebdc9;stroke-width:1.5;fill:none}
+.skp-concept-pipeline-good{fill:#aee0d1!important;font-size:10px!important;font-weight:750}
+.skp-concept-pipeline-warning{fill:#ffbd9d!important;font-size:10px!important;font-weight:850}
 .skp-concept-current-point{fill:#f1c17b;stroke:#18394a;stroke-width:2}
 .skp-concept-lab-explain,.skp-concept-lab-equation{margin:0;padding:11px;border:1px solid #365b68;border-radius:8px;background:#102a38;color:#c8dfe4;font-size:10px;line-height:1.8}
 .skp-concept-lab-equation{font:11px/1.8 ui-monospace,monospace;color:#e8d2a8}
