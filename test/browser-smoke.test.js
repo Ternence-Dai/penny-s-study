@@ -216,12 +216,16 @@ test('science topic knowledge check renders and records formative feedback', asy
   try {
     await page.locator('#tabbar button[data-tab="science"]').click();
     await page.waitForSelector('.science-knowledge-platform');
+    assert.equal(await page.locator('#skp-visual-atlas .studio-visual-card').count(), 8,
+      'science home must show eight subject-specific illustrated lesson cards');
+    assert.equal(await page.locator('#skp-visual-atlas [data-skp-visual-topic]').count(), 8,
+      'home visual atlas must render eight real topic explainers');
     await page.locator('[data-skp-subject="physics"]').click();
     await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').click();
     await page.waitForSelector('.skp-topic-evidence');
     await page.waitForSelector('[data-skp-topic-quiz]');
-    await page.waitForSelector('[data-skp-visual-topic="mechanics"]');
-    const visualLesson = page.locator('[data-skp-visual-topic="mechanics"]');
+    await page.getByRole('dialog').locator('[data-skp-visual-topic="mechanics"]').waitFor();
+    const visualLesson = page.getByRole('dialog').locator('[data-skp-visual-topic="mechanics"]');
     assert.match(await visualLesson.innerText(), /如何读图/);
     assert.match(await visualLesson.innerText(), /关键关系/);
     assert.match(await visualLesson.innerText(), /抛体运动/);
