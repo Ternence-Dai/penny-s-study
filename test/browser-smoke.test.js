@@ -688,3 +688,66 @@ test('complete ZIP backup packages portfolio metadata and original IndexedDB att
     await context.close();
   }
 });
+
+
+test('science concept labs recalculate from learner controls in the browser', async (t) => {
+  const session = await openWorkbench(t);
+  if (!session) return;
+  const { context, page } = session;
+  try {
+    await page.locator('#tabbar button[data-tab="science"]').click();
+    await page.waitForSelector('.science-knowledge-platform');
+
+    await page.locator('[data-skp-subject="math"]').click();
+    await page.locator('.skp-subject-detail [data-skp-topic="statistics"]').click();
+    const stats = page.locator('[data-concept-topic="statistics"]');
+    await stats.waitFor();
+    assert.match(await stats.innerText(), /抽样分布与标准误/);
+    assert.equal(await stats.locator('svg[role="img"][aria-labelledby="skp-stats-chart-title skp-stats-chart-desc"]').count(), 1);
+    await stats.locator('[data-concept-field="n"]').evaluate((node) => {
+      node.value = '80';
+      node.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await page.waitForFunction(() =>
+      document.querySelector('[data-concept-topic="statistics"] [data-concept-output]')
+        ?.textContent.includes('1.118')
+    );
+
+    await page.locator('.skp-modal-close').click();
+    await page.locator('[data-skp-subject="physics"]').click();
+    await page.locator('.skp-subject-detail [data-skp-topic="energy"]').click();
+    const energy = page.locator('[data-concept-topic="energy"]');
+    await energy.waitFor();
+    assert.match(await energy.locator('[data-concept-output]').innerText(), /150 kJ/);
+    await energy.locator('[data-concept-field="q"]').evaluate((node) => {
+      node.value = '-250';
+      node.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await page.waitForFunction(() =>
+      document.querySelector('[data-concept-topic="energy"] [data-concept-output]')
+        ?.textContent.includes('-350 kJ')
+    );
+
+    await page.locator('.skp-modal-close').click();
+    await page.locator('[data-skp-subject="computer"]').click();
+    await page.locator('.skp-subject-detail [data-skp-topic="ml"]').click();
+    const ml = page.locator('[data-concept-topic="ml"]');
+    await ml.waitFor();
+    await ml.locator('[data-concept-field="leakage"]').check();
+    await page.waitForFunction(() =>
+      document.querySelector('[data-concept-topic="ml"] [data-concept-output]')
+        ?.textContent.includes('数据泄漏')
+    );
+
+    await page.locator('.skp-modal-close').click();
+    await page.locator('[data-skp-subject="engineering"]').click();
+    await page.locator('.skp-subject-detail [data-skp-topic="systems"]').click();
+    const systems = page.locator('[data-concept-topic="systems"]');
+    await systems.waitFor();
+    assert.match(await systems.locator('[data-concept-output]').innerText(), /63.2%/);
+    assert.equal(await systems.locator('svg[role="img"][aria-labelledby="skp-system-title skp-system-desc"]').count(), 1);
+    assertClean(session);
+  } finally {
+    await context.close();
+  }
+});
