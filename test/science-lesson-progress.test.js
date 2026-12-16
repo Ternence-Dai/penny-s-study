@@ -77,5 +77,5 @@ test('lesson progress UI and PWA shell are wired to real chapter controls', () =
   assert.match(ui, /data-skp-course-progress/);
   assert.match(html, /science-lesson-progress-v1\.js\?v=20261216-lesson-progress-v1/);
   assert.match(worker, /science-lesson-progress-v1\.js\?v=20261216-lesson-progress-v1/);
-  assert.match(worker, /penny-study-shell-v76/);
+  assert.match(worker, /penny-study-shell-v77/);
 });
