@@ -829,9 +829,11 @@
     // Own subject navigation on the button itself. Do not rely on a page-level
     // delegated click handler: the legacy app also has global navigation handlers.
     root.querySelectorAll('[data-skp-subject]').forEach(button => {
+      button.dataset.skpSubjectHandler = 'bound';
       button.onclick = event => {
         event.preventDefault();
         event.stopImmediatePropagation();
+        button.dataset.skpSubjectClick = 'received';
         try {
           showSubject(button.dataset.skpSubject);
         } catch (error) {
@@ -1560,10 +1562,11 @@
   }
   function showSubject(id) {
     const subject = subjects.find(item=>item.id===id);
-    if (!subject) return;
+    if (!subject) throw new Error('Unknown science subject id: '+String(id));
     const root = document.getElementById('view');
-    const section = root && root.querySelector('#skp-subjects');
-    if (!section) return;
+    if (!root) throw new Error('Science view root #view is missing.');
+    const section = root.querySelector('#skp-subjects');
+    if (!section) throw new Error('Science subject map #skp-subjects is missing from the active view.');
     const old = root.querySelector('.skp-subject-detail');
     if (old && old.dataset.skpSubjectId === id) {
       old.scrollIntoView({behavior:'auto',block:'start'});

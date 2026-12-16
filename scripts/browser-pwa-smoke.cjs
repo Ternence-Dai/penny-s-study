@@ -253,17 +253,28 @@ const fs = require('node:fs');
       return rect.width > 0 && rect.height > 0 && style.visibility !== 'hidden' && style.display !== 'none';
     });
     if (!physicsButtonVisible) throw new Error('Physics subject button is not visibly interactive');
+    const physicsBinding = await physicsButton.evaluate(node => ({
+      handler: typeof node.onclick,
+      bound: node.dataset.skpSubjectHandler || null,
+      subject: node.dataset.skpSubject
+    }));
     await physicsButton.evaluate(node => node.click());
     await page.waitForFunction(() => {
       const detail = document.querySelector('#view .skp-subject-detail');
-      return !!(detail && (detail.dataset.skpSubjectId === 'physics' || detail.querySelector('[data-skp-subject-error]')));
-    });
+      const button = document.querySelector('#view [data-skp-subject="physics"]');
+      return !!(detail || button?.dataset.skpSubjectClick === 'received' ||
+        document.querySelector('#view [data-skp-subject-error]'));
+    }, { timeout: 8000 });
     const courseEntryState = await page.evaluate(() => ({
       active: window.PennyScienceHub && window.PennyScienceHub.isActive(),
+      activeTab: document.querySelector('#tabbar button.active')?.dataset.tab || null,
       detailSubject: document.querySelector('#view .skp-subject-detail')?.dataset.skpSubjectId || null,
       topicButtons: [...document.querySelectorAll('.skp-subject-detail [data-skp-topic]')].map(node => node.dataset.skpTopic),
-      subjectError: document.querySelector('[data-skp-subject-error]')?.dataset.skpSubjectError || null,
-      subjectNotice: document.querySelector('[data-skp-subject-error]')?.textContent || null,
+      subjectClick: document.querySelector('#view [data-skp-subject="physics"]')?.dataset.skpSubjectClick || null,
+      subjectHandler: document.querySelector('#view [data-skp-subject="physics"]')?.dataset.skpSubjectHandler || null,
+      subjectError: document.querySelector('#view [data-skp-subject-error]')?.dataset.skpSubjectError || null,
+      subjectNotice: document.querySelector('#view [data-skp-subject-error]')?.textContent || null,
+      physicsBinding,
       physicsButton: document.querySelector('#view [data-skp-subject="physics"]')?.outerHTML || null
     }));
     if (courseEntryState.subjectError || !courseEntryState.topicButtons.includes('mechanics')) {
@@ -1005,7 +1016,7 @@ const fs = require('node:fs');
         './assets/js/science-motion-lab-v1.js?v=20261216-motion-lab-v1',
         './assets/css/science-stoichiometry-lab-v1.css?v=20261216-stoichiometry-lab-v1',
         './assets/js/science-stoichiometry-lab-v1.js?v=20261216-stoichiometry-lab-v1',
-        './assets/js/science-knowledge-platform-v1.js?v=20261216-science-workspace-navigation-v4'
+        './assets/js/science-knowledge-platform-v1.js?v=20261216-science-workspace-navigation-v5'
       ];
       const assets = await Promise.all(required.map(async path => ({
         path,
