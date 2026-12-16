@@ -901,6 +901,7 @@ test('remote sensing, materials and stellar lessons respond to exploration contr
     await materials.waitFor();
     assert.equal(await materials.locator('svg[aria-labelledby="skp-material-title skp-material-desc"]').count(), 1);
     assert.match(await materials.locator('[data-concept-output]').innerText(), /1\.000/);
+    const initialGrains = await materials.locator('.skp-material-grain').count();
     await materials.locator('[data-concept-field="grainSize"]').evaluate(node => {
       node.value = '10';
       node.dispatchEvent(new Event('input', { bubbles: true }));
@@ -909,6 +910,8 @@ test('remote sensing, materials and stellar lessons respond to exploration contr
       document.querySelector('[data-concept-topic="materials"] [data-concept-output]')
         ?.textContent.includes('1.414')
     );
+    assert.ok(await materials.locator('.skp-material-grain').count() > initialGrains,
+      'grain cells must visibly increase as the modeled grain size becomes finer');
     await materials.locator('[data-concept-field="porosity"]').evaluate(node => {
       node.value = '20';
       node.dispatchEvent(new Event('input', { bubbles: true }));
