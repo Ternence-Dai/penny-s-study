@@ -35,11 +35,11 @@
     const coefficientA = numeric(input.coefficientA, '反应物 A 化学计量系数', { min: 1, max: MAX_COEFFICIENT, integer: true });
     const coefficientB = numeric(input.coefficientB, '反应物 B 化学计量系数', { min: 1, max: MAX_COEFFICIENT, integer: true });
     const coefficientProduct = numeric(input.coefficientProduct, '产物化学计量系数', { min: 1, max: MAX_COEFFICIENT, integer: true });
-    const massA = numeric(input.massA, '反应物 A 质量（g）', { min: 0, max: MAX_MASS_G });
-    const massB = numeric(input.massB, '反应物 B 质量（g）', { min: 0, max: MAX_MASS_G });
-    const molarMassA = numeric(input.molarMassA, '反应物 A 摩尔质量（g/mol）', { min: 0, max: MAX_MOLAR_MASS });
-    const molarMassB = numeric(input.molarMassB, '反应物 B 摩尔质量（g/mol）', { min: 0, max: MAX_MOLAR_MASS });
-    const molarMassProduct = numeric(input.molarMassProduct, '产物摩尔质量（g/mol）', { min: 0, max: MAX_MOLAR_MASS });
+    const massA = numeric(input.massA, '反应物 A 质量（g）', { min: 0.000001, max: MAX_MASS_G });
+    const massB = numeric(input.massB, '反应物 B 质量（g）', { min: 0.000001, max: MAX_MASS_G });
+    const molarMassA = numeric(input.molarMassA, '反应物 A 摩尔质量（g/mol）', { min: 0.000001, max: MAX_MOLAR_MASS });
+    const molarMassB = numeric(input.molarMassB, '反应物 B 摩尔质量（g/mol）', { min: 0.000001, max: MAX_MOLAR_MASS });
+    const molarMassProduct = numeric(input.molarMassProduct, '产物摩尔质量（g/mol）', { min: 0.000001, max: MAX_MOLAR_MASS });
     if (massA <= 0 || massB <= 0) throw new RangeError('两种反应物的初始质量必须大于零。');
     if (molarMassA <= 0 || molarMassB <= 0 || molarMassProduct <= 0) {
       throw new RangeError('所有摩尔质量都必须大于零。');
