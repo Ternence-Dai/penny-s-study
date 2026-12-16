@@ -22,9 +22,11 @@ const css = fs.readFileSync('assets/css/science-knowledge-platform-v1.css','utf8
 const stoichiometryLabCss = fs.readFileSync('assets/css/science-stoichiometry-lab-v1.css','utf8');
 const dataWorkbenchSource = fs.readFileSync('assets/js/science-data-workbench-v1.js','utf8');
 const dataWorkbenchCss = fs.readFileSync('assets/css/science-data-workbench-v1.css','utf8');
+const referenceShellSource = fs.readFileSync('assets/js/reference-shell-v4-boot.js','utf8');
 const manifest = JSON.parse(fs.readFileSync('manifest.webmanifest','utf8'));
 
 assert.doesNotThrow(()=>new vm.Script(js,{filename:'science-knowledge-platform-v1.js'}),'science platform module must parse');
+assert.doesNotThrow(()=>new vm.Script(referenceShellSource,{filename:'reference-shell-v4-boot.js'}),'reference shell boot module must parse');
 assert.doesNotThrow(()=>new vm.Script(domainSource,{filename:'science-domain-v1.js'}),'science domain module must parse');
 assert.doesNotThrow(()=>new vm.Script(evidenceSource,{filename:'science-topic-evidence-v1.js'}),'topic evidence registry must parse');
 assert.doesNotThrow(()=>new vm.Script(practiceSource,{filename:'science-practice-bank-v1.js'}),'topic practice bank must parse');
@@ -39,6 +41,9 @@ assert.doesNotThrow(()=>new vm.Script(dataWorkbenchSource,{filename:'science-dat
 assert.ok(html.includes('Penny Science Lab · 全科学知识学习平台'),'document title must identify the new platform');
 assert.ok(html.includes('./assets/css/science-knowledge-platform-v1.css?v=20261216-lesson-progress-v1'),'page must load the platform stylesheet');
 assert.ok(html.includes('./assets/js/science-domain-v1.js?v=20261215-daily-plan-v1'),'page must load the domain module');
+assert.ok(html.includes('./assets/js/reference-shell-v4-boot.js?v=20261216-science-workspace-guard-v1'),'page must load the science-aware reference shell');
+assert.ok(referenceShellSource.includes('window.PennyScienceHub.isActive()'),'delayed astronomy shell must not replace an active science workspace');
+assert.ok(referenceShellSource.indexOf('window.PennyScienceHub.isActive()') < referenceShellSource.indexOf('target.innerHTML = html'),'reference shell must check science ownership before replacing #view');
 assert.ok(html.includes('./assets/js/science-lesson-progress-v1.js?v=20261216-lesson-progress-v1'),'page must load chapter progress before the lesson UI');
 assert.ok(worker.includes("'./assets/js/science-lesson-progress-v1.js?v=20261216-lesson-progress-v1'"),'offline shell must precache the chapter progress module');
 assert.ok(html.includes('./assets/js/science-learning-artifacts-v1.js?v=20261215-learning-artifacts-v1'),'page must load the learning artifact model before the platform');
@@ -68,7 +73,7 @@ assert.ok(worker.includes("'./assets/js/science-learning-artifacts-v1.js?v=20261
 assert.ok(worker.includes("'./assets/js/science-zip-archive-v1.js?v=20261215-zip-archive-v1'"),'offline ZIP backup module must be precached');
 assert.ok(worker.includes("'./assets/css/science-data-workbench-v1.css?v=20261215-data-workbench-v6'"),'data workbench stylesheet must be precached');
 assert.ok(worker.includes("'./assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v6'"),'data workbench module must be precached');
-assert.match(worker,/const CACHE_NAME = 'penny-study-shell-v73'/,'chapter progress assets must invalidate stale platform shell');
+assert.match(worker,/const CACHE_NAME = 'penny-study-shell-v74'/,'chapter progress assets must invalidate stale platform shell');
 assert.ok(worker.includes("'./src/domain/index.js?v=20261215-science-review-v1'"),'existing review scheduler must be cached for offline learning');
 assert.ok(worker.includes("'/src/domain/'"),'service worker must serve the local review domain path');
 assert.match(manifest.name,/Penny Science Lab/,'installable app name must reflect the cross-disciplinary platform');

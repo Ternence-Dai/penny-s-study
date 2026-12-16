@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'penny-study-shell-v73';
+const CACHE_NAME = 'penny-study-shell-v74';
 const APP_SHELL = [
   './',
   './index.html',
@@ -32,7 +32,7 @@ const APP_SHELL = [
   './assets/js/pwa-install-prompt.js',
   './assets/js/legacy-app.js?v=20261216-science-route-ownership-v1',
   './assets/js/astronomy-classroom-v3.js?v=20261023-topic-map-v1',
-  './assets/js/reference-shell-v4-boot.js?v=20261022-reference-v6',
+  './assets/js/reference-shell-v4-boot.js?v=20261216-science-workspace-guard-v1',
   './assets/js/nasa-exoplanet-explorer-v1.js?v=20261022-nasa-tap-v1',
   './assets/js/workspace-v5.js?v=20261019-v52',
   './src/domain/index.js?v=20261215-science-review-v1',

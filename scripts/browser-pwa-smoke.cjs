@@ -1016,6 +1016,7 @@ const fs = require('node:fs');
         './assets/js/workspace-v5.js?v=20261019-v52',
         './assets/css/science-knowledge-platform-v1.css?v=20261216-lesson-progress-v1',
         './assets/js/science-lesson-progress-v1.js?v=20261216-lesson-progress-v1',
+        './assets/js/reference-shell-v4-boot.js?v=20261216-science-workspace-guard-v1',
         './assets/js/science-learning-artifacts-v1.js?v=20261215-learning-artifacts-v1',
         './assets/js/science-evidence-files-v1.js?v=20261215-evidence-files-v1',
         './assets/js/science-zip-archive-v1.js?v=20261215-zip-archive-v1',
