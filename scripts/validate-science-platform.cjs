@@ -8,6 +8,7 @@ const path = require('node:path');
 const html = fs.readFileSync('index.html','utf8');
 const worker = fs.readFileSync('service-worker.js','utf8');
 const js = fs.readFileSync('assets/js/science-knowledge-platform-v1.js','utf8');
+const visualSource = fs.readFileSync('assets/js/science-visual-lessons-v1.js','utf8');
 const domainSource = fs.readFileSync('assets/js/science-domain-v1.js','utf8');
 const evidenceSource = fs.readFileSync('assets/js/science-topic-evidence-v1.js','utf8');
 const practiceSource = fs.readFileSync('assets/js/science-practice-bank-v1.js','utf8');
@@ -26,6 +27,7 @@ const referenceShellSource = fs.readFileSync('assets/js/reference-shell-v4-boot.
 const manifest = JSON.parse(fs.readFileSync('manifest.webmanifest','utf8'));
 
 assert.doesNotThrow(()=>new vm.Script(js,{filename:'science-knowledge-platform-v1.js'}),'science platform module must parse');
+assert.doesNotThrow(()=>new vm.Script(visualSource,{filename:'science-visual-lessons-v1.js'}),'science visual lesson module must parse');
 assert.doesNotThrow(()=>new vm.Script(referenceShellSource,{filename:'reference-shell-v4-boot.js'}),'reference shell boot module must parse');
 assert.doesNotThrow(()=>new vm.Script(domainSource,{filename:'science-domain-v1.js'}),'science domain module must parse');
 assert.doesNotThrow(()=>new vm.Script(evidenceSource,{filename:'science-topic-evidence-v1.js'}),'topic evidence registry must parse');
@@ -40,6 +42,10 @@ assert.doesNotThrow(()=>new vm.Script(stoichiometryLabSource,{filename:'science-
 assert.doesNotThrow(()=>new vm.Script(dataWorkbenchSource,{filename:'science-data-workbench-v1.js'}),'local data workbench must parse');
 assert.ok(html.includes('Penny Science Lab · 全科学知识学习平台'),'document title must identify the new platform');
 assert.ok(html.includes('./assets/css/science-knowledge-platform-v1.css?v=20261216-lesson-progress-v1'),'page must load the platform stylesheet');
+assert.ok(html.includes('./assets/css/science-illustrated-lessons-v1.css?v=20261216-illustrated-v1'),'page must load the illustrated lesson stylesheet');
+assert.ok(html.includes('./assets/js/science-visual-lessons-v1.js?v=20261216-illustrated-v1') && worker.includes("'./assets/js/science-visual-lessons-v1.js?v=20261216-illustrated-v1'"),'visual figures must be loaded online and precached offline');
+assert.ok(visualSource.includes('DNA —转录→ mRNA —翻译→ 多肽链') && visualSource.includes('一阶阶跃响应') && visualSource.includes('NDVI ='),'visual figures must cover core concepts across the disciplines');
+assert.ok(js.includes('VISUAL_LESSONS.render(topicId)') && js.includes('visualUi+'),'every structured topic lesson must render its own visual explanation before the lesson text');
 assert.ok(html.includes('./assets/js/science-domain-v1.js?v=20261215-daily-plan-v1'),'page must load the domain module');
 assert.ok(html.includes('./assets/js/reference-shell-v4-boot.js?v=20261216-science-workspace-guard-v1'),'page must load the science-aware reference shell');
 assert.ok(referenceShellSource.includes('window.PennyScienceHub.isActive()'),'delayed astronomy shell must not replace an active science workspace');
