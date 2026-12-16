@@ -60,3 +60,48 @@ test('climate case presents the baseline, units, source provenance and no fabric
   assert.match(html, /官方 CSV 下载与字段说明/);
   assert.doesNotMatch(html, /1880,.*-0\.19/);
 });
+
+
+test('verified NASA data is retained locally and reused when a later request is offline', async () => {
+  const storage = {
+    values: new Map(),
+    getItem(key) { return this.values.has(key) ? this.values.get(key) : null; },
+    setItem(key, value) { this.values.set(key, String(value)); }
+  };
+  function mountWithFetch(fetchImpl) {
+    const handlers = {};
+    const button = { disabled: false };
+    const status = { textContent: '' };
+    const output = { innerHTML: '' };
+    const root = {
+      dataset: {},
+      addEventListener(name, handler) { handlers[name] = handler; },
+      querySelector(selector) {
+        if (selector === '[data-gistemp-status]') return status;
+        if (selector === '[data-gistemp-output]') return output;
+        if (selector === '[data-gistemp-load]') return button;
+        return null;
+      }
+    };
+    const isolated = { window: {}, localStorage: storage, fetch: fetchImpl };
+    vm.runInNewContext(source, isolated);
+    isolated.window.PennyClimateCase.mount({ querySelector: () => root });
+    return {
+      root, button, status, output,
+      click: () => handlers.click({ target: { closest: selector => selector === '[data-gistemp-load]' ? button : null } })
+    };
+  }
+
+  const first = mountWithFetch(async () => ({ ok: true, text: async () => fixture(10) }));
+  await first.click();
+  const stored = JSON.parse(storage.getItem('penny-gistemp-cache-v1'));
+  assert.equal(stored.source, 'NASA GISS GISTEMP v4');
+  assert.equal(stored.version, 1);
+  assert.match(first.status.textContent, /1880—1889/);
+
+  const second = mountWithFetch(async () => { throw new Error('offline'); });
+  await second.click();
+  assert.match(second.status.textContent, /网络不可用，已使用此前成功校验的本机数据缓存/);
+  assert.match(second.output.innerHTML, /1889/);
+  assert.match(second.output.innerHTML, /本地缓存/);
+});
