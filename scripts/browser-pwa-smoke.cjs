@@ -226,7 +226,15 @@ const fs = require('node:fs');
     await scienceTab.evaluate(node => node.click());
     await page.waitForSelector('#view .science-knowledge-platform');
     await page.waitForFunction(() => !!document.querySelector('#view [data-skp-subject="physics"]'));
-    await page.locator('#view [data-skp-subject="physics"]').click({ force: true });
+    const physicsButton = page.locator('#view [data-skp-subject="physics"]');
+    await physicsButton.waitFor({ state: 'visible' });
+    const physicsButtonVisible = await physicsButton.evaluate(node => {
+      const rect = node.getBoundingClientRect();
+      const style = getComputedStyle(node);
+      return rect.width > 0 && rect.height > 0 && style.visibility !== 'hidden' && style.display !== 'none';
+    });
+    if (!physicsButtonVisible) throw new Error('Physics subject button is not visibly interactive');
+    await physicsButton.evaluate(node => node.click());
     await page.waitForFunction(() => {
       const detail = document.querySelector('#view .skp-subject-detail');
       return !!(detail && (detail.dataset.skpSubjectId === 'physics' || detail.querySelector('[data-skp-subject-error]')));
