@@ -116,6 +116,12 @@
     return value.toFixed(digits === undefined ? 2 : digits);
   }
 
+  function escapeHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, character =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]
+    );
+  }
+
   function makePath(points) {
     const segments = [];
     let segment = [];
@@ -205,7 +211,7 @@
       '<div class="skp-gistemp-chart-wrap">' + renderChart(series, selectedIndex) + '</div>' +
       '<div class="skp-gistemp-year-control"><label for="skp-gistemp-year">选择年份</label><input id="skp-gistemp-year" type="range" min="0" max="' + (series.length - 1) + '" step="1" value="' + selectedIndex + '" data-gistemp-index><strong data-gistemp-selected-year>' + selected.year + '</strong></div>' +
       '<p class="skp-gistemp-readout" data-gistemp-selected-value aria-live="polite">所选年份的年度异常为 <strong>' + format(selected.anomalyC, 2) + ' °C</strong>；5 年滑动均值为 <strong>' + format(rollingAverage(series, selectedIndex, 5), 2) + ' °C</strong>。</p>' +
-      '<p class="skp-gistemp-retrieved">本次读取时间：' + retrievedAt + '。只显示 NASA 已发布年度 J-D 数值的完整年度；当前未完成年度的 “***” 不参与年度均值。</p>';
+      '<p class="skp-gistemp-retrieved">本次读取时间：' + escapeHtml(retrievedAt) + '。只显示 NASA 已发布年度 J-D 数值的完整年度；当前未完成年度的 “***” 不参与年度均值。</p>';
   }
 
   function persistDataset(csv, dataset) {
@@ -229,7 +235,7 @@
       if (!raw || raw.length > 300 * 1024) return null;
       const entry = JSON.parse(raw);
       if (!entry || entry.version !== 1 || entry.source !== 'NASA GISS GISTEMP v4' ||
-          typeof entry.csv !== 'string' || typeof entry.retrievedAt !== 'string' ||
+          typeof entry.csv !== 'string' || typeof entry.retrievedAt !== 'string' || entry.retrievedAt.length > 64 ||
           !Number.isFinite(entry.retrievedAtMs)) return null;
       return {
         series: parseCsv(entry.csv),
