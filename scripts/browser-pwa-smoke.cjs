@@ -351,7 +351,7 @@ const fs = require('node:fs');
       throw new Error('Expand-all control did not reveal all course explanations, example and practice content');
     }
     await textToggle.click();
-    if (await page.locator('.skp-modal details[open]').count() !== 0 ||
+    if (await page.locator(allCourseDetails).count() !== 0 ||
         (await textToggle.innerText()) !== '展开全部文字') {
       throw new Error('Collapse-all control did not restore the visual-first reading layout');
     }
