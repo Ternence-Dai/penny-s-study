@@ -279,12 +279,13 @@ const fs = require('node:fs');
       subjectHandler: document.querySelector('#view [data-skp-subject="physics"]')?.dataset.skpSubjectHandler || null,
       subjectError: document.querySelector('#view [data-skp-subject-error]')?.dataset.skpSubjectError || null,
       subjectNotice: document.querySelector('#view [data-skp-subject-error]')?.textContent || null,
-      physicsBinding,
       physicsButton: document.querySelector('#view [data-skp-subject="physics"]')?.outerHTML || null
     }));
     if (courseEntryState.subjectError || !courseEntryState.topicButtons.includes('mechanics')) {
       throw new Error('Physics course cards did not render: ' + JSON.stringify({
         ...courseEntryState,
+        physicsBinding,
+        clickResult,
         pageErrors,
         consoleMessages: consoleMessages.slice(-12)
       }));
