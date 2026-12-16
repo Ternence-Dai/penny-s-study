@@ -52,6 +52,8 @@ test('rendered output diagrams retain accessible titles and avoid external data 
   assert.match(labs.renderOutput('statistics', labs.calculate('statistics', {})), /role="img" aria-labelledby="skp-stats-chart-title/);
   assert.match(labs.renderOutput('energy', labs.calculate('energy', {})), /role="img" aria-labelledby="skp-energy-title/);
   assert.match(labs.renderOutput('ml', labs.calculate('ml', {})), /role="img" aria-labelledby="skp-ml-title/);
+  assert.match(labs.renderOutput('ml', labs.calculate('ml', {leakage:true})), /错误路径：先用全部数据 fit 预处理器/);
+  assert.match(labs.renderOutput('ml', labs.calculate('ml', {leakage:false})), /正确路径：先切分/);
   assert.match(labs.renderOutput('systems', labs.calculate('systems', {})), /role="img" aria-labelledby="skp-system-title/);
   for (const topicId of labs.topicIds) {
     assert.doesNotMatch(labs.renderOutput(topicId, labs.calculate(topicId, {})), /https?:\/\//);
