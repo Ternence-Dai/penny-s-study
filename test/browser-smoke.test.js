@@ -220,6 +220,15 @@ test('science topic knowledge check renders and records formative feedback', asy
     await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').click();
     await page.waitForSelector('.skp-topic-evidence');
     await page.waitForSelector('[data-skp-topic-quiz]');
+    await page.waitForSelector('[data-skp-visual-topic="mechanics"]');
+    const visualLesson = page.locator('[data-skp-visual-topic="mechanics"]');
+    assert.match(await visualLesson.innerText(), /如何读图/);
+    assert.match(await visualLesson.innerText(), /关键关系/);
+    assert.match(await visualLesson.innerText(), /抛体运动/);
+    assert.equal(await visualLesson.locator('svg[role="img"]').count(), 1,
+      'mechanics lesson must render one accessible, original SVG explainer');
+    assert.match(await visualLesson.locator('svg').getAttribute('aria-labelledby'), /skp-visual-title-mechanics/);
+
     assert.match(await page.locator('.skp-topic-evidence').innerText(), /待人工审核/);
     assert.match(await page.locator('.skp-topic-evidence').innerText(), /OpenStax/);
     assert.match(await page.locator('.skp-topic-quiz').innerText(), /合力保持不变/);
