@@ -10,7 +10,7 @@
   const base = root.PennyScienceConceptLabs;
   if (!base) throw new Error('前置科学交互实验模块必须先加载。');
 
-  const NEW_TOPICS = Object.freeze(['cell', 'ecosystem', 'algorithms', 'climate']);
+  const NEW_TOPICS = Object.freeze(['cell', 'ecosystem', 'algorithms', 'climate', 'remote', 'materials', 'stars']);
   const TOPICS = Object.freeze(Array.from(base.topicIds).concat(NEW_TOPICS));
   const DNA_TEMPLATE = 'ATGGAATTTTAA'; // synthetic coding-strand teaching sequence, 5′→3′
   const DNA_BASES = Object.freeze(['A', 'C', 'G', 'T']);
@@ -204,11 +204,185 @@
     };
   }
 
+
+  function calculateRemote(input) {
+    const values = input && typeof input === 'object' ? input : {};
+    const redReflectance = clamp(number(values.redReflectance, 8), 0, 60);
+    const nirReflectance = clamp(number(values.nirReflectance, 55), 0, 90);
+    const sum = redReflectance + nirReflectance;
+    const ndvi = sum === 0 ? 0 : (nirReflectance - redReflectance) / sum;
+    const interpretation = ndvi >= 0.6 ? '较高植被指数（教学阈值）'
+      : ndvi >= 0.2 ? '中等植被指数（教学阈值）'
+      : ndvi >= -0.1 ? '低植被指数（教学阈值）'
+      : '负值区间（教学阈值）';
+    return { redReflectance, nirReflectance, ndvi, interpretation };
+  }
+
+  function calculateMaterials(input) {
+    const values = input && typeof input === 'object' ? input : {};
+    const grainSize = clamp(number(values.grainSize, 20), 5, 80);
+    const porosity = clamp(number(values.porosity, 0), 0, 30);
+    // Dimensionless classroom trend model, normalized at 20 µm / 0% porosity.
+    const relativeStrengthIndex = Math.sqrt(20 / grainSize) * Math.pow(1 - porosity / 100, 2);
+    return {
+      grainSize, porosity, relativeStrengthIndex,
+      grainColumns: Math.round(clamp(140 / grainSize, 3, 10)),
+      poreCount: Math.round(porosity * 0.55)
+    };
+  }
+
+  function calculateStars(input) {
+    const values = input && typeof input === 'object' ? input : {};
+    const massSolar = clamp(number(values.massSolar, 1), 0.5, 2);
+    // Approximate main-sequence scaling around solar-type stars, not a full stellar model.
+    const luminositySolar = Math.pow(massSolar, 3.5);
+    const radiusSolar = Math.pow(massSolar, 0.8);
+    const temperatureK = 5772 * Math.pow(luminositySolar / Math.pow(radiusSolar, 2), 0.25);
+    const mainSequenceLifetimeGyr = 10 / Math.pow(massSolar, 2.5);
+    return { massSolar, luminositySolar, radiusSolar, temperatureK, mainSequenceLifetimeGyr };
+  }
+
+  function remoteInterpretationClass(ndvi) {
+    return ndvi >= 0.6 ? 'skp-remote-pixel--dense'
+      : ndvi >= 0.2 ? 'skp-remote-pixel--mixed'
+      : ndvi >= -0.1 ? 'skp-remote-pixel--sparse'
+      : 'skp-remote-pixel--negative';
+  }
+
+  function renderRemote() {
+    const controls =
+      '<label>红光反射率<strong data-concept-value="redReflectance">8.0%</strong><input type="range" min="0" max="60" step="1" value="8" data-concept-field="redReflectance"></label>' +
+      '<label>近红外反射率<strong data-concept-value="nirReflectance">55.0%</strong><input type="range" min="0" max="90" step="1" value="55" data-concept-field="nirReflectance"></label>';
+    return shell('遥感光谱：从反射率识别地表差异', 'INTERACTIVE LAB / REMOTE SENSING',
+      '调整同一像元的红光与近红外反射率，观察 NDVI 如何变化。绿色植被通常吸收较多红光、反射较多近红外，但单一指数不能代替完整地物分类。',
+      controls, renderRemoteOutput(calculateRemote({})),
+      '本实验使用人为设定的教学反射率，不是卫星实测像元。NDVI=(近红外−红光)/(近红外+红光)；界面中的区间标签仅用于帮助理解，阈值会随传感器、季节、地表和处理流程变化。' +
+      sourceLink('https://www.usgs.gov/landsat-missions/landsat-normalized-difference-vegetation-index','USGS：Landsat NDVI'));
+  }
+
+  function renderRemoteOutput(result) {
+    const redWidth = result.redReflectance * 4.4;
+    const nirWidth = result.nirReflectance * 4.4;
+    const ndviPct = (result.ndvi + 1) * 50;
+    return '<div class="skp-concept-lab-metrics skp-concept-lab-metrics--three">' +
+      '<article><span>当前 NDVI</span><strong>' + fmt(result.ndvi,3) + '</strong><small>范围 −1 至 +1</small></article>' +
+      '<article><span>红光反射</span><strong>' + fmt(result.redReflectance,1) + '%</strong><small>可见光波段示例</small></article>' +
+      '<article><span>近红外反射</span><strong>' + fmt(result.nirReflectance,1) + '%</strong><small>近红外波段示例</small></article></div>' +
+      '<svg class="skp-concept-chart skp-remote-chart" viewBox="0 0 680 250" role="img" aria-labelledby="skp-remote-title skp-remote-desc">' +
+      '<title id="skp-remote-title">红光与近红外反射率及 NDVI 指数</title><desc id="skp-remote-desc">两条水平柱分别显示当前教学像元的红光和近红外反射率，底部指数标尺显示 NDVI 所在区间。</desc>' +
+      '<text x="24" y="30">教学像元反射率</text><text x="24" y="70">红光</text><rect x="130" y="50" width="440" height="24" rx="6" class="skp-remote-track"/><rect x="130" y="50" width="' + redWidth + '" height="24" rx="6" class="skp-remote-red"/><text x="600" y="68" text-anchor="end">' + fmt(result.redReflectance,1) + '%</text>' +
+      '<text x="24" y="116">近红外</text><rect x="130" y="96" width="440" height="24" rx="6" class="skp-remote-track"/><rect x="130" y="96" width="' + nirWidth + '" height="24" rx="6" class="skp-remote-nir"/><text x="600" y="114" text-anchor="end">' + fmt(result.nirReflectance,1) + '%</text>' +
+      '<text x="24" y="160">NDVI 指数刻度</text><rect x="130" y="146" width="440" height="14" rx="7" class="skp-remote-track"/><rect x="130" y="146" width="' + (440 * ndviPct / 100) + '" height="14" rx="7" class="skp-remote-index"/><path d="M' + (130 + 440 * ndviPct / 100) + ' 140V170" stroke="#fff0c8" stroke-width="2"/><text x="130" y="190">−1</text><text x="350" y="190" text-anchor="middle">0</text><text x="570" y="190" text-anchor="end">+1</text>' +
+      '<rect x="488" y="205" width="86" height="30" rx="7" class="' + remoteInterpretationClass(result.ndvi) + '"/><text x="24" y="225" class="skp-concept-chart-caption">判读结果：' + result.interpretation + '</text></svg>' +
+      '<p class="skp-concept-lab-equation">NDVI = (NIR − Red) / (NIR + Red) = (' + fmt(result.nirReflectance,1) + ' − ' + fmt(result.redReflectance,1) + ') / (' + fmt(result.nirReflectance + result.redReflectance,1) + ') = ' + fmt(result.ndvi,3) + '。</p>' +
+      '<p class="skp-concept-lab-explain">当前像元落在“' + result.interpretation + '”区间。水体、裸土、云、阴影和混合像元可能产生重叠指数；应结合波段、空间分辨率、季节和地面验证一起解释。</p>';
+  }
+
+  function renderMaterials() {
+    const controls =
+      '<label>平均晶粒尺寸<strong data-concept-value="grainSize">20.0 µm</strong><input type="range" min="5" max="80" step="1" value="20" data-concept-field="grainSize"></label>' +
+      '<label>孔隙率<strong data-concept-value="porosity">0%</strong><input type="range" min="0" max="30" step="1" value="0" data-concept-field="porosity"></label>';
+    return shell('材料微观组织：晶粒边界与孔隙', 'INTERACTIVE LAB / MATERIALS SCIENCE',
+      '改变晶粒尺寸与孔隙率，观察微观组织示意和相对强度趋势。把微观结构变化与宏观性能联系起来，而不是只记材料名称。',
+      controls, renderMaterialsOutput(calculateMaterials({})),
+      '这是无量纲教学趋势模型：以 20 µm、0% 孔隙为相对指数 1；仅示意 Hall–Petch 区间内晶粒细化趋势和孔隙的简化折减。它不是 MPa 实测值、材料牌号数据库或设计许用值；真实性能还受成分、相组成、加工、温度、载荷与缺陷形貌影响。' +
+      sourceLink('https://www.nist.gov/programs-projects/materials-genome-initiative','NIST：Materials Genome Initiative'));
+  }
+
+  function grainMarkup(columns, poreCount) {
+    const width = 520;
+    const height = 190;
+    const cell = width / columns;
+    const rowStep = cell * 0.82;
+    const rows = Math.max(1, Math.floor((height - cell * 0.45) / rowStep) + 1);
+    const grains = [];
+    for (let row = 0; row < rows; row += 1) {
+      for (let column = 0; column < columns; column += 1) {
+        const cx = 18 + cell / 2 + column * cell + (row % 2 ? cell / 2 : 0);
+        const cy = 18 + cell * 0.45 + row * rowStep;
+        const points = [];
+        for (let point = 0; point < 6; point += 1) {
+          const angle = (Math.PI / 3) * point;
+          points.push((cx + cell * 0.49 * Math.cos(angle)).toFixed(1) + ',' + (cy + cell * 0.45 * Math.sin(angle)).toFixed(1));
+        }
+        grains.push('<polygon points="' + points.join(' ') + '" class="skp-material-grain"/>');
+      }
+    }
+    const pores = [];
+    for (let index = 0; index < poreCount; index += 1) {
+      const x = 26 + ((index * 83 + 29) % 510);
+      const y = 20 + ((index * 47 + 13) % 150);
+      pores.push('<circle cx="' + x + '" cy="' + y + '" r="' + (2.5 + (index % 3)) + '" class="skp-material-pore"/>');
+    }
+    return grains.join('') + pores.join('');
+  }
+
+  function renderMaterialsOutput(result) {
+    const relativePercent = clamp(result.relativeStrengthIndex / 2 * 100, 0, 100);
+    return '<div class="skp-concept-lab-metrics skp-concept-lab-metrics--three">' +
+      '<article><span>相对强度指数</span><strong>' + fmt(result.relativeStrengthIndex,3) + '</strong><small>参考状态 = 1.000</small></article>' +
+      '<article><span>晶粒尺寸</span><strong>' + fmt(result.grainSize,0) + ' µm</strong><small>教学参数</small></article>' +
+      '<article><span>孔隙率</span><strong>' + fmt(result.porosity,0) + '%</strong><small>教学参数</small></article></div>' +
+      '<svg class="skp-concept-chart skp-material-chart" viewBox="0 0 600 235" role="img" aria-labelledby="skp-material-title skp-material-desc">' +
+      '<title id="skp-material-title">材料晶粒与孔隙的微观组织示意</title><desc id="skp-material-desc">晶粒尺寸滑块控制多边形晶粒的数量和尺度，孔隙率滑块控制孔洞数量；该图为教学示意，不是显微照片。</desc>' +
+      '<rect x="12" y="10" width="576" height="200" rx="12" class="skp-material-micro-bg"/>' + grainMarkup(result.grainColumns,result.poreCount) +
+      '<text x="22" y="229" class="skp-concept-chart-caption">晶粒尺寸减小 → 晶界密度增加；孔隙增加 → 有效承载截面下降（示意）</text></svg>' +
+      '<div class="skp-material-strength"><span>相对强度趋势</span><div class="skp-material-strength-track"><i style="width:' + relativePercent + '%"></i></div><strong>' + fmt(result.relativeStrengthIndex,3) + '</strong></div>' +
+      '<p class="skp-concept-lab-equation">相对指数 = √(20 / d) × (1 − P/100)² = ' + fmt(result.relativeStrengthIndex,3) + '；d=' + fmt(result.grainSize,0) + ' µm，P=' + fmt(result.porosity,0) + '%。</p>' +
+      '<p class="skp-concept-lab-explain">当前为示意趋势，仅用于观察变量方向。多晶材料在适用范围内可用 Hall–Petch 关系讨论晶粒尺寸与屈服强度；孔隙对性能的影响还取决于孔洞形状、尺寸、取向和载荷方式。不要把本指数换算成真实材料强度。</p>';
+  }
+
+  function renderStars() {
+    const controls =
+      '<label>恒星质量<strong data-concept-value="massSolar">1.00 M☉</strong><input type="range" min="0.5" max="2" step="0.05" value="1" data-concept-field="massSolar"></label>';
+    return shell('恒星演化：质量如何改变恒星的一生', 'INTERACTIVE LAB / STELLAR EVOLUTION',
+      '把恒星质量从 0.5 到 2 个太阳质量来回调整，观察它在赫罗图上的位置、光度、表面温度与主序寿命如何联动。',
+      controls, renderStarsOutput(calculateStars({})),
+      '本实验采用太阳型恒星附近的近似主序标度关系，只适合建立定性认识；不模拟恒星内部结构、金属丰度、质量损失、双星相互作用或主序后的演化轨迹。数值是模型估算，不是对某颗真实恒星的观测。' +
+      sourceLink('https://openstax.org/books/astronomy-2e/pages/22-1-properties-of-stars','OpenStax Astronomy 2e：Properties of Stars'));
+  }
+
+  function renderStarsOutput(result) {
+    const minTemp = 3500;
+    const maxTemp = 9000;
+    const minLogLum = Math.log10(0.05);
+    const maxLogLum = Math.log10(15);
+    const x = 64 + (maxTemp - result.temperatureK) / (maxTemp - minTemp) * 470;
+    const y = 190 - (Math.log10(result.luminositySolar) - minLogLum) / (maxLogLum - minLogLum) * 145;
+    const sequence = [];
+    for (let step = 0; step <= 24; step += 1) {
+      const mass = 0.5 + step * (1.5 / 24);
+      const lum = Math.pow(mass, 3.5);
+      const radius = Math.pow(mass, 0.8);
+      const temp = 5772 * Math.pow(lum / Math.pow(radius, 2), 0.25);
+      const px = 64 + (maxTemp - temp) / (maxTemp - minTemp) * 470;
+      const py = 190 - (Math.log10(lum) - minLogLum) / (maxLogLum - minLogLum) * 145;
+      sequence.push((step ? 'L' : 'M') + px.toFixed(1) + ' ' + py.toFixed(1));
+    }
+    return '<div class="skp-concept-lab-metrics skp-concept-lab-metrics--three">' +
+      '<article><span>光度</span><strong>' + fmt(result.luminositySolar,2) + ' L☉</strong><small>太阳光度单位</small></article>' +
+      '<article><span>有效温度</span><strong>' + fmt(result.temperatureK,0) + ' K</strong><small>近似模型值</small></article>' +
+      '<article><span>主序寿命</span><strong>' + fmt(result.mainSequenceLifetimeGyr,2) + ' Gyr</strong><small>约十亿年尺度</small></article></div>' +
+      '<svg class="skp-concept-chart skp-stars-chart" viewBox="0 0 590 250" role="img" aria-labelledby="skp-stars-title skp-stars-desc">' +
+      '<title id="skp-stars-title">恒星在赫罗图主序带上的位置</title><desc id="skp-stars-desc">横轴表面有效温度从左向右降低，纵轴光度采用对数刻度，亮点表示当前质量参数对应的教学模型位置。</desc>' +
+      '<path d="M64 22V190H534" class="skp-stars-axis"/><path d="' + sequence.join(' ') + '" class="skp-stars-sequence"/>' +
+      '<path d="M64 54H534M64 102H534M64 150H534" class="skp-stars-grid"/>' +
+      '<text x="64" y="212">9,000 K</text><text x="299" y="212" text-anchor="middle">6,250 K</text><text x="534" y="212" text-anchor="end">3,500 K</text>' +
+      '<text x="10" y="24">光度</text><text x="10" y="187">低</text><text x="10" y="45">高</text><text x="300" y="239" text-anchor="middle">表面有效温度（向右降低）</text>' +
+      '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="9" class="skp-stars-current"/><circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="17" class="skp-stars-halo"/>' +
+      '</svg>' +
+      '<p class="skp-concept-lab-equation">近似标度关系：L/L☉ ≈ (M/M☉)³·⁵ = ' + fmt(result.luminositySolar,2) + '；主序寿命 ≈ 10 Gyr × (M/M☉)⁻²·⁵ = ' + fmt(result.mainSequenceLifetimeGyr,2) + ' Gyr。</p>' +
+      '<p class="skp-concept-lab-explain">质量较大的恒星通常光度更高、燃烧燃料更快，因此主序寿命更短。赫罗图横轴温度方向是反向的：越往左温度越高；本图仅表示简化主序关系。</p>';
+  }
+
   function calculate(topicId, input) {
     if (topicId === 'cell') return calculateCell(input);
     if (topicId === 'ecosystem') return calculateEcosystem(input);
     if (topicId === 'algorithms') return calculateAlgorithms(input);
     if (topicId === 'climate') return calculateClimate(input);
+    if (topicId === 'remote') return calculateRemote(input);
+    if (topicId === 'materials') return calculateMaterials(input);
+    if (topicId === 'stars') return calculateStars(input);
     return base.calculate(topicId, input);
   }
 
@@ -373,6 +547,9 @@
     if (topicId === 'ecosystem') return renderEcosystemOutput(result);
     if (topicId === 'algorithms') return renderAlgorithmsOutput(result);
     if (topicId === 'climate') return renderClimateOutput(result);
+    if (topicId === 'remote') return renderRemoteOutput(result);
+    if (topicId === 'materials') return renderMaterialsOutput(result);
+    if (topicId === 'stars') return renderStarsOutput(result);
     return base.renderOutput(topicId, result);
   }
   function render(topicId) {
@@ -381,6 +558,9 @@
     else if (topicId === 'ecosystem') html = renderEcosystem();
     else if (topicId === 'algorithms') html = renderAlgorithms();
     else if (topicId === 'climate') html = renderClimate();
+    else if (topicId === 'remote') html = renderRemote();
+    else if (topicId === 'materials') html = renderMaterials();
+    else if (topicId === 'stars') html = renderStars();
     else return base.render(topicId);
     return html.replace('data-concept-lab ', 'data-concept-topic="' + topicId + '" data-concept-lab ');
   }
@@ -394,6 +574,9 @@
     if (key === 'albedo') return fmt(value, 2);
     if (key === 'radiativeForcing' || key === 'effectiveTemperatureK') return fmt(value, 1);
     if (key === 'solarConstant') return fmt(value, 0);
+    if (key === 'redReflectance' || key === 'nirReflectance' || key === 'porosity') return fmt(value, 1) + '%';
+    if (key === 'grainSize') return fmt(value, 0) + ' µm';
+    if (key === 'massSolar') return fmt(value, 2) + ' M☉';
     return fmt(value, 0);
   }
   function update(rootElement, topicId) {
@@ -425,7 +608,7 @@
   }
 
   root.PennyScienceConceptLabs = Object.freeze({
-    version: '1.2.0',
+    version: '1.3.0',
     topicIds: TOPICS,
     calculate,
     render,

@@ -853,3 +853,97 @@ test('NOAA global annual CO2 case loads official-shaped records and updates the 
     await context.close();
   }
 });
+
+
+test('remote sensing, materials and stellar lessons respond to exploration controls', async (t) => {
+  const session = await openWorkbench(t);
+  if (!session) return;
+  const { context, page } = session;
+  try {
+    await page.locator('#tabbar button[data-tab="science"]').click();
+    await page.waitForSelector('.science-knowledge-platform');
+
+    await page.locator('[data-skp-subject="earth"]').click();
+    await page.locator('.skp-subject-detail [data-skp-topic="remote"]').click();
+    const remote = page.locator('[data-concept-topic="remote"]');
+    await remote.waitFor();
+    assert.match(await remote.locator('[data-concept-output]').innerText(), /0\.746/);
+    assert.equal(await remote.locator('svg[aria-labelledby="skp-remote-title skp-remote-desc"]').count(), 1);
+    await remote.locator('[data-concept-field="redReflectance"]').evaluate(node => {
+      node.value = '40';
+      node.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await page.waitForFunction(() =>
+      document.querySelector('[data-concept-topic="remote"] [data-concept-output]')
+        ?.textContent.includes('0.158')
+    );
+    assert.match(await remote.locator('[data-concept-output]').innerText(), /低植被指数/);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    const remoteMobile = await remote.evaluate(node => ({
+      viewport: innerWidth,
+      left: node.getBoundingClientRect().left,
+      right: node.getBoundingClientRect().right,
+      scrollWidth: node.scrollWidth,
+      clientWidth: node.clientWidth
+    }));
+    assert.ok(remoteMobile.left >= -1 && remoteMobile.right <= remoteMobile.viewport + 1,
+      'remote-sensing lab must stay within the mobile viewport');
+    assert.ok(remoteMobile.scrollWidth <= remoteMobile.clientWidth + 1,
+      'remote-sensing lab must not introduce horizontal overflow');
+    await page.setViewportSize({ width: 1440, height: 980 });
+
+    await page.locator('.skp-modal-close').click();
+    await page.locator('.skp-subject-detail [data-skp-close-subject]').click();
+    await page.locator('[data-skp-subject="engineering"]').click();
+    await page.locator('.skp-subject-detail [data-skp-topic="materials"]').click();
+    const materials = page.locator('[data-concept-topic="materials"]');
+    await materials.waitFor();
+    assert.equal(await materials.locator('svg[aria-labelledby="skp-material-title skp-material-desc"]').count(), 1);
+    assert.match(await materials.locator('[data-concept-output]').innerText(), /1\.000/);
+    const initialGrains = await materials.locator('.skp-material-grain').count();
+    await materials.locator('[data-concept-field="grainSize"]').evaluate(node => {
+      node.value = '10';
+      node.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await page.waitForFunction(() =>
+      document.querySelector('[data-concept-topic="materials"] [data-concept-output]')
+        ?.textContent.includes('1.414')
+    );
+    assert.ok(await materials.locator('.skp-material-grain').count() > initialGrains,
+      'grain cells must visibly increase as the modeled grain size becomes finer');
+    await materials.locator('[data-concept-field="porosity"]').evaluate(node => {
+      node.value = '20';
+      node.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await page.waitForFunction(() =>
+      document.querySelector('[data-concept-topic="materials"] [data-concept-output]')
+        ?.textContent.includes('0.905')
+    );
+    assert.match(await materials.locator('[data-concept-output]').innerText(), /示意趋势/);
+
+    await page.locator('.skp-modal-close').click();
+    await page.locator('.skp-subject-detail [data-skp-close-subject]').click();
+    await page.locator('[data-skp-subject="space"]').click();
+    await page.locator('.skp-subject-detail [data-skp-topic="stars"]').click();
+    const stars = page.locator('[data-concept-topic="stars"]');
+    await stars.waitFor();
+    const initialPosition = await stars.locator('.skp-stars-current').getAttribute('cx');
+    assert.match(await stars.locator('[data-concept-output]').innerText(), /10 Gyr/);
+    await stars.locator('[data-concept-field="massSolar"]').evaluate(node => {
+      node.value = '2';
+      node.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await page.waitForFunction(() =>
+      document.querySelector('[data-concept-topic="stars"] [data-concept-output]')
+        ?.textContent.includes('1.77 Gyr')
+    );
+    assert.notEqual(await stars.locator('.skp-stars-current').getAttribute('cx'), initialPosition,
+      'the HR-diagram star position must move when mass changes');
+    assert.match(await stars.locator('[data-concept-output]').innerText(), /11\.31 L☉/);
+    assert.match(await stars.locator('[data-concept-output]').innerText(), /赫罗图/);
+    assertClean(session);
+  } finally {
+    await context.close();
+  }
+});
