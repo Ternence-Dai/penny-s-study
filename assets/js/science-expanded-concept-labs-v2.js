@@ -128,7 +128,7 @@
     }
     const levels = names.map((name, index) => ({ name, energyKj: energies[index] }));
     return {
-      producerKj, efficiencies, levels,
+      producerKj, efficiencies, efficiency1: efficiencies[0], efficiency2: efficiencies[1], efficiency3: efficiencies[2], levels,
       totalTransferredPercent: energies[3] / producerKj * 100,
       totalLossKj: producerKj - energies[3]
     };
@@ -174,6 +174,7 @@
       found: foundIndex >= 0,
       foundIndex,
       currentStep,
+      step: currentStep,
       maxComparisons: 5,
       current,
       currentLow: current ? (current.found ? current.mid : current.nextLow) : lowLimit,
