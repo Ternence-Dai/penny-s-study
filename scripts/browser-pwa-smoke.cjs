@@ -225,7 +225,26 @@ const fs = require('node:fs');
     if (await scienceTab.count() !== 1) throw new Error('Penny Science Lab navigation entry is missing');
     await scienceTab.evaluate(node => node.click());
     await page.waitForSelector('#view .science-knowledge-platform');
-    await page.waitForFunction(() => !!document.querySelector('#view [data-skp-subject="physics"]'));
+    await page.waitForFunction(() => {
+      const root = document.querySelector('#view');
+      return !!(root && (root.querySelector('[data-skp-subject="physics"]') ||
+        root.querySelector('[data-skp-subject-error]')));
+    }, { timeout: 15000 });
+    const scienceHomeState = await page.evaluate(() => ({
+      active: window.PennyScienceHub && window.PennyScienceHub.isActive(),
+      activeTab: document.querySelector('#tabbar button.active')?.dataset.tab || null,
+      currentTab: document.querySelector('#tabbar button[aria-current="page"]')?.dataset.tab || null,
+      subjectIds: [...document.querySelectorAll('#view [data-skp-subject]')].map(node => node.dataset.skpSubject),
+      subjectErrors: [...document.querySelectorAll('#view [data-skp-subject-error]')].map(node => ({
+        message: node.dataset.skpSubjectError, text: node.textContent
+      })),
+      viewText: document.querySelector('#view')?.innerText.slice(0, 1200) || ''
+    }));
+    if (!scienceHomeState.subjectIds.includes('physics')) {
+      throw new Error('Science home failed to expose its physics subject: ' + JSON.stringify({
+        ...scienceHomeState, pageErrors, consoleMessages: consoleMessages.slice(-20)
+      }));
+    }
     const physicsButton = page.locator('#view [data-skp-subject="physics"]');
     await physicsButton.waitFor({ state: 'visible' });
     const physicsButtonVisible = await physicsButton.evaluate(node => {
