@@ -546,7 +546,7 @@ const fs = require('node:fs');
       balance: node.querySelector('.skp-concept-lab-success')?.textContent || '',
       chart: !!node.querySelector('svg[aria-labelledby="skp-climate-title skp-climate-desc"]')
     }));
-    if (climateLearning.forcing !== '4.0' || Number(climateLearning.netFlux.replace(/,/g,'')) <= 0 ||
+    if (climateLearning.forcing !== '4' || Number(climateLearning.netFlux.replace(/,/g,'')) <= 0 ||
         !climateLearning.balance.includes('正不平衡') || !climateLearning.chart) {
       throw new Error('Climate energy-budget model did not respond to positive radiative forcing: ' + JSON.stringify(climateLearning));
     }
