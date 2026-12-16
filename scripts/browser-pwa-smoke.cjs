@@ -241,7 +241,7 @@ const fs = require('node:fs');
     await page.locator('[data-motion-import]').setInputFiles({
       name: 'constant-acceleration.csv',
       mimeType: 'text/csv',
-      buffer: Buffer.from('time_s,position_m\\n0,0\\n1,1.5\\n2,6\\n3,13.5\\n')
+      buffer: Buffer.from(['time_s,position_m','0,0','1,1.5','2,6','3,13.5'].join(String.fromCharCode(10)))
     });
     await page.waitForFunction(() =>
       document.querySelector('[data-motion-status]')?.textContent.includes('已从本机 CSV 导入 4 个测量点'));
