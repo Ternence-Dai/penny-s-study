@@ -281,7 +281,7 @@
       '<title id="skp-ecosystem-title">四级生态能量金字塔</title><desc id="skp-ecosystem-desc">每层柱宽按该营养级获得的教学能量比例缩放，数字列出各层能量，传递效率由三个独立滑块控制。</desc>' +
       rows + '<text x="155" y="258" class="skp-concept-chart-caption">柱宽与能量成比例；能量逐级减少，未传递部分并非全部都是同一种损失途径。</text></svg>' +
       '<p class="skp-concept-lab-equation">E₃ = E₀ × ' + result.efficiencies.join('% × ') + '% = ' + fmt(result.levels[3].energyKj,2) + ' kJ；三级总损失（相对初始净能量）= ' + fmt(result.totalLossKj,2) + ' kJ。</p>' +
-      '<p class="skp-concept-lab-explain">各级效率分别为 ' + result.efficiencies.join('%、') + '%。能量用于呼吸、活动和维持等生命过程，部分以热散失；物质元素仍可能在生物与环境之间循环。</p>';
+      '<p class="skp-concept-lab-explain">各级效率分别为 ' + result.efficiencies.join('%、') + '%。本例由滑块给出假设值，不是固定的 10% 定律。能量用于呼吸、活动和维持等生命过程，部分以热散失；物质元素仍可能在生物与环境之间循环。</p>';
   }
 
   function renderAlgorithms() {
@@ -364,7 +364,7 @@
       '<text x="18" y="229" class="skp-concept-chart-caption">入射平均值 S₀/4 = ' + fmt(result.incomingAverage,2) + '；净强迫 ΔF = ' + fmt(result.radiativeForcing,2) + ' W/m²</text></svg>' +
       '<p class="skp-concept-lab-success">' + balance + '</p>' +
       '<p class="skp-concept-lab-equation">吸收短波 = (S₀/4)(1−α) = ' + fmt(result.absorbedShortwave,2) + ' W/m²；出射长波 = σT⁴ = ' + fmt(result.outgoingLongwave,2) + ' W/m²；黑体平衡有效辐射温度 ≈ ' + fmt(result.equilibriumEffectiveTemperatureK,2) + ' K。</p>' +
-      '<p class="skp-concept-lab-explain">NASA 以全球平均约 340 W/m² 的入射通量说明地球能量预算；本模型根据当前滑块重新计算，并将净强迫 ΔF 作为顶层大气净通量扰动。它不把有效辐射温度等同于地表温度，也不把单一强迫转换成现实温升。</p>';
+      '<p class="skp-concept-lab-explain">NASA 以全球平均约 340 W/m² 的入射通量说明地球能量预算；本模型根据当前滑块重新计算，并将净强迫 ΔF 作为顶层大气净通量扰动。本图的有效辐射温度不是地表温度预测，也不把单一强迫转换成现实温升。</p>';
   }
 
   function renderOutput(topicId, result) {
