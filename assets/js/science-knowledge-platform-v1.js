@@ -834,9 +834,24 @@
         event.preventDefault();
         event.stopImmediatePropagation();
         button.dataset.skpSubjectClick = 'received';
+        window.__pennyScienceSubjectDebug = {
+          stage: 'handler-enter',
+          subjectId: button.dataset.skpSubject,
+          scienceActive: scienceViewActive,
+          rootConnected: root.isConnected
+        };
         try {
+          window.__pennyScienceSubjectDebug.stage = 'before-showSubject';
           showSubject(button.dataset.skpSubject);
+          window.__pennyScienceSubjectDebug = Object.assign({}, window.__pennyScienceSubjectDebug, {
+            stage: 'handler-return',
+            detailSubject: document.querySelector('#view .skp-subject-detail')?.dataset.skpSubjectId || null,
+            currentRootConnected: document.getElementById('view')?.isConnected || false
+          });
         } catch (error) {
+          window.__pennyScienceSubjectDebug = Object.assign({}, window.__pennyScienceSubjectDebug, {
+            stage: 'handler-catch', message: String(error && error.message || error)
+          });
           console.error('Science subject view failed to render:', error);
           const detail = root.querySelector('.skp-subject-detail');
           if (detail) detail.remove();
@@ -1562,10 +1577,18 @@
   }
   function showSubject(id) {
     const subject = subjects.find(item=>item.id===id);
-    if (!subject) throw new Error('Unknown science subject id: '+String(id));
     const root = document.getElementById('view');
+    window.__pennyScienceSubjectDebug = Object.assign({}, window.__pennyScienceSubjectDebug, {
+      stage: 'showSubject-enter', subjectFound: !!subject, subjectId: id,
+      rootFound: !!root, rootConnected: !!(root && root.isConnected),
+      scienceActive: scienceViewActive
+    });
+    if (!subject) throw new Error('Unknown science subject id: '+String(id));
     if (!root) throw new Error('Science view root #view is missing.');
     const section = root.querySelector('#skp-subjects');
+    window.__pennyScienceSubjectDebug = Object.assign({}, window.__pennyScienceSubjectDebug, {
+      stage: 'showSubject-map-checked', mapFound: !!section, rootHtmlHasMap: root.innerHTML.includes('skp-subjects')
+    });
     if (!section) throw new Error('Science subject map #skp-subjects is missing from the active view.');
     const old = root.querySelector('.skp-subject-detail');
     if (old && old.dataset.skpSubjectId === id) {
@@ -1585,6 +1608,12 @@
       '<section class="skp-subject-course-intro"><div><span class="skp-eyebrow">课程结构</span><strong>'+availableLessons+' / '+subject.topics.length+' 个完整课程已配置</strong><p>每个课程都包含学习目标、分节知识讲解、逐步推导例题、动手实践任务和形成性知识检查。点击下方课程进入完整学习内容。</p></div><div class="skp-course-map">'+courseUnits+'</div></section>'+
       '<div class="skp-topic-grid">'+subject.topics.map(topic=>topicCard(subject,topic)).join('')+'</div>';
     section.after(detail);
+    window.__pennyScienceSubjectDebug = Object.assign({}, window.__pennyScienceSubjectDebug, {
+      stage: 'showSubject-detail-inserted', detailConnected: detail.isConnected,
+      rootSame: document.getElementById('view') === root,
+      detailParentClass: detail.parentElement?.className || null,
+      detailSubject: detail.dataset.skpSubjectId
+    });
     // Bind course and close actions to the newly-created subject detail itself.
     detail.querySelectorAll('[data-skp-topic]').forEach(button => {
       button.onclick = event => {
@@ -1603,6 +1632,12 @@
     if (renderedCourseCount !== subject.topics.length) {
       throw new Error('Subject course-card rendering mismatch: '+renderedCourseCount+' / '+subject.topics.length);
     }
+    window.__pennyScienceSubjectDebug = Object.assign({}, window.__pennyScienceSubjectDebug, {
+      stage: 'showSubject-complete',
+      detailConnected: detail.isConnected,
+      detailPresentInCurrentRoot: !!document.querySelector('#view .skp-subject-detail[data-skp-subject-id="'+id+'"]'),
+      rootSame: document.getElementById('view') === root
+    });
     detail.scrollIntoView({behavior:'auto',block:'start'});
   }
   async function searchResearch(query) {

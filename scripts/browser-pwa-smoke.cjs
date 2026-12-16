@@ -279,6 +279,7 @@ const fs = require('node:fs');
       subjectHandler: document.querySelector('#view [data-skp-subject="physics"]')?.dataset.skpSubjectHandler || null,
       subjectError: document.querySelector('#view [data-skp-subject-error]')?.dataset.skpSubjectError || null,
       subjectNotice: document.querySelector('#view [data-skp-subject-error]')?.textContent || null,
+      subjectDebug: window.__pennyScienceSubjectDebug || null,
       physicsButton: document.querySelector('#view [data-skp-subject="physics"]')?.outerHTML || null
     }));
     if (courseEntryState.subjectError || !courseEntryState.topicButtons.includes('mechanics')) {
@@ -1022,7 +1023,7 @@ const fs = require('node:fs');
         './assets/js/science-motion-lab-v1.js?v=20261216-motion-lab-v1',
         './assets/css/science-stoichiometry-lab-v1.css?v=20261216-stoichiometry-lab-v1',
         './assets/js/science-stoichiometry-lab-v1.js?v=20261216-stoichiometry-lab-v1',
-        './assets/js/science-knowledge-platform-v1.js?v=20261216-science-workspace-navigation-v5'
+        './assets/js/science-knowledge-platform-v1.js?v=20261216-science-workspace-navigation-v6'
       ];
       const assets = await Promise.all(required.map(async path => ({
         path,
