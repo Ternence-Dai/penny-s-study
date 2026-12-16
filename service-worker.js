@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'penny-study-shell-v75';
+const CACHE_NAME = 'penny-study-shell-v76';
 const APP_SHELL = [
   './',
   './index.html',
@@ -17,6 +17,7 @@ const APP_SHELL = [
   './assets/css/science-knowledge-platform-v1.css?v=20261216-lesson-progress-v1',
   './assets/css/science-illustrated-lessons-v1.css?v=20261216-illustrated-v1',
   './assets/css/science-motion-lab-v1.css?v=20261216-motion-lab-v1',
+  './assets/css/science-concept-labs-v1.css?v=20261216-concept-labs-v1',
   './assets/css/science-stoichiometry-lab-v1.css?v=20261216-stoichiometry-lab-v1',
   './assets/css/science-data-workbench-v1.css?v=20261215-data-workbench-v6',
   './assets/css/product-system.css?v=20261019-v8',
@@ -48,6 +49,7 @@ const APP_SHELL = [
   './assets/js/science-zip-archive-v1.js?v=20261215-zip-archive-v1',
   './assets/js/science-motion-lab-v1.js?v=20261216-motion-lab-v1',
   './assets/js/science-stoichiometry-lab-v1.js?v=20261216-stoichiometry-lab-v1',
+  './assets/js/science-concept-labs-v1.js?v=20261216-concept-labs-v1',
   './assets/js/science-knowledge-platform-v1.js?v=20261216-illustrated-lessons-v1',
   './assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v6'
 ];
