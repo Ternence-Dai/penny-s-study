@@ -49,6 +49,9 @@ assert.ok(html.includes('./assets/css/science-illustrated-lessons-v1.css?v=20261
 assert.ok(html.includes('./assets/js/science-visual-lessons-v1.js?v=20261216-illustrated-v1') && worker.includes("'./assets/js/science-visual-lessons-v1.js?v=20261216-illustrated-v1'"),'visual figures must be loaded online and precached offline');
 assert.ok(visualSource.includes('DNA —转录→ mRNA —翻译→ 多肽链') && visualSource.includes('一阶阶跃响应') && visualSource.includes('NDVI ='),'visual figures must cover core concepts across the disciplines');
 assert.ok(js.includes('VISUAL_LESSONS.render(topicId)') && js.includes('visualUi+'),'every structured topic lesson must render its own visual explanation before the lesson text');
+assert.ok(js.includes('CONCEPT_LABS.render(topicId)') && js.includes('conceptLabUi+') && js.includes('CONCEPT_LABS.mount(modal)'),'interactive topic labs must render and mount in the selected lesson modal');
+assert.ok(conceptLabSource.includes("['statistics', 'energy', 'ml', 'systems']") && conceptLabSource.includes('data-concept-field') && conceptLabSource.includes('aria-live="polite"'),'four concept labs must expose parameter controls and accessible live output');
+assert.ok(conceptLabCss.includes('.skp-concept-lab') && conceptLabCss.includes('@media(max-width:680px)'),'concept lab styling must include responsive layout');
 assert.ok(html.includes('./assets/js/science-domain-v1.js?v=20261215-daily-plan-v1'),'page must load the domain module');
 assert.ok(html.includes('./assets/js/reference-shell-v4-boot.js?v=20261216-science-workspace-guard-v1'),'page must load the science-aware reference shell');
 assert.ok(referenceShellSource.includes('window.PennyScienceHub.isActive()'),'delayed astronomy shell must not replace an active science workspace');
