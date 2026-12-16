@@ -66,6 +66,7 @@ assert.ok(html.includes('./assets/css/science-illustrated-lessons-v1.css?v=20261
 assert.ok(html.includes('./assets/js/science-visual-lessons-v1.js?v=20261216-illustrated-v1') && worker.includes("'./assets/js/science-visual-lessons-v1.js?v=20261216-illustrated-v1'"),'visual figures must be loaded online and precached offline');
 assert.ok(visualSource.includes('DNA —转录→ mRNA —翻译→ 多肽链') && visualSource.includes('一阶阶跃响应') && visualSource.includes('NDVI ='),'visual figures must cover core concepts across the disciplines');
 assert.ok(js.includes('VISUAL_LESSONS.render(topicId)') && js.includes('visualUi+'),'every structured topic lesson must render its own visual explanation before the lesson text');
+assert.ok(js.includes('VISUAL_LESSONS.render(topic.id)') && js.includes('id="skp-visual-atlas"') && js.includes('studio-visual-grid'), 'science home must surface a visual lesson gallery instead of only subject entry cards');
 assert.ok(js.includes('CONCEPT_LABS.render(topicId)') && js.includes('conceptLabUi+') && js.includes('CONCEPT_LABS.mount(modal)'),'interactive topic labs must render and mount in the selected lesson modal');
 assert.ok(js.includes("topicId === 'climate' && CLIMATE_CASE") && js.includes('climateCaseUi+') && js.includes("if (id === 'climate' && CLIMATE_CASE) CLIMATE_CASE.mount(modal);"),'NASA GISTEMP real-data case must render and mount inside the climate lesson');
 assert.ok(climateCaseSource.includes("const ENDPOINT = '/api/gistemp'") && climateCaseSource.includes('1951—1980') && climateCaseSource.includes('parseCsv'),'climate case must load source-backed observations, declare the baseline, and parse the official data format');
@@ -126,7 +127,7 @@ assert.ok(worker.includes("'./assets/js/science-learning-artifacts-v1.js?v=20261
 assert.ok(worker.includes("'./assets/js/science-zip-archive-v1.js?v=20261215-zip-archive-v1'"),'offline ZIP backup module must be precached');
 assert.ok(worker.includes("'./assets/css/science-data-workbench-v1.css?v=20261215-data-workbench-v6'"),'data workbench stylesheet must be precached');
 assert.ok(worker.includes("'./assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v6'"),'data workbench module must be precached');
-assert.match(worker,/const CACHE_NAME = 'penny-study-shell-v82'/,'chapter progress assets must invalidate stale platform shell');
+assert.match(worker,/const CACHE_NAME = 'penny-study-shell-v83'/,'chapter progress assets must invalidate stale platform shell');
 assert.ok(worker.includes("'./assets/js/science-studio-shell-v1.js?v=20261216-studio-rebuild-v1'"),'Science Studio runtime must be available offline');
 assert.ok(worker.includes("'./assets/css/science-studio-shell-v1.css?v=20261216-studio-rebuild-v1'"),'Science Studio styles must be available offline');
 assert.ok(worker.includes("'./src/domain/index.js?v=20261215-science-review-v1'"),'existing review scheduler must be cached for offline learning');
