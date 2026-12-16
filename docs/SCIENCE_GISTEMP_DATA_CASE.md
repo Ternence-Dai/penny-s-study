@@ -24,7 +24,7 @@ The browser parser:
 5. Shows only complete annual `J-D` values in the trend series; incomplete current-year records are excluded.
 6. Computes a five-year moving average only for five consecutive complete years.
 
-No historical values are hardcoded as demonstration data. If network access or source validation fails, the lesson shows an explicit error and a link to the official NASA source.
+No historical values are hardcoded as demonstration data. After a successful source validation, the exact CSV and its retrieval timestamp are retained in this browser's local storage so the case can still be studied offline. A later network failure may use this verified local copy, but the UI explicitly labels it as a local cache and shows when it was retrieved. If no verified local copy exists, the lesson shows an explicit error and a link to the official NASA source.
 
 ## Interpretation boundary
 
