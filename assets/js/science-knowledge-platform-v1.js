@@ -831,7 +831,7 @@
     root.querySelectorAll('[data-skp-subject]').forEach(button => {
       button.onclick = event => {
         event.preventDefault();
-        event.stopPropagation();
+        event.stopImmediatePropagation();
         try {
           showSubject(button.dataset.skpSubject);
         } catch (error) {
@@ -1564,9 +1564,14 @@
     const section = root && root.querySelector('#skp-subjects');
     if (!section) return;
     const old = root.querySelector('.skp-subject-detail');
+    if (old && old.dataset.skpSubjectId === id) {
+      old.scrollIntoView({behavior:'auto',block:'start'});
+      return;
+    }
     if (old) old.remove();
     const detail = document.createElement('section');
     detail.className = 'skp-subject-detail';
+    detail.dataset.skpSubjectId = id;
     const availableLessons = subject.topics.filter(topic=>LESSONS&&LESSONS.get(topic.id)).length;
     const courseUnits = subject.topics.map((topic,index)=>{
       const lesson=LESSONS&&LESSONS.get(topic.id);
@@ -1580,7 +1585,7 @@
     detail.querySelectorAll('[data-skp-topic]').forEach(button => {
       button.onclick = event => {
         event.preventDefault();
-        event.stopPropagation();
+        event.stopImmediatePropagation();
         showTopic(button.dataset.skpTopic);
       };
     });
@@ -1594,7 +1599,7 @@
     if (renderedCourseCount !== subject.topics.length) {
       throw new Error('Subject course-card rendering mismatch: '+renderedCourseCount+' / '+subject.topics.length);
     }
-    detail.scrollIntoView({behavior:'smooth',block:'start'});
+    detail.scrollIntoView({behavior:'auto',block:'start'});
   }
   async function searchResearch(query) {
     const target=document.getElementById('skp-research-results');
