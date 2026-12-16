@@ -57,7 +57,7 @@ test('measured yield is optional, retains values over 100 percent and does not f
 test('invalid coefficients, masses and molar masses are rejected', () => {
   assert.throws(() => lab.analyze({...lab.sampleInput(),coefficientA:0}), /必须在/);
   assert.throws(() => lab.analyze({...lab.sampleInput(),coefficientA:1.5}), /必须是整数/);
-  assert.throws(() => lab.analyze({...lab.sampleInput(),massA:0}), /必须大于零/);
+  assert.throws(() => lab.analyze({...lab.sampleInput(),massA:0}), /必须在/);
   assert.throws(() => lab.analyze({...lab.sampleInput(),molarMassProduct:0}), /必须大于零/);
   assert.throws(() => lab.analyze({...lab.sampleInput(),actualProductMass:-1}), /必须在/);
 });
