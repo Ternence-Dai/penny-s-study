@@ -8,6 +8,7 @@ const manifest = JSON.parse(fs.readFileSync('manifest.webmanifest', 'utf8'));
 const worker = fs.readFileSync('service-worker.js', 'utf8');
 const runtime = fs.readFileSync('assets/js/legacy-app.js', 'utf8');
 const scienceRuntime = fs.readFileSync('assets/js/science-knowledge-platform-v1.js', 'utf8');
+const studioRuntime = fs.readFileSync('assets/js/science-studio-shell-v1.js', 'utf8');
 assert.doesNotThrow(() => new vm.Script(worker, { filename: 'service-worker.js' }),
   'service worker must parse before the browser attempts registration');
 const requiredAssets = [
@@ -57,6 +58,7 @@ const requiredAssets = [
   './assets/js/science-climate-case-v1.js?v=20261216-gistemp-case-v1',
   './assets/js/science-noaa-co2-case-v1.js?v=20261216-noaa-co2-v1',
   './assets/js/science-knowledge-platform-v1.js?v=20261216-noaa-co2-v1',
+  './assets/js/science-studio-shell-v1.js?v=20261216-studio-rebuild-v1',
   './assets/js/nasa-exoplanet-explorer-v1.js?v=20261022-nasa-tap-v1',
   './assets/js/workspace-v5.js?v=20261019-v52',
   './assets/css/astronomy-classroom-v3.css?v=20261022-classroom-v5-workspace-v1',
@@ -112,7 +114,7 @@ for (const icon of manifest.icons) {
 // and precaching alone would not fix the install check.
 assert.ok(worker.includes("'.png'"),
   'service worker static-asset allowlist must cover PNG icons so precached icons are served cache-first');
-assert.match(worker, /const CACHE_NAME = 'penny-study-shell-v80'/,
+assert.match(worker, /const CACHE_NAME = 'penny-study-shell-v81'/,
   'install-prompt asset change must invalidate the previous offline shell cache');
 assert.ok(worker.includes('request.method !== \'GET\''),
   'service worker must not intercept mutations');
@@ -127,6 +129,10 @@ assert.ok(worker.includes("request.mode === 'navigate'") &&
   'offline navigation must use the cached app shell with an app-root base so deep-link assets resolve correctly');
 assert.match(worker, /const CACHE_NAME = 'penny-study-shell-v\d+'/,
   'service worker cache must use a versioned shell key so old offline assets can be invalidated');
+assert.ok(worker.includes("'./assets/css/science-studio-shell-v1.css?v=20261216-studio-rebuild-v1'"),
+  'offline shell must precache the dynamically loaded Science Studio stylesheet');
+assert.ok(studioRuntime.includes("./assets/css/science-studio-shell-v1.css?v=20261216-studio-rebuild-v1"),
+  'Science Studio runtime must request its versioned stylesheet');
 assert.ok(worker.includes("'/src/domain/'"),
   'service worker must allow the local review domain module through its static asset policy');
 assert.ok(scienceRuntime.includes("import(REVIEW_DOMAIN_URL)"),
