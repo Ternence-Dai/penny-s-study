@@ -317,6 +317,23 @@ const fs = require('node:fs');
       return section.top >= modal.top - 4 && section.top < modal.bottom;
     });
     if (!chapterJump) throw new Error('Course chapter navigation did not scroll the selected lesson section into the reading window');
+    const visualStepper = page.locator('.skp-modal .skp-visual-lesson__stepper');
+    if (await visualStepper.count() !== 1 ||
+        await visualStepper.locator('[data-skp-visual-step]').count() !== 3) {
+      throw new Error('Mechanics course must expose its three-step guided visual explainer');
+    }
+    await visualStepper.locator('[data-skp-visual-step="1"]').click();
+    const visualStepState = await page.locator('.skp-modal .skp-visual-lesson').evaluate(node => ({
+      stage: node.dataset.visualStage,
+      note: node.querySelector('[data-skp-visual-step-note]')?.textContent || '',
+      focused: node.querySelectorAll('svg .is-visual-focus').length,
+      pressed: node.querySelector('[data-skp-visual-step="1"]')?.getAttribute('aria-pressed')
+    }));
+    if (visualStepState.stage !== '1' || !visualStepState.note.includes('初速度分解') ||
+        visualStepState.focused < 2 || visualStepState.pressed !== 'true') {
+      throw new Error('Guided visual stage did not update its SVG highlights, explanation and accessible state: ' + JSON.stringify(visualStepState));
+    }
+    await visualStepper.locator('[data-skp-visual-step="0"]').click();
     const motionHeading = await page.locator('.skp-motion-head h5').innerText();
     if (!motionHeading.includes('运动学数据实验台')) throw new Error('Mechanics course did not mount the interactive motion lab');
     const projectileLab = page.locator('.skp-modal [data-concept-topic="mechanics"]');
@@ -445,6 +462,20 @@ const fs = require('node:fs');
         readerMobile.bodyFont < 15 || readerMobile.tocWidth < 200 ||
         readerMobile.tocScrollWidth > readerMobile.tocWidth + 2) {
       throw new Error('Course reader or chapter navigation is clipped on mobile: ' + JSON.stringify(readerMobile));
+    }
+    const visualStepperMobile = await page.locator('.skp-modal .skp-visual-lesson__stepper').evaluate(node => ({
+      width: node.clientWidth,
+      scrollWidth: node.scrollWidth,
+      buttons: [...node.querySelectorAll('[data-skp-visual-step]')].map(button => ({
+        width: button.getBoundingClientRect().width,
+        height: button.getBoundingClientRect().height,
+        text: button.innerText
+      }))
+    }));
+    if (!visualStepperMobile.width || visualStepperMobile.scrollWidth > visualStepperMobile.width + 2 ||
+        visualStepperMobile.buttons.length !== 3 ||
+        visualStepperMobile.buttons.some(button => button.width < 60 || button.height < 40)) {
+      throw new Error('Guided visual stepper is clipped or too small on mobile: ' + JSON.stringify(visualStepperMobile));
     }
     await page.setViewportSize({ width: 1365, height: 900 });
     await page.locator('.skp-modal [data-skp-close]').first().click();
