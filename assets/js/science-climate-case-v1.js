@@ -354,9 +354,9 @@
     const rootElement = container && container.querySelector ? container.querySelector('[data-gistemp-case]') : null;
     if (!rootElement || rootElement.dataset.gistempMounted === 'true') return false;
     rootElement.dataset.gistempMounted = 'true';
-    rootElement.addEventListener('click', event => {
+    rootElement.addEventListener('click', async event => {
       const button = event.target.closest('[data-gistemp-load]');
-      if (button) load(rootElement);
+      if (button) await load(rootElement);
     });
     rootElement.addEventListener('input', event => {
       if (!event.target.matches('[data-gistemp-index]') || !cachedDataset) return;
