@@ -1155,7 +1155,6 @@ const fs = require('node:fs');
         './assets/js/science-climate-case-v1.js?v=20261216-gistemp-case-v1',
         './assets/js/science-noaa-co2-case-v1.js?v=20261216-noaa-co2-v1',
         './assets/js/science-wrong-answer-review-v1.js?v=20261216-wrong-answer-center-v1',
-        './assets/js/science-wrong-answer-review-v1.js?v=20261216-wrong-answer-center-v1',
         './assets/js/science-knowledge-platform-v1.js?v=20261216-wrong-answer-center-v1'
       ];
       const assets = await Promise.all(required.map(async path => ({
