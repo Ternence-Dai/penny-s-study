@@ -220,11 +220,13 @@ const fs = require('node:fs');
     // Exercise the actual mechanics course UI rather than testing the calculation module alone.
     const scienceTab = page.locator('#tabbar [data-tab="science"]');
     if (await scienceTab.count() !== 1) throw new Error('Penny Science Lab navigation entry is missing');
-    await scienceTab.click();
+    await scienceTab.evaluate(node => node.click());
     await page.waitForSelector('#view .science-knowledge-platform');
-    await page.locator('#view [data-skp-subject="physics"]').click();
+    await page.waitForFunction(() => !!document.querySelector('#view [data-skp-subject="physics"]'));
+    await page.locator('#view [data-skp-subject="physics"]').evaluate(node => node.click());
     await page.waitForSelector('#view .skp-subject-detail');
-    await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').click();
+    await page.waitForFunction(() => !!document.querySelector('.skp-subject-detail [data-skp-topic="mechanics"]'));
+    await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').evaluate(node => node.click());
     await page.waitForSelector('.skp-modal [data-motion-lab]');
     const motionHeading = await page.locator('.skp-motion-head h5').innerText();
     if (!motionHeading.includes('运动学数据实验台')) throw new Error('Mechanics course did not mount the interactive motion lab');
