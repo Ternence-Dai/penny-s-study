@@ -58,10 +58,11 @@ test('storage write failure is reported instead of displaying unsaved progress a
 test('progress store is bounded and evicts the least recently touched topic', () => {
   const storage = createStorage();
   const api = load(storage);
-  for (let index = 0; index < api.maxTopics; index += 1) api.toggle('topic-' + index, 0, 1, storage);
-  api.toggle('topic-0', 0, 1, storage);
+  api.toggle('topic-0', 0, 2, storage);
+  for (let index = 1; index < api.maxTopics; index += 1) api.toggle('topic-' + index, 0, 1, storage);
+  api.toggle('topic-0', 1, 2, storage);
   api.toggle('topic-overflow', 0, 1, storage);
-  assert.equal(api.get('topic-0', 1, storage).complete, true);
+  assert.equal(api.get('topic-0', 2, storage).complete, true);
   assert.equal(api.get('topic-1', 1, storage).complete, false);
   assert.equal(api.get('topic-overflow', 1, storage).complete, true);
   assert.equal(Object.keys(JSON.parse(storage.raw())).length, api.maxTopics);
