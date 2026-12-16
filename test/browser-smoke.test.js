@@ -751,3 +751,48 @@ test('science concept labs recalculate from learner controls in the browser', as
     await context.close();
   }
 });
+
+
+test('NASA GISTEMP case loads a validated data response and keeps year selection interactive', async (t) => {
+  const session = await openWorkbench(t);
+  if (!session) return;
+  const { context, page } = session;
+  const header = 'Year,Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec,J-D,D-N,DJF,MAM,JJA,SON';
+  const rows = ['Land-Ocean: Global Means', header];
+  for (let index = 0; index < 10; index += 1) {
+    const value = (-0.2 + index * 0.08).toFixed(2);
+    rows.push([1880 + index, ...Array(12).fill(value), value, value, value, value, value, value].join(','));
+  }
+  await page.route('**/api/gistemp', route => route.fulfill({
+    status: 200,
+    contentType: 'text/csv; charset=utf-8',
+    body: rows.join('\n') + '\n'
+  }));
+  try {
+    await page.locator('#tabbar button[data-tab="science"]').click();
+    await page.waitForSelector('.science-knowledge-platform');
+    await page.locator('[data-skp-subject="earth"]').click();
+    await page.locator('.skp-subject-detail [data-skp-topic="climate"]').click();
+    const climate = page.locator('[data-gistemp-case]');
+    await climate.waitFor();
+    assert.match(await climate.innerText(), /1951—1980/);
+    assert.match(await climate.innerText(), /NASA GISS GISTEMP v4/);
+    await climate.locator('[data-gistemp-load]').click();
+    await page.waitForFunction(() =>
+      document.querySelector('[data-gistemp-status]')?.textContent.includes('1880—1889')
+    );
+    assert.match(await climate.locator('[data-gistemp-output]').innerText(), /1889/);
+    assert.equal(await climate.locator('svg[aria-labelledby="skp-gistemp-chart-title skp-gistemp-chart-desc"]').count(), 1);
+    await climate.locator('[data-gistemp-index]').evaluate(node => {
+      node.value = '5';
+      node.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    assert.match(await climate.locator('[data-gistemp-selected-year]').innerText(), /1885/);
+    assert.match(await climate.locator('[data-gistemp-selected-value]').innerText(), /0\.20 °C/);
+    assert.equal(await climate.locator('[data-gistemp-index]').count(), 1,
+      're-rendering the SVG must not remove the year selector');
+    assertClean(session);
+  } finally {
+    await context.close();
+  }
+});
