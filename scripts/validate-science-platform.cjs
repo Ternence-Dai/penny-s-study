@@ -9,7 +9,6 @@ const html = fs.readFileSync('index.html','utf8');
 const worker = fs.readFileSync('service-worker.js','utf8');
 const js = fs.readFileSync('assets/js/science-knowledge-platform-v1.js','utf8');
 const wrongReviewSource = fs.readFileSync('assets/js/science-wrong-answer-review-v1.js','utf8');
-const wrongReviewSource = fs.readFileSync('assets/js/science-wrong-answer-review-v1.js','utf8');
 const visualSource = fs.readFileSync('assets/js/science-visual-lessons-v1.js','utf8');
 const domainSource = fs.readFileSync('assets/js/science-domain-v1.js','utf8');
 const evidenceSource = fs.readFileSync('assets/js/science-topic-evidence-v1.js','utf8');
@@ -40,7 +39,6 @@ const referenceShellSource = fs.readFileSync('assets/js/reference-shell-v4-boot.
 const manifest = JSON.parse(fs.readFileSync('manifest.webmanifest','utf8'));
 
 assert.doesNotThrow(()=>new vm.Script(js,{filename:'science-knowledge-platform-v1.js'}),'science platform module must parse');
-assert.doesNotThrow(()=>new vm.Script(wrongReviewSource,{filename:'science-wrong-answer-review-v1.js'}),'wrong-answer review module must parse');
 assert.doesNotThrow(()=>new vm.Script(wrongReviewSource,{filename:'science-wrong-answer-review-v1.js'}),'wrong-answer review module must parse');
 assert.doesNotThrow(()=>new vm.Script(visualSource,{filename:'science-visual-lessons-v1.js'}),'science visual lesson module must parse');
 assert.doesNotThrow(()=>new vm.Script(referenceShellSource,{filename:'reference-shell-v4-boot.js'}),'reference shell boot module must parse');
