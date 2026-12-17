@@ -339,7 +339,7 @@ test('science topic knowledge check renders and records formative feedback', asy
     assert.equal(await page.locator('#skp-visual-atlas [data-skp-visual-topic]').count(), 8,
       'home visual atlas must render eight real topic explainers');
     await page.locator('[data-skp-subject="physics"]').click();
-    await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').click();
+    await page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="mechanics"]').click();
     await page.waitForSelector('.skp-topic-evidence');
     await page.waitForSelector('[data-skp-topic-quiz]');
     await page.getByRole('dialog').locator('[data-skp-visual-topic="mechanics"]').waitFor();
@@ -473,7 +473,7 @@ test('all four mechanics practice levels can be completed and tracked independen
   try {
     await page.locator('#tabbar button[data-tab="science"]').click();
     await page.locator('[data-skp-subject="physics"]').click();
-    await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').click();
+    await page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="mechanics"]').click();
     const section = page.locator('[data-skp-topic-quiz][data-skp-topic-id="mechanics"]');
     await section.waitFor();
     assert.equal(await section.locator('[data-skp-question-id]').count(), 4);
@@ -525,7 +525,7 @@ test('practical learning artifacts persist as drafts, submit with self-review an
     await page.locator('#tabbar button[data-tab="science"]').click();
     await page.waitForSelector('.science-knowledge-platform');
     await page.locator('[data-skp-subject="physics"]').click();
-    await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').click();
+    await page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="mechanics"]').click();
     const form = page.locator('[data-skp-artifact-form][data-skp-artifact-topic="mechanics"]');
     await form.waitFor();
     assert.match(await form.locator('fieldset').innerText(), /学习者自评量表/);
@@ -558,7 +558,7 @@ test('practical learning artifacts persist as drafts, submit with self-review an
     await page.locator('#tabbar button[data-tab="science"]').click();
     await page.waitForSelector('.science-knowledge-platform');
     await page.locator('[data-skp-subject="physics"]').click();
-    await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').click();
+    await page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="mechanics"]').click();
     const restoredForm = page.locator('[data-skp-artifact-form][data-skp-artifact-topic="mechanics"]');
     await restoredForm.waitFor();
     assert.match(await restoredForm.locator('textarea[name="workSummary"]').inputValue(), /加速度拟合/);
@@ -595,7 +595,7 @@ test('learning portfolio aggregates, filters, exports and reopens course artifac
     await page.waitForSelector('.science-knowledge-platform');
     await page.locator('[data-skp-subject="physics"]').click();
 
-    const mechanicsButton = page.locator('.skp-subject-detail [data-skp-topic="mechanics"]');
+    const mechanicsButton = page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="mechanics"]');
     await mechanicsButton.click();
     const mechanicsForm = page.locator('[data-skp-artifact-form][data-skp-artifact-topic="mechanics"]');
     await mechanicsForm.waitFor();
@@ -614,7 +614,7 @@ test('learning portfolio aggregates, filters, exports and reopens course artifac
     );
     await page.keyboard.press('Escape');
 
-    await page.locator('.skp-subject-detail [data-skp-topic="energy"]').click();
+    await page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="energy"]').click();
     const energyForm = page.locator('[data-skp-artifact-form][data-skp-artifact-topic="energy"]');
     await energyForm.waitFor();
     await energyForm.locator('textarea[name="workSummary"]').fill(
@@ -695,7 +695,7 @@ test('local evidence attachments persist in IndexedDB, download byte-for-byte an
     await page.locator('#tabbar button[data-tab="science"]').click();
     await page.waitForSelector('.science-knowledge-platform');
     await page.locator('[data-skp-subject="physics"]').click();
-    await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').click();
+    await page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="mechanics"]').click();
 
     const manager = page.locator('[data-skp-evidence-files][data-skp-evidence-topic="mechanics"]').first();
     await manager.waitFor();
@@ -736,7 +736,7 @@ test('local evidence attachments persist in IndexedDB, download byte-for-byte an
     await page.locator('#tabbar button[data-tab="science"]').click();
     await page.waitForSelector('.science-knowledge-platform');
     await page.locator('[data-skp-subject="physics"]').click();
-    await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').click();
+    await page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="mechanics"]').click();
     const restoredManager = page.locator('[data-skp-evidence-files][data-skp-evidence-topic="mechanics"]').first();
     await restoredManager.locator('.skp-evidence-file-row').waitFor();
     assert.match(await restoredManager.innerText(),/position-data\.csv/);
@@ -771,7 +771,7 @@ test('complete ZIP backup packages portfolio metadata and original IndexedDB att
     await page.locator('#tabbar button[data-tab="science"]').click();
     await page.waitForSelector('.science-knowledge-platform');
     await page.locator('[data-skp-subject="physics"]').click();
-    await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').click();
+    await page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="mechanics"]').click();
     const manager = page.locator('[data-skp-evidence-files][data-skp-evidence-topic="mechanics"]').first();
     await manager.waitFor();
     await manager.locator('[data-skp-evidence-upload]').setInputFiles({
@@ -841,7 +841,7 @@ test('science concept labs recalculate from learner controls in the browser', as
     await page.waitForSelector('.science-knowledge-platform');
 
     await page.locator('[data-skp-subject="math"]').click();
-    await page.locator('.skp-subject-detail [data-skp-topic="statistics"]').click();
+    await page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="statistics"]').click();
     const stats = page.locator('[data-concept-topic="statistics"]');
     await stats.waitFor();
     assert.match(await stats.innerText(), /抽样分布与标准误/);
@@ -857,7 +857,7 @@ test('science concept labs recalculate from learner controls in the browser', as
 
     await page.locator('.skp-modal-close').click();
     await page.locator('[data-skp-subject="physics"]').click();
-    await page.locator('.skp-subject-detail [data-skp-topic="energy"]').click();
+    await page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="energy"]').click();
     const energy = page.locator('[data-concept-topic="energy"]');
     await energy.waitFor();
     assert.match(await energy.locator('[data-concept-output]').innerText(), /150/);
@@ -872,7 +872,7 @@ test('science concept labs recalculate from learner controls in the browser', as
 
     await page.locator('.skp-modal-close').click();
     await page.locator('[data-skp-subject="computer"]').click();
-    await page.locator('.skp-subject-detail [data-skp-topic="ml"]').click();
+    await page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="ml"]').click();
     const ml = page.locator('[data-concept-topic="ml"]');
     await ml.waitFor();
     await ml.locator('[data-concept-field="leakage"]').check();
@@ -883,7 +883,7 @@ test('science concept labs recalculate from learner controls in the browser', as
 
     await page.locator('.skp-modal-close').click();
     await page.locator('[data-skp-subject="engineering"]').click();
-    await page.locator('.skp-subject-detail [data-skp-topic="systems"]').click();
+    await page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="systems"]').click();
     const systems = page.locator('[data-concept-topic="systems"]');
     await systems.waitFor();
     assert.match(await systems.locator('[data-concept-output]').innerText(), /63.2%/);
@@ -914,7 +914,7 @@ test('NASA GISTEMP case loads a validated data response and keeps year selection
     await page.locator('#tabbar button[data-tab="science"]').click();
     await page.waitForSelector('.science-knowledge-platform');
     await page.locator('[data-skp-subject="earth"]').click();
-    await page.locator('.skp-subject-detail [data-skp-topic="climate"]').click();
+    await page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="climate"]').click();
     const climate = page.locator('[data-gistemp-case]');
     await climate.waitFor();
     assert.match(await climate.innerText(), /1951—1980/);
@@ -961,7 +961,7 @@ test('NOAA global annual CO2 case loads official-shaped records and updates the 
     await page.locator('#tabbar button[data-tab="science"]').click();
     await page.waitForSelector('.science-knowledge-platform');
     await page.locator('[data-skp-subject="earth"]').click();
-    await page.locator('.skp-subject-detail [data-skp-topic="climate"]').click();
+    await page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="climate"]').click();
     const climate = page.locator('[data-noaa-co2-case]');
     await climate.waitFor();
     assert.match(await climate.innerText(), /CO₂ 年均浓度/);
@@ -996,7 +996,7 @@ test('remote sensing, materials and stellar lessons respond to exploration contr
     await page.waitForSelector('.science-knowledge-platform');
 
     await page.locator('[data-skp-subject="earth"]').click();
-    await page.locator('.skp-subject-detail [data-skp-topic="remote"]').click();
+    await page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="remote"]').click();
     const remote = page.locator('[data-concept-topic="remote"]');
     await remote.waitFor();
     assert.match(await remote.locator('[data-concept-output]').innerText(), /0\.746/);
@@ -1028,7 +1028,7 @@ test('remote sensing, materials and stellar lessons respond to exploration contr
     await page.locator('.skp-modal-close').click();
     await page.locator('.skp-subject-detail [data-skp-close-subject]').click();
     await page.locator('[data-skp-subject="engineering"]').click();
-    await page.locator('.skp-subject-detail [data-skp-topic="materials"]').click();
+    await page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="materials"]').click();
     const materials = page.locator('[data-concept-topic="materials"]');
     await materials.waitFor();
     assert.equal(await materials.locator('svg[aria-labelledby="skp-material-title skp-material-desc"]').count(), 1);
@@ -1057,7 +1057,7 @@ test('remote sensing, materials and stellar lessons respond to exploration contr
     await page.locator('.skp-modal-close').click();
     await page.locator('.skp-subject-detail [data-skp-close-subject]').click();
     await page.locator('[data-skp-subject="space"]').click();
-    await page.locator('.skp-subject-detail [data-skp-topic="stars"]').click();
+    await page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="stars"]').click();
     const stars = page.locator('[data-concept-topic="stars"]');
     await stars.waitFor();
     const initialPosition = await stars.locator('.skp-stars-current').getAttribute('cx');
@@ -1098,7 +1098,7 @@ test('seven science exploration missions verify experiment targets and persist X
         await closeSubject.first().click();
       }
       await page.locator('[data-skp-subject="' + subjectId + '"]').click();
-      await page.locator('.skp-subject-detail [data-skp-topic="' + topicId + '"]').click();
+      await page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="' + topicId + '"]').click();
       const lab = page.locator('[data-concept-topic="' + topicId + '"]');
       await lab.waitFor();
       await lab.locator('[data-quest-panel]').waitFor();
