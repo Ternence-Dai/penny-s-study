@@ -246,27 +246,27 @@ test('news uses one fixed narrator and solar-system fallback remains interactive
       clippedByCard: node.closest('.solar3d-launch-card') !== null
     }));
     assert.deepEqual(portal, { parentIsBody: true, visible: true, clippedByCard: false });
-    assert.equal(await page.locator('[data-solar3d-planet]').count(), 8);
-    await page.locator('[data-solar3d-planet="neptune"]').click();
-    assert.match(await page.locator('[data-solar3d-selected-name]').innerText(), /海王星.*Neptune/);
-    assert.match(await page.locator('[data-solar3d-au]').innerText(), /30\.061 AU/);
-    await page.locator('[data-solar3d-speed]').selectOption('50');
-    await page.locator('[data-solar3d-toggle]').click();
-    assert.equal(await page.locator('[data-solar3d-toggle]').innerText(), '继续模拟');
+    assert.equal(await page.locator('[data-solar3d-overlay]:not([hidden]) [data-solar3d-planet]').count(), 8);
+    await page.locator('[data-solar3d-overlay]:not([hidden]) [data-solar3d-planet="neptune"]').click();
+    assert.match(await page.locator('[data-solar3d-overlay]:not([hidden]) [data-solar3d-selected-name]').innerText(), /海王星.*Neptune/);
+    assert.match(await page.locator('[data-solar3d-overlay]:not([hidden]) [data-solar3d-au]').innerText(), /30\.061 AU/);
+    await page.locator('[data-solar3d-overlay]:not([hidden]) [data-solar3d-speed]').selectOption('50');
+    await page.locator('[data-solar3d-overlay]:not([hidden]) [data-solar3d-toggle]').click();
+    assert.equal(await page.locator('[data-solar3d-overlay]:not([hidden]) [data-solar3d-toggle]').innerText(), '继续模拟');
     await page.locator('[data-solar3d-toggle]').click();
     assert.equal(await page.locator('[data-solar3d-toggle]').innerText(), '暂停模拟');
-    await page.locator('[data-solar3d-orbits]').uncheck();
-    await page.locator('[data-solar3d-reset]').click();
-    assert.equal(await page.locator('[data-solar3d-day]').innerText(), '第 0 天');
+    await page.locator('[data-solar3d-overlay]:not([hidden]) [data-solar3d-orbits]').uncheck();
+    await page.locator('[data-solar3d-overlay]:not([hidden]) [data-solar3d-reset]').click();
+    assert.equal(await page.locator('[data-solar3d-overlay]:not([hidden]) [data-solar3d-day]').innerText(), '第 0 天');
     await page.setViewportSize({ width: 390, height: 844 });
     const mobileLab = await page.evaluate(() => ({
-      width: document.querySelector('.solar3d-lab')?.getBoundingClientRect().width || 0,
+      width: document.querySelector('[data-solar3d-overlay]:not([hidden]) .solar3d-lab')?.getBoundingClientRect().width || 0,
       viewport: innerWidth,
       overflow: document.documentElement.scrollWidth > innerWidth + 2
     }));
     assert.ok(mobileLab.width > 340 && mobileLab.width <= mobileLab.viewport);
     assert.equal(mobileLab.overflow, false);
-    await page.locator('[data-solar3d-close]').click();
+    await page.locator('[data-solar3d-overlay]:not([hidden]) [data-solar3d-close]').click();
     assert.equal(await page.locator('[data-solar3d-overlay]').getAttribute('hidden'), '');
     await page.unroute('https://cdn.jsdelivr.net/npm/three@0.187.0/**');
     assertClean(session);
