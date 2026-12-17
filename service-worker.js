@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'penny-study-shell-v101';
+const CACHE_NAME = 'penny-study-shell-v102';
 const APP_SHELL = [
   './',
   './index.html',
@@ -40,7 +40,7 @@ const APP_SHELL = [
   './assets/css/astronomy-classroom-v3.css?v=20261022-classroom-v5-workspace-v1',
   './assets/css/readability-accessibility-v10.css?v=20261021-v10',
   './assets/css/science-workbench-layout-v3.css?v=20261217-workbench-v3',
-  './assets/css/science-dynamic-visual-engine-v1.css?v=20261217-live-models-v1',
+  './assets/css/science-dynamic-visual-engine-v1.css?v=20261217-live-models-v1',\n  './assets/css/science-visual-recall-v1.css?v=20261217-visual-recall-v1',
   './assets/js/question-bank.js',
   './assets/data/question-evidence.json?v=20261106-evidence-index-v5',
   './assets/js/question-grading.js',
@@ -71,7 +71,7 @@ const APP_SHELL = [
   './assets/js/science-climate-case-v1.js?v=20261216-gistemp-case-v1',
   './assets/js/science-noaa-co2-case-v1.js?v=20261216-noaa-co2-v1',
   './assets/js/science-wrong-answer-review-v1.js?v=20261216-wrong-answer-center-v1',
-  './assets/js/science-knowledge-platform-v1.js?v=20261217-curriculum-24-v1',
+  './assets/js/science-visual-recall-v1.js?v=20261217-visual-recall-v1',\n  './assets/js/science-knowledge-platform-v1.js?v=20261217-curriculum-24-v1',
   './assets/js/science-studio-shell-v1.js?v=20261217-immersive-studio-v2',
   './assets/js/science-human-audio-v1.js?v=20261217-human-audio-v1',
   './assets/js/science-news-brief-v1.js?v=20261217-news-brief-v1',
