@@ -1084,61 +1084,30 @@ const fs = require('node:fs');
     const resumeHomeDiagnostics = await page.evaluate(() => ({
       page: window.state && window.state.page,
       scienceActive: window.PennyScienceHub && window.PennyScienceHub.isActive(),
-      practice: window.state && window.state.practice ? {
-        index: window.state.practice.index,
-        wrong: window.state.practice.wrong,
-        correct: window.state.practice.correct,
-        listLength: window.state.practice.list.length
-      } : null,
       savedPractice: window.Store && window.Store.getActivePractice(),
-      savedRaw: localStorage.getItem('a_active_practice_v1'),
-      resumeCardInDom: !!document.querySelector('#view .w9-practice-resume'),
-      resumeCardVisible: (() => {
-        const node = document.querySelector('#view .w9-practice-resume');
-        if (!node) return false;
-        const style = getComputedStyle(node);
-        const box = node.getBoundingClientRect();
-        return node.getClientRects().length > 0 && box.width > 0 && box.height > 0 &&
-          style.visibility === 'visible';
+      modernResumeCardVisible: (() => {
+        const node = document.querySelector('#view .classroom-resume');
+        return !!node && node.getClientRects().length > 0 &&
+          getComputedStyle(node).visibility === 'visible';
       })(),
-      resumeCardChain: (() => {
-        const chain = [];
-        let node = document.querySelector('#view .w9-practice-resume');
-        while (node && chain.length < 12) {
-          const style = getComputedStyle(node);
-          const box = node.getBoundingClientRect();
-          chain.push({
-            node: node.tagName.toLowerCase() + (node.id ? '#' + node.id : '') +
-              (node.className && typeof node.className === 'string' ? '.' + node.className.trim().replace(/\\s+/g, '.') : ''),
-            hidden: node.hidden, display: style.display, visibility: style.visibility,
-            opacity: style.opacity, contentVisibility: style.contentVisibility,
-            width: Math.round(box.width), height: Math.round(box.height),
-            overflow: style.overflow, position: style.position
-          });
-          node = node.parentElement;
-        }
-        return chain;
-      })(),
-      classroomInDom: !!document.querySelector('#view .astronomy-classroom'),
-      viewStart: document.querySelector('#view')?.innerText.slice(0, 480) || ''
+      resumeCardText: document.querySelector('#view .classroom-resume')?.innerText || ''
     }));
-    console.log('PENNY_PRACTICE_RESUME_DIAGNOSTICS ' + JSON.stringify(resumeHomeDiagnostics));
-    await page.screenshot({ path: 'artifacts/penny-practice-resume-debug.png', fullPage: false });
     if (resumeHomeDiagnostics.page !== 'home' || resumeHomeDiagnostics.scienceActive ||
-        !resumeHomeDiagnostics.resumeCardInDom || !resumeHomeDiagnostics.resumeCardVisible) {
-      throw new Error('Returning to Astronomy Focus did not expose the interrupted practice card: ' +
+        !resumeHomeDiagnostics.savedPractice || !resumeHomeDiagnostics.modernResumeCardVisible ||
+        !resumeHomeDiagnostics.resumeCardText.includes('继续上次练习')) {
+      throw new Error('Astronomy Focus did not show the modern practice recovery card: ' +
         JSON.stringify(resumeHomeDiagnostics));
     }
-    await page.waitForSelector('#view .w9-practice-resume', { timeout: 10000 });
-    const resumeCard = await page.locator('#view .w9-practice-resume').innerText();
-    if (!resumeCard.includes('继续上次练习') || !resumeCard.includes('已完成 1 / 2 题')) {
-      throw new Error('Home learning dashboard did not summarize the interrupted practice session: ' + resumeCard);
+    const resumeCard = await page.locator('#view .classroom-resume').innerText();
+    if (!resumeCard.includes('继续上次练习') || !resumeCard.includes('浏览器练习恢复验收') ||
+        !resumeCard.includes('已答 1 / 2 题')) {
+      throw new Error('Astronomy Focus did not summarize the interrupted practice session: ' + resumeCard);
     }
 
     // A full page reload must preserve the exact question IDs, index, answer and score.
     await page.reload({ waitUntil: 'networkidle' });
-    await page.waitForSelector('#view .w9-practice-resume', { timeout: 10000 });
-    await page.locator('#view .w9-practice-resume__actions .btn-main').click();
+    await page.waitForSelector('#view .classroom-resume', { state: 'visible', timeout: 10000 });
+    await page.locator('#view .classroom-resume button').click();
     await page.waitForFunction(() => window.state.page === 'practice' && window.state.practice?.index === 1);
     if (!(await page.locator('#view .stem').innerText()).includes('距离太阳最近的行星')) {
       throw new Error('Resumed practice did not restore the second question at its saved position');
