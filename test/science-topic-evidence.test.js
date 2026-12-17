@@ -8,11 +8,11 @@ const sandbox = { window: {}, URL };
 vm.runInNewContext(source, sandbox, { filename: 'science-topic-evidence-v1.js' });
 const registry = sandbox.window.PennyScienceEvidence;
 
-test('all 16 introductory topics have HTTPS source metadata and a concrete learning goal', () => {
+test('all 24 course topics have HTTPS source metadata and a concrete learning goal', () => {
   const result = registry.validate();
   assert.equal(result.valid, true, result.errors.join(', '));
-  assert.equal(result.count, 16);
-  assert.equal(registry.entries.length, 16);
+  assert.equal(result.count, 24);
+  assert.equal(registry.entries.length, 24);
   registry.entries.forEach(entry => {
     assert.equal(entry.reviewStatus, 'review-needed');
     assert.equal(entry.reviewedAt, null);
