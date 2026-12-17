@@ -312,7 +312,7 @@ assert.ok(artifactSource.includes("reviewerStatus:'not-reviewed'"),'learner subm
 assert.ok(css.includes('.skp-lesson-artifact') && css.includes('.skp-artifact-rubric-item'),'learning portfolio must have a responsive styled form and rubric');
 assert.ok(css.includes('.skp-full-lesson') && css.includes('.skp-lesson-example') && css.includes('.skp-lesson-activity'),'full lesson view must style explanations, worked examples and practical activities');
 assert.ok(practiceSource.includes('review-needed') && practiceSource.includes('exactly-four-options-required') && practiceSource.includes('all-four-cognitive-levels-required'),'formative question bank must validate four cognitive levels and remain explicitly unreviewed');
-const practiceSandbox={window:{}};
+const practiceSandbox={window:{},URL};
 vm.runInNewContext(evidenceSource,practiceSandbox,{filename:'science-topic-evidence-v1.js'});
 vm.runInNewContext(practiceSource,practiceSandbox,{filename:'science-practice-bank-v1.js'});
 const practiceValidation=practiceSandbox.window.PennySciencePractice.validate();
