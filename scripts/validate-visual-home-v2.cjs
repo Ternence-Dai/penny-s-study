@@ -7,12 +7,15 @@ const css = read('assets/css/science-visual-first-home-v2.css');
 const sw = read('service-worker.js');
 const workbenchCss = read('assets/css/science-workbench-layout-v3.css');
 const workbenchJs = read('assets/js/science-workbench-layout-v3.js');
+const dynamicCss = read('assets/css/science-dynamic-visual-engine-v1.css');
+const dynamicJs = read('assets/js/science-dynamic-visual-engine-v1.js');
+const scienceRuntime = read('assets/js/science-knowledge-platform-v1.js');
 const cacheRevision = Number(sw.match(/const CACHE_NAME = 'penny-study-shell-v(\d+)'/)?.[1] || 0);
 
 const checks = [
   ['home stylesheet is loaded by the document', html.includes('science-visual-first-home-v2.css?v=20261217-visual-home-v2')],
   ['home stylesheet is included in the offline shell', sw.includes('./assets/css/science-visual-first-home-v2.css?v=20261217-visual-home-v2')],
-  ['offline shell cache revision advances to v99', cacheRevision >= 99],
+  ['offline shell cache revision advances to v100', cacheRevision >= 100],
   ['desktop visual gallery uses four columns', /\.studio-visual-grid\s*\{[^}]*repeat\(4,\s*minmax\(0,\s*1fr\)\)/s.test(css)],
   ['desktop subject gallery uses four columns', /\.skp-subject-grid\s*\{[^}]*repeat\(4,\s*minmax\(0,\s*1fr\)\)/s.test(css)],
   ['mobile layout has a dedicated breakpoint', /@media\s*\(max-width:\s*680px\)/.test(css)],
@@ -38,6 +41,13 @@ const checks = [
   ['opening a subject shifts the visual and research zones down in document order', workbenchCss.includes(':has(> .skp-subject-detail) .studio-visual-atlas {grid-row:4}') && workbenchCss.includes(':has(> .skp-subject-detail) #skp-knowledge-graph {grid-row:5}')],
   ['mobile subject detail is a single-column full-width panel', workbenchCss.includes('.science-studio-v1 > .skp-subject-detail .skp-topic-grid {\n    grid-template-columns:minmax(0,1fr) !important; gap:10px;')],
   ['daily planning rationale remains accessible but does not crowd the visible queue', workbenchCss.includes('#skp-daily-plan .skp-daily-note {\n  position:absolute !important;') && workbenchCss.includes('clip-path:inset(50%) !important;')],
+  ['live visual stylesheet and engine are loaded and precached', html.includes('science-dynamic-visual-engine-v1.css?v=20261217-live-models-v1') && html.includes('science-dynamic-visual-engine-v1.js?v=20261217-live-models-v1') && sw.includes('./assets/css/science-dynamic-visual-engine-v1.css?v=20261217-live-models-v1') && sw.includes('./assets/js/science-dynamic-visual-engine-v1.js?v=20261217-live-models-v1')],
+  ['all twenty-four course topics have a live simulation definition', (dynamicJs.match(/^[ ]{4}(?:'[^']+'|[a-z0-9-]+):\{/gm) || []).length >= 24 && dynamicJs.includes("'data-structures':")],
+  ['homepage featured experiment uses a live interactive model', scienceRuntime.includes("PennyScienceDynamicVisuals.render('mechanics', {compact:true})") && scienceRuntime.includes('PennyScienceDynamicVisuals.mount(root)')],
+  ['every structured course inserts and mounts its live visual model', scienceRuntime.includes('PennyScienceDynamicVisuals.render(topicId)') && scienceRuntime.includes('PennyScienceDynamicVisuals.mount(modal)')],
+  ['visual engine has parameter controls, live metrics and a playback switch', dynamicJs.includes('data-dv-field') && dynamicJs.includes('data-dv-readouts') && dynamicJs.includes('data-dv-play')],
+  ['live visuals honor reduced-motion and mobile responsive rules', dynamicCss.includes('@media(prefers-reduced-motion:reduce)') && dynamicCss.includes('@media(max-width:600px)')],
+  ['course static captions are visually de-emphasized in favor of live models', dynamicCss.includes('.skp-modal .skp-visual-lesson__caption>p') && dynamicCss.includes('.skp-modal .skp-dynamic-lab')],
   ['workbench runtime toggles layout state without replacing app routes', workbenchJs.includes("classList.toggle('science-workbench-active', scienceActive)") && workbenchJs.includes('PennyScienceStudio.decorate')]
 ];
 
