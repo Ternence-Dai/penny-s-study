@@ -22,7 +22,7 @@ function createStorage(initial) {
 }
 
 const fixtures = [
-  ['cell', { mutation: { kind: '错义突变', originalCodon: 'GAA', mutatedCodon: 'GTA' } }, { mutationEnabled: true, mutationIndex: 4, replacementCode: 3 }],
+  ['cell', { mutation: { kind: '错义突变', originalCodon: 'GAA', mutatedCodon: 'GUA' } }, { mutationEnabled: true, mutationIndex: 4, replacementCode: 3 }],
   ['ecosystem', { producerKj: 1000, efficiencies: [20, 20, 20], levels: [{energyKj:1000},{energyKj:200},{energyKj:40},{energyKj:8}] }, {}],
   ['algorithms', { target: 17, found: true, current: { found: true }, currentStep: 4 }, {}],
   ['climate', { albedo: 0.4, absorbedShortwave: 204.15 }, {}],
