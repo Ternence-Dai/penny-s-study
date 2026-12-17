@@ -104,6 +104,22 @@
     return loadPromise;
   }
 
+  async function loadThreeWithin(timeoutMs) {
+    let timer = null;
+    try {
+      return await Promise.race([
+        loadThree(),
+        new Promise((resolve, reject) => {
+          timer = root.setTimeout(() => {
+            reject(new Error('Three.js load timed out; switching to the 2D orbit view.'));
+          }, timeoutMs || 6500);
+        })
+      ]);
+    } finally {
+      if (timer !== null) root.clearTimeout(timer);
+    }
+  }
+
   function text(target, value) {
     if (target) target.textContent = value;
   }
@@ -412,15 +428,24 @@
 
   async function open(overlay) {
     if (!overlay) return;
+    if (activeSession) disposeSession(activeSession);
+    // Portal the fixed overlay to <body>. The launch card intentionally clips
+    // its decorative artwork, so a nested fixed dialog would otherwise be clipped too.
+    if (!overlay.__solar3dPlaceholder && overlay.parentNode) {
+      const placeholder = root.document.createComment('solar3d-overlay-return-point');
+      overlay.parentNode.insertBefore(placeholder, overlay);
+      overlay.__solar3dPlaceholder = placeholder;
+      root.document.body.appendChild(overlay);
+    }
     overlay.hidden=false;
     overlay.classList.add('is-open');
-    if (activeSession) disposeSession(activeSession);
     const session={
       days:0,speed:10,showOrbits:true,paused:!!(root.matchMedia&&root.matchMedia('(prefers-reduced-motion: reduce)').matches),
       selectedId:'earth',raf:null,disposed:false,disposers:[],renderer:null,mode:'loading'
     };
     activeSession=session;
     session.overlay=overlay;
+    session.placeholder=overlay.__solar3dPlaceholder;
     setSelected(overlay,'earth');
     const planetButtons=overlay.querySelectorAll('[data-solar3d-planet]');
     planetButtons.forEach(button=>{
@@ -449,7 +474,7 @@
     text(toggle,session.paused?'继续模拟':'暂停模拟');
     try {
       text(overlay.querySelector('[data-solar3d-status]'),'加载三维引擎…');
-      const THREE=await loadThree();
+      const THREE=await loadThreeWithin(6500);
       if (session.disposed) return;
       await initializeThree(overlay,session,THREE);
     } catch (error) {
@@ -528,10 +553,16 @@
   }
 
   function close(overlay) {
-    if (activeSession) disposeSession(activeSession);
+    const session=activeSession;
+    if (session) disposeSession(session);
     if (overlay) {
       overlay.hidden=true;
       overlay.classList.remove('is-open');
+      const placeholder=overlay.__solar3dPlaceholder;
+      if (placeholder && placeholder.parentNode) {
+        placeholder.parentNode.replaceChild(overlay,placeholder);
+      }
+      delete overlay.__solar3dPlaceholder;
     }
   }
 
@@ -552,7 +583,11 @@
     });
     if (typeof MutationObserver !== 'undefined' && root.document.body) {
       const observer=new MutationObserver(()=>{
-        if(activeSession && activeSession.overlay && !activeSession.overlay.isConnected)disposeSession(activeSession);
+        if(activeSession && activeSession.placeholder && !activeSession.placeholder.isConnected) {
+          const overlay=activeSession.overlay;
+          disposeSession(activeSession);
+          if(overlay && overlay.isConnected)overlay.remove();
+        }
       });
       observer.observe(root.document.body,{childList:true,subtree:true});
     }
