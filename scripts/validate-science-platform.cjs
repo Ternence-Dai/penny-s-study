@@ -94,10 +94,14 @@ vm.runInNewContext(conceptLabSource, questSandbox, { filename: 'science-concept-
 vm.runInNewContext(expandedConceptLabSource, questSandbox, { filename: 'science-expanded-concept-labs-v1.js' });
 vm.runInNewContext(expandedConceptLabV2Source, questSandbox, { filename: 'science-expanded-concept-labs-v2.js' });
 vm.runInNewContext(explorationQuestsSource, questSandbox, { filename: 'science-exploration-quests-v1.js' });
+vm.runInNewContext(stoichiometryLabSource, questSandbox, { filename: 'science-stoichiometry-lab-v1.js' });
 const questApi = questSandbox.window.PennyScienceExplorationQuests;
+const questStoich = questSandbox.window.PennyStoichiometryLab;
+const stoichFixture = questStoich.sampleInput();
+assert.equal(questApi.evaluate('reactions',questStoich.analyze(stoichFixture),stoichFixture),true,'chemistry stoichiometry mission must be achievable from its synthetic teaching fixture');
 const questLabs = questSandbox.window.PennyScienceConceptLabs;
-assert.equal(questApi.missions.length,15,'all 15 parameter-driven science labs must have a measurable mission');
-assert.equal(new Set(questApi.missions.map(mission=>mission.topicId)).size,15,'each interactive lab must have exactly one distinct mission');
+assert.equal(questApi.missions.length,16,'all 16 interactive science lessons must have a measurable mission');
+assert.equal(new Set(questApi.missions.map(mission=>mission.topicId)).size,16,'each interactive lesson must have exactly one distinct mission');
 const expandedMissionFixtures = {
   statistics:{n:100,sigma:5},
   energy:{q:600,w:200},
@@ -112,7 +116,8 @@ for (const [topicId,values] of Object.entries(expandedMissionFixtures)) {
   const result=questLabs.calculate(topicId,values);
   assert.equal(questApi.evaluate(topicId,result,values),true,topicId+' mission must be achievable using the published lab model');
 }
-assert.equal(questApi.getProgress({getItem:()=>null}).totalCount,15,'learner progress denominator must cover all 15 lab missions');
+assert.equal(questApi.getProgress({getItem:()=>null}).totalCount,16,'learner progress denominator must cover all 16 science missions');
+assert.ok(js.includes('EXPLORATION_QUESTS.mount(modal, CONCEPT_LABS, STOICH_LAB)'),'chemistry stoichiometry mission must mount alongside the dedicated chemistry lab');
 
 assert.ok(explorationQuestsCss.includes('.skp-exploration-quest') && explorationQuestsCss.includes('@media(max-width:600px)'),'mission panels must be visually distinct and mobile responsive');
 assert.ok(html.includes('./assets/js/science-exploration-quests-v1.js?v=20261217-exploration-quests-v1') && worker.includes("'./assets/js/science-exploration-quests-v1.js?v=20261217-exploration-quests-v1'"),'exploration quest runtime must load online and be available offline');
