@@ -501,7 +501,8 @@
   }
 
   function renderPanel(parent, headers, rows) {
-    parent.replaceChildren();
+    const existingPanel = Array.from(parent.children).find(child => child.dataset && child.dataset.pdwTsPanel === 'true');
+    if (existingPanel) existingPanel.remove();
     const panel = el('section', 'pdw-panel pdw-ts-panel');
     panel.dataset.pdwTsPanel = 'true';
     panel.append(el('div', 'pdw-ts-heading', '时间序列实验台'), el('p', 'pdw-panel-note', '把传感器、环境监测、设备测试或实验数据放进时间轴。趋势、滚动异常与滞后关系均在本机计算；不更改原始记录、不自动补值。'));
