@@ -1093,12 +1093,33 @@ const fs = require('node:fs');
       savedPractice: window.Store && window.Store.getActivePractice(),
       savedRaw: localStorage.getItem('a_active_practice_v1'),
       resumeCardInDom: !!document.querySelector('#view .w9-practice-resume'),
+      resumeCardVisible: !!document.querySelector('#view .w9-practice-resume') &&
+        document.querySelector('#view .w9-practice-resume').getClientRects().length > 0 &&
+        getComputedStyle(document.querySelector('#view .w9-practice-resume')).visibility === 'visible',
+      resumeCardChain: (() => {
+        const chain = [];
+        let node = document.querySelector('#view .w9-practice-resume');
+        while (node && chain.length < 9) {
+          const style = getComputedStyle(node);
+          const box = node.getBoundingClientRect();
+          chain.push({
+            node: node.tagName.toLowerCase() + (node.id ? '#' + node.id : '') +
+              (node.className && typeof node.className === 'string' ? '.' + node.className.trim().replace(/\\s+/g, '.') : ''),
+            hidden: node.hidden, display: style.display, visibility: style.visibility,
+            opacity: style.opacity, contentVisibility: style.contentVisibility,
+            width: Math.round(box.width), height: Math.round(box.height)
+          });
+          node = node.parentElement;
+        }
+        return chain;
+      })(),
       classroomInDom: !!document.querySelector('#view .astronomy-classroom'),
       viewStart: document.querySelector('#view')?.innerText.slice(0, 480) || ''
     }));
+    await page.screenshot({ path: 'artifacts/penny-practice-resume-debug.png', fullPage: false });
     if (resumeHomeDiagnostics.page !== 'home' || resumeHomeDiagnostics.scienceActive ||
-        !resumeHomeDiagnostics.resumeCardInDom) {
-      throw new Error('Returning to Astronomy Focus did not restore the interrupted practice session: ' +
+        !resumeHomeDiagnostics.resumeCardInDom || !resumeHomeDiagnostics.resumeCardVisible) {
+      throw new Error('Returning to Astronomy Focus did not expose the interrupted practice card: ' +
         JSON.stringify(resumeHomeDiagnostics));
     }
     await page.waitForSelector('#view .w9-practice-resume', { timeout: 10000 });
