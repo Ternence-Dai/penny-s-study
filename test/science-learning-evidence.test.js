@@ -22,3 +22,10 @@ test('unknown recall quality and invalid timestamps never create false-positive 
  const api=load(),item=api.normalize({topicId:'mechanics',recall:{quality:2,at:'invalid'},review:{dueAt:'not-a-date'},artifact:{status:'forged'}});
  assert.equal(item.recall.quality,null);assert.equal(item.recall.at,null);assert.equal(item.review.dueAt,null);assert.equal(item.artifact.status,'missing');
 });
+
+test('unreadable review history is surfaced and never described as an empty schedule',()=>{
+ const api=load();
+ const item=api.normalize({review:{count:0,dueAt:null,locked:true}});
+ assert.match(api.nextStep(item),/复习历史不可读取/);
+ assert.match(api.render(item),/复习历史不可读取/);
+});
