@@ -642,7 +642,7 @@ test('learning portfolio aggregates, filters, exports and reopens course artifac
     assert.equal(await page.locator('[data-skp-portfolio-record]').count(), 2);
     assert.match(await page.locator('.skp-portfolio-metrics').innerText(), /2/);
     assert.match(await page.locator('.skp-portfolio-subjects').innerText(), /物理学/);
-    assert.match(await page.locator('.skp-portfolio-subjects').innerText(), /2 \/ 2/);
+    assert.match(await page.locator('.skp-portfolio-subjects').innerText(), /2 \/ 3/);
 
     const subjectFilter = page.locator('[data-skp-portfolio-filter="subject"]');
     const statusFilter = page.locator('[data-skp-portfolio-filter="status"]');
