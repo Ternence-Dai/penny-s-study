@@ -267,7 +267,7 @@ test('news uses one fixed narrator and solar-system fallback remains interactive
     assert.ok(mobileLab.width > 340 && mobileLab.width <= mobileLab.viewport);
     assert.equal(mobileLab.overflow, false);
     await page.locator('[data-solar3d-overlay]:not([hidden]) [data-solar3d-close]').click();
-    assert.equal(await page.locator('[data-solar3d-overlay]:not([hidden])').count(), '');
+    assert.equal(await page.locator('[data-solar3d-overlay]:not([hidden])').count(), 0);
     await page.unroute('https://cdn.jsdelivr.net/npm/three@0.187.0/**');
     assertClean(session);
   } finally {
