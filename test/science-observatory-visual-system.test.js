@@ -36,12 +36,12 @@ test('lag correlation adds a signed coefficient profile while retaining its acce
   assert.match(timeSeries, /正相关/);
   assert.match(timeSeries, /负相关/);
   assert.match(timeSeries, /pdw-ts-lag-table/);
-  assert.match(timeSeries, /X\\(t\\).*Y\\(t\\+k\\)/);
+  assert.match(timeSeries, /X\(t\).*Y\(t\+k\)/);
 });
 
 test('observatory visual system is responsive, keyboard-visible and respects reduced motion', () => {
-  assert.match(visual, /@media\\(max-width:760px\\)/);
-  assert.match(visual, /@media\\(max-width:520px\\)/);
+  assert.match(visual, /@media\(max-width:760px\)/);
+  assert.match(visual, /@media\(max-width:520px\)/);
   assert.match(visual, /:focus-visible/);
   assert.match(visual, /prefers-reduced-motion:reduce/);
   assert.match(visual, /pdw-ts-chart/);
