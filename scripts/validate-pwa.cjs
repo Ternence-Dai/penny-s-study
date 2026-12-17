@@ -190,6 +190,11 @@ assert.ok(scienceNewsRuntime.includes('resource2.heygen.ai/text_to_speech/') &&
   'news briefing must use one saved Mandarin narration and explicit source dates');
 assert.ok(!/speechSynthesis|SpeechSynthesisUtterance|getUserMedia/.test(scienceNewsRuntime),
   'news playback must not require microphone recording or device-dependent browser TTS');
+assert.ok(!/speechSynthesis|SpeechSynthesisUtterance/.test(runtime),
+  'legacy reader compatibility must not retain device-dependent browser speech synthesis');
+assert.ok(!html.includes('id="readerPanel"'),
+  'global empty reader panel must not occupy the science/astronomy workspace');
+
 assert.ok(astronomyRuntime.includes('PennySolarSystem3D.renderLaunchCard()'),
   'Astronomy Focus must mount the solar system experiment as a native workspace section');
 assert.ok(solarSystemRuntime.includes("THREE_VERSION = '0.187.0'") &&
