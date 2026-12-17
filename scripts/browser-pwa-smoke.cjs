@@ -432,7 +432,7 @@ const fs = require('node:fs');
     await page.locator('#skp-knowledge-graph [data-skn-filter="application"]').click();
     if (await page.locator('#skp-knowledge-graph [data-skn-filter="application"]').getAttribute('aria-pressed') !== 'true' ||
         await page.locator('#skp-knowledge-graph [data-skn-edge-type="application"]').count() !== 4) {
-      throw new Error('Knowledge relation filter did not isolate the three registered engineering/application links');
+      throw new Error('Knowledge relation filter did not isolate the four registered engineering/application links');
     }
     await page.locator('#skp-knowledge-graph [data-skn-filter="all"]').click();
     const networkSearch = page.locator('#skp-knowledge-graph [data-skn-search]');
