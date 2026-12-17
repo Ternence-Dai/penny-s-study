@@ -10,12 +10,13 @@ const workbenchJs = read('assets/js/science-workbench-layout-v3.js');
 const dynamicCss = read('assets/css/science-dynamic-visual-engine-v1.css');
 const dynamicJs = read('assets/js/science-dynamic-visual-engine-v1.js');
 const scienceRuntime = read('assets/js/science-knowledge-platform-v1.js');
+const dynamicNetworkJs = read('assets/js/science-knowledge-network-v1.js');
 const cacheRevision = Number(sw.match(/const CACHE_NAME = 'penny-study-shell-v(\d+)'/)?.[1] || 0);
 
 const checks = [
   ['home stylesheet is loaded by the document', html.includes('science-visual-first-home-v2.css?v=20261217-visual-home-v2')],
   ['home stylesheet is included in the offline shell', sw.includes('./assets/css/science-visual-first-home-v2.css?v=20261217-visual-home-v2')],
-  ['offline shell cache revision advances to v100', cacheRevision >= 100],
+  ['offline shell cache revision advances to v101', cacheRevision >= 101],
   ['desktop visual gallery uses four columns', /\.studio-visual-grid\s*\{[^}]*repeat\(4,\s*minmax\(0,\s*1fr\)\)/s.test(css)],
   ['desktop subject gallery uses four columns', /\.skp-subject-grid\s*\{[^}]*repeat\(4,\s*minmax\(0,\s*1fr\)\)/s.test(css)],
   ['mobile layout has a dedicated breakpoint', /@media\s*\(max-width:\s*680px\)/.test(css)],
@@ -48,6 +49,11 @@ const checks = [
   ['visual engine has parameter controls, live metrics and a playback switch', dynamicJs.includes('data-dv-field') && dynamicJs.includes('data-dv-readouts') && dynamicJs.includes('data-dv-play')],
   ['live visuals honor reduced-motion and mobile responsive rules', dynamicCss.includes('@media(prefers-reduced-motion:reduce)') && dynamicCss.includes('@media(max-width:600px)')],
   ['course static captions are visually de-emphasized in favor of live models', dynamicCss.includes('.skp-modal .skp-visual-lesson__caption>p') && dynamicCss.includes('.skp-modal .skp-dynamic-lab')],
+  ['interactive knowledge network styles and module are loaded and offline-cached', html.includes('science-knowledge-network-v1.css?v=20261217-knowledge-network-v1') && html.includes('science-knowledge-network-v1.js?v=20261217-knowledge-network-v1') && sw.includes('./assets/css/science-knowledge-network-v1.css?v=20261217-knowledge-network-v1') && sw.includes('./assets/js/science-knowledge-network-v1.js?v=20261217-knowledge-network-v1')],
+  ['knowledge map renders the existing 24 curriculum topics and typed graph edges', dynamicNetworkJs.includes('const SUBJECT_ORDER') && dynamicNetworkJs.includes('PennyScienceKnowledgeNetwork') && dynamicNetworkJs.includes('data-skn-edge-type') && scienceRuntime.includes('PennyScienceKnowledgeNetwork.mount(section,nodes,DOMAIN.RELATIONSHIPS)')],
+  ['network connects selected topics to local chapter progress and prerequisite paths', dynamicNetworkJs.includes('PennyScienceLessonProgress?.get') && dynamicNetworkJs.includes('PennyScienceDomain?.buildPath') && scienceRuntime.includes('skn-path-ready')],
+  ['network has relation filters, topic search, node inspector and keyboard focus', dynamicNetworkJs.includes('data-skn-filter') && dynamicNetworkJs.includes('data-skn-search') && dynamicNetworkJs.includes('data-skn-inspector') && dynamicNetworkJs.includes('role="button" tabindex=')],
+  ['mobile graph uses a dedicated two-column subject layout with no external graph runtime', dynamicNetworkJs.includes('const groupsPerRow=mobile?2:4') && !/https?:\\/\\//.test(dynamicNetworkJs)]
   ['workbench runtime toggles layout state without replacing app routes', workbenchJs.includes("classList.toggle('science-workbench-active', scienceActive)") && workbenchJs.includes('PennyScienceStudio.decorate')]
 ];
 
