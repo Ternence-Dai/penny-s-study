@@ -23,7 +23,7 @@ const stoichiometryLabSource = fs.readFileSync('assets/js/science-stoichiometry-
 const conceptLabSource = fs.readFileSync('assets/js/science-concept-labs-v1.js','utf8');
 const expandedConceptLabSource = fs.readFileSync('assets/js/science-expanded-concept-labs-v1.js','utf8');
 const expandedConceptLabV2Source = fs.readFileSync('assets/js/science-expanded-concept-labs-v2.js','utf8');
-const expandedConceptLabV2Css = fs.readFileSync('assets/css/science-expanded-concept-labs-v2.css','utf8');
+const expandedConceptLabV2Css = fs.readFileSync('assets/css/science-expanded-concept-labs-v2.css','utf8');\nconst explorationQuestsSource = fs.readFileSync('assets/js/science-exploration-quests-v1.js','utf8');\nconst explorationQuestsCss = fs.readFileSync('assets/css/science-exploration-quests-v1.css','utf8');
 const conceptLabCss = fs.readFileSync('assets/css/science-concept-labs-v1.css','utf8');
 const climateCaseSource = fs.readFileSync('assets/js/science-climate-case-v1.js','utf8');
 const climateCaseCss = fs.readFileSync('assets/css/science-climate-case-v1.css','utf8');
@@ -54,7 +54,7 @@ assert.doesNotThrow(()=>new vm.Script(motionLabSource,{filename:'science-motion-
 assert.doesNotThrow(()=>new vm.Script(stoichiometryLabSource,{filename:'science-stoichiometry-lab-v1.js'}),'interactive stoichiometry lab must parse');
 assert.doesNotThrow(()=>new vm.Script(conceptLabSource,{filename:'science-concept-labs-v1.js'}),'parameter-driven concept labs must parse');
 assert.doesNotThrow(()=>new vm.Script(expandedConceptLabSource,{filename:'science-expanded-concept-labs-v1.js'}),'expanded interactive science labs must parse');
-assert.doesNotThrow(()=>new vm.Script(expandedConceptLabV2Source,{filename:'science-expanded-concept-labs-v2.js'}),'second tranche of interactive science labs must parse');
+assert.doesNotThrow(()=>new vm.Script(expandedConceptLabV2Source,{filename:'science-expanded-concept-labs-v2.js'}),'second tranche of interactive science labs must parse');\nassert.doesNotThrow(()=>new vm.Script(explorationQuestsSource,{filename:'science-exploration-quests-v1.js'}),'exploration quest runtime must parse');
 assert.doesNotThrow(()=>new vm.Script(climateCaseSource,{filename:'science-climate-case-v1.js'}),'NASA climate data case must parse');
 assert.doesNotThrow(()=>new vm.Script(gistempProxySource.replace('export async function onRequest','async function onRequest'),{filename:'functions/api/gistemp.js'}),'NASA GISTEMP proxy must parse');
 assert.doesNotThrow(()=>new vm.Script(noaaCo2CaseSource,{filename:'science-noaa-co2-case-v1.js'}),'NOAA CO2 learning case must parse');
@@ -67,7 +67,7 @@ assert.ok(html.includes('./assets/js/science-visual-lessons-v1.js?v=20261216-gui
 assert.ok(visualSource.includes('DNA —转录→ mRNA —翻译→ 多肽链') && visualSource.includes('一阶阶跃响应') && visualSource.includes('NDVI ='),'visual figures must cover core concepts across the disciplines');
 assert.ok(js.includes('VISUAL_LESSONS.render(topicId,undefined,{interactive:true})') && js.includes('visualUi+'),'every structured topic lesson must render its interactive visual explainer before its objectives and prose');
 assert.ok(js.includes('VISUAL_LESSONS.render(topic.id)') && js.includes('id="skp-visual-atlas"') && js.includes('studio-visual-grid'), 'science home must surface a visual lesson gallery instead of only subject entry cards');
-assert.ok(js.includes('CONCEPT_LABS.render(topicId)') && js.includes('conceptLabUi+') && js.includes('CONCEPT_LABS.mount(modal)'),'interactive topic labs must render and mount in the selected lesson modal');
+assert.ok(js.includes('EXPLORATION_QUESTS.mount(modal, CONCEPT_LABS)'),'measurable exploration missions must mount inside interactive lab lessons');\nassert.ok(explorationQuestsSource.includes('POINTS_PER_QUEST = 50') && explorationQuestsSource.includes('data-quest-verify') && explorationQuestsSource.includes('getProgress'),'exploration missions must verify learner results and maintain local progress');\nassert.ok(explorationQuestsCss.includes('.skp-exploration-quest') && explorationQuestsCss.includes('@media(max-width:600px)'),'mission panels must be visually distinct and mobile responsive');\nassert.ok(html.includes('./assets/js/science-exploration-quests-v1.js?v=20261217-exploration-quests-v1') && worker.includes(\"'./assets/js/science-exploration-quests-v1.js?v=20261217-exploration-quests-v1'\"),'exploration quest runtime must load online and be available offline');\nassert.ok(html.includes('./assets/css/science-exploration-quests-v1.css?v=20261217-exploration-quests-v1') && worker.includes(\"'./assets/css/science-exploration-quests-v1.css?v=20261217-exploration-quests-v1'\"),'exploration quest styles must load online and be available offline');\nassert.ok(js.includes('CONCEPT_LABS.render(topicId)') && js.includes('conceptLabUi+') && js.includes('CONCEPT_LABS.mount(modal)'),'interactive topic labs must render and mount in the selected lesson modal');
 assert.ok(js.includes("topicId === 'climate' && CLIMATE_CASE") && js.includes('climateCaseUi+') && js.includes("if (id === 'climate' && CLIMATE_CASE) CLIMATE_CASE.mount(modal);"),'NASA GISTEMP real-data case must render and mount inside the climate lesson');
 assert.ok(climateCaseSource.includes("const ENDPOINT = '/api/gistemp'") && climateCaseSource.includes('1951—1980') && climateCaseSource.includes('parseCsv'),'climate case must load source-backed observations, declare the baseline, and parse the official data format');
 assert.ok(climateCaseCss.includes('.skp-gistemp-chart') && climateCaseCss.includes('@media(max-width:680px)'),'climate case must have responsive chart styling');
@@ -127,7 +127,7 @@ assert.ok(worker.includes("'./assets/js/science-learning-artifacts-v1.js?v=20261
 assert.ok(worker.includes("'./assets/js/science-zip-archive-v1.js?v=20261215-zip-archive-v1'"),'offline ZIP backup module must be precached');
 assert.ok(worker.includes("'./assets/css/science-data-workbench-v1.css?v=20261215-data-workbench-v6'"),'data workbench stylesheet must be precached');
 assert.ok(worker.includes("'./assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v6'"),'data workbench module must be precached');
-assert.match(worker,/const CACHE_NAME = 'penny-study-shell-v86'/,'chapter progress assets must invalidate stale platform shell');
+assert.match(worker,/const CACHE_NAME = 'penny-study-shell-v87'/,'chapter progress assets must invalidate stale platform shell');
 assert.ok(worker.includes("'./assets/js/science-studio-shell-v1.js?v=20261216-studio-rebuild-v1'"),'Science Studio runtime must be available offline');
 assert.ok(worker.includes("'./assets/css/science-studio-shell-v1.css?v=20261216-studio-rebuild-v1'"),'Science Studio styles must be available offline');
 assert.ok(worker.includes("'./src/domain/index.js?v=20261215-science-review-v1'"),'existing review scheduler must be cached for offline learning');
