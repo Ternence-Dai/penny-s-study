@@ -818,3 +818,18 @@ body.science-workbench-active[data-workspace="study"] .science-studio-v1:has(> .
   body.science-workbench-active[data-workspace="study"] .science-studio-v1:has(> .skp-subject-detail) > .skp-integrity {grid-row:12}
   body.science-workbench-active[data-workspace="study"] .science-studio-v1:has(> .skp-subject-detail) > .skp-footer {grid-row:13}
 }
+
+/* Keep scheduling provenance available to assistive technology without
+   letting a long explanatory paragraph dominate the visible study queue. */
+body.science-workbench-active[data-workspace="study"] .science-studio-v1 #skp-daily-plan .skp-daily-note {
+  position:absolute !important;
+  width:1px !important;
+  height:1px !important;
+  margin:-1px !important;
+  padding:0 !important;
+  overflow:hidden !important;
+  clip:rect(0,0,0,0) !important;
+  clip-path:inset(50%) !important;
+  white-space:nowrap !important;
+  border:0 !important;
+}
