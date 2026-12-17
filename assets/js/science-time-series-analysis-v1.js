@@ -213,3 +213,218 @@
   }
 
   function quantile(sortedValues, fraction) {
+    if (!sortedValues.length) return null;
+    const position = (sortedValues.length - 1) * fraction;
+    const lower = Math.floor(position);
+    const upper = Math.ceil(position);
+    return sortedValues[lower] + (sortedValues[upper] - sortedValues[lower]) * (position - lower);
+  }
+
+  function calculateLagCorrelation(headers, rows, timeField, xField, yField, options) {
+    validateShape(headers, rows);
+    if (headers.indexOf(xField) < 0 || headers.indexOf(yField) < 0) throw new TypeError('滞后相关字段不存在。');
+    if (xField === timeField || yField === timeField) throw new TypeError('时间字段不能作为数值变量参与滞后相关。');
+    const sorted = timestampedRows(headers, rows, timeField);
+    const xIndex = headers.indexOf(xField);
+    const yIndex = headers.indexOf(yField);
+    const records = sorted.records.map(record => ({
+      timestamp: record.timestamp,
+      rowIndex: record.rowIndex,
+      x: parseNumeric(record.row[xIndex]),
+      y: parseNumeric(record.row[yIndex])
+    }));
+    const settings = Object.assign({}, DEFAULTS, options || {});
+    const requestedLag = Math.max(1, Math.min(24, Math.floor(Number(settings.maxLag) || DEFAULTS.maxLag)));
+    const minimumPairs = Math.max(4, Math.min(30, Math.floor(Number(settings.minimumLagPairs) || DEFAULTS.minimumLagPairs)));
+    if (records.length < minimumPairs) {
+      return Object.freeze({ xField, yField, regularSampling: sorted.regularSampling, typicalIntervalMs: sorted.typicalIntervalMs, maxLag: 0, minimumPairs, lags: [], bestLag: null, reason: '至少需要 ' + minimumPairs + ' 个按时间排列的时间点。' });
+    }
+    if (!sorted.regularSampling) {
+      return Object.freeze({ xField, yField, regularSampling: false, typicalIntervalMs: sorted.typicalIntervalMs, maxLag: 0, minimumPairs, lags: [], bestLag: null, reason: '采样间隔不规则；为避免把“相邻行”误当成相同时间跨度，已禁用滞后计算。' });
+    }
+    const maxLag = Math.min(requestedLag, Math.floor((records.length - minimumPairs) / 1));
+    const lags = [];
+    for (let lag = -maxLag; lag <= maxLag; lag += 1) {
+      const xs = [];
+      const ys = [];
+      records.forEach((record, index) => {
+        const otherIndex = index + lag;
+        if (otherIndex < 0 || otherIndex >= records.length) return;
+        const other = records[otherIndex];
+        if (Number.isFinite(record.x) && Number.isFinite(other.y)) {
+          xs.push(record.x);
+          ys.push(other.y);
+        }
+      });
+      lags.push(Object.freeze({ lag, count: xs.length, coefficient: xs.length >= minimumPairs ? pearson(xs, ys) : null }));
+    }
+    const usable = lags.filter(item => item.coefficient !== null);
+    const bestLag = usable.length ? usable.reduce((best, item) =>
+      Math.abs(item.coefficient) > Math.abs(best.coefficient) ? item : best) : null;
+    return Object.freeze({
+      xField, yField, regularSampling: true,
+      typicalIntervalMs: sorted.typicalIntervalMs,
+      intervalLabel: formatInterval(sorted.typicalIntervalMs),
+      maxLag, minimumPairs, lags: Object.freeze(lags), bestLag,
+      convention: '正滞后 k 表示 X(t) 与 Y(t+k) 的相关；负滞后表示 X(t) 与 Y(t−|k|) 的相关。',
+      reason: usable.length ? '' : '各滞后位置的完整配对不足，未计算相关系数。'
+    });
+  }
+
+  function parseNumeric(value) {
+    const text = String(value == null ? '' : value).trim();
+    if (!text) return NaN;
+    const number = Number(text);
+    return Number.isFinite(number) ? number : NaN;
+  }
+
+  function formatInterval(value) {
+    if (!Number.isFinite(value)) return '未知';
+    if (value < 1000) return Math.round(value) + ' ms';
+    if (value < 60000) return (value / 1000).toFixed(2) + ' 秒';
+    if (value < 3600000) return (value / 60000).toFixed(2) + ' 分钟';
+    if (value < 86400000) return (value / 3600000).toFixed(2) + ' 小时';
+    return (value / 86400000).toFixed(2) + ' 天';
+  }
+
+  function detectTimeFields(headers, rows) {
+    validateShape(headers, rows);
+    return headers.map((name, index) => {
+      const samples = rows.slice(0, Math.min(rows.length, 100)).map(row => row[index]).filter(value => String(value == null ? '' : value).trim() !== '');
+      const valid = samples.filter(value => parseTimestamp(value) !== null).length;
+      return { name, index, valid, total: samples.length, ratio: samples.length ? valid / samples.length : 0 };
+    }).filter(field => field.valid >= 3 && field.ratio >= 0.6).sort((a, b) => b.ratio - a.ratio || b.valid - a.valid);
+  }
+
+  function csvCell(value) {
+    const text = value === null || value === undefined ? '' : String(value);
+    return '"' + text.replace(/"/g, '""') + '"';
+  }
+
+  function exportAnalysisCsv(model) {
+    if (!model || !Array.isArray(model.points)) throw new TypeError('没有可导出的时间序列分析结果。');
+    const header = ['source_row_number', 'timestamp_utc', 'observed_value', 'rolling_mean', 'prior_median', 'baseline_prediction', 'robust_scale', 'robust_score', 'is_anomaly', 'trend_estimate'];
+    const lines = [header.map(csvCell).join(',')];
+    model.points.forEach(point => {
+      lines.push([
+        point.rowIndex + 2,
+        point.time,
+        point.value,
+        point.rollingMean,
+        point.priorMedian,
+        point.baselinePrediction,
+        point.robustScale,
+        point.robustScore,
+        point.anomaly,
+        point.trend
+      ].map(csvCell).join(','));
+    });
+    return '\uFEFF' + lines.join('\r\n');
+  }
+
+  const api = Object.freeze({
+    DEFAULTS, parseTimestamp, median, pearson, detectTimeFields,
+    analyzeTimeSeries, calculateLagCorrelation, exportAnalysisCsv
+  });
+  root.PennyScienceTimeSeriesAnalysis = api;
+
+  if (typeof document === 'undefined') return;
+
+  let latest = null;
+  let selection = { timeField: '', valueField: '', xField: '', yField: '', windowSize: String(DEFAULTS.windowSize) };
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function option(select, value, label) {
+    const item = el('option', '', label);
+    item.value = value;
+    item.selected = select.value === value;
+    select.appendChild(item);
+  }
+
+  function makeSelect(labelText, key, values, selected) {
+    const label = el('label', 'pdw-ts-control', labelText);
+    const select = el('select', 'pdw-select');
+    select.dataset.pdwTsControl = key;
+    select.setAttribute('aria-label', labelText);
+    values.forEach(item => option(select, item.value, item.label));
+    select.value = selected;
+    label.appendChild(select);
+    return { label, select };
+  }
+
+  function metric(label, value, note) {
+    const node = el('div', 'pdw-ts-metric');
+    node.append(el('span', '', label), el('strong', '', value));
+    if (note) node.appendChild(el('small', '', note));
+    return node;
+  }
+
+  function svgNode(parent, tag, attrs, text) {
+    const node = document.createElementNS(SVG_NS, tag);
+    Object.entries(attrs || {}).forEach(([key, value]) => node.setAttribute(key, String(value)));
+    if (text !== undefined) node.textContent = String(text);
+    parent.appendChild(node);
+    return node;
+  }
+
+  function renderChart(parent, model) {
+    const wrap = el('div', 'pdw-ts-chart-wrap');
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 900 370');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', model.valueField + ' 时间序列观测、滚动均值和线性趋势');
+    svg.setAttribute('class', 'pdw-ts-chart');
+    svgNode(svg, 'title', {}, '时间序列趋势、滚动均值与异常点');
+    const margin = { left: 76, right: 28, top: 25, bottom: 56 };
+    const width = 900 - margin.left - margin.right;
+    const height = 370 - margin.top - margin.bottom;
+    const first = model.points[0].timestamp;
+    const last = model.points[model.points.length - 1].timestamp;
+    const xSpan = Math.max(1, last - first);
+    const values = model.points.flatMap(point => [point.value, point.rollingMean, point.trend]).filter(Number.isFinite);
+    let low = Math.min(...values), high = Math.max(...values);
+    if (low === high) { low -= 1; high += 1; }
+    const yPad = (high - low) * 0.1;
+    low -= yPad; high += yPad;
+    const x = timestamp => margin.left + (timestamp - first) / xSpan * width;
+    const y = value => margin.top + (high - value) / (high - low) * height;
+    for (let tick = 0; tick <= 4; tick += 1) {
+      const gx = margin.left + width * tick / 4;
+      const gy = margin.top + height * tick / 4;
+      svgNode(svg, 'line', { x1: gx, y1: margin.top, x2: gx, y2: margin.top + height, stroke: '#263f5c', 'stroke-width': 1 });
+      svgNode(svg, 'line', { x1: margin.left, y1: gy, x2: margin.left + width, y2: gy, stroke: '#263f5c', 'stroke-width': 1 });
+      const date = new Date(first + xSpan * tick / 4).toISOString().slice(0, 10);
+      svgNode(svg, 'text', { x: gx, y: margin.top + height + 21, fill: '#8faac1', 'font-size': 11, 'text-anchor': 'middle' }, date);
+      svgNode(svg, 'text', { x: margin.left - 10, y: gy + 4, fill: '#8faac1', 'font-size': 11, 'text-anchor': 'end' }, (high - (high - low) * tick / 4).toPrecision(4));
+    }
+    svgNode(svg, 'line', { x1: margin.left, y1: margin.top + height, x2: margin.left + width, y2: margin.top + height, stroke: '#8faac1', 'stroke-width': 1.4 });
+    svgNode(svg, 'line', { x1: margin.left, y1: margin.top, x2: margin.left, y2: margin.top + height, stroke: '#8faac1', 'stroke-width': 1.4 });
+
+    function addSeries(key, stroke, widthPx, dash) {
+      let path = '';
+      let drawing = false;
+      let previousTimestamp = null;
+      const cadence = model.typicalIntervalMs;
+      model.points.forEach(point => {
+        const value = point[key];
+        if (!Number.isFinite(value)) { drawing = false; previousTimestamp = null; return; }
+        const hasGap = previousTimestamp !== null && cadence && point.timestamp - previousTimestamp > cadence * 1.05;
+        path += (drawing && !hasGap ? 'L' : 'M') + x(point.timestamp).toFixed(2) + ',' + y(value).toFixed(2) + ' ';
+        drawing = true;
+        previousTimestamp = point.timestamp;
+      });
+      if (path.trim()) svgNode(svg, 'path', { d: path.trim(), fill: 'none', stroke, 'stroke-width': widthPx, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', ...(dash ? { 'stroke-dasharray': dash } : {}) });
+    }
+    addSeries('trend', '#f1b86c', 2.2, '7 5');
+    addSeries('rollingMean', '#7bd7cc', 2.5, '');
+    addSeries('value', '#7ca7fb', 1.8, '');
+    const stride = Math.max(1, Math.ceil(model.points.length / 250));
+    model.points.forEach((point, index) => {
+      if (index % stride !== 0 && index !== model.points.length - 1 && !point.anomaly) return;
