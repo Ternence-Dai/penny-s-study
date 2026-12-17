@@ -111,6 +111,7 @@
         loadThree(),
         new Promise((resolve, reject) => {
           timer = root.setTimeout(() => {
+            loadPromise = null;
             reject(new Error('Three.js load timed out; switching to the 2D orbit view.'));
           }, timeoutMs || 6500);
         })
@@ -209,6 +210,15 @@
     session.disposed = true;
     if (session.raf) root.cancelAnimationFrame(session.raf);
     if (session.resizeObserver) session.resizeObserver.disconnect();
+    if (session.scene && typeof session.scene.traverse === 'function') {
+      session.scene.traverse(object => {
+        if (object.geometry && typeof object.geometry.dispose === 'function') object.geometry.dispose();
+        const materials = Array.isArray(object.material) ? object.material : (object.material ? [object.material] : []);
+        materials.forEach(material => {
+          if (material && typeof material.dispose === 'function') material.dispose();
+        });
+      });
+    }
     if (session.renderer) {
       session.renderer.dispose();
       session.renderer.forceContextLoss();
@@ -236,6 +246,7 @@
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.setClearColor(0x061522, 1);
     const scene = new THREE.Scene();
+    session.scene = scene;
     scene.background = new THREE.Color(0x061522);
     scene.fog = new THREE.Fog(0x061522, 34, 100);
     const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 180);
