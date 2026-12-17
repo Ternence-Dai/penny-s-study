@@ -159,17 +159,23 @@
     let reviewedTopics = 0;
     let totalReviews = 0;
     let nextDueAt = null;
+    const latestRatings = [];
     allTopics().forEach(topic => {
       const rows = readTopicReviews(topic.id, state);
       totalReviews += rows.length;
       if (!rows.length) return;
       reviewedTopics += 1;
       const last = rows[rows.length - 1];
+      latestRatings.push(last);
       const dueTime = Date.parse(last.dueAt);
       if (dueTime <= now) due.push({topic,last});
       else if (nextDueAt === null || dueTime < Date.parse(nextDueAt)) nextDueAt = last.dueAt;
     });
-    return {due,reviewedTopics,totalReviews,nextDueAt};
+    const ratingDistribution = window.PennyScienceRecallPractice &&
+      typeof window.PennyScienceRecallPractice.summarizeRatings === 'function'
+      ? window.PennyScienceRecallPractice.summarizeRatings(latestRatings)
+      : {total:0,counts:{0:0,3:0,4:0,5:0}};
+    return {due,reviewedTopics,totalReviews,nextDueAt,ratingDistribution};
   }
   async function recordTopicReview(topicId, quality) {
     if (stateStorageLocked) throw new Error('科学学习记录已进入保护模式，请先导出原始记录。');
@@ -804,8 +810,24 @@
       : summary.nextDueAt
         ? '下一次计划复习：'+escapeHtml(new Date(summary.nextDueAt).toLocaleString())
         : '还没有复习记录；打开任意主题，完成主动回忆自评后会生成复习计划。';
+    const ratingDistribution=summary.ratingDistribution||{total:0,counts:{0:0,3:0,4:0,5:0}};
+    const ratingRows=[{quality:0,label:'忘记了',tone:'forgot'},{quality:3,label:'很困难',tone:'hard'},{quality:4,label:'良好',tone:'good'},{quality:5,label:'轻松',tone:'easy'}];
+    const ratingBar=ratingRows.map(row=>{
+      const count=ratingDistribution.counts[row.quality]||0;
+      const width=ratingDistribution.total?count/ratingDistribution.total*100:0;
+      return '<span class="skp-recall-segment skp-recall-segment--'+row.tone+'" style="width:'+width.toFixed(2)+'%" aria-hidden="true"></span>';
+    }).join('');
+    const ratingCards=ratingRows.map(row=>{
+      const count=ratingDistribution.counts[row.quality]||0;
+      const width=ratingDistribution.total?count/ratingDistribution.total*100:0;
+      return '<article class="skp-recall-rating skp-recall-rating--'+row.tone+'"><div><span>'+row.label+'</span><strong>'+count+'</strong></div><i><b style="width:'+width.toFixed(2)+'%"></b></i></article>';
+    }).join('');
+    const ratingVisual='<section class="skp-recall-visual" aria-label="各主题最近一次主动回忆自评分布"><div class="skp-recall-visual-head"><b>各主题最近一次自评</b><span>'+ratingDistribution.total+' 个主题 · 主观反馈</span></div>'+
+      (ratingDistribution.total?'<div class="skp-recall-stack" role="img" aria-label="忘记了 '+(ratingDistribution.counts[0]||0)+'，很困难 '+(ratingDistribution.counts[3]||0)+'，良好 '+(ratingDistribution.counts[4]||0)+'，轻松 '+(ratingDistribution.counts[5]||0)+'">'+ratingBar+'</div>':'<div class="skp-recall-empty">完成课程主动回忆后，这里会生成真实的自评分布。</div>')+
+      '<div class="skp-recall-rating-grid">'+ratingCards+'</div></section>';
     section.innerHTML='<div class="skp-section-heading"><div><span class="skp-eyebrow">03 / SPACED RETRIEVAL</span><h3>主动回忆与间隔复习</h3><p>自评结果用于安排下次复习；FSRS-6 同时计算影子估算，但不会取代现行排期规则。</p></div><span class="skp-open-label">'+summary.due.length+' DUE · '+summary.totalReviews+' REVIEWS</span></div>'+
       '<div class="skp-review-summary"><article><span>已建立复习计划</span><strong>'+summary.reviewedTopics+'</strong></article><article><span>累计自评次数</span><strong>'+summary.totalReviews+'</strong></article><article><span>到期主题</span><strong>'+summary.due.length+'</strong></article></div>'+
+      ratingVisual+
       '<div class="skp-due-list">'+(dueRows||'<div class="skp-empty">当前没有到期主题。继续学习新主题或按上次计划复习。</div>')+'</div>'+
       '<p class="skp-review-next">'+next+'</p><small class="skp-review-disclaimer">复习间隔沿用项目现行 nextReviewDate 排期函数。FSRS-6 影子值使用公开默认参数，不是根据个人数据拟合的模型；只用于对比研究。</small>';
     const anchor=root.querySelector('#skp-knowledge-graph');
@@ -1288,7 +1310,9 @@
 
   async function exportLearningPortfolio() {
     const records = readLearningArtifacts();
-    if (!records.length) return false;
+    const recallResponses = window.PennyScienceRecallPractice
+      ? window.PennyScienceRecallPractice.readStrict() : [];
+    if (!records.length && !recallResponses.length) return false;
     const topicIndex = new Map(allTopics().map(topic=>[topic.id,topic]));
     const attachmentManifest = await evidenceFileManifest(records.map(record=>record.topicId));
     const payload = {
@@ -1297,7 +1321,11 @@
       exportedAt:new Date().toISOString(),
       scope:'current-browser-device',
       recordCount:records.length,
+      recallResponseCount:recallResponses.length,
       summary:portfolioMetrics(records),
+      recallSummary:window.PennyScienceRecallPractice
+        ? window.PennyScienceRecallPractice.summarize(recallResponses) : null,
+      recallResponses,
       attachmentManifest,
       attachmentNote:'附件二进制文件保存在本机 IndexedDB；JSON 仅包含附件清单。请在作品集页面逐个下载文件进行完整备份。',
       records:records.map(record=>({
@@ -1329,6 +1357,8 @@
     if(!ZIP_ARCHIVE||!EVIDENCE_FILES)throw new Error('本机 ZIP 备份组件尚未加载。');
     const records=readLearningArtifacts();
     if(stateStorageLocked)throw new Error('学习档案校验失败，已停止备份。');
+    const recallResponses=window.PennyScienceRecallPractice
+      ? window.PennyScienceRecallPractice.readStrict() : [];
     const topics=allTopics();
     const topicIndex=new Map(topics.map(topic=>[topic.id,topic]));
     const attachmentManifest=[];
@@ -1359,15 +1389,19 @@
       exportedAt,
       scope:'current-browser-device',
       recordCount:records.length,
+      recallResponseCount:recallResponses.length,
       attachmentCount,
       summary:portfolioMetrics(records),
+      recallSummary:window.PennyScienceRecallPractice
+        ? window.PennyScienceRecallPractice.summarize(recallResponses) : null,
+      recallResponses,
       records:records.map(record=>({
         ...record,
         subjectName:(topicIndex.get(record.topicId)||{}).subjectName||null,
         topicName:(topicIndex.get(record.topicId)||{}).name||null
       })),
       attachmentManifest,
-      restorationNote:'本 ZIP 包含学习成果 JSON 与所有列出的原始附件。附件路径位于 attachments/；导入前请核对文件清单。该文件不包含登录凭据或云端同步状态。'
+      restorationNote:'本 ZIP 包含学习成果 JSON、主动回忆答案与所有列出的原始附件。附件路径位于 attachments/；导入前请核对文件清单。该文件不包含登录凭据或云端同步状态。'
     };
     archiveEntries.unshift({
       name:'backup.json',
@@ -1377,7 +1411,7 @@
     const archive=await ZIP_ARCHIVE.create(archiveEntries);
     const ok=downloadBlobFile('penny-science-learning-backup-'+exportedAt.slice(0,10)+'.zip',archive);
     if(!ok)throw new Error('浏览器未能创建 ZIP 下载文件。');
-    return {recordCount:records.length,attachmentCount,archiveBytes:archive.size};
+    return {recordCount:records.length,recallResponseCount:recallResponses.length,attachmentCount,archiveBytes:archive.size};
   }
 
   function renderTopicLesson(topicId) {
@@ -1485,6 +1519,9 @@
     if (VISUAL_LESSONS && typeof VISUAL_LESSONS.mount === 'function') VISUAL_LESSONS.mount(modal);
     if (window.PennyScienceDynamicVisuals && typeof window.PennyScienceDynamicVisuals.mount === 'function') {
       window.PennyScienceDynamicVisuals.mount(modal);
+    }
+    if (window.PennyScienceRecallPractice && typeof window.PennyScienceRecallPractice.mount === 'function') {
+      window.PennyScienceRecallPractice.mount(modal,{topicId:id,prompt:topic.question,reference:topic.body});
     }
     if (id === 'mechanics' && MOTION_LAB) MOTION_LAB.mount(modal);
     if (id === 'reactions' && STOICH_LAB) STOICH_LAB.mount(modal);
@@ -1956,7 +1993,7 @@
         backupExport.disabled=true;
         if(status)status.textContent='正在读取 24 个主题的本机附件、生成清单并构建 ZIP…';
         exportLearningBackup().then(result=>{
-          if(status)status.textContent='完整备份已生成：'+result.recordCount+' 份学习成果、'+result.attachmentCount+' 个原始附件，ZIP '+formatEvidenceFileSize(result.archiveBytes)+'。文件仅下载到本机，不会上传。';
+          if(status)status.textContent='完整备份已生成：'+result.recordCount+' 份学习成果、'+result.recallResponseCount+' 条主动回忆答案、'+result.attachmentCount+' 个原始附件，ZIP '+formatEvidenceFileSize(result.archiveBytes)+'。文件仅下载到本机，不会上传。';
         }).catch(error=>{
           if(status)status.textContent='完整备份失败：'+error.message;
         }).finally(()=>{if(backupExport.isConnected)backupExport.disabled=false;});
@@ -1967,7 +2004,7 @@
         const status = document.querySelector('.skp-portfolio-disclaimer');
         if (status) status.textContent = '正在整理作品集与附件清单…';
         exportLearningPortfolio().then(ok=>{
-          if(status)status.textContent=ok?'完整作品集 JSON 与附件清单已生成；附件文件需单独下载。':'当前没有可导出的学习成果，或浏览器无法创建下载文件。';
+          if(status)status.textContent=ok?'作品集 JSON（含主动回忆答案）与附件清单已生成；附件文件需单独下载。':'当前没有可导出的学习成果或主动回忆答案，或浏览器无法创建下载文件。';
         }).catch(error=>{if(status)status.textContent='作品集导出失败：'+error.message;});
         return;
       }
