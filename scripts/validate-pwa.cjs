@@ -11,6 +11,7 @@ const scienceRuntime = fs.readFileSync('assets/js/science-knowledge-platform-v1.
 const studioRuntime = fs.readFileSync('assets/js/science-studio-shell-v1.js', 'utf8');
 const humanAudioRuntime = fs.readFileSync('assets/js/science-human-audio-v1.js', 'utf8');
 const unifiedWorkspaceRuntime = fs.readFileSync('assets/js/unified-science-workspace-v1.js', 'utf8');
+const workbenchRuntime = fs.readFileSync('assets/js/science-workbench-layout-v3.js', 'utf8');
 const scienceNewsRuntime = fs.readFileSync('assets/js/science-news-brief-v1.js', 'utf8');
 const solarSystemRuntime = fs.readFileSync('assets/js/science-solar-system-3d-v1.js', 'utf8');
 const astronomyRuntime = fs.readFileSync('assets/js/astronomy-classroom-v3.js', 'utf8');
@@ -39,6 +40,8 @@ const requiredAssets = [
   './assets/css/science-noaa-co2-case-v1.css?v=20261216-noaa-co2-v1',
   './assets/css/science-stoichiometry-lab-v1.css?v=20261216-stoichiometry-lab-v1',
   './assets/css/readability-accessibility-v10.css?v=20261021-v10',
+  './assets/css/science-workbench-layout-v3.css?v=20261217-workbench-v3',
+  './assets/js/science-workbench-layout-v3.js?v=20261217-workbench-v3',
   './assets/js/question-bank.js',
   './src/domain/index.js?v=20261215-science-review-v1',
   './assets/js/science-domain-v1.js?v=20261217-learning-graph-v2',
@@ -156,6 +159,8 @@ assert.ok(worker.includes("'./assets/css/science-studio-shell-v1.css?v=20261216-
   'offline shell must precache the dynamically loaded Science Studio stylesheet');
 assert.doesNotThrow(() => new vm.Script(humanAudioRuntime, { filename: 'science-human-audio-v1.js' }),
   'human narration logic must parse before course playback');
+assert.doesNotThrow(() => new vm.Script(workbenchRuntime, { filename: 'science-workbench-layout-v3.js' }),
+  'workbench layout logic must parse before the first science view render');
 assert.doesNotThrow(() => new vm.Script(unifiedWorkspaceRuntime, { filename: 'unified-science-workspace-v1.js' }),
   'unified navigation logic must parse before the first render');
 assert.doesNotThrow(() => new vm.Script(scienceNewsRuntime, { filename: 'science-news-brief-v1.js' }),

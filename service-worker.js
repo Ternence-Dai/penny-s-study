@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'penny-study-shell-v98';
+const CACHE_NAME = 'penny-study-shell-v99';
 const APP_SHELL = [
   './',
   './index.html',
@@ -38,6 +38,7 @@ const APP_SHELL = [
   './assets/css/observatory-learning-console-v2.css?v=20261022-command-center-v6',
   './assets/css/astronomy-classroom-v3.css?v=20261022-classroom-v5-workspace-v1',
   './assets/css/readability-accessibility-v10.css?v=20261021-v10',
+  './assets/css/science-workbench-layout-v3.css?v=20261217-workbench-v3',
   './assets/js/question-bank.js',
   './assets/data/question-evidence.json?v=20261106-evidence-index-v5',
   './assets/js/question-grading.js',
@@ -72,6 +73,7 @@ const APP_SHELL = [
   './assets/js/science-news-brief-v1.js?v=20261217-news-brief-v1',
   './assets/js/science-solar-system-3d-v1.js?v=20261217-solar-system-3d-v1',
   './assets/js/unified-science-workspace-v1.js?v=20261217-unified-shell-v1',
+  './assets/js/science-workbench-layout-v3.js?v=20261217-workbench-v3',
   './assets/css/science-studio-shell-v1.css?v=20261216-studio-rebuild-v1',
   './assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v6'
 ];

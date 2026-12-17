@@ -33,6 +33,8 @@ const fs = require('node:fs');
         !workerSource.includes("reference-shell-v4-boot.js?v=20261216-science-workspace-guard-v1") ||
         !workerSource.includes("unified-science-workspace-v1.js?v=20261217-unified-shell-v1") ||
         !workerSource.includes("unified-science-workspace-v1.css?v=20261217-unified-shell-v1") ||
+        !workerSource.includes("science-workbench-layout-v3.css?v=20261217-workbench-v3") ||
+        !workerSource.includes("science-workbench-layout-v3.js?v=20261217-workbench-v3") ||
         !workerSource.includes("science-human-audio-v1.js?v=20261217-human-audio-v1") ||
         !workerSource.includes("science-human-audio-v1.css?v=20261217-human-audio-v1") ||
         !workerSource.includes("science-news-brief-v1.js?v=20261217-news-brief-v1") ||
@@ -85,10 +87,20 @@ const fs = require('node:fs');
         '#tabbar > button, #tabbar > .unified-astronomy-group > .unified-astronomy-heading > button'
       ).length,
       astronomySubroutes: document.querySelectorAll('#tabbar [data-unified-astronomy-route]').length,
-      scienceWorlds: document.querySelectorAll('#skp-visual-atlas .studio-visual-card').length
+      scienceWorlds: document.querySelectorAll('#skp-visual-atlas .studio-visual-card').length,
+      workbenchActive: document.body.classList.contains('science-workbench-active'),
+      desktopShellColumns: getComputedStyle(document.querySelector('.app')).gridTemplateColumns,
+      hero: !!document.querySelector('#view .science-studio-v1 > .skp-hero'),
+      dailyPlan: !!document.querySelector('#view .science-studio-v1 #skp-daily-plan'),
+      subjectCards: document.querySelectorAll('#skp-subjects .studio-subject-card').length,
+      subjectColumns: getComputedStyle(document.querySelector('#skp-subjects .skp-subject-grid')).gridTemplateColumns,
+      visualColumns: getComputedStyle(document.querySelector('#skp-visual-atlas .studio-visual-grid')).gridTemplateColumns
     }));
     if (!firstWorkspace.scienceActive || firstWorkspace.primaryDestinations !== 3 ||
-        firstWorkspace.astronomySubroutes !== 6 || firstWorkspace.scienceWorlds !== 8) {
+        firstWorkspace.astronomySubroutes !== 6 || firstWorkspace.scienceWorlds !== 8 ||
+        !firstWorkspace.workbenchActive || !firstWorkspace.hero || !firstWorkspace.dailyPlan ||
+        firstWorkspace.subjectCards !== 8 || firstWorkspace.desktopShellColumns.split(' ').length < 2 ||
+        firstWorkspace.subjectColumns.split(' ').length !== 4 || firstWorkspace.visualColumns.split(' ').length !== 4) {
       throw new Error('Unified science landing/navigation is incomplete: ' + JSON.stringify(firstWorkspace));
     }
     fs.mkdirSync('artifacts', { recursive: true });
@@ -100,10 +112,19 @@ const fs = require('node:fs');
         '#tabbar > button, #tabbar > .unified-astronomy-group > .unified-astronomy-heading > button'
       ).length,
       scienceActive: window.PennyScienceHub && window.PennyScienceHub.isActive(),
-      horizontalOverflow: document.documentElement.scrollWidth > innerWidth + 2
+      horizontalOverflow: document.documentElement.scrollWidth > innerWidth + 2,
+      sectionNavVisible: !!document.querySelector('.science-studio-v1 .studio-local-nav') &&
+        getComputedStyle(document.querySelector('.science-studio-v1 .studio-local-nav')).display !== 'none',
+      learningOrder: (() => {
+        const top = selector => document.querySelector(selector)?.getBoundingClientRect().top ?? Infinity;
+        return top('.science-studio-v1 > .skp-hero') < top('#skp-daily-plan') &&
+          top('#skp-daily-plan') < top('.science-studio-v1 .studio-local-nav') &&
+          top('.science-studio-v1 .studio-local-nav') < top('#skp-subjects') &&
+          top('#skp-subjects') < top('#skp-visual-atlas');
+      })()
     }));
     if (scienceMobileShell.primaryDestinations !== 3 || !scienceMobileShell.scienceActive ||
-        scienceMobileShell.horizontalOverflow) {
+        scienceMobileShell.horizontalOverflow || !scienceMobileShell.sectionNavVisible || !scienceMobileShell.learningOrder) {
       throw new Error('Unified science mobile shell is clipped or has incorrect primary navigation: ' +
         JSON.stringify(scienceMobileShell));
     }
@@ -576,10 +597,94 @@ const fs = require('node:fs');
     if (!(await courseProgress.innerText()).includes('1 / 3 节已学习')) {
       throw new Error('Course card did not restore the saved chapter progress after re-entering the subject');
     }
-    await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').click({ force: true });
+    const detailDesktopLayout = await page.locator('.skp-subject-detail').evaluate(node => {
+      const detail = node.getBoundingClientRect();
+      const view = document.querySelector('#view').getBoundingClientRect();
+      const subjects = document.querySelector('#skp-subjects').getBoundingClientRect();
+      const visualAtlas = document.querySelector('#skp-visual-atlas').getBoundingClientRect();
+      const grid = node.querySelector('.skp-topic-grid');
+      return {
+        width: detail.width,
+        viewWidth: view.width,
+        subjectBottom: subjects.bottom,
+        detailTop: detail.top,
+        detailBottom: detail.bottom,
+        visualAtlasTop: visualAtlas.top,
+        gridColumns: getComputedStyle(grid).gridTemplateColumns.split(' ').length
+      };
+    });
+    if (detailDesktopLayout.width < detailDesktopLayout.viewWidth * 0.9 ||
+        detailDesktopLayout.gridColumns !== 2 ||
+        detailDesktopLayout.detailTop < detailDesktopLayout.subjectBottom - 2 ||
+        detailDesktopLayout.visualAtlasTop < detailDesktopLayout.detailBottom - 2) {
+      throw new Error('Selected subject inspector is not a full-width section between the subject atlas and visual lessons: ' + JSON.stringify(detailDesktopLayout));
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    const detailMobileLayout = await page.locator('.skp-subject-detail').evaluate(node => {
+      const detail = node.getBoundingClientRect();
+      const grid = node.querySelector('.skp-topic-grid');
+      const button = node.querySelector('[data-skp-topic="mechanics"]');
+      const buttonRect = button.getBoundingClientRect();
+      return {
+        viewport: innerWidth,
+        documentWidth: document.documentElement.scrollWidth,
+        detailWidth: detail.width,
+        gridColumns: getComputedStyle(grid).gridTemplateColumns.split(' ').length,
+        buttonWidth: buttonRect.width,
+        buttonHeight: buttonRect.height
+      };
+    });
+    if (detailMobileLayout.documentWidth > detailMobileLayout.viewport + 2 ||
+        detailMobileLayout.gridColumns !== 1 ||
+        detailMobileLayout.detailWidth > detailMobileLayout.viewport ||
+        detailMobileLayout.buttonWidth < 132 ||
+        detailMobileLayout.buttonHeight > 64) {
+      throw new Error('Mobile subject inspector is clipped or its course action is compressed: ' + JSON.stringify(detailMobileLayout));
+    }
+    await page.setViewportSize({ width: 1365, height: 900 });
+    const mechanicsEntry = page.locator('.skp-subject-detail [data-skp-topic="mechanics"]');
+    await mechanicsEntry.evaluate(node => node.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }));
+    const mechanicsEntryHitTest = await mechanicsEntry.evaluate(node => {
+      const rect = node.getBoundingClientRect();
+      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      return {
+        targetTopic: node.dataset.skpTopic,
+        text: node.textContent.trim(),
+        rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
+        visible: getComputedStyle(node).display !== 'none' && getComputedStyle(node).visibility !== 'hidden',
+        hitTag: hit?.tagName || null,
+        hitTopic: hit?.closest('[data-skp-topic]')?.dataset.skpTopic || null,
+        hitText: hit?.textContent?.trim().slice(0, 80) || null,
+        hitIsTarget: hit === node || node.contains(hit)
+      };
+    });
+    if (mechanicsEntryHitTest.targetTopic !== 'mechanics' || !mechanicsEntryHitTest.visible || !mechanicsEntryHitTest.hitIsTarget || mechanicsEntryHitTest.rect.width < 132 || mechanicsEntryHitTest.rect.height > 64) {
+      throw new Error('Mechanics course entry is obscured or not positioned for an actual click: ' + JSON.stringify(mechanicsEntryHitTest));
+    }
+    await mechanicsEntry.click();
     await page.waitForSelector('.skp-modal [data-skp-lesson-section-toggle]');
-    if (!(await page.locator('.skp-modal [data-skp-lesson-section-toggle]').nth(0).isChecked())) {
-      throw new Error('Lesson did not restore the completed section when reopened');
+    const reopenedProgressState = await page.evaluate(() => {
+      const modal = document.querySelector('.skp-modal');
+      const first = modal?.querySelector('[data-skp-lesson-section-toggle]');
+      const raw = localStorage.getItem('penny-science-lesson-progress-v1');
+      let parsed = null;
+      try { parsed = raw ? JSON.parse(raw) : null; } catch (error) { parsed = { parseError: error.message }; }
+      return {
+        modalTopic: modal?.querySelector('.skp-full-lesson[data-skp-lesson]')?.dataset.skpLesson || null,
+        lessonTitle: modal?.querySelector('.skp-full-lesson h4')?.textContent || null,
+        modalProgressText: modal?.querySelector('[data-skp-lesson-progress-text]')?.textContent || null,
+        tocCompleted: modal?.querySelector('.skp-lesson-toc [data-skp-lesson-jump="0"]')?.className || null,
+        firstValue: first?.value ?? null,
+        firstChecked: first?.checked ?? null,
+        firstCheckedAttribute: first?.hasAttribute('checked') ?? null,
+        allInputs: [...(modal?.querySelectorAll('[data-skp-lesson-section-toggle]') || [])]
+          .map(input => ({ value: input.value, checked: input.checked, checkedAttribute: input.hasAttribute('checked') })),
+        stored: parsed,
+        api: window.PennyScienceLessonProgress?.get('mechanics', 3) || null
+      };
+    });
+    if (reopenedProgressState.modalTopic !== 'mechanics' || !reopenedProgressState.firstChecked) {
+      throw new Error('Lesson did not restore the completed section when reopened: ' + JSON.stringify(reopenedProgressState));
     }
     await page.setViewportSize({ width: 390, height: 844 });
     const progressMobile = await page.locator('.skp-modal .skp-lesson-progress').evaluate(node => ({
