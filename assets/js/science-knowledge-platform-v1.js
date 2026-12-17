@@ -541,7 +541,8 @@
       pageLimit:source==='gbif'&&Number.isFinite(payload.limit)?payload.limit:limit,
       endOfRecords:source==='gbif'?payload.endOfRecords===true||offset+rows.length>=(Number(payload.count)||0):true,
       nextOffset:source==='gbif'?offset+rows.length:null,
-      hasMore:source==='usgs'?usgsNormalized.hasMore:false
+      hasMore:source==='usgs'?usgsNormalized.hasMore:false,
+      timeSemantics:source==='usgs'?usgsNormalized.timeSemantics:null
     };
     if(!rows.length){
       if(source==='pubchem'&&payload&&payload.Fault)throw new Error(payload.Fault.Message||'PubChem 没有找到该化合物。');
@@ -678,7 +679,7 @@
     }
     if(result.source==='usgs'){
       const note=document.createElement('small');note.className='skp-data-provenance';
-      note.textContent='USGS 观测时间按 UTC 保存；请检查单位、参数代码和 Approval status。Provisional 表示临时数据，不等于最终审核值。'+(result.hasMore?' 本次已达到请求上限，仅显示首批记录。':'');
+      note.textContent=(result.timeSemantics||'时间字段按 API 原值保存')+'；请检查单位、参数代码与 Approval status。Provisional 表示临时数据，不等于最终审核值。'+(result.hasMore?' 本次已达到 300 条上限，仅导入首批记录。':'');
       target.appendChild(note);
     }
   }
