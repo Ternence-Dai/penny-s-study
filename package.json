@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test && node scripts/validate-question-grading.cjs && node scripts/validate-question-evidence.cjs && node scripts/validate-question-evidence-timestamps.cjs && node scripts/validate-pwa.cjs && node scripts/validate-nasa-exoplanet-source.cjs && node scripts/validate-review-recheck.cjs && node scripts/validate-science-platform.cjs && node scripts/validate-visual-home-v2.cjs && node scripts/validate-child-pool.cjs && node --test test/science-knowledge-network.test.js",
+    "test": "node --test && node scripts/validate-question-grading.cjs && node scripts/validate-question-evidence.cjs && node scripts/validate-question-evidence-timestamps.cjs && node scripts/validate-pwa.cjs && node scripts/validate-nasa-exoplanet-source.cjs && node scripts/validate-review-recheck.cjs && node scripts/validate-science-platform.cjs && node scripts/validate-visual-home-v2.cjs && node scripts/validate-child-pool.cjs",
     "check": "node scripts/check-js-syntax.cjs",
     "verify": "node scripts/verify.cjs",
     "verify:full": "node scripts/verify.cjs --full"
