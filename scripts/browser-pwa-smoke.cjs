@@ -145,6 +145,14 @@ const fs = require('node:fs');
         !solarLab.selected.includes('地球')) {
       throw new Error('Solar system experiment did not mount its eight-planet model: ' + JSON.stringify(solarLab));
     }
+    const solarPortal = await page.locator('[data-solar3d-overlay]').evaluate(node => ({
+      parentIsBody: node.parentElement === document.body,
+      visible: !node.hidden && node.getBoundingClientRect().width > 0,
+      clipped: !!node.closest('.solar3d-launch-card')
+    }));
+    if (!solarPortal.parentIsBody || !solarPortal.visible || solarPortal.clipped) {
+      throw new Error('Solar system dialog is clipped by the launch card: ' + JSON.stringify(solarPortal));
+    }
     await page.locator('[data-solar3d-close]').click();
     await page.setViewportSize({ width: 1920, height: 1080 });
 
