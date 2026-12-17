@@ -36,7 +36,7 @@ test('normalizer preserves real value, UTC time, units, coordinates, and approva
     type:'FeatureCollection',numberMatched:1,numberReturned:1,
     features:[{type:'Feature',geometry:{type:'Point',coordinates:[-75.1,40.2]},properties:{
       monitoring_location_id:'USGS-01491000',parameter_code:'00060',time:'2026-12-17T12:00:00Z',
-      value:'12.5',unit_of_measure:'ft^3/s',approval_status:'Provisional',qualifier:'Ice',
+      value:'12.5',unit_of_measure:'ft^3/s',approvals_status:['Provisional'],qualifier:'Ice',
       last_modified:'2026-12-17T12:10:00Z',statistic_id:'00011'
     }}]
   };
@@ -61,4 +61,16 @@ test('normalizer does not invent missing readings and rejects wrong response env
   assert.match(result.timeSemantics,/Calendar date/);
   assert.throws(()=>api.normalize({results:[]},request),/FeatureCollection/);
   assert.throws(()=>api.normalize({type:'FeatureCollection',features:Array(301).fill({properties:{}})},request),/超过本次查询上限/);
+});
+
+test('pagination metadata distinguishes a complete response from a capped first page',()=>{
+  const request=api.buildRequest({siteId:'01491000',collection:'daily',parameterCode:'00060',period:'P30D'});
+  const feature={type:'Feature',geometry:null,properties:{
+    monitoring_location_id:'USGS-01491000',parameter_code:'00060',statistic_id:'00003',
+    time:'2026-12-16',value:'10',unit_of_measure:'ft^3/s',approvals_status:['Approved']
+  }};
+  const partial=api.normalize({type:'FeatureCollection',numberMatched:301,numberReturned:1,features:[feature]},request);
+  assert.equal(partial.hasMore,true);
+  assert.equal(partial.recordCount,301);
+  assert.equal(partial.rows[0]['Approval status'],'Approved');
 });
