@@ -33,6 +33,8 @@ const fs = require('node:fs');
         !workerSource.includes("reference-shell-v4-boot.js?v=20261216-science-workspace-guard-v1") ||
         !workerSource.includes("unified-science-workspace-v1.js?v=20261217-unified-shell-v1") ||
         !workerSource.includes("unified-science-workspace-v1.css?v=20261217-unified-shell-v1") ||
+        !workerSource.includes("science-workbench-layout-v3.css?v=20261217-workbench-v3") ||
+        !workerSource.includes("science-workbench-layout-v3.js?v=20261217-workbench-v3") ||
         !workerSource.includes("science-human-audio-v1.js?v=20261217-human-audio-v1") ||
         !workerSource.includes("science-human-audio-v1.css?v=20261217-human-audio-v1") ||
         !workerSource.includes("science-news-brief-v1.js?v=20261217-news-brief-v1") ||
@@ -85,10 +87,20 @@ const fs = require('node:fs');
         '#tabbar > button, #tabbar > .unified-astronomy-group > .unified-astronomy-heading > button'
       ).length,
       astronomySubroutes: document.querySelectorAll('#tabbar [data-unified-astronomy-route]').length,
-      scienceWorlds: document.querySelectorAll('#skp-visual-atlas .studio-visual-card').length
+      scienceWorlds: document.querySelectorAll('#skp-visual-atlas .studio-visual-card').length,
+      workbenchActive: document.body.classList.contains('science-workbench-active'),
+      desktopShellColumns: getComputedStyle(document.querySelector('.app')).gridTemplateColumns,
+      hero: !!document.querySelector('#view .science-studio-v1 > .skp-hero'),
+      dailyPlan: !!document.querySelector('#view .science-studio-v1 #skp-daily-plan'),
+      subjectCards: document.querySelectorAll('#skp-subjects .studio-subject-card').length,
+      subjectColumns: getComputedStyle(document.querySelector('#skp-subjects .skp-subject-grid')).gridTemplateColumns,
+      visualColumns: getComputedStyle(document.querySelector('#skp-visual-atlas .studio-visual-grid')).gridTemplateColumns
     }));
     if (!firstWorkspace.scienceActive || firstWorkspace.primaryDestinations !== 3 ||
-        firstWorkspace.astronomySubroutes !== 6 || firstWorkspace.scienceWorlds !== 8) {
+        firstWorkspace.astronomySubroutes !== 6 || firstWorkspace.scienceWorlds !== 8 ||
+        !firstWorkspace.workbenchActive || !firstWorkspace.hero || !firstWorkspace.dailyPlan ||
+        firstWorkspace.subjectCards !== 8 || firstWorkspace.desktopShellColumns.split(' ').length < 2 ||
+        firstWorkspace.subjectColumns.split(' ').length !== 4 || firstWorkspace.visualColumns.split(' ').length !== 4) {
       throw new Error('Unified science landing/navigation is incomplete: ' + JSON.stringify(firstWorkspace));
     }
     fs.mkdirSync('artifacts', { recursive: true });
