@@ -142,7 +142,7 @@
       context.fillRect(0, 0, width, height);
       const centerX = width * 0.5;
       const centerY = height * 0.5;
-      const maxRadius = Math.min(width, height) * 0.43;
+      const maxRadius = Math.min(width, height) * 0.43 * (session.zoom || 1);
       const maxAU = PLANETS[PLANETS.length - 1].orbitAu;
       const radiusFor = au => Math.pow(au / maxAU, ORBIT_SCALE.distanceExponent) * maxRadius;
       PLANETS.forEach(planet => {
@@ -429,6 +429,7 @@
         if(session.planetMeshes){
           session.planetMeshes.forEach(mesh=>mesh.scale.setScalar(mesh.userData.planetId===id?1.24:1));
         }
+        if(session.fallbackSession)session.fallbackSession.selectedId=id;
         if(session.render)session.render();
       };
       button.addEventListener('click',onSelect);
@@ -437,6 +438,7 @@
     const orbitToggle=overlay.querySelector('[data-solar3d-orbits]');
     const onOrbitToggle=()=>{
       session.showOrbits=orbitToggle.checked;
+      if(session.fallbackSession)session.fallbackSession.showOrbits=session.showOrbits;
       if(session.orbitLines)session.orbitLines.forEach(line=>{line.visible=session.showOrbits;});
       if(session.render)session.render();
     };
@@ -456,7 +458,7 @@
         const canvas=overlay.querySelector('[data-solar3d-fallback-canvas]');
         if(webglCanvas)webglCanvas.hidden=true;
         if(canvas)canvas.hidden=false;
-        const drawSession={days:0,selectedId:'earth',disposed:false,mode:'2d',raf:null};
+        const drawSession={days:0,selectedId:'earth',showOrbits:session.showOrbits,zoom:1,disposed:false,mode:'2d',raf:null};
         session.fallbackSession=drawSession;
         drawFallback(canvas,overlay,drawSession);
         session.mode='2d';
@@ -464,6 +466,8 @@
         const currentDay=overlay.querySelector('[data-solar3d-current-day]');
         const update=()=>{
           drawSession.days=session.days;
+          drawSession.selectedId=session.selectedId;
+          drawSession.showOrbits=session.showOrbits;
           drawSession.renderFallback();
           text(dayLabel,'第 '+Math.floor(session.days).toLocaleString('en-US')+' 天');
           text(currentDay,Math.floor(session.days).toLocaleString('en-US'));
@@ -481,20 +485,35 @@
           session.lastTimestamp=timestamp;
           if(!session.paused)session.raf=root.requestAnimationFrame(run);
         };
+        session.animate=run;
         const toggle=()=>{
           session.paused=!session.paused;
+          session.lastTimestamp=0;
           text(toggleButton,session.paused?'继续模拟':'暂停模拟');
           if(!session.paused)session.raf=root.requestAnimationFrame(run);
         };
-        const reset=()=>{session.days=0;update();};
+        const reset=()=>{session.days=0;session.lastTimestamp=0;update();};
         const speed=()=>{session.speed=Number(speedControl.value)||10;};
         const onReset=overlay.querySelector('[data-solar3d-reset]');
+        const zoomIn=overlay.querySelector('[data-solar3d-zoom-in]');
+        const zoomOut=overlay.querySelector('[data-solar3d-zoom-out]');
+        const resetCamera=overlay.querySelector('[data-solar3d-reset-camera]');
+        const setZoom=scale=>{drawSession.zoom=Math.max(.72,Math.min(1.7,scale));update();};
+        const onZoomIn=()=>setZoom(drawSession.zoom*1.12);
+        const onZoomOut=()=>setZoom(drawSession.zoom*.9);
+        const onResetCamera=()=>setZoom(1);
         toggleButton.addEventListener('click',toggle);
         onReset.addEventListener('click',reset);
         speedControl.addEventListener('change',speed);
+        zoomIn.addEventListener('click',onZoomIn);
+        zoomOut.addEventListener('click',onZoomOut);
+        resetCamera.addEventListener('click',onResetCamera);
         session.disposers.push(()=>toggleButton.removeEventListener('click',toggle));
         session.disposers.push(()=>onReset.removeEventListener('click',reset));
         session.disposers.push(()=>speedControl.removeEventListener('change',speed));
+        session.disposers.push(()=>zoomIn.removeEventListener('click',onZoomIn));
+        session.disposers.push(()=>zoomOut.removeEventListener('click',onZoomOut));
+        session.disposers.push(()=>resetCamera.removeEventListener('click',onResetCamera));
         if(!session.paused)session.raf=root.requestAnimationFrame(run);
         text(overlay.querySelector('[data-solar3d-status]'),'当前设备使用 2D 轨道兼容模式；所有行星与时间控制仍可使用。');
       } catch (fallbackError) {
@@ -537,6 +556,7 @@
         root.cancelAnimationFrame(activeSession.raf);
         activeSession.raf=null;
       } else if(!root.document.hidden && activeSession && !activeSession.paused && activeSession.animate){
+        if(activeSession.mode==='2d')activeSession.lastTimestamp=0;
         activeSession.raf=root.requestAnimationFrame(activeSession.animate);
       }
     });
