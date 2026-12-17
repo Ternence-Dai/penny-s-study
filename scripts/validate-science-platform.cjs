@@ -34,6 +34,7 @@ const noaaCo2CaseSource = fs.readFileSync('assets/js/science-noaa-co2-case-v1.js
 const noaaCo2CaseCss = fs.readFileSync('assets/css/science-noaa-co2-case-v1.css','utf8');
 const noaaCo2ProxySource = fs.readFileSync('functions/api/noaa-global-co2.js','utf8');
 const css = fs.readFileSync('assets/css/science-knowledge-platform-v1.css','utf8');
+const immersiveCss = fs.readFileSync('assets/css/science-immersive-studio-v2.css','utf8');
 const stoichiometryLabCss = fs.readFileSync('assets/css/science-stoichiometry-lab-v1.css','utf8');
 const dataWorkbenchSource = fs.readFileSync('assets/js/science-data-workbench-v1.js','utf8');
 const dataWorkbenchCss = fs.readFileSync('assets/css/science-data-workbench-v1.css','utf8');
@@ -70,6 +71,10 @@ assert.ok(html.includes('./assets/js/science-visual-lessons-v1.js?v=20261216-gui
 assert.ok(visualSource.includes('DNA —转录→ mRNA —翻译→ 多肽链') && visualSource.includes('一阶阶跃响应') && visualSource.includes('NDVI ='),'visual figures must cover core concepts across the disciplines');
 assert.ok(js.includes('VISUAL_LESSONS.render(topicId,undefined,{interactive:true})') && js.includes('visualUi+'),'every structured topic lesson must render its interactive visual explainer before its objectives and prose');
 assert.ok(js.includes('VISUAL_LESSONS.render(topic.id)') && js.includes('id="skp-visual-atlas"') && js.includes('studio-visual-grid'), 'science home must surface a visual lesson gallery instead of only subject entry cards');
+assert.ok(js.includes('VISUAL_LESSONS.render(topic.id, undefined, {interactive:true})') && js.includes('VISUAL_LESSONS.mount(figure)') && js.includes('studio-topic-visual'), 'each subject course card must include a guided visual lesson and mount its step controls');
+assert.ok(js.includes("VISUAL_LESSONS.render('mechanics', undefined, {interactive:true})") && js.includes('studio-hero-exhibit'), 'science homepage must feature an interactive, subject-linked visual experiment');
+assert.ok(immersiveCss.includes('.studio-hero-exhibit') && immersiveCss.includes('.studio-topic-visual') && immersiveCss.includes('@media(max-width:700px)'), 'immersive visual surfaces must have dedicated responsive styles');
+assert.ok(html.includes('./assets/css/science-immersive-studio-v2.css?v=20261217-immersive-studio-v2') && worker.includes("'./assets/css/science-immersive-studio-v2.css?v=20261217-immersive-studio-v2'"), 'immersive science styles must load online and be precached offline');
 assert.ok(js.includes('EXPLORATION_QUESTS.mount(modal, CONCEPT_LABS)'),'measurable exploration missions must mount inside interactive lab lessons');
 assert.ok(explorationQuestsSource.includes('POINTS_PER_QUEST = 50') && explorationQuestsSource.includes('data-quest-verify') && explorationQuestsSource.includes('getProgress'),'exploration missions must verify learner results and maintain local progress');
 assert.ok(explorationQuestsCss.includes('.skp-exploration-quest') && explorationQuestsCss.includes('@media(max-width:600px)'),'mission panels must be visually distinct and mobile responsive');
@@ -100,7 +105,7 @@ assert.ok(html.includes('./assets/js/science-lesson-progress-v1.js?v=20261216-le
 assert.ok(worker.includes("'./assets/js/science-lesson-progress-v1.js?v=20261216-lesson-progress-v1'"),'offline shell must precache the chapter progress module');
 assert.ok(html.includes('./assets/js/science-learning-artifacts-v1.js?v=20261215-learning-artifacts-v1'),'page must load the learning artifact model before the platform');
 assert.ok(html.includes('./assets/js/science-wrong-answer-review-v1.js?v=20261216-wrong-answer-center-v1'),'page must load local wrong-answer aggregation before the science platform');
-assert.ok(html.includes('./assets/js/science-knowledge-platform-v1.js?v=20261216-visual-first-v1'),'page must load the platform module');
+assert.ok(html.includes('./assets/js/science-knowledge-platform-v1.js?v=20261217-immersive-studio-v3'),'page must load the platform module');
 assert.ok(worker.includes("'./assets/js/science-wrong-answer-review-v1.js?v=20261216-wrong-answer-center-v1'"),'wrong-answer aggregation must be precached for offline review');
 assert.ok(html.includes('./assets/css/science-motion-lab-v1.css?v=20261216-motion-lab-v1'),'page must load the motion lab stylesheet');
 assert.ok(html.includes('./assets/js/science-motion-lab-v1.js?v=20261216-motion-lab-v1'),'page must load the motion lab before the platform UI');
@@ -117,7 +122,7 @@ assert.ok(html.includes('./assets/css/science-data-workbench-v1.css?v=20261215-d
 assert.ok(html.includes('./assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v6'),'page must load the local data workbench module');
 assert.ok(worker.includes("'./assets/css/science-knowledge-platform-v1.css?v=20261216-visual-first-v1'"),'science stylesheet must be precached');
 assert.ok(worker.includes("'./assets/js/science-domain-v1.js?v=20261215-daily-plan-v1'"),'science domain module must be precached');
-assert.ok(worker.includes("'./assets/js/science-knowledge-platform-v1.js?v=20261216-visual-first-v1'"),'science module must be precached');
+assert.ok(worker.includes("'./assets/js/science-knowledge-platform-v1.js?v=20261217-immersive-studio-v3'"),'science module must be precached');
 assert.ok(html.includes('./assets/css/science-climate-case-v1.css?v=20261216-gistemp-case-v1') && worker.includes("'./assets/css/science-climate-case-v1.css?v=20261216-gistemp-case-v1'"),'NASA climate case stylesheet must be loaded and precached');
 assert.ok(html.includes('./assets/js/science-climate-case-v1.js?v=20261216-gistemp-case-v1') && worker.includes("'./assets/js/science-climate-case-v1.js?v=20261216-gistemp-case-v1'"),'NASA climate case runtime must be loaded and precached');
 assert.ok(html.includes('./assets/css/science-noaa-co2-case-v1.css?v=20261216-noaa-co2-v1') && worker.includes("'./assets/css/science-noaa-co2-case-v1.css?v=20261216-noaa-co2-v1'"),'NOAA CO2 stylesheet must be loaded and precached');
@@ -135,7 +140,7 @@ assert.ok(worker.includes("'./assets/js/science-learning-artifacts-v1.js?v=20261
 assert.ok(worker.includes("'./assets/js/science-zip-archive-v1.js?v=20261215-zip-archive-v1'"),'offline ZIP backup module must be precached');
 assert.ok(worker.includes("'./assets/css/science-data-workbench-v1.css?v=20261215-data-workbench-v6'"),'data workbench stylesheet must be precached');
 assert.ok(worker.includes("'./assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v6'"),'data workbench module must be precached');
-assert.match(worker,/const CACHE_NAME = 'penny-study-shell-v87'/,'chapter progress assets must invalidate stale platform shell');
+assert.match(worker,/const CACHE_NAME = 'penny-study-shell-v89'/,'chapter progress assets must invalidate stale platform shell');
 assert.ok(worker.includes("'./assets/js/science-studio-shell-v1.js?v=20261216-studio-rebuild-v1'"),'Science Studio runtime must be available offline');
 assert.ok(worker.includes("'./assets/css/science-studio-shell-v1.css?v=20261216-studio-rebuild-v1'"),'Science Studio styles must be available offline');
 assert.ok(worker.includes("'./src/domain/index.js?v=20261215-science-review-v1'"),'existing review scheduler must be cached for offline learning');
