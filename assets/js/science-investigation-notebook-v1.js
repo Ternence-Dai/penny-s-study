@@ -231,10 +231,11 @@
       panel.dataset.sinMounted='true';mounted++;
       const status=panel.querySelector('[data-sin-status]');
       const saveButton=panel.querySelector('[data-sin-save]');
-      panel.addEventListener('input',event=>{
+      const eventRoot=panel.closest('.skp-full-lesson')||panel;
+      eventRoot.addEventListener('input',event=>{
         if(event.target.matches('[data-dv-field]'))updatePreview(panel);
       });
-      panel.addEventListener('change',event=>{
+      eventRoot.addEventListener('change',event=>{
         if(event.target.matches('[data-dv-field]'))updatePreview(panel);
       });
       saveButton.addEventListener('click',()=>{
