@@ -334,18 +334,23 @@
     section.className='skp-section skp-graph-section';
     section.id='skp-knowledge-graph';
     const options=nodes.map(node=>'<option value="'+escapeHtml(node.id)+'">'+escapeHtml(node.subjectName+' · '+node.name)+'</option>').join('');
-    const edges=DOMAIN.RELATIONSHIPS.map(edge=>{
-      const from=nodes.find(node=>node.id===edge.from),to=nodes.find(node=>node.id===edge.to);
-      if(!from||!to)return '';
-      const type=edge.type==='prerequisite'?'先修关系':(edge.type==='application'?'应用迁移':'跨学科关联');
-      return '<article class="skp-edge"><button type="button" data-skp-topic="'+escapeHtml(from.id)+'">'+escapeHtml(from.name)+'</button><span><b>'+type+'</b><small>'+escapeHtml(edge.label)+'</small></span><button type="button" data-skp-topic="'+escapeHtml(to.id)+'">'+escapeHtml(to.name)+'</button></article>';
-    }).join('');
-    section.innerHTML='<div class="skp-section-heading"><div><span class="skp-eyebrow">02 / KNOWLEDGE GRAPH</span><h3>知识关联与先修路径</h3><p>每条边都表达先修、跨学科关联或工程应用关系，而不只是把学科名称连在一起。</p></div><span class="skp-open-label">'+(validation.valid?validation.nodeCount+' NODES · '+validation.edgeCount+' EDGES':'GRAPH NEEDS REVIEW')+'</span></div>'+
-      '<div class="skp-path-builder"><label for="skp-path-target">选择目标知识点</label><div><select id="skp-path-target">'+options+'</select><button type="button" class="skp-primary" data-skp-build-path>生成学习路径</button></div><small>路径只沿明确标注的先修关系计算；应用迁移和跨学科关联不会被误当成必须先学的前置条件。</small></div>'+
-      '<div id="skp-path-output" class="skp-path-output" aria-live="polite"><div class="skp-empty">选择目标知识点，系统将按先修顺序给出学习路径。</div></div>'+
-      '<div class="skp-edge-heading"><strong>跨学科知识连接</strong><span>点击两端知识点可查看概念内容</span></div><div class="skp-edge-list">'+edges+'</div>';
+    const filters=[
+      ['all','全部关系'],['prerequisite','学习先修'],
+      ['connection','跨学科'],['application','工程应用']
+    ].map(([id,label])=>'<button type="button" data-skn-filter="'+id+'" aria-pressed="'+(id==='all'?'true':'false')+'" class="'+(id==='all'?'is-active':'')+'">'+label+'</button>').join('');
+    const networkAvailable=window.PennyScienceKnowledgeNetwork&&typeof window.PennyScienceKnowledgeNetwork.mount==='function';
+    section.innerHTML='<div class="skp-section-heading"><div><span class="skp-eyebrow">02 / INTERACTIVE KNOWLEDGE NETWORK</span><h3>把知识连成一张可探索的地图</h3><p>选中节点查看课程与进度；筛选关系、搜索概念，再沿先修链路规划下一步。</p></div><span class="skp-open-label">'+(validation.valid?validation.nodeCount+' NODES · '+validation.edgeCount+' EDGES':'GRAPH NEEDS REVIEW')+'</span></div>'+
+      '<div class="skn-summary-strip"><div><span class="skn-summary-dot"></span><strong>'+validation.nodeCount+'</strong> 知识节点</div><div><strong>'+validation.edgeCount+'</strong> 条关系边</div><div><strong>8</strong> 大学科 · 3 类关系</div><div data-skn-status aria-live="polite">准备知识网络…</div></div>'+
+      '<div class="skn-toolbar"><div class="skn-filter-set" role="group" aria-label="筛选知识关系">'+filters+'</div><label class="skn-search"><span>搜索节点</span><input type="search" data-skn-search maxlength="80" placeholder="课程名、学科或概念…"></label></div>'+
+      '<div class="skn-workspace"><div class="skn-network-pane"><div class="skn-network-stage" data-skn-stage aria-label="可交互知识网络图">'+
+        (networkAvailable?'<div class="skn-network-loading">正在组织 24 个知识节点与关系…</div>':'<div class="skn-network-loading">知识网络交互模块未加载；课程目录仍可正常使用。</div>')+
+      '</div><div class="skn-legend"><span><i></i>有向先修关系</span><span><i class="is-connection"></i>跨学科关联</span><span><i class="is-application"></i>工程应用</span><span>节点标记显示章节进度</span></div></div>'+
+      '<aside class="skn-inspector" data-skn-inspector aria-live="polite"><div class="skn-inspector-top"><span>KNOWLEDGE NODE / 当前知识点</span></div><p class="skn-empty-path">选择网络中的节点，查看课程、实验与学习进度。</p></aside></div>'+
+      '<div class="skn-path-builder"><label for="skp-path-target">规划目标：按先修关系生成学习路线</label><div><select id="skp-path-target">'+options+'</select><button type="button" class="skp-primary" data-skp-build-path>规划先修路径 ↗</button></div><small>仅沿明确登记的 prerequisite 先修边计算；跨学科关联与工程应用不会被误判为强制前置条件。</small></div>'+
+      '<div id="skp-path-output" class="skp-path-output" aria-live="polite"><p class="skn-empty-path">选择一个目标知识点，查看建议学习顺序。路径高亮会同步显示在上方网络图中。</p></div>';
     const anchor=root.querySelector('#skp-research');
     if(anchor)anchor.before(section);else root.querySelector('.science-knowledge-platform').appendChild(section);
+    if(networkAvailable)window.PennyScienceKnowledgeNetwork.mount(section,nodes,DOMAIN.RELATIONSHIPS);
   }
   function renderOpenDataLab(root) {
     const section=document.createElement('section');
@@ -2008,9 +2013,11 @@
         const path=select&&output?DOMAIN.buildPath(select.value,allTopics()):{valid:false,error:'target-not-found',steps:[]};
         if(output){
           output.innerHTML=path.valid
-            ? '<div class="skp-path-steps">'+path.steps.map(step=>'<article class="skp-path-step '+(step.target?'is-target':'')+'"><span>'+String(step.order).padStart(2,'0')+'</span><div><small>'+escapeHtml(step.node.subjectName)+'</small><strong>'+escapeHtml(step.node.name)+'</strong></div><button type="button" data-skp-topic="'+escapeHtml(step.id)+'">打开主题 ↗</button></article>').join('')+'</div><p class="skp-path-note">共 '+path.steps.length+' 个节点；先修知识在前，目标知识点在最后。请结合教材和实测判断掌握程度。</p>'
+            ? '<div class="skn-path-chips">'+path.steps.map(step=>'<li class="'+(step.target?'is-target':'')+'"><span>'+String(step.order).padStart(2,'0')+'</span><button type="button" data-skn-select="'+escapeHtml(step.id)+'">'+escapeHtml(step.node.name)+'</button></li>').join('')+'</div><p class="skp-path-note">共 '+path.steps.length+' 个节点；先修知识在前，目标知识点在最后。路径已在网络图中高亮。</p>'
             : '<div class="skp-empty">知识图谱目前无法生成该路径：'+escapeHtml(path.error||'数据校验失败')+'</div>';
         }
+        const graphSection=document.getElementById('skp-knowledge-graph');
+        if(graphSection)graphSection.dispatchEvent(new CustomEvent('skn-path-ready',{detail:path}));
         return;
       }
       const exportOpenData=event.target.closest('[data-skp-export-open-data]');
