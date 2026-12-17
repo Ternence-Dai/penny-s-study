@@ -250,6 +250,263 @@
     return { passed: true, completed: true, alreadyCompleted: false, pointsAwarded: POINTS_PER_QUEST, record: record };
   }
 
+  function metric(value, digits) {
+    return Number.isFinite(Number(value)) ? Number(value).toFixed(digits === undefined ? 2 : digits) : '—';
+  }
+
+  function instrumentReading(topicId, result) {
+    if (!result || typeof result !== 'object') throw new TypeError('实验模型尚未返回有效结果。');
+    const readings = {
+      cell: function () {
+        const mutation = result.mutation || {};
+        return {
+          label: 'mRNA 密码子变化',
+          value: (mutation.originalCodon || '—') + ' → ' + (mutation.mutatedCodon || '—'),
+          unit: '密码子',
+          target: 'GAA → GUA · 错义突变',
+          note: '当前突变类型：' + (mutation.kind || '未计算')
+        };
+      },
+      ecosystem: function () {
+        const energy = result.levels && result.levels[3] ? result.levels[3].energyKj : NaN;
+        return {
+          label: '三级消费者可获得能量',
+          value: metric(energy, 2),
+          unit: 'kJ',
+          target: '≥ 8.00 kJ',
+          note: '从生产者到三级消费者，逐级乘上传递效率。',
+          scale: { min: 0, max: 20, target: 8, minLabel: '0 kJ', maxLabel: '20 kJ' }
+        };
+      },
+      algorithms: function () {
+        const found = Boolean(result.current && result.current.found);
+        return {
+          label: '二分查找比较次数',
+          value: found ? '第 ' + result.currentStep + ' 次命中 17' : (result.currentStep || 0) + ' / 4',
+          unit: '次比较',
+          target: '≤ 4 次命中 17',
+          note: found ? '目标已定位；继续确认候选区间已收敛。' : '先选中目标 17，再逐步推进比较步骤。',
+          scale: { min: 0, max: 5, target: 4, minLabel: '0 次', maxLabel: '5 次' }
+        };
+      },
+      climate: function () {
+        return {
+          label: '吸收太阳短波',
+          value: metric(result.absorbedShortwave, 2),
+          unit: 'W/m²',
+          target: '< 205 W/m²',
+          note: '反照率升高时，反射短波增加，吸收短波减少。',
+          scale: { min: 150, max: 260, target: 205, minLabel: '150', maxLabel: '260 W/m²' }
+        };
+      },
+      remote: function () {
+        return {
+          label: '归一化植被指数 NDVI',
+          value: metric(result.ndvi, 3),
+          unit: 'NDVI',
+          target: '< 0.200',
+          note: (result.interpretation || '指数已计算') + '；指数不是地物分类的充分证据。',
+          scale: { min: -1, max: 1, target: 0.2, minLabel: '−1', maxLabel: '+1' }
+        };
+      },
+      materials: function () {
+        return {
+          label: '教学相对强度指数',
+          value: metric(result.relativeStrengthIndex, 3),
+          unit: '相对指数',
+          target: '> 1.200',
+          note: '无量纲教学趋势模型，不代表 MPa 实测强度。',
+          scale: { min: 0, max: 2, target: 1.2, minLabel: '0', maxLabel: '2.0' }
+        };
+      },
+      stars: function () {
+        return {
+          label: '近似主序寿命',
+          value: metric(result.mainSequenceLifetimeGyr, 2),
+          unit: 'Gyr',
+          target: '< 3.70 Gyr',
+          note: '太阳型恒星附近的近似标度，不是某颗恒星的观测年龄。',
+          scale: { min: 0, max: 20, target: 3.7, minLabel: '0 Gyr', maxLabel: '20 Gyr' }
+        };
+      },
+      reactions: function () {
+        const limiting = result.limitingReagent === 'A' ? 'A 限量' :
+          result.limitingReagent === 'B' ? 'B 限量' : '未识别';
+        return {
+          label: '限量试剂 · 理论产物质量',
+          value: limiting + ' · ' + metric(result.theoreticalProductMass, 2),
+          unit: 'g',
+          target: 'A 限量 · 35.70–35.80 g',
+          note: '理论产量取决于已配平的反应式、输入质量和摩尔质量。',
+          scale: { min: 0, max: 50, target: 35.75, minLabel: '0 g', maxLabel: '50 g' }
+        };
+      },
+      statistics: function () {
+        return {
+          label: '样本均值标准误',
+          value: metric(result.standardError, 3),
+          unit: 'SE',
+          target: '≤ 0.500',
+          note: '标准误 = 总体标准差 σ / √样本量 n。',
+          scale: { min: 0, max: 5, target: 0.5, minLabel: '0', maxLabel: '5 SE' }
+        };
+      },
+      energy: function () {
+        return {
+          label: '系统内能变化 ΔU',
+          value: metric(result.deltaU, 0),
+          unit: 'kJ',
+          target: '= 400 kJ',
+          note: '采用 ΔU = Q − W；W 表示系统对外做功。',
+          scale: { min: -1000, max: 1000, target: 400, minLabel: '−1,000', maxLabel: '+1,000 kJ' }
+        };
+      },
+      ml: function () {
+        return {
+          label: '训练 / 验证 / 测试集',
+          value: [result.trainPct, result.validationPct, result.testPct].map(value => metric(value, 0)).join(' / '),
+          unit: '%',
+          target: '70 / 15 / 15 · 无数据泄漏',
+          note: '预处理器数据泄漏：' + (result.leakage ? '开启（评估无效）' : '关闭（仅在训练集拟合）'),
+          scale: { min: 50, max: 80, target: 70, minLabel: '50%', maxLabel: '80%' }
+        };
+      },
+      systems: function () {
+        return {
+          label: '一阶系统当前响应',
+          value: metric(result.percent, 2),
+          unit: '%',
+          target: '约 95%（3τ）',
+          note: '当前观察时刻 ' + metric(result.time, 0) + ' s；时间常数 τ = ' + metric(result.tau, 0) + ' s。',
+          scale: { min: 0, max: 100, target: 95, minLabel: '0%', maxLabel: '100%' }
+        };
+      },
+      functions: function () {
+        return {
+          label: '线性函数输出 y',
+          value: metric(result.y, 2),
+          unit: 'y',
+          target: '= 14',
+          note: 'y = kx + b；当前 k = ' + metric(result.slope, 1) + '，b = ' + metric(result.intercept, 1) + '，x = ' + metric(result.x, 1) + '。',
+          scale: { min: -60, max: 60, target: 14, minLabel: '−60', maxLabel: '+60' }
+        };
+      },
+      mechanics: function () {
+        return {
+          label: '理想抛体水平射程',
+          value: metric(result.range, 2),
+          unit: 'm',
+          target: '≈ 40.82 m',
+          note: '当前 v₀ = ' + metric(result.speed, 1) + ' m/s，θ = ' + metric(result.angleDeg, 1) + '°；忽略空气阻力。',
+          scale: { min: 0, max: 2500, target: 400 / 9.8, minLabel: '0 m', maxLabel: '2,500 m' }
+        };
+      },
+      electrochem: function () {
+        return {
+          label: '锌—铜原电池电势',
+          value: metric(result.cellPotential, 4),
+          unit: 'V',
+          target: '> 1.1500 V',
+          note: '298.15 K 教学条件；浓度变化通过能斯特方程影响电势。',
+          scale: { min: 0.9, max: 1.3, target: 1.15, minLabel: '0.90 V', maxLabel: '1.30 V' }
+        };
+      },
+      solar: function () {
+        return {
+          label: '近日点 / 远日点距离',
+          value: metric(result.perihelionAU, 2) + ' / ' + metric(result.aphelionAU, 2),
+          unit: 'AU',
+          target: '1.00 / 3.00 AU',
+          note: '当前轨道半径 r = ' + metric(result.radiusAU, 2) + ' AU；相位 ' + metric(result.phaseDeg, 0) + '°。',
+          scale: { min: 0, max: 5, target: 1, minLabel: '0 AU', maxLabel: '5 AU' }
+        };
+      }
+    };
+    const create = readings[topicId];
+    if (typeof create !== 'function') throw new RangeError('尚无 ' + topicId + ' 主题的实时仪表定义。');
+    return create();
+  }
+
+  function instrumentMarkup() {
+    return '<section class="skp-quest-instrument" data-quest-instrument data-state="watch" aria-label="实验实时读数">' +
+      '<header class="skp-quest-instrument-head"><span>LIVE LAB / 实验仪表</span><strong data-quest-instrument-state>正在连接模型</strong></header>' +
+      '<div class="skp-quest-instrument-main"><div class="skp-quest-instrument-reading"><small data-quest-instrument-label>当前模型读数</small><strong data-quest-instrument-value>—</strong><span data-quest-instrument-unit></span></div>' +
+      '<div class="skp-quest-instrument-target"><small>任务目标</small><strong data-quest-instrument-target>等待计算</strong></div></div>' +
+      '<div class="skp-quest-instrument-scale" data-quest-instrument-scale hidden role="img" aria-label="当前读数与目标阈值的位置关系"><span class="skp-quest-instrument-fill" data-quest-instrument-fill></span><i class="skp-quest-instrument-marker" data-quest-instrument-marker></i></div>' +
+      '<div class="skp-quest-instrument-scale-labels" data-quest-instrument-scale-labels hidden><span data-quest-instrument-min>—</span><span>当前读数 · 目标线</span><span data-quest-instrument-max>—</span></div>' +
+      '<p class="skp-quest-instrument-note" data-quest-instrument-note>参数变化时，读数会同步刷新。</p></section>';
+  }
+
+  function updateInstrument(rootElement, topicId, labs, stoichLab, isStoich, mission) {
+    const panel = rootElement.querySelector('[data-quest-instrument]');
+    if (!panel) return null;
+    try {
+      const values = readValues(rootElement);
+      const result = isStoich ? stoichLab.analyze(values) : labs.calculate(topicId, values);
+      const reading = instrumentReading(topicId, result);
+      const passed = Boolean(mission.evaluate(result, values));
+      const progress = getProgress();
+      const state = progress.locked ? 'locked' : passed ? 'passed' : 'watch';
+      panel.dataset.state = state;
+      const stateNode = panel.querySelector('[data-quest-instrument-state]');
+      const labelNode = panel.querySelector('[data-quest-instrument-label]');
+      const valueNode = panel.querySelector('[data-quest-instrument-value]');
+      const unitNode = panel.querySelector('[data-quest-instrument-unit]');
+      const targetNode = panel.querySelector('[data-quest-instrument-target]');
+      const noteNode = panel.querySelector('[data-quest-instrument-note]');
+      const track = panel.querySelector('[data-quest-instrument-scale]');
+      const labels = panel.querySelector('[data-quest-instrument-scale-labels]');
+      if (stateNode) stateNode.textContent = state === 'locked' ? '记录保护中' : passed ? '目标已达成' : '继续调节';
+      if (labelNode) labelNode.textContent = reading.label;
+      if (valueNode) valueNode.textContent = reading.value;
+      if (unitNode) unitNode.textContent = reading.unit || '';
+      if (targetNode) targetNode.textContent = reading.target;
+      if (noteNode) noteNode.textContent = reading.note || '';
+      if (track && labels) {
+        const scale = reading.scale;
+        track.hidden = !scale;
+        labels.hidden = !scale;
+        if (scale) {
+          const span = scale.max - scale.min;
+          const valueForScale = reading.scaleValue !== undefined ? reading.scaleValue :
+            (reading.scaleKey ? result[reading.scaleKey] :
+              ({ ecosystem: result.levels && result.levels[3] && result.levels[3].energyKj,
+                 algorithms: result.currentStep,
+                 climate: result.absorbedShortwave, remote: result.ndvi,
+                 materials: result.relativeStrengthIndex, stars: result.mainSequenceLifetimeGyr,
+                 reactions: result.theoreticalProductMass, statistics: result.standardError,
+                 energy: result.deltaU, ml: result.trainPct, systems: result.percent,
+                 functions: result.y, mechanics: result.range, electrochem: result.cellPotential,
+                 solar: result.perihelionAU })[topicId]);
+          const position = span > 0 && Number.isFinite(Number(valueForScale))
+            ? Math.max(0, Math.min(100, (Number(valueForScale) - scale.min) / span * 100)) : 0;
+          const targetPosition = span > 0 ? Math.max(0, Math.min(100, (scale.target - scale.min) / span * 100)) : 0;
+          const fill = panel.querySelector('[data-quest-instrument-fill]');
+          const marker = panel.querySelector('[data-quest-instrument-marker]');
+          if (fill) fill.style.width = position + '%';
+          if (marker) marker.style.left = targetPosition + '%';
+          const minNode = panel.querySelector('[data-quest-instrument-min]');
+          const maxNode = panel.querySelector('[data-quest-instrument-max]');
+          if (minNode) minNode.textContent = scale.minLabel || String(scale.min);
+          if (maxNode) maxNode.textContent = scale.maxLabel || String(scale.max);
+          track.setAttribute('aria-label', '当前读数 ' + reading.value + '；任务目标 ' + reading.target + '；刻度范围 ' + (scale.minLabel || scale.min) + ' 至 ' + (scale.maxLabel || scale.max));
+        }
+      }
+      return { result: result, values: values, passed: passed };
+    } catch (error) {
+      panel.dataset.state = 'invalid';
+      const stateNode = panel.querySelector('[data-quest-instrument-state]');
+      const valueNode = panel.querySelector('[data-quest-instrument-value]');
+      const unitNode = panel.querySelector('[data-quest-instrument-unit]');
+      const noteNode = panel.querySelector('[data-quest-instrument-note]');
+      if (stateNode) stateNode.textContent = '检查输入';
+      if (valueNode) valueNode.textContent = '—';
+      if (unitNode) unitNode.textContent = '';
+      if (noteNode) noteNode.textContent = '填写有效参数后显示模型读数。';
+      return null;
+    }
+  }
+
   function render(topicId, progress) {
     const mission = MISSION_BY_TOPIC[topicId];
     if (!mission) return '';
@@ -260,6 +517,7 @@
       '<header class="skp-quest-head"><div><span class="skp-quest-eyebrow">FIELD MISSION / 探索挑战</span><h6 id="skp-quest-title-' + topicId + '">任务目标</h6></div>' +
       '<span class="skp-quest-award">+' + POINTS_PER_QUEST + ' XP</span></header>' +
       '<p class="skp-quest-goal">' + mission.goal + '</p>' +
+      instrumentMarkup() +
       '<details class="skp-quest-hint"><summary>任务提示</summary><p>' + mission.hint + '</p></details>' +
       '<div class="skp-quest-actions"><button type="button" data-quest-verify="' + topicId + '"' + (completed || locked ? ' disabled' : '') + '>' + (completed ? '挑战已完成' : '验证实验结果') + '</button>' +
       '<span class="skp-quest-progress" data-quest-progress>' + current.completedCount + ' / ' + current.totalCount + ' 项完成 · ' + current.points + ' XP</span></div>' +
@@ -295,11 +553,27 @@
     if (!mission) return false;
     rootElement.dataset.questMounted = 'true';
     rootElement.insertAdjacentHTML('beforeend', render(topicId, getProgress()));
+    updateInstrument(rootElement, topicId, labs, stoichLab, isStoich, mission);
+    const refreshInstrument = function (event) {
+      const target = event && event.target;
+      if (!target || !target.matches) return;
+      if (target.matches('[data-concept-field], [data-stoich-form] input')) {
+        updateInstrument(rootElement, topicId, labs, stoichLab, isStoich, mission);
+      }
+    };
+    rootElement.addEventListener('input', refreshInstrument);
+    rootElement.addEventListener('change', refreshInstrument);
     rootElement.addEventListener('click', function (event) {
       const button = event.target && event.target.closest ? event.target.closest('[data-quest-verify]') : null;
       if (!button || !rootElement.contains(button) || button.disabled) return;
-      const values = readValues(rootElement);
-      const result = isStoich ? stoichLab.analyze(values) : labs.calculate(topicId, values);
+      const live = updateInstrument(rootElement, topicId, labs, stoichLab, isStoich, mission);
+      if (!live) {
+        const invalidStatus = rootElement.querySelector('[data-quest-status]');
+        if (invalidStatus) invalidStatus.textContent = '请检查实验参数与单位，输入有效数据后再验证。';
+        return;
+      }
+      const values = live.values;
+      const result = live.result;
       const outcome = verify(topicId, result, values);
       const status = rootElement.querySelector('[data-quest-status]');
       const progressNode = rootElement.querySelector('[data-quest-progress]');
@@ -329,13 +603,14 @@
   }
 
   root.PennyScienceExplorationQuests = Object.freeze({
-    version: '1.2.0',
+    version: '1.3.0',
     storeKey: STORE_KEY,
     pointsPerQuest: POINTS_PER_QUEST,
     missions: MISSIONS,
     evaluate: evaluate,
     verify: verify,
     getProgress: getProgress,
+    instrumentReading: instrumentReading,
     render: render,
     mount: mount
   });

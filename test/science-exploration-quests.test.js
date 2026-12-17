@@ -31,12 +31,12 @@ const fixtures = [
   ['stars', { massSolar: 1.5, mainSequenceLifetimeGyr: 3.63 }, {}],
   ['statistics', { n: 100, sigma: 5, standardError: 0.5 }, { n: 100, sigma: 5 }],
   ['energy', { q: 600, w: 200, deltaU: 400 }, { q: 600, w: 200 }],
-  ['ml', { trainPct: 70, total: 1000, train: 700, validation: 150, test: 150, leakage: false }, { trainPct: 70, leakage: false }],
+  ['ml', { trainPct: 70, total: 1000, train: 700, validation: 150, test: 150, validationPct: 15, testPct: 15, leakage: false }, { trainPct: 70, leakage: false }],
   ['systems', { tau: 5, time: 15, percent: 95.0212931632136 }, { tau: 5, time: 15 }],
   ['functions', { slope: 3, intercept: 2, x: 4, y: 14 }, { slope: 3, intercept: 2, x: 4 }],
   ['mechanics', { speed: 20, angleDeg: 45, gravity: 9.8, range: 400 / 9.8 }, { speed: 20, angleDeg: 45, gravity: 9.8 }],
   ['electrochem', { zincConcentration: 0.1, copperConcentration: 10, cellPotential: 1.159 }, { zincConcentration: 0.1, copperConcentration: 10 }],
-  ['solar', { semiMajorAxis: 2, eccentricity: 0.5, phaseDeg: 0, perihelionAU: 1, aphelionAU: 3 }, { semiMajorAxis: 2, eccentricity: 0.5, phaseDeg: 0 }],
+  ['solar', { semiMajorAxis: 2, eccentricity: 0.5, phaseDeg: 0, radiusAU: 1, perihelionAU: 1, aphelionAU: 3 }, { semiMajorAxis: 2, eccentricity: 0.5, phaseDeg: 0 }],
   ['reactions', { limitingReagent: 'A', theoreticalProductMass: 35.744047619 }, {}]
 ];
 
@@ -48,6 +48,20 @@ test('all sixteen science lessons expose one concrete, measurable exploration mi
     assert.ok(mission, topicId + ' must have an exploration mission');
     assert.ok(mission.goal.length >= 12, topicId + ' mission must give the learner a concrete goal');
     assert.equal(quests.evaluate(topicId, result, values), true, topicId + ' valid result must pass');
+  }
+});
+
+test('live mission instruments map all sixteen lab models to current readings and target lines', () => {
+  for (const [topicId, result] of fixtures) {
+    const reading = quests.instrumentReading(topicId, result);
+    assert.ok(reading.label, topicId + ' must expose a metric label');
+    assert.ok(reading.value !== undefined && reading.value !== '', topicId + ' must expose a live value');
+    assert.ok(reading.target, topicId + ' must expose the mission target');
+    if (reading.scale) {
+      assert.ok(reading.scale.max > reading.scale.min, topicId + ' scale must have a positive range');
+      assert.ok(reading.scale.target >= reading.scale.min && reading.scale.target <= reading.scale.max,
+        topicId + ' target marker must sit inside its declared scale');
+    }
   }
 });
 
@@ -103,6 +117,10 @@ test('quest panel provides an accessible verification action and progress feedba
   const html = quests.render('remote', quests.getProgress(storage));
   assert.match(html, /data-quest-panel/);
   assert.match(html, /data-quest-verify/);
+  assert.match(html, /data-quest-instrument/);
+  assert.match(html, /data-quest-instrument-value/);
+  assert.match(html, /data-quest-instrument-target/);
+  assert.match(html, /data-quest-instrument-scale/);
   assert.match(html, /aria-live="polite"/);
   assert.match(html, /0 \/ 16/);
   assert.match(html, /任务提示/);
