@@ -198,6 +198,69 @@ test('astronomy routes are grouped under one destination and remain reachable', 
   }
 });
 
+test('news uses one fixed narrator and solar-system fallback remains interactive', async (t) => {
+  const session = await openWorkbench(t);
+  if (!session) return;
+  const { context, page } = session;
+  try {
+    await page.locator('#tabbar [data-tab="home"]').click();
+    await page.waitForSelector('.astronomy-classroom');
+    await page.locator('#tabbar [data-unified-astronomy-route="news"]').click();
+    await page.waitForSelector('.science-news-page .science-news-player');
+    assert.equal(await page.locator('[data-news-digest-player]').count(), 1,
+      'news page must use exactly one fixed issue audio track');
+    assert.equal(await page.locator('.science-news-card').count(), 3);
+    assert.equal(await page.locator('.science-news-card a[href^="https://"]').count(), 3,
+      'every news card must have a primary institutional source link');
+    assert.equal(await page.locator('#readerPanel').count(), 0,
+      'the old device-dependent global reader panel must not exist');
+    assert.equal(await page.locator('[data-human-audio-start]').count(), 0,
+      'reading a news article must never ask the user to record');
+    assert.match(await page.locator('[data-news-digest-player]').getAttribute('src'), /^https:\/\/resource2\.heygen\.ai\//);
+    assert.match(await page.locator('.science-news-player__disclosure').innerText(), /AI 合成/);
+    await page.locator('.science-news-card').first().locator('button').click();
+    await page.waitForSelector('.science-news-detail__provenance');
+    assert.match(await page.locator('.science-news-detail__provenance').innerText(), /国家航天局/);
+    assert.equal(await page.locator('[data-news-digest-player]').count(), 1);
+    await page.locator('.science-news-detail__back').click();
+    await page.waitForSelector('.science-news-page');
+
+    // Simulate a blocked CDN so the 2D orbit view is exercised deterministically.
+    await page.route('https://cdn.jsdelivr.net/npm/three@0.187.0/**', route => route.abort());
+    await page.locator('#tabbar [data-tab="home"]').click();
+    await page.waitForSelector('.solar3d-launch-card');
+    await page.locator('[data-solar3d-open]').click();
+    await page.waitForFunction(() =>
+      document.querySelector('[data-solar3d-status]')?.innerText.includes('2D 轨道兼容模式'));
+    assert.equal(await page.locator('[data-solar3d-planet]').count(), 8);
+    await page.locator('[data-solar3d-planet="neptune"]').click();
+    assert.match(await page.locator('[data-solar3d-selected-name]').innerText(), /海王星.*Neptune/);
+    assert.match(await page.locator('[data-solar3d-au]').innerText(), /30\.061 AU/);
+    await page.locator('[data-solar3d-speed]').selectOption('50');
+    await page.locator('[data-solar3d-toggle]').click();
+    assert.equal(await page.locator('[data-solar3d-toggle]').innerText(), '继续模拟');
+    await page.locator('[data-solar3d-toggle]').click();
+    assert.equal(await page.locator('[data-solar3d-toggle]').innerText(), '暂停模拟');
+    await page.locator('[data-solar3d-orbits]').uncheck();
+    await page.locator('[data-solar3d-reset]').click();
+    assert.equal(await page.locator('[data-solar3d-day]').innerText(), '第 0 天');
+    await page.setViewportSize({ width: 390, height: 844 });
+    const mobileLab = await page.evaluate(() => ({
+      width: document.querySelector('.solar3d-lab')?.getBoundingClientRect().width || 0,
+      viewport: innerWidth,
+      overflow: document.documentElement.scrollWidth > innerWidth + 2
+    }));
+    assert.ok(mobileLab.width > 340 && mobileLab.width <= mobileLab.viewport);
+    assert.equal(mobileLab.overflow, false);
+    await page.locator('[data-solar3d-close]').click();
+    assert.equal(await page.locator('[data-solar3d-overlay]').getAttribute('hidden'), '');
+    await page.unroute('https://cdn.jsdelivr.net/npm/three@0.187.0/**');
+    assertClean(session);
+  } finally {
+    await context.close();
+  }
+});
+
 test('question bank evidence panel renders its review counts', async (t) => {
   const session = await openWorkbench(t);
   if (!session) return;
