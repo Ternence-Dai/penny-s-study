@@ -1080,7 +1080,7 @@ const fs = require('node:fs');
 
     await page.locator('#view .w5-practice-actions .btn-main').click();
     await page.waitForFunction(() => window.state.practice?.index === 1);
-    await page.locator('#backBtn').click();
+    await page.locator('#tabbar [data-tab="home"]').click();
     await page.waitForSelector('#view .w9-practice-resume', { timeout: 10000 });
     const resumeCard = await page.locator('#view .w9-practice-resume').innerText();
     if (!resumeCard.includes('继续上次练习') || !resumeCard.includes('已完成 1 / 2 题')) {
@@ -1123,7 +1123,7 @@ const fs = require('node:fs');
       return session && session.correct === 1 && session.wrong === 1 &&
         session.evaluated.every(Boolean);
     });
-    await page.locator('#backBtn').click();
+    await page.locator('#tabbar [data-tab="home"]').click();
     await page.locator('#tabbar [data-tab="wrong"]').click();
     await page.waitForSelector('#view .group-head', { timeout: 10000 });
     const wrongSummary = await page.locator('#view .sub').first().innerText();
@@ -1269,7 +1269,7 @@ const fs = require('node:fs');
         './assets/css/nasa-exoplanet-explorer-v1.css?v=20261022-nasa-tap-v1',
         './assets/js/nasa-exoplanet-explorer-v1.js?v=20261022-nasa-tap-v1',
         './assets/js/question-bank.js',
-        './assets/js/legacy-app.js?v=20261216-science-route-ownership-v1',
+        './assets/js/legacy-app.js?v=20261217-unified-route-nav-v1',
         './assets/js/workspace-v5.js?v=20261019-v52',
         './assets/css/science-knowledge-platform-v1.css?v=20261216-visual-first-v1',
         './assets/css/science-immersive-studio-v2.css?v=20261217-immersive-studio-v2',
