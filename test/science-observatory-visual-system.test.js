@@ -25,7 +25,7 @@ test('time-series chart is the visual focal point and identifies raw observation
   assert.match(timeSeries, /pdw-ts-signal-gradient/);
   assert.match(timeSeries, /pdw-ts-area-gradient/);
   assert.match(timeSeries, /pdw-ts-anomaly-marker/);
-  assert.match(timeSeries, /<desc>/);
+  assert.match(timeSeries, /svgNode\(svg, 'desc'/);
   assert.match(timeSeries, /role', 'img'/);
   assert.match(timeSeries, /source_row_number/);
 });
