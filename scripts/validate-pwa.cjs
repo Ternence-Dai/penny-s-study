@@ -12,6 +12,7 @@ const studioRuntime = fs.readFileSync('assets/js/science-studio-shell-v1.js', 'u
 const humanAudioRuntime = fs.readFileSync('assets/js/science-human-audio-v1.js', 'utf8');
 const unifiedWorkspaceRuntime = fs.readFileSync('assets/js/unified-science-workspace-v1.js', 'utf8');
 const workbenchRuntime = fs.readFileSync('assets/js/science-workbench-layout-v3.js', 'utf8');
+const knowledgeNetworkRuntime = fs.readFileSync('assets/js/science-knowledge-network-v1.js', 'utf8');
 const dynamicVisualRuntime = fs.readFileSync('assets/js/science-dynamic-visual-engine-v1.js', 'utf8');
 const scienceNewsRuntime = fs.readFileSync('assets/js/science-news-brief-v1.js', 'utf8');
 const solarSystemRuntime = fs.readFileSync('assets/js/science-solar-system-3d-v1.js', 'utf8');
@@ -42,6 +43,8 @@ const requiredAssets = [
   './assets/css/science-stoichiometry-lab-v1.css?v=20261216-stoichiometry-lab-v1',
   './assets/css/readability-accessibility-v10.css?v=20261021-v10',
   './assets/css/science-workbench-layout-v3.css?v=20261217-workbench-v3',
+  './assets/css/science-knowledge-network-v1.css?v=20261217-knowledge-network-v1',
+  './assets/js/science-knowledge-network-v1.js?v=20261217-knowledge-network-v1',
   './assets/css/science-dynamic-visual-engine-v1.css?v=20261217-live-models-v1',
   './assets/js/science-dynamic-visual-engine-v1.js?v=20261217-live-models-v1',
   './assets/js/science-workbench-layout-v3.js?v=20261217-workbench-v3',
@@ -162,6 +165,10 @@ assert.ok(worker.includes("'./assets/css/science-studio-shell-v1.css?v=20261216-
   'offline shell must precache the dynamically loaded Science Studio stylesheet');
 assert.doesNotThrow(() => new vm.Script(humanAudioRuntime, { filename: 'science-human-audio-v1.js' }),
   'human narration logic must parse before course playback');
+assert.doesNotThrow(() => new vm.Script(knowledgeNetworkRuntime, { filename: 'science-knowledge-network-v1.js' }),
+  'the interactive 24-topic knowledge network must parse before the science workspace opens');
+assert.ok(knowledgeNetworkRuntime.includes('PennyScienceKnowledgeNetwork') && knowledgeNetworkRuntime.includes('createLayout'),
+  'the knowledge network renderer must provide its deterministic responsive SVG layout');
 assert.doesNotThrow(() => new vm.Script(workbenchRuntime, { filename: 'science-workbench-layout-v3.js' }),
   'workbench layout logic must parse before the first science view render');
 assert.doesNotThrow(() => new vm.Script(dynamicVisualRuntime, { filename: 'science-dynamic-visual-engine-v1.js' }),
