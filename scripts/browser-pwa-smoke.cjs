@@ -389,6 +389,21 @@ const fs = require('node:fs');
         ...scienceHomeState, pageErrors, consoleMessages: consoleMessages.slice(-20)
       }));
     }
+    const featuredLiveModel = page.locator('.studio-hero-exhibit [data-dynamic-topic="mechanics"]');
+    if (await featuredLiveModel.count() !== 1) throw new Error('Homepage hero must expose the featured live mechanics model');
+    await featuredLiveModel.locator('[data-dv-field="speed"]').evaluate(node => {
+      node.value = '30';
+      node.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const featuredModelState = await featuredLiveModel.evaluate(node => ({
+      speed: node.querySelector('[data-dv-value="speed"]')?.textContent || '',
+      range: node.querySelector('[data-dv-readouts] .dv-metric strong')?.textContent || '',
+      svg: !!node.querySelector('.dv-svg'),
+      playing: node.dataset.playing
+    }));
+    if (!featuredModelState.speed.includes('30') || !featuredModelState.svg || featuredModelState.playing !== 'true') {
+      throw new Error('Homepage featured model did not respond to its live parameter: ' + JSON.stringify(featuredModelState));
+    }
     const physicsButton = page.locator('#view [data-skp-subject="physics"]');
     await physicsButton.waitFor({ state: 'visible' });
     const physicsButtonVisible = await physicsButton.evaluate(node => {
@@ -437,6 +452,31 @@ const fs = require('node:fs');
     }
     await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').evaluate(node => node.click());
     await page.waitForSelector('.skp-modal [data-motion-lab]');
+    const liveCourseLab = page.locator('.skp-modal [data-dynamic-topic="mechanics"]');
+    if (await liveCourseLab.count() !== 1) throw new Error('Each science course must mount its topic-specific live visualization');
+    await liveCourseLab.locator('[data-dv-field="speed"]').evaluate(node => {
+      node.value = '30';
+      node.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const liveCourseState = await liveCourseLab.evaluate(node => ({
+      speed: node.querySelector('[data-dv-value="speed"]')?.textContent || '',
+      insight: node.querySelector('[data-dv-insight]')?.textContent || '',
+      metrics: [...node.querySelectorAll('[data-dv-readouts] .dv-metric strong')].map(item => item.textContent),
+      path: node.querySelector('.dv-scene .dv-curve')?.getAttribute('d') || '',
+      button: node.querySelector('[data-dv-play]')?.getAttribute('aria-pressed') || null
+    }));
+    if (!liveCourseState.speed.includes('30') || !liveCourseState.insight.includes('30 m/s') ||
+        !liveCourseState.metrics[0]?.includes('91') || !liveCourseState.path || liveCourseState.button !== 'true') {
+      throw new Error('Live mechanics model did not update curve, metrics and causal feedback: ' + JSON.stringify(liveCourseState));
+    }
+    await liveCourseLab.locator('[data-dv-play]').click();
+    if (await liveCourseLab.getAttribute('data-playing') !== 'false') {
+      throw new Error('Learner must be able to pause the live science animation');
+    }
+    await liveCourseLab.locator('[data-dv-play]').click();
+    if (await liveCourseLab.getAttribute('data-playing') !== 'true') {
+      throw new Error('Learner must be able to resume the live science animation');
+    }
     const courseReaderLayout = await page.locator('.skp-modal').evaluate(node => {
       const paragraph = node.querySelector('.skp-lesson-section p');
       const toc = node.querySelector('.skp-lesson-toc');
@@ -687,6 +727,26 @@ const fs = require('node:fs');
       throw new Error('Lesson did not restore the completed section when reopened: ' + JSON.stringify(reopenedProgressState));
     }
     await page.setViewportSize({ width: 390, height: 844 });
+    const dynamicMobile = await liveCourseLab.evaluate(node => {
+      const workspace = node.querySelector('.dv-workspace').getBoundingClientRect();
+      const scene = node.querySelector('.dv-scene').getBoundingClientRect();
+      const controls = node.querySelector('.dv-control-panel').getBoundingClientRect();
+      return {
+        viewport: innerWidth,
+        docWidth: document.documentElement.scrollWidth,
+        labWidth: node.getBoundingClientRect().width,
+        workspaceWidth: workspace.width,
+        sceneWidth: scene.width,
+        controlsWidth: controls.width,
+        gridColumns: getComputedStyle(node.querySelector('.dv-workspace')).gridTemplateColumns.split(' ').length,
+        metricCount: node.querySelectorAll('.dv-metric').length
+      };
+    });
+    if (dynamicMobile.docWidth > dynamicMobile.viewport + 2 || dynamicMobile.gridColumns !== 1 ||
+        dynamicMobile.labWidth > dynamicMobile.viewport || dynamicMobile.metricCount !== 3 ||
+        dynamicMobile.controlsWidth < 150 || dynamicMobile.sceneWidth < 200) {
+      throw new Error('Live science model is clipped or unusable on mobile: ' + JSON.stringify(dynamicMobile));
+    }
     const progressMobile = await page.locator('.skp-modal .skp-lesson-progress').evaluate(node => ({
       width: node.getBoundingClientRect().width,
       clientWidth: node.clientWidth,
