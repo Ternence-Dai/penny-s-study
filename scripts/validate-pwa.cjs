@@ -54,8 +54,8 @@ const requiredAssets = [
   './assets/js/science-stoichiometry-lab-v1.js?v=20261216-stoichiometry-lab-v1',
   './assets/js/science-concept-labs-v1.js?v=20261216-concept-labs-v1',
   './assets/js/science-expanded-concept-labs-v1.js?v=20261216-expanded-labs-v1',
-  './assets/css/science-expanded-concept-labs-v2.css?v=20261216-exploration-stations-v3',
-  './assets/js/science-expanded-concept-labs-v2.js?v=20261216-exploration-stations-v3',
+  './assets/css/science-expanded-concept-labs-v2.css?v=20261216-exploration-stations-v3',\n  './assets/css/science-exploration-quests-v1.css?v=20261217-exploration-quests-v1',
+  './assets/js/science-expanded-concept-labs-v2.js?v=20261216-exploration-stations-v3',\n  './assets/js/science-exploration-quests-v1.js?v=20261217-exploration-quests-v1',
   './assets/js/science-climate-case-v1.js?v=20261216-gistemp-case-v1',
   './assets/js/science-noaa-co2-case-v1.js?v=20261216-noaa-co2-v1',
   './assets/js/science-wrong-answer-review-v1.js?v=20261216-wrong-answer-center-v1',
@@ -116,7 +116,7 @@ for (const icon of manifest.icons) {
 // and precaching alone would not fix the install check.
 assert.ok(worker.includes("'.png'"),
   'service worker static-asset allowlist must cover PNG icons so precached icons are served cache-first');
-assert.match(worker, /const CACHE_NAME = 'penny-study-shell-v86'/,
+assert.match(worker, /const CACHE_NAME = 'penny-study-shell-v87'/,
   'install-prompt asset change must invalidate the previous offline shell cache');
 assert.ok(worker.includes('request.method !== \'GET\''),
   'service worker must not intercept mutations');
