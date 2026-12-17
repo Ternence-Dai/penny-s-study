@@ -137,10 +137,9 @@
   }
   function sceneEnergy(v){
     const q=clamp(v.heat,0,1200),w=clamp(v.work,0,1000),du=q-w;
-    const qWidth=Math.max(3,q/1200*210),wWidth=Math.max(3,w/1000*185);
     const body='<rect class="dv-system" x="265" y="84" width="230" height="150" rx="22"/>'+
-      '<path class="dv-flow dv-flow--heat" d="M52 158H255" stroke-width="'+(3+q/180)+'"/>'+
-      '<path class="dv-flow dv-flow--work" d="M505 158H710" stroke-width="'+(3+w/160)+'"/>'+
+      '<path class="dv-flow dv-flow--heat" d="M52 158H255" stroke-width="'+(3+q/120)+'"/>'+
+      '<path class="dv-flow dv-flow--work" d="M505 158H710" stroke-width="'+(3+w/110)+'"/'+
       '<path class="dv-guide" d="M260 60V255 M500 60V255"/>'+
       '<g class="dv-label"><text x="150" y="118" text-anchor="middle">Q = '+fmt(q,0)+' kJ</text><text x="150" y="205" text-anchor="middle">热量输入</text><text x="380" y="142" text-anchor="middle">系统</text><text x="380" y="171" text-anchor="middle">ΔU = Q − W</text><text x="380" y="207" text-anchor="middle">'+fmt(du,0)+' kJ</text><text x="610" y="118" text-anchor="middle">W = '+fmt(w,0)+' kJ</text><text x="610" y="205" text-anchor="middle">对外做功</text></g>';
     return {svg:svgBase('热量与功的能量流',body),
@@ -248,7 +247,7 @@
   function sceneClimate(v){
     const albedo=clamp(v.albedo,.1,.6),forcing=clamp(v.forcing,-2,6),solar=1361;
     const absorbed=solar/4*(1-albedo),outgoing=absorbed+forcing,temp=Math.pow(Math.max(1,outgoing)/5.670374419e-8,.25);
-    const widthIn=solar/4/1.7,widthAbs=absorbed/1.7,widthOut=outgoing/1.7;
+    const widthIn=3+solar/4/340*8,widthAbs=3+absorbed/340*8,widthOut=3+outgoing/340*8;
     const body='<path class="dv-flow dv-flow--solar" d="M85 75H280" stroke-width="'+widthIn+'"/><path class="dv-flow dv-flow--heat" d="M282 145H500" stroke-width="'+widthAbs+'"/><path class="dv-flow dv-flow--work" d="M500 230H685" stroke-width="'+widthOut+'"/><rect class="dv-planet" x="285" y="98" width="215" height="120" rx="18"/><g class="dv-label"><text x="180" y="54" text-anchor="middle">平均入射 340.3 W/m²</text><text x="390" y="137" text-anchor="middle">吸收 '+fmt(absorbed,1)+'</text><text x="590" y="216" text-anchor="middle">出射 '+fmt(outgoing,1)+'</text><text x="390" y="181" text-anchor="middle">TOA 收支模型</text><text x="390" y="290" text-anchor="middle">有效辐射温度 '+fmt(temp,1)+' K</text></g>';
     return {svg:svgBase('行星顶层大气能量收支',body),
       metrics:[['吸收短波',fmt(absorbed,1)+' W/m²'],['净强迫',fmt(forcing,1)+' W/m²'],['有效辐射温度',fmt(temp,1)+' K']],
@@ -317,7 +316,7 @@
   }
   function sceneExoplanets(v){
     const rp=clamp(v.planet,.5,15),rs=clamp(v.star,.4,2),ratio=rp*.009157/rs,depth=ratio*ratio*1e6;
-    const pts=[];for(let i=0;i<=100;i++){const x=i/100*100,y=Math.abs(x-50)<8?1-depth/1e6:.0;pts.push([75+i*6.1,70+y*170]);}
+    const pts=[];for(let i=0;i<=100;i++){const x=i/100*100,baseY=92,dip=clamp(depth/1e6*500,.06,.72),y=Math.abs(x-50)<8?baseY+dip*130:baseY;pts.push([75+i*6.1,y]);}
     const path=pts.map((p,i)=>(i?'L':'M')+p[0]+' '+p[1]).join(' ');
     const body='<circle class="dv-star" cx="380" cy="145" r="57"/><circle class="dv-planet" cx="380" cy="145" r="'+(Math.max(7,ratio*57))+'"/><path class="dv-axis" d="M55 270H725 M75 278V30"/><path class="dv-curve dv-curve--gold" d="'+path+'"/><g class="dv-label"><text x="85" y="26">归一化恒星亮度</text><text x="610" y="291">观测时间</text><text x="380" y="240" text-anchor="middle">凌日遮挡面积 ∝ (Rp/R★)²</text></g>';
     return {svg:svgBase('系外行星凌日与光变曲线',body),
@@ -360,7 +359,14 @@
     const result=compute(topic,values);
     const controlsHtml=controls.map(controlMarkup).join('');
     const metricsHtml=result.metrics.map(m=>'<article class="dv-metric"><span>'+esc(m[0])+'</span><strong>'+esc(m[1])+'</strong></article>').join('');
-    return '<section class="skp-dynamic-lab '+(compact?'skp-dynamic-lab--compact':'')+'" data-dynamic-lab data-dynamic-topic="'+topic+'" data-playing="true">'+
+    if(compact){
+      return '<section class="skp-dynamic-lab skp-dynamic-lab--compact" data-dynamic-lab data-dynamic-topic="'+topic+'" data-playing="true">'+
+        '<div class="dv-mini-top"><span>LIVE MODEL / 实时模型</span><button type="button" data-dv-play aria-pressed="true"><span class="dv-live-dot"></span>运行中</button></div>'+
+        '<div class="dv-scene" data-dv-scene>'+result.svg+'</div>'+
+        '<div class="dv-mini-controls">'+controlsHtml+'<div class="dv-mini-status" data-dv-insight>'+esc(result.insight)+'</div></div>'+
+        '<div class="dv-readouts" data-dv-readouts>'+metricsHtml+'</div></section>';
+    }
+    return '<section class="skp-dynamic-lab" data-dynamic-lab data-dynamic-topic="'+topic+'" data-playing="true">'+
       '<header class="dv-header"><div><span class="dv-eyebrow">'+esc(def.family)+'</span><h5>'+esc(def.title)+'</h5></div>'+
       '<button type="button" class="dv-play" data-dv-play aria-pressed="true"><span class="dv-live-dot"></span>动态演示中</button></header>'+
       '<div class="dv-subtitle">'+esc(def.subtitle)+'</div>'+
