@@ -527,7 +527,7 @@ const fs = require('node:fs');
         consoleMessages: consoleMessages.slice(-12)
       }));
     }
-    await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').evaluate(node => node.click());
+    await page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="mechanics"]').evaluate(node => node.click());
     await page.waitForSelector('.skp-modal [data-motion-lab]');
     const liveCourseLab = page.locator('.skp-modal [data-dynamic-topic="mechanics"]');
     if (await liveCourseLab.count() !== 1) throw new Error('Each science course must mount its topic-specific live visualization');
@@ -759,7 +759,7 @@ const fs = require('node:fs');
       throw new Error('Mobile subject inspector is clipped or its course action is compressed: ' + JSON.stringify(detailMobileLayout));
     }
     await page.setViewportSize({ width: 1365, height: 900 });
-    const mechanicsEntry = page.locator('.skp-subject-detail [data-skp-topic="mechanics"]');
+    const mechanicsEntry = page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="mechanics"]');
     await mechanicsEntry.evaluate(node => node.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }));
     const mechanicsEntryHitTest = await mechanicsEntry.evaluate(node => {
       const rect = node.getBoundingClientRect();
@@ -872,8 +872,8 @@ const fs = require('node:fs');
     // Exercise the actual chemistry course UI, including limiting-reagent and measured-yield analysis.
     await page.waitForFunction(() => !!document.querySelector('#view [data-skp-subject="chemistry"]'));
     await page.locator('#view [data-skp-subject="chemistry"]').click({ force: true });
-    await page.waitForFunction(() => !!document.querySelector('.skp-subject-detail [data-skp-topic="reactions"]'));
-    await page.locator('.skp-subject-detail [data-skp-topic="reactions"]').click({ force: true });
+    await page.waitForFunction(() => !!document.querySelector('.skp-subject-detail .skp-topic-grid [data-skp-topic="reactions"]'));
+    await page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="reactions"]').click({ force: true });
     await page.waitForSelector('.skp-modal [data-stoich-lab]');
     if (!(await page.locator('.skp-stoich-head h5').innerText()).includes('反应计量与限量试剂实验台')) {
       throw new Error('Chemistry reaction lesson did not mount the interactive stoichiometry lab');
@@ -925,8 +925,8 @@ const fs = require('node:fs');
     };
     await enterScienceHome();
     await page.locator('#view [data-skp-subject="biology"]').click({ force: true });
-    await page.waitForSelector('.skp-subject-detail [data-skp-topic="cell"]');
-    await page.locator('.skp-subject-detail [data-skp-topic="cell"]').click({ force: true });
+    await page.waitForSelector('.skp-subject-detail .skp-topic-grid [data-skp-topic="cell"]');
+    await page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="cell"]').click({ force: true });
     const cellLab = page.locator('.skp-modal [data-concept-topic="cell"]');
     await cellLab.waitFor({ state: 'visible' });
     await cellLab.locator('[data-concept-field="mutationEnabled"]').check();
@@ -950,8 +950,8 @@ const fs = require('node:fs');
     await enterScienceHome();
 
     await page.locator('#view [data-skp-subject="biology"]').click({ force: true });
-    await page.waitForSelector('.skp-subject-detail [data-skp-topic="ecosystem"]');
-    await page.locator('.skp-subject-detail [data-skp-topic="ecosystem"]').click({ force: true });
+    await page.waitForSelector('.skp-subject-detail .skp-topic-grid [data-skp-topic="ecosystem"]');
+    await page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="ecosystem"]').click({ force: true });
     const ecosystemLab = page.locator('.skp-modal [data-concept-topic="ecosystem"]');
     await ecosystemLab.waitFor({ state: 'visible' });
     await ecosystemLab.locator('[data-concept-field="efficiency2"]').evaluate(node => {
@@ -971,8 +971,8 @@ const fs = require('node:fs');
     await enterScienceHome();
 
     await page.locator('#view [data-skp-subject="computer"]').click({ force: true });
-    await page.waitForSelector('.skp-subject-detail [data-skp-topic="algorithms"]');
-    await page.locator('.skp-subject-detail [data-skp-topic="algorithms"]').click({ force: true });
+    await page.waitForSelector('.skp-subject-detail .skp-topic-grid [data-skp-topic="algorithms"]');
+    await page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="algorithms"]').click({ force: true });
     const algorithmLab = page.locator('.skp-modal [data-concept-topic="algorithms"]');
     await algorithmLab.waitFor({ state: 'visible' });
     await algorithmLab.locator('[data-concept-field="step"]').evaluate(node => {
@@ -993,8 +993,8 @@ const fs = require('node:fs');
     await enterScienceHome();
 
     await page.locator('#view [data-skp-subject="earth"]').click({ force: true });
-    await page.waitForSelector('.skp-subject-detail [data-skp-topic="climate"]');
-    await page.locator('.skp-subject-detail [data-skp-topic="climate"]').click({ force: true });
+    await page.waitForSelector('.skp-subject-detail .skp-topic-grid [data-skp-topic="climate"]');
+    await page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="climate"]').click({ force: true });
     const climateLab = page.locator('.skp-modal [data-concept-topic="climate"]');
     await climateLab.waitFor({ state: 'visible' });
     await climateLab.locator('[data-concept-field="radiativeForcing"]').evaluate(node => {

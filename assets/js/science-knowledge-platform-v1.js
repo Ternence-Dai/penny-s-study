@@ -1475,6 +1475,15 @@
       ? VISUAL_LESSONS.render(topicId,undefined,{interactive:true}) : '';
     const dynamicVisualUi = window.PennyScienceDynamicVisuals && typeof window.PennyScienceDynamicVisuals.render === 'function'
       ? window.PennyScienceDynamicVisuals.render(topicId) : '';
+    const courseTopic = allTopics().find(item => item.id === topicId);
+    const courseSubjectName = courseTopic ? courseTopic.subjectName : '科学探索';
+    const visualDeck = (visualUi || dynamicVisualUi)
+      ? '<section class="skp-course-visual-deck" aria-label="课程图解与动态实验模型">' +
+        '<div class="skp-course-visual-deck__heading"><div><span>VISUAL ENGINE / 01</span><strong>先看见原理，再改变参数</strong></div><span class="skp-course-visual-deck__mode">DIAGRAM + LIVE MODEL</span></div>' +
+        '<div class="skp-course-visual-deck__grid">' +
+        (visualUi ? '<div class="skp-course-visual-deck__diagram">' + visualUi + '</div>' : '') +
+        (dynamicVisualUi ? '<div class="skp-course-visual-deck__model">' + dynamicVisualUi + '</div>' : '') +
+        '</div></section>' : '';
     const investigationUi = window.PennyScienceInvestigationNotebook && typeof window.PennyScienceInvestigationNotebook.render === 'function'
       ? window.PennyScienceInvestigationNotebook.render(topicId) : '';
     const progress = LESSON_PROGRESS
@@ -1491,6 +1500,12 @@
     ).join('');
     const completedCount = progress.completedSections.length;
     const progressPercent = lesson.sections.length ? Math.round(completedCount / lesson.sections.length * 100) : 0;
+    const missionHeader = '<header class="skp-lesson-command">' +
+      '<div class="skp-lesson-command__identity"><span class="skp-lesson-command__eyebrow">LEARNING MISSION / ' + escapeHtml(courseSubjectName.toUpperCase()) + '</span>' +
+      '<h4>' + escapeHtml(lesson.title) + '</h4><p>' + escapeHtml(lesson.objectives[0] || '观察概念、操作模型并检验理解。') + '</p>' +
+      '<div class="skp-lesson-command__tags"><span>' + escapeHtml(lesson.level) + '</span><span>' + escapeHtml(lesson.duration) + '</span><span>' + lesson.sections.length + ' 个学习单元</span></div></div>' +
+      '<div class="skp-lesson-command__telemetry"><div class="skp-lesson-progress-ring" data-skp-lesson-progress-ring style="--skp-course-progress:' + progressPercent + '%"><strong data-skp-lesson-progress-ring-value>' + progressPercent + '%</strong><small>CHAPTERS</small></div>' +
+      '<div class="skp-lesson-command__telemetry-copy"><span>章节标记进度</span><strong data-skp-lesson-progress-ring-count>' + completedCount + '<i> / ' + lesson.sections.length + '</i></strong><small>仅统计学习者标记完成的章节，不代表知识掌握或课程认证。</small></div></div></header>';
     const nextSection = progress.locked ? -1 : lesson.sections.findIndex((_,index)=>!completed.has(index));
     const nextDisabled = progress.locked || nextSection < 0;
     const nextLabel = progress.locked ? '进度不可读取' : nextSection < 0 ? '本课章节已全部标记学完' : '继续第 '+(nextSection+1)+' 节 ↘';
@@ -1509,11 +1524,16 @@
     const conceptLabUi = CONCEPT_LABS && typeof CONCEPT_LABS.render === 'function' ? CONCEPT_LABS.render(topicId) : '';
     const climateCaseUi = topicId === 'climate' && CLIMATE_CASE ? CLIMATE_CASE.render() : '';
     const noaaCo2CaseUi = topicId === 'climate' && NOAA_CO2_CASE ? NOAA_CO2_CASE.render() : '';
-    const lessonNavigation = '<nav class="skp-lesson-toc" aria-label="本课章节导航"><div class="skp-lesson-toc-heading"><strong>本课章节</strong><small>'+lesson.sections.length+' 个学习单元</small></div><ol>'+lesson.sections.map((section,index)=>'<li><button type="button" data-skp-lesson-jump="'+index+'"'+(completed.has(index)?' class="is-complete"':'')+'><span>'+String(index+1).padStart(2,'0')+'</span><b>'+escapeHtml(section.heading)+'</b></button></li>').join('')+'</ol><p>按顺序阅读，也可直接跳转到需要复习的章节。</p></nav>';
-    return '<article class="skp-full-lesson" data-skp-lesson="'+escapeHtml(lesson.topicId)+'" data-lesson-version="'+escapeHtml(LESSONS.version)+'">'+
-      '<header class="skp-lesson-header"><div><span class="skp-eyebrow">FULL LESSON / '+escapeHtml(LESSONS.version)+'</span><h4>'+escapeHtml(lesson.title)+'</h4></div><span class="skp-lesson-duration">'+escapeHtml(lesson.duration)+'</span></header>'+
-      visualUi+
-      dynamicVisualUi+
+    const lessonNavigation = '<nav class="skp-lesson-toc" aria-label="本课章节导航"><div class="skp-lesson-toc-heading"><span>CURRICULUM MAP / 02</span><strong>本课学习路线</strong><small>'+lesson.sections.length+' 个学习单元 · '+completedCount+' 个已标记</small></div>' +
+      '<div class="skp-course-route-progress"><span>CHAPTER TRACKER</span><b data-skp-route-progress>'+progressPercent+'%</b></div><ol>' +
+      lesson.sections.map((section,index)=>{
+        const isComplete=completed.has(index);
+        const isCurrent=index===nextSection;
+        return '<li class="'+(isComplete?'is-complete':'')+(isCurrent?' is-current':'')+'"><button type="button" data-skp-lesson-jump="'+index+'" data-skp-lesson-status'+(isCurrent?' aria-current="step"':'')+'><span>'+String(index+1).padStart(2,'0')+'</span><b>'+escapeHtml(section.heading)+'</b><small>'+(isComplete?'已标记完成':isCurrent?'下一学习单元':'待学习')+'</small></button></li>';
+      }).join('')+'</ol><p>章节路线连接本课实际学习单元；完成标记只记录学习进度。</p></nav>';
+    return '<article class="skp-full-lesson skp-course-cockpit" data-skp-lesson="'+escapeHtml(lesson.topicId)+'" data-lesson-version="'+escapeHtml(LESSONS.version)+'">'+
+      missionHeader+
+      visualDeck+
       investigationUi+
       '<div class="skp-lesson-objectives"><strong>本课学习目标</strong><ul>'+objectives+'</ul>'+
       '<small>难度：'+escapeHtml(lesson.level)+' · 学习内容版本：'+escapeHtml(LESSONS.version)+' · 状态：待学科审校</small></div>'+
@@ -1845,8 +1865,21 @@
         const progressFill = modal.querySelector('[data-skp-lesson-progress-fill]');
         const progressBar = modal.querySelector('.skp-lesson-progress-bar[role="progressbar"]');
         const progressNote = modal.querySelector('[data-skp-lesson-progress-note]');
+        const progressRing = modal.querySelector('[data-skp-lesson-progress-ring]');
+        const progressRingValue = modal.querySelector('[data-skp-lesson-progress-ring-value]');
+        const progressRingCount = modal.querySelector('[data-skp-lesson-progress-ring-count]');
+        const routeProgress = modal.querySelector('[data-skp-route-progress]');
+        if (progressRing) progressRing.style.setProperty('--skp-course-progress',percent+'%');
+        if (progressRingValue) progressRingValue.textContent = percent+'%';
+        if (progressRingCount) progressRingCount.innerHTML = count+'<i> / '+lesson.sections.length+'</i>';
+        if (routeProgress) routeProgress.textContent = percent+'%';
         const navigationItem = modal.querySelector('[data-skp-lesson-jump="'+index+'"]');
-        if (navigationItem) navigationItem.classList.toggle('is-complete',toggle.checked);
+        if (navigationItem) {
+          navigationItem.classList.toggle('is-complete',toggle.checked);
+          navigationItem.classList.toggle('is-current',false);
+          const status = navigationItem.querySelector('small');
+          if (status) status.textContent = toggle.checked ? '已标记完成' : '待学习';
+        }
         if (progressText) progressText.textContent = count+' / '+lesson.sections.length+' 节';
         if (progressFill) progressFill.style.width = percent+'%';
         if (progressBar) progressBar.setAttribute('aria-valuenow', String(count));
@@ -1854,6 +1887,14 @@
           ? '本课所有章节均已标记学完；这不代表已掌握或通过测验。'
           : '进度已保存到当前设备；关闭后再次进入会从下一节未完成内容继续。';
         const nextIndex = lesson.sections.findIndex((_,sectionIndex)=>!result.completedSections.includes(sectionIndex));
+        const nextRouteItem = nextIndex >= 0 ? modal.querySelector('[data-skp-lesson-jump="'+nextIndex+'"]') : null;
+        modal.querySelectorAll('[data-skp-lesson-jump]').forEach(item => {
+          item.classList.toggle('is-current', item === nextRouteItem);
+          if (item === nextRouteItem) item.setAttribute('aria-current','step');
+          else item.removeAttribute('aria-current');
+          const itemStatus = item.querySelector('small');
+          if (itemStatus && !item.classList.contains('is-complete')) itemStatus.textContent = item === nextRouteItem ? '下一学习单元' : '待学习';
+        });
         const nextButton = modal.querySelector('[data-skp-lesson-next]');
         if (nextButton) {
           nextButton.disabled = nextIndex < 0;
@@ -1920,11 +1961,25 @@
     detail.className = 'skp-subject-detail';
     detail.dataset.skpSubjectId = id;
     const availableLessons = subject.topics.filter(topic=>LESSONS&&LESSONS.get(topic.id)).length;
-    detail.innerHTML = '<div class="skp-section-heading"><div><span class="skp-eyebrow">EXPLORE / '+escapeHtml(subject.group)+'</span><h3>'+subject.icon+' '+escapeHtml(subject.name)+'</h3><span class="skp-open-label">'+availableLessons+' / '+subject.topics.length+' COURSES READY</span></div><button type="button" data-skp-close-subject>收起 ×</button></div>'+
-      '<div class="skp-topic-grid">'+subject.topics.map(topic=>topicCard(subject,topic)).join('')+'</div>';
+    const subjectProgress = progress();
+    const completedTopics = subject.topics.filter(topic=>subjectProgress.completed.includes(topic.id)).length;
+    const spotlightTopic = subject.topics.find(topic=>VISUAL_LESSONS&&VISUAL_LESSONS.get(topic.id)) || subject.topics[0];
+    const spotlightVisual = spotlightTopic && VISUAL_LESSONS && typeof VISUAL_LESSONS.render === 'function'
+      ? VISUAL_LESSONS.render(spotlightTopic.id) : '';
+    const spotlightLesson = spotlightTopic && LESSONS ? LESSONS.get(spotlightTopic.id) : null;
+    detail.innerHTML = '<header class="skp-subject-command">' +
+      '<div class="skp-subject-command__identity"><span class="skp-subject-command__eyebrow">SCIENCE DOMAIN / '+escapeHtml(subject.group.toUpperCase())+'</span>' +
+      '<h3>'+subject.icon+' '+escapeHtml(subject.name)+'</h3><p>'+escapeHtml(subject.summary)+'</p>' +
+      '<div class="skp-subject-command__chips"><span>'+subject.topics.length+' 个主题</span><span>'+availableLessons+' 门结构化课程</span><span>'+completedTopics+' 个已标记完成</span></div>' +
+      '<div class="skp-subject-command__actions"><button type="button" data-skp-topic="'+escapeHtml(spotlightTopic?spotlightTopic.id:'')+'">进入学科精选课程 ↗</button><button type="button" class="skp-subject-command__close" data-skp-close-subject>返回学科地图</button></div></div>' +
+      '<div class="skp-subject-command__visual"><div class="skp-subject-command__visual-top"><span>DOMAIN SPOTLIGHT / 01</span><strong>'+escapeHtml(spotlightTopic?spotlightTopic.name:subject.name)+'</strong></div>' +
+      (spotlightVisual || '<div class="skp-subject-command__fallback">'+escapeHtml(subject.name)+'</div>') +
+      '<div class="skp-subject-command__visual-foot"><span>'+escapeHtml(spotlightLesson?spotlightLesson.duration:'探索课程')+'</span><span>'+escapeHtml(spotlightLesson?spotlightLesson.level:'学科主题')+'</span></div></div></header>' +
+      '<div class="skp-subject-course-deck"><div class="skp-subject-course-deck__heading"><div><span>COURSE CONSTELLATION / 02</span><h4>课程星图</h4><p>每个节点都进入一门可学习、可操作并可留下学习记录的课程。</p></div><span>'+availableLessons+' / '+subject.topics.length+' READY</span></div>' +
+      '<div class="skp-topic-grid">'+subject.topics.map(topic=>topicCard(subject,topic)).join('')+'</div></div>';
     section.after(detail);
     if (VISUAL_LESSONS && typeof VISUAL_LESSONS.mount === 'function') {
-      detail.querySelectorAll('.studio-topic-visual .skp-visual-lesson').forEach(figure => VISUAL_LESSONS.mount(figure));
+      detail.querySelectorAll('.skp-subject-command__visual .skp-visual-lesson, .studio-topic-visual .skp-visual-lesson').forEach(figure => VISUAL_LESSONS.mount(figure));
     }
     window.__pennyScienceSubjectDebug = Object.assign({}, window.__pennyScienceSubjectDebug, {
       stage: 'showSubject-detail-inserted', detailConnected: detail.isConnected,
@@ -1946,7 +2001,7 @@
       event.stopPropagation();
       detail.remove();
     };
-    const renderedCourseCount = detail.querySelectorAll('[data-skp-topic]').length;
+    const renderedCourseCount = detail.querySelectorAll('.skp-topic-grid [data-skp-topic]').length;
     if (renderedCourseCount !== subject.topics.length) {
       throw new Error('Subject course-card rendering mismatch: '+renderedCourseCount+' / '+subject.topics.length);
     }

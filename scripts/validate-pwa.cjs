@@ -23,6 +23,8 @@ const investigationRuntime = fs.readFileSync('assets/js/science-investigation-no
 const usgsRuntime = fs.readFileSync('assets/js/science-usgs-water-data-v1.js', 'utf8');
 const timeSeriesRuntime = fs.readFileSync('assets/js/science-time-series-analysis-v1.js', 'utf8');
 const observatoryStyles = fs.readFileSync('assets/css/science-observatory-visual-system-v1.css', 'utf8');
+const courseCockpitStyles = fs.readFileSync('assets/css/science-course-cockpit-v1.css', 'utf8');
+const coursePlatformRuntime = fs.readFileSync('assets/js/science-knowledge-platform-v1.js', 'utf8');
 const observatoryWorkbench = fs.readFileSync('assets/js/science-data-workbench-v1.js', 'utf8');
 const dataWorkbenchRuntime = fs.readFileSync('assets/js/science-data-workbench-v1.js', 'utf8');
 assert.doesNotThrow(() => new vm.Script(investigationRuntime, { filename: 'science-investigation-notebook-v1.js' }),
@@ -41,6 +43,12 @@ assert.ok(observatoryWorkbench.includes('pdw-observatory-header') && observatory
   'local data workbench must mount the science observatory command header');
 assert.ok(observatoryStyles.includes('.pdw-observatory-emblem') && observatoryStyles.includes('.pdw-ts-lag-svg') && observatoryStyles.includes('prefers-reduced-motion'),
   'observatory visual system must include the technical identity, lag visualization and reduced-motion support');
+assert.ok(coursePlatformRuntime.includes('skp-course-visual-deck') && coursePlatformRuntime.includes('skp-lesson-command') && coursePlatformRuntime.includes('CURRICULUM MAP'),
+  'course workspace must use the paired visual cockpit and real chapter navigation');
+assert.ok(coursePlatformRuntime.includes('skp-subject-command') && coursePlatformRuntime.includes('COURSE CONSTELLATION'),
+  'subject hub must expose a visual spotlight and the actual course constellation');
+assert.ok(courseCockpitStyles.includes('.skp-course-visual-deck__grid') && courseCockpitStyles.includes('.skp-lesson-progress-ring') && courseCockpitStyles.includes('.skp-subject-command__visual') && courseCockpitStyles.includes('prefers-reduced-motion'),
+  'course cockpit stylesheet must provide paired visualizers, chapter telemetry, subject spotlight and reduced-motion support');
 assert.ok(dataWorkbenchRuntime.includes('PennyScienceTimeSeriesAnalysis.render(content, dataset.headers, rows)'),
   'time-series lab must be mounted inside the existing public-data workbench');
 const timeSeriesScriptPosition = html.indexOf("./assets/js/science-time-series-analysis-v1.js?v=20261217-time-series-lab-v1");
@@ -85,6 +93,7 @@ const requiredAssets = [
   './assets/css/science-research-workbench-v1.css?v=20261217-usgs-regression-v1',
   './assets/css/science-time-series-analysis-v1.css?v=20261217-time-series-lab-v1',
   './assets/css/science-observatory-visual-system-v1.css?v=20261217-observatory-visual-v1',
+  './assets/css/science-course-cockpit-v1.css?v=20261217-course-cockpit-v1',
   './assets/js/science-dynamic-visual-engine-v1.js?v=20261217-live-models-v1',
   './assets/js/science-workbench-layout-v3.js?v=20261217-workbench-v3',
   './assets/js/question-bank.js',
@@ -190,8 +199,8 @@ for (const icon of manifest.icons) {
 assert.ok(worker.includes("'.png'"),
   'service worker static-asset allowlist must cover PNG icons so precached icons are served cache-first');
 const cacheVersion = Number((worker.match(/const CACHE_NAME = 'penny-study-shell-v(\d+)'/) || [])[1]);
-assert.ok(Number.isInteger(cacheVersion) && cacheVersion >= 108,
-  'offline shell cache revision must advance with the observatory visual system release');
+assert.ok(Number.isInteger(cacheVersion) && cacheVersion >= 109,
+  'offline shell cache revision must advance with the course cockpit visual experience release');
 assert.ok(worker.includes('request.method !== \'GET\''),
   'service worker must not intercept mutations');
 assert.ok(worker.includes('const isStaticAsset') && worker.includes('if (!isStaticAsset) return;'),
