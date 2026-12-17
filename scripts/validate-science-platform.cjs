@@ -182,7 +182,8 @@ assert.ok(worker.includes("'./assets/js/science-learning-artifacts-v1.js?v=20261
 assert.ok(worker.includes("'./assets/js/science-zip-archive-v1.js?v=20261215-zip-archive-v1'"),'offline ZIP backup module must be precached');
 assert.ok(worker.includes("'./assets/css/science-data-workbench-v1.css?v=20261215-data-workbench-v6'"),'data workbench stylesheet must be precached');
 assert.ok(worker.includes("'./assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v6'"),'data workbench module must be precached');
-assert.match(worker,/const CACHE_NAME = 'penny-study-shell-v93'/,'chapter progress assets must invalidate stale platform shell');
+const shellRevision = Number((worker.match(/const CACHE_NAME = 'penny-study-shell-v(\\d+)'/) || [])[1]);
+assert.ok(Number.isInteger(shellRevision) && shellRevision >= 94,'chapter progress assets must invalidate the previous platform shell');
 assert.ok(html.includes('./assets/js/science-studio-shell-v1.js?v=20261217-immersive-studio-v2') && worker.includes("'./assets/js/science-studio-shell-v1.js?v=20261217-immersive-studio-v2'"),'Science Studio runtime must load online and be available offline');
 assert.ok(worker.includes("'./assets/css/science-studio-shell-v1.css?v=20261216-studio-rebuild-v1'"),'Science Studio styles must be available offline');
 assert.ok(worker.includes("'./src/domain/index.js?v=20261215-science-review-v1'"),'existing review scheduler must be cached for offline learning');
