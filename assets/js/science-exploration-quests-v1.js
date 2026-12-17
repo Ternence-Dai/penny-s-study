@@ -468,7 +468,6 @@
         labels.hidden = !scale;
         if (scale) {
           const span = scale.max - scale.min;
-          const currentPosition = span > 0 ? Math.max(0, Math.min(100, (Number(reading.scaleValue === undefined ? result[reading.scaleKey || ''] : reading.scaleValue) - scale.min) / span * 100)) : 0;
           const valueForScale = reading.scaleValue !== undefined ? reading.scaleValue :
             (reading.scaleKey ? result[reading.scaleKey] :
               ({ ecosystem: result.levels && result.levels[3] && result.levels[3].energyKj,
