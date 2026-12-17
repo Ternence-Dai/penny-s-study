@@ -35,6 +35,16 @@ const noaaCo2CaseCss = fs.readFileSync('assets/css/science-noaa-co2-case-v1.css'
 const noaaCo2ProxySource = fs.readFileSync('functions/api/noaa-global-co2.js','utf8');
 const css = fs.readFileSync('assets/css/science-knowledge-platform-v1.css','utf8');
 const immersiveCss = fs.readFileSync('assets/css/science-immersive-studio-v2.css','utf8');
+const visualSandbox = { window: {} };
+vm.runInNewContext(visualSource, visualSandbox, { filename: 'science-visual-lessons-v1.js' });
+const visualApi = visualSandbox.window.PennyScienceVisualLessons;
+const requiredVisualTopics = [
+  'functions','statistics','mechanics','energy','reactions','electrochem',
+  'cell','ecosystem','algorithms','ml','climate','remote','materials',
+  'systems','solar','stars'
+];
+assert.ok(visualApi && requiredVisualTopics.every(topicId => visualApi.has(topicId)),
+  'all 16 first-wave science topics must have a real visual lesson figure');
 const stoichiometryLabCss = fs.readFileSync('assets/css/science-stoichiometry-lab-v1.css','utf8');
 const dataWorkbenchSource = fs.readFileSync('assets/js/science-data-workbench-v1.js','utf8');
 const dataWorkbenchCss = fs.readFileSync('assets/css/science-data-workbench-v1.css','utf8');
