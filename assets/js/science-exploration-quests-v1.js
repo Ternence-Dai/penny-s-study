@@ -78,15 +78,15 @@
       evaluate: function (result) {
         return Boolean(result) && result.massSolar >= 1.5 && result.mainSequenceLifetimeGyr < 3.7;
       }
-    }
-    ,{
+    },
+    {
       topicId: 'reactions', id: 'reactions-limiting-reagent', title: '识别氢氧反应中的限量试剂',
       goal: '载入教学示例数据并计算，识别氢气为限量试剂，理论产水质量应在 35.7 g 附近。',
       hint: '先将反应式按 2H₂ + O₂ → 2H₂O 配平，再把质量换算为物质的量并比较 nᵢ/νᵢ。示例数据是合成教学输入。',
       feedback: '载入合成示例后点击“计算限量试剂与产量”，核对限量试剂和理论产量。',
       evaluate: function (result) { return Boolean(result) && result.limitingReagent === 'A' && result.theoreticalProductMass >= 35.7 && result.theoreticalProductMass <= 35.8; }
-    }
-    ,{
+    },
+    {
       topicId: 'statistics', id: 'statistics-precision-target', title: '把均值标准误降到 0.50 以下',
       goal: '将样本量 n 调整到至少 100、总体标准差 σ 调整到 5 或更低，观察标准误降至 0.50 以下。',
       hint: '标准误为 σ/√n。增大样本量会降低抽样波动，但不能修复有偏抽样。',
