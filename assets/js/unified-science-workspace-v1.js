@@ -86,11 +86,12 @@
   }
 
   function contextNav(page) {
+    const activeRoute = page === 'learnDetail' ? 'learn' : page === 'result' ? 'exam' : page;
     const nav = document.createElement('nav');
     nav.className = 'unified-context-nav';
     nav.setAttribute('aria-label', '天文专项页面导航');
     nav.innerHTML = ASTRONOMY_ROUTES.map(item => {
-      const active = page === item.id;
+      const active = activeRoute === item.id;
       return '<button type="button" data-unified-route="' + item.id + '"' +
         (active ? ' class="is-active" aria-current="page"' : '') +
         '><span aria-hidden="true">' + item.icon + '</span><b>' + item.label + '</b></button>';
