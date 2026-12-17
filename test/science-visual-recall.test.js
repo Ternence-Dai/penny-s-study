@@ -38,3 +38,13 @@ test('storage failure is reported and does not pretend that an answer was saved'
   const {api}=load({broken:true});
   assert.equal(api.save({topicId:'mechanics',answer:'An adequate explanation of motion.',quality:4,at:'2026-12-17T08:00:00Z'}).ok,false);
 });
+
+test('review quality summary counts the latest per-topic self-ratings for the visual distribution',()=>{
+  const {api}=load();
+  const result=api.summarizeRatings([
+    {quality:0},{quality:3},{quality:4},{quality:5},{quality:5},{quality:9},{quality:'bad'}
+  ]);
+  assert.deepEqual(JSON.parse(JSON.stringify(result)),{
+    total:5,counts:{0:1,3:1,4:1,5:2}
+  });
+});
