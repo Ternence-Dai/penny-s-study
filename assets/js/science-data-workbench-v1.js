@@ -491,6 +491,55 @@
     return { fields: numeric.map(column => column.name), pairs, truncated: numericCandidates.length > 8 };
   }
 
+  function linearRegression(headers, rows, xField, yField) {
+    validateHeaders(headers);
+    if (!Array.isArray(rows)) throw new TypeError('回归数据行格式无效。');
+    const xIndex = headers.indexOf(xField);
+    const yIndex = headers.indexOf(yField);
+    if (xIndex < 0 || yIndex < 0 || xIndex === yIndex) throw new TypeError('请选择两个不同且存在的数值字段。');
+    const points = rows.map((row, index) => {
+      if (!Array.isArray(row) || row.length !== headers.length) throw new TypeError('第 ' + (index + 1) + ' 行字段数量与表头不一致。');
+      const x = row[xIndex] === '' ? NaN : Number(row[xIndex]);
+      const y = row[yIndex] === '' ? NaN : Number(row[yIndex]);
+      return { x, y, rowIndex: index };
+    }).filter(point => Number.isFinite(point.x) && Number.isFinite(point.y));
+    if (points.length < 3) throw new RangeError('至少需要 3 组完整数值配对才能拟合。');
+    const meanX = points.reduce((sum, point) => sum + point.x, 0) / points.length;
+    const meanY = points.reduce((sum, point) => sum + point.y, 0) / points.length;
+    let sxx = 0, syy = 0, sxy = 0;
+    points.forEach(point => {
+      const dx = point.x - meanX;
+      const dy = point.y - meanY;
+      sxx += dx * dx;
+      syy += dy * dy;
+      sxy += dx * dy;
+    });
+    if (sxx <= 0) throw new RangeError('自变量字段没有变化，无法估计斜率。');
+    const slope = sxy / sxx;
+    const intercept = meanY - slope * meanX;
+    let sumSquaredError = 0;
+    let sumAbsoluteError = 0;
+    const fittedPoints = points.map(point => {
+      const predicted = intercept + slope * point.x;
+      const residual = point.y - predicted;
+      sumSquaredError += residual * residual;
+      sumAbsoluteError += Math.abs(residual);
+      return Object.freeze({ x: point.x, y: point.y, predicted, residual, rowIndex: point.rowIndex });
+    });
+    const rSquared = syy > 0 ? Math.max(0, Math.min(1, 1 - sumSquaredError / syy)) : null;
+    const correlation = syy > 0 ? Math.max(-1, Math.min(1, sxy / Math.sqrt(sxx * syy))) : null;
+    return Object.freeze({
+      xField, yField, n: points.length, slope, intercept, correlation, rSquared,
+      rmse: Math.sqrt(sumSquaredError / points.length),
+      mae: sumAbsoluteError / points.length,
+      xMin: Math.min(...points.map(point => point.x)),
+      xMax: Math.max(...points.map(point => point.x)),
+      yMin: Math.min(...points.map(point => point.y)),
+      yMax: Math.max(...points.map(point => point.y)),
+      points: Object.freeze(fittedPoints)
+    });
+  }
+
   function toCsv(headers, rows, stats) {
     validateHeaders(headers);
     if (!Array.isArray(rows)) throw new TypeError('导出数据必须是二维数组。');
@@ -529,6 +578,7 @@
     dropRowsWithMissing,
     removeOutlierRows,
     correlationMatrix,
+    linearRegression,
     toCsv,
     buildExportBundle
   });
@@ -539,13 +589,16 @@
   let dataset = readSavedDataset();
   let storageMessage = dataset ? '已恢复本机保存的数据集。' : '当前没有导入数据。';
   let selectedChartField = '';
+  let selectedRegressionX = '';
+  let selectedRegressionY = '';
   let activeFilter = null;
 
   const PROVENANCE_HOSTS = Object.freeze({
     openalex: { api: ['api.openalex.org'], docs: ['openalex.org'] },
     pubchem: { api: ['pubchem.ncbi.nlm.nih.gov'], docs: ['pubchem.ncbi.nlm.nih.gov'] },
     gbif: { api: ['api.gbif.org'], docs: ['techdocs.gbif.org'] },
-    exoplanet: { api: ['exoplanetarchive.ipac.caltech.edu'], docs: ['exoplanetarchive.ipac.caltech.edu'] }
+    exoplanet: { api: ['exoplanetarchive.ipac.caltech.edu'], docs: ['exoplanetarchive.ipac.caltech.edu'] },
+    usgs: { api: ['api.waterdata.usgs.gov'], docs: ['api.waterdata.usgs.gov', 'usgs.gov'] }
   });
 
   function safeProvenanceHref(value, source, kind) {
@@ -561,7 +614,7 @@
 
   function sanitizeProvenance(value) {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
-    const supported = ['openalex', 'pubchem', 'gbif', 'exoplanet', 'file'];
+    const supported = ['openalex', 'pubchem', 'gbif', 'exoplanet', 'usgs', 'file'];
     if (!supported.includes(value.source)) return null;
     const source = value.source;
     return {
@@ -685,7 +738,7 @@
     section.id = 'pdw-workbench';
     section.setAttribute('aria-labelledby', 'pdw-title');
     section.innerHTML =
-      '<div class="pdw-heading"><div><span class="pdw-kicker">05 / LOCAL DATA STUDIO</span><h3 id="pdw-title">本地数据分析工作台</h3><p>直接接收 OpenAlex / PubChem / GBIF 查询结果，也可导入 CSV / JSON；完成来源追溯、筛选清洗、数据质量诊断和多变量分析。</p></div><span class="pdw-local-mark">LOCAL ONLY · NO UPLOAD</span></div>' +
+      '<div class="pdw-heading"><div><span class="pdw-kicker">05 / LOCAL DATA STUDIO</span><h3 id="pdw-title">本地数据分析工作台</h3><p>接收 OpenAlex / PubChem / GBIF / USGS 数据，也可导入 CSV / JSON；完成来源追溯、筛选清洗、数据质量诊断、相关性与线性拟合分析。</p></div><span class="pdw-local-mark">LOCAL ONLY · NO UPLOAD</span></div>' +
       '<div class="pdw-import-row"><label class="pdw-upload" for="pdw-file"><input id="pdw-file" type="file" accept=".csv,.json,text/csv,application/json"><span class="pdw-upload-icon">＋</span><span><strong>导入 CSV / JSON</strong><small>最大 4 MB · 最多 5,000 行 · 50 列</small></span></label><div class="pdw-import-hint"><b>支持的数据格式</b><span>CSV（逗号、分号或制表符分隔）</span><span>JSON 对象数组 / records / data / rows</span><span>所有解析和分析均在当前浏览器本地完成</span></div></div>' +
       '<div id="pdw-status" class="pdw-status" role="status" aria-live="polite">当前没有导入数据。</div>' +
       '<div id="pdw-content" class="pdw-content"></div>';
@@ -750,7 +803,7 @@
   }
 
   function importExternalDataset(detail) {
-    if (!detail || !['openalex', 'pubchem', 'gbif', 'exoplanet'].includes(detail.source)) {
+    if (!detail || !['openalex', 'pubchem', 'gbif', 'exoplanet', 'usgs'].includes(detail.source)) {
       throw new TypeError('该数据源暂不支持导入工作台。');
     }
     const records = Array.isArray(detail.rows) ? detail.rows : [];
@@ -1024,6 +1077,122 @@
     parent.appendChild(panel);
   }
 
+  function renderRegression(parent, analysis, rows) {
+    const candidates = analysis.columns.filter(column => column.type === 'numeric' && !isNumericIdentifier(column.name));
+    const panel = el('section', 'pdw-panel pdw-regression-panel');
+    panel.append(el('h4', '', '双变量线性拟合'),
+      el('p', 'pdw-panel-note', '选择自变量 X 与因变量 Y，检查样本内线性趋势、残差量级和有效配对数。所有统计量都基于当前筛选视图。'));
+    if (candidates.length < 2) {
+      panel.appendChild(el('p', 'pdw-empty', '至少需要两个非标识符数值字段，才能进行双变量拟合。'));
+      parent.appendChild(panel);
+      return;
+    }
+    if (!candidates.some(column => column.name === selectedRegressionX)) selectedRegressionX = candidates[0].name;
+    if (!candidates.some(column => column.name === selectedRegressionY) || selectedRegressionY === selectedRegressionX) {
+      selectedRegressionY = candidates.find(column => column.name !== selectedRegressionX).name;
+    }
+    const controls = el('div', 'pdw-regression-controls');
+    const xLabel = el('label', '', '自变量 X');
+    const xSelect = el('select', 'pdw-select');
+    xSelect.id = 'pdw-regression-x';
+    xSelect.setAttribute('aria-label', '选择线性拟合自变量 X');
+    const yLabel = el('label', '', '因变量 Y');
+    const ySelect = el('select', 'pdw-select');
+    ySelect.id = 'pdw-regression-y';
+    ySelect.setAttribute('aria-label', '选择线性拟合因变量 Y');
+    candidates.forEach(column => {
+      const xOption = el('option', '', column.name);
+      xOption.value = column.name;
+      xOption.selected = column.name === selectedRegressionX;
+      xSelect.appendChild(xOption);
+      const yOption = el('option', '', column.name);
+      yOption.value = column.name;
+      yOption.selected = column.name === selectedRegressionY;
+      ySelect.appendChild(yOption);
+    });
+    xLabel.appendChild(xSelect);
+    yLabel.appendChild(ySelect);
+    controls.append(xLabel, yLabel);
+    panel.appendChild(controls);
+    let model;
+    try {
+      model = linearRegression(dataset.headers, rows, selectedRegressionX, selectedRegressionY);
+    } catch (error) {
+      panel.appendChild(el('p', 'pdw-empty', error.message));
+      panel.appendChild(el('p', 'pdw-regression-note', '至少需要 3 组完整配对，且 X 字段必须有变化。缺失值只从本次配对计算中排除，不会修改原始数据。'));
+      parent.appendChild(panel);
+      return;
+    }
+    const number = value => Number.isFinite(value) ? value.toPrecision(5) : '—';
+    const metrics = el('div', 'pdw-regression-metrics');
+    [
+      ['有效配对 n', model.n],
+      ['决定系数 R²', number(model.rSquared)],
+      ['Pearson r', number(model.correlation)],
+      ['RMSE', number(model.rmse)],
+      ['MAE', number(model.mae)]
+    ].forEach(item => {
+      const card = el('div', 'pdw-regression-metric');
+      card.append(el('span', '', item[0]), el('strong', '', item[1]));
+      metrics.appendChild(card);
+    });
+    panel.appendChild(metrics);
+    const sign = model.intercept < 0 ? ' − ' : ' + ';
+    panel.appendChild(el('div', 'pdw-regression-equation',
+      'ŷ = ' + number(model.slope) + ' × ' + model.xField + sign + number(Math.abs(model.intercept))));
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('viewBox', '0 0 760 330');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('class', 'pdw-regression-svg');
+    svg.setAttribute('aria-label', model.xField + ' 与 ' + model.yField + ' 的散点图和线性拟合线');
+    const addSvg = (tag, attributes, label) => {
+      const node = document.createElementNS(svgNS, tag);
+      Object.entries(attributes || {}).forEach(([key, value]) => node.setAttribute(key, String(value)));
+      if (label !== undefined) node.textContent = String(label);
+      svg.appendChild(node);
+      return node;
+    };
+    addSvg('title', {}, model.xField + ' 对 ' + model.yField + ' 的线性拟合');
+    const margin = { left:72, right:24, top:22, bottom:56 };
+    const plotWidth = 760 - margin.left - margin.right;
+    const plotHeight = 330 - margin.top - margin.bottom;
+    const xSpan = model.xMax - model.xMin || 1;
+    const fitA = model.intercept + model.slope * model.xMin;
+    const fitB = model.intercept + model.slope * model.xMax;
+    const yLow = Math.min(model.yMin, fitA, fitB);
+    const yHigh = Math.max(model.yMax, fitA, fitB);
+    const ySpan = yHigh - yLow || 1;
+    const xMin = model.xMin - xSpan * .04, xMax = model.xMax + xSpan * .04;
+    const yMin = yLow - ySpan * .08, yMax = yHigh + ySpan * .08;
+    const xScale = value => margin.left + (value - xMin) / (xMax - xMin) * plotWidth;
+    const yScale = value => margin.top + (yMax - value) / (yMax - yMin) * plotHeight;
+    for (let tick = 0; tick <= 4; tick += 1) {
+      const x = margin.left + plotWidth * tick / 4;
+      const y = margin.top + plotHeight * tick / 4;
+      addSvg('line', { x1:x, y1:margin.top, x2:x, y2:margin.top+plotHeight, stroke:'#29455e', 'stroke-width':1 });
+      addSvg('line', { x1:margin.left, y1:y, x2:margin.left+plotWidth, y2:y, stroke:'#29455e', 'stroke-width':1 });
+      addSvg('text', { x, y:margin.top+plotHeight+18, fill:'#91aec4', 'font-size':10, 'text-anchor':'middle' },
+        (xMin+(xMax-xMin)*tick/4).toPrecision(4));
+      addSvg('text', { x:margin.left-9, y:y+3, fill:'#91aec4', 'font-size':10, 'text-anchor':'end' },
+        (yMax-(yMax-yMin)*tick/4).toPrecision(4));
+    }
+    addSvg('line', { x1:margin.left, y1:margin.top+plotHeight, x2:margin.left+plotWidth, y2:margin.top+plotHeight, stroke:'#8ba9c2', 'stroke-width':1.4 });
+    addSvg('line', { x1:margin.left, y1:margin.top, x2:margin.left, y2:margin.top+plotHeight, stroke:'#8ba9c2', 'stroke-width':1.4 });
+    addSvg('line', { x1:xScale(model.xMin), y1:yScale(fitA), x2:xScale(model.xMax), y2:yScale(fitB), stroke:'#f0bd78', 'stroke-width':2.5, 'stroke-linecap':'round' });
+    const stride = Math.max(1, Math.ceil(model.points.length / 260));
+    model.points.forEach((point, index) => {
+      if (index % stride !== 0 && index !== model.points.length - 1) return;
+      addSvg('circle', { cx:xScale(point.x), cy:yScale(point.y), r:3.2, fill:'#66d5ca', 'fill-opacity':.78, stroke:'#d7fbf2', 'stroke-width':.5 });
+    });
+    addSvg('text', { x:margin.left+plotWidth/2, y:318, fill:'#b5cada', 'font-size':11, 'text-anchor':'middle' }, model.xField);
+    addSvg('text', { x:17, y:margin.top+plotHeight/2, fill:'#b5cada', 'font-size':11, 'text-anchor':'middle', transform:'rotate(-90 17 '+(margin.top+plotHeight/2)+')' }, model.yField);
+    panel.appendChild(svg);
+    panel.appendChild(el('p', 'pdw-regression-note',
+      '拟合说明：采用普通最小二乘法；RMSE / MAE 与 R² 使用 ' + model.n + ' 组完整数值配对。缺失值未填补。此模型仅描述当前样本内的线性关系，不代表因果，也不应在未经诊断时外推。'));
+    parent.appendChild(panel);
+  }
+
   function renderQuality(parent, analysis) {
     const panel = el('section', 'pdw-panel');
     panel.append(el('h4', '', '字段画像与质量检查'), el('p', 'pdw-panel-note', '数值字段按有效数值比例自动识别；缺失值与非数值异常分别统计。'));
@@ -1191,6 +1360,7 @@
     renderMetrics(content, analysis);
     renderChart(content, analysis, rows);
     renderCorrelation(content, rows);
+    renderRegression(content, analysis, rows);
     renderQuality(content, analysis);
     renderPreview(content, rows);
   }
@@ -1242,6 +1412,18 @@
     }
     if (event.target && event.target.id === 'pdw-chart-field') {
       selectedChartField = event.target.value;
+      renderDataset();
+      return;
+    }
+    if (event.target && event.target.id === 'pdw-regression-x') {
+      selectedRegressionX = event.target.value;
+      if (selectedRegressionX === selectedRegressionY) selectedRegressionY = '';
+      renderDataset();
+      return;
+    }
+    if (event.target && event.target.id === 'pdw-regression-y') {
+      selectedRegressionY = event.target.value;
+      if (selectedRegressionY === selectedRegressionX) selectedRegressionX = '';
       renderDataset();
     }
   });
