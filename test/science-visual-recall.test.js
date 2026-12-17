@@ -87,3 +87,12 @@ test('course recall panel mounts once, replaces duplicate legacy buttons and sav
   assert.equal(api.read()[0].topicId,'mechanics');
   assert.equal(api.read()[0].quality,4);
 });
+
+test('corrupt local data is not silently overwritten by a later answer',()=>{
+  const {api,store}=load();
+  const raw='{"broken":true}';
+  store.set(api.key,raw);
+  assert.throws(()=>api.readStrict(),/主动回忆记录结构不是数组/);
+  assert.equal(api.save({topicId:'mechanics',answer:'A valid explanation that should not overwrite old data.',quality:4,at:'2026-12-17T08:00:00Z'}).ok,false);
+  assert.equal(store.get(api.key),raw);
+});
