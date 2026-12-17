@@ -54,7 +54,7 @@ test('solar system launch card explains the pedagogical scale and launch afforda
 
 test('scene runtime has a single renderer lifecycle, reduced-motion handling and 2D fallback', () => {
   assert.ok(api);
-  assert.match(source, /three@0\.187\.0/);
+  assert.match(source, /THREE_VERSION\s*=\s*'0\.187\.0'/);
   assert.match(source, /prefers-reduced-motion/);
   assert.match(source, /webgl|WebGL/i);
   assert.match(source, /2D|canvas/i);
