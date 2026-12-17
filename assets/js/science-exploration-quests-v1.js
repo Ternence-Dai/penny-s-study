@@ -80,6 +80,13 @@
       }
     }
     ,{
+      topicId: 'reactions', id: 'reactions-limiting-reagent', title: '识别氢氧反应中的限量试剂',
+      goal: '载入教学示例数据并计算，识别氢气为限量试剂，理论产水质量应在 35.7 g 附近。',
+      hint: '先将反应式按 2H₂ + O₂ → 2H₂O 配平，再把质量换算为物质的量并比较 nᵢ/νᵢ。示例数据是合成教学输入。',
+      feedback: '载入合成示例后点击“计算限量试剂与产量”，核对限量试剂和理论产量。',
+      evaluate: function (result) { return Boolean(result) && result.limitingReagent === 'A' && result.theoreticalProductMass >= 35.7 && result.theoreticalProductMass <= 35.8; }
+    }
+    ,{
       topicId: 'statistics', id: 'statistics-precision-target', title: '把均值标准误降到 0.50 以下',
       goal: '将样本量 n 调整到至少 100、总体标准差 σ 调整到 5 或更低，观察标准误降至 0.50 以下。',
       hint: '标准误为 σ/√n。增大样本量会降低抽样波动，但不能修复有偏抽样。',
@@ -264,16 +271,26 @@
 
   function readValues(rootElement) {
     const values = Object.create(null);
+    const stoichForm = rootElement.querySelector('[data-stoich-form]');
+    if (stoichForm) {
+      Array.from(stoichForm.elements).forEach(function (field) {
+        if (field.name) values[field.name] = field.value;
+      });
+      return values;
+    }
     rootElement.querySelectorAll('[data-concept-field]').forEach(function (field) {
       values[field.dataset.conceptField] = field.type === 'checkbox' ? field.checked : Number(field.value);
     });
     return values;
   }
 
-  function mount(container, labs) {
-    const rootElement = container && container.querySelector ? container.querySelector('[data-concept-lab]') : null;
-    if (!rootElement || !labs || typeof labs.calculate !== 'function' || rootElement.dataset.questMounted === 'true') return false;
-    const topicId = rootElement.dataset.conceptTopic;
+  function mount(container, labs, stoichLab) {
+    const conceptRoot = container && container.querySelector ? container.querySelector('[data-concept-lab]') : null;
+    const stoichRoot = !conceptRoot && container && container.querySelector ? container.querySelector('[data-stoich-lab]') : null;
+    const rootElement = conceptRoot || stoichRoot;
+    const isStoich = Boolean(stoichRoot);
+    if (!rootElement || (isStoich ? !stoichLab || typeof stoichLab.analyze !== 'function' : !labs || typeof labs.calculate !== 'function') || rootElement.dataset.questMounted === 'true') return false;
+    const topicId = isStoich ? 'reactions' : rootElement.dataset.conceptTopic;
     const mission = MISSION_BY_TOPIC[topicId];
     if (!mission) return false;
     rootElement.dataset.questMounted = 'true';
@@ -282,7 +299,7 @@
       const button = event.target && event.target.closest ? event.target.closest('[data-quest-verify]') : null;
       if (!button || !rootElement.contains(button) || button.disabled) return;
       const values = readValues(rootElement);
-      const result = labs.calculate(topicId, values);
+      const result = isStoich ? stoichLab.analyze(values) : labs.calculate(topicId, values);
       const outcome = verify(topicId, result, values);
       const status = rootElement.querySelector('[data-quest-status]');
       const progressNode = rootElement.querySelector('[data-quest-progress]');
@@ -312,7 +329,7 @@
   }
 
   root.PennyScienceExplorationQuests = Object.freeze({
-    version: '1.1.0',
+    version: '1.2.0',
     storeKey: STORE_KEY,
     pointsPerQuest: POINTS_PER_QUEST,
     missions: MISSIONS,
