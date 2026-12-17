@@ -31,12 +31,12 @@ const fixtures = [
   ['stars', { massSolar: 1.5, mainSequenceLifetimeGyr: 3.63 }, {}],
   ['statistics', { n: 100, sigma: 5, standardError: 0.5 }, { n: 100, sigma: 5 }],
   ['energy', { q: 600, w: 200, deltaU: 400 }, { q: 600, w: 200 }],
-  ['ml', { trainPct: 70, total: 1000, train: 700, validation: 150, test: 150, leakage: false }, { trainPct: 70, leakage: false }],
+  ['ml', { trainPct: 70, total: 1000, train: 700, validation: 150, test: 150, validationPct: 15, testPct: 15, leakage: false }, { trainPct: 70, leakage: false }],
   ['systems', { tau: 5, time: 15, percent: 95.0212931632136 }, { tau: 5, time: 15 }],
   ['functions', { slope: 3, intercept: 2, x: 4, y: 14 }, { slope: 3, intercept: 2, x: 4 }],
   ['mechanics', { speed: 20, angleDeg: 45, gravity: 9.8, range: 400 / 9.8 }, { speed: 20, angleDeg: 45, gravity: 9.8 }],
   ['electrochem', { zincConcentration: 0.1, copperConcentration: 10, cellPotential: 1.159 }, { zincConcentration: 0.1, copperConcentration: 10 }],
-  ['solar', { semiMajorAxis: 2, eccentricity: 0.5, phaseDeg: 0, perihelionAU: 1, aphelionAU: 3 }, { semiMajorAxis: 2, eccentricity: 0.5, phaseDeg: 0 }],
+  ['solar', { semiMajorAxis: 2, eccentricity: 0.5, phaseDeg: 0, radiusAU: 1, perihelionAU: 1, aphelionAU: 3 }, { semiMajorAxis: 2, eccentricity: 0.5, phaseDeg: 0 }],
   ['reactions', { limitingReagent: 'A', theoreticalProductMass: 35.744047619 }, {}]
 ];
 
