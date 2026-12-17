@@ -1358,7 +1358,7 @@
     const records=readLearningArtifacts();
     if(stateStorageLocked)throw new Error('学习档案校验失败，已停止备份。');
     const recallResponses=window.PennyScienceRecallPractice
-      ? window.PennyScienceRecallPractice.read() : [];
+      ? window.PennyScienceRecallPractice.readStrict() : [];
     const topics=allTopics();
     const topicIndex=new Map(topics.map(topic=>[topic.id,topic]));
     const attachmentManifest=[];
