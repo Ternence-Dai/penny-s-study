@@ -229,9 +229,14 @@ test('news uses one fixed narrator and solar-system fallback remains interactive
     await page.route('https://cdn.jsdelivr.net/npm/three@0.187.0/**', route => route.abort());
     await page.locator('#tabbar [data-tab="home"]').click();
     await page.waitForSelector('.solar3d-launch-card');
-    await page.locator('[data-solar3d-open]').click();
+    await page.waitForFunction(() => {
+      const button = document.querySelector('.solar3d-launch-card [data-solar3d-open]');
+      return button && button.dataset.solar3dBound === 'true';
+    });
+    await page.locator('.solar3d-launch-card [data-solar3d-open]').click();
     await page.waitForFunction(() =>
-      document.querySelector('[data-solar3d-status]')?.innerText.includes('2D 轨道兼容模式'));
+      Array.from(document.querySelectorAll('[data-solar3d-status]'))
+        .some(node => !node.closest('[hidden]') && node.innerText.includes('2D 轨道兼容模式')));
     const portal = await page.locator('[data-solar3d-overlay]').evaluate(node => ({
       parentIsBody: node.parentElement === document.body,
       visible: !node.hidden && node.getBoundingClientRect().width > 0,
