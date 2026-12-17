@@ -1,0 +1,13 @@
+.skp-usgs-controls{display:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0;padding:12px;border:1px solid #31566e;border-radius:10px;background:rgba(6,24,40,.78)}
+.skp-usgs-controls.is-visible{display:grid}.skp-usgs-controls label{display:grid;gap:6px;color:#91b6c7;font-size:10px;font-weight:750}
+.skp-usgs-controls select{width:100%;min-height:36px;padding:8px 10px;border:1px solid #345c70;border-radius:7px;background:#0b263a;color:#e7f5fa;font-size:11px}
+.skp-usgs-note{display:block;margin:7px 0;color:#8baebe;font-size:10px;line-height:1.6}
+.pdw-regression-panel{display:grid;gap:13px}.pdw-regression-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.pdw-regression-controls label{display:grid;gap:5px;color:#7896aa;font-size:10px;font-weight:750}.pdw-regression-controls select{width:100%;min-height:36px;padding:8px 10px;border:1px solid #344d6c;border-radius:8px;background:#0b1d32;color:#eef5ff;font-size:11px}
+.pdw-regression-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.pdw-regression-metric{display:grid;gap:4px;min-width:0;padding:10px;border:1px solid #294765;border-radius:9px;background:linear-gradient(145deg,#102944,#0c2037)}
+.pdw-regression-metric span{color:#89a9c0;font-size:9px}.pdw-regression-metric strong{color:#8ee0d4;font:800 15px ui-monospace,monospace;overflow-wrap:anywhere}
+.pdw-regression-equation{padding:10px 12px;border-left:2px solid #64c8c1;border-radius:0 8px 8px 0;background:rgba(7,28,44,.7);color:#e5f5f7;font:700 12px ui-monospace,monospace;overflow-wrap:anywhere}
+.pdw-regression-svg{display:block;width:100%;height:auto;min-height:210px;border:1px solid #25435c;border-radius:10px;background:linear-gradient(180deg,#0b2036,#09192c)}
+.pdw-regression-note{margin:0;color:#8daabd;font-size:10px;line-height:1.65}
+@media(max-width:700px){.skp-usgs-controls{grid-template-columns:1fr}.pdw-regression-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.pdw-regression-controls{grid-template-columns:1fr}}

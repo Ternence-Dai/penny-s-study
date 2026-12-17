@@ -229,3 +229,37 @@ test('drop-missing policy removes any row with one or more blank cells', () => {
   assert.deepEqual(result.rows, [['1', 'A'], ['4', 'D']]);
   assert.equal(rows.length, 4, 'drop-missing must not mutate source rows');
 });
+
+test('ordinary least squares returns slope, intercept, fit quality and residuals for complete pairs',()=>{
+  const model=wb.linearRegression(
+    ['Temperature (°C)','Resistance (Ω)'],
+    [['20','11'],['25','12'],['30','13'],['35','14']],
+    'Temperature (°C)','Resistance (Ω)'
+  );
+  assert.equal(model.n,4);
+  assert.equal(model.slope,0.2);
+  assert.equal(model.intercept,7);
+  assert.equal(model.rSquared,1);
+  assert.equal(model.correlation,1);
+  assert.ok(model.rmse<1e-12);
+  assert.ok(model.mae<1e-12);
+  assert.equal(model.points[0].residual,0);
+});
+
+test('linear regression uses pairwise complete observations and retains original row indices',()=>{
+  const model=wb.linearRegression(
+    ['x','y'],
+    [['1','3'],['2','5'],['','7'],['4','9'],['5','']],
+    'x','y'
+  );
+  assert.equal(model.n,3);
+  assert.deepEqual(model.points.map(point=>point.rowIndex),[0,1,3]);
+  assert.equal(model.slope,2);
+  assert.equal(model.intercept,1);
+});
+
+test('linear regression refuses underpowered, constant-X and same-field fits',()=>{
+  assert.throws(()=>wb.linearRegression(['x','y'],[['1','2'],['2','4']], 'x','y'),/至少需要 3 组/);
+  assert.throws(()=>wb.linearRegression(['x','y'],[['1','2'],['1','3'],['1','4']], 'x','y'),/没有变化/);
+  assert.throws(()=>wb.linearRegression(['x','y'],[['1','2'],['2','3'],['3','4']], 'x','x'),/两个不同/);
+});

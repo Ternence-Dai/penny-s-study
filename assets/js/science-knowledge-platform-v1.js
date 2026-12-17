@@ -30,6 +30,7 @@
   const EXPLORATION_QUESTS = window.PennyScienceExplorationQuests;
   const CLIMATE_CASE = window.PennyClimateCase;
   const NOAA_CO2_CASE = window.PennyScienceNoaaCo2Case;
+  const USGS_WATER = window.PennyScienceUsgsWaterData;
   const MAX_TOPIC_QUIZ_ATTEMPTS = 500;
   const REVIEW_DOMAIN_URL = '../../src/domain/index.js?v=20261215-science-review-v1';
   let reviewDomainPromise = null;
@@ -362,16 +363,17 @@
     const section=document.createElement('section');
     section.className='skp-section skp-open-data-lab';
     section.id='skp-open-data-lab';
-    section.innerHTML='<div class="skp-section-heading"><div><span class="skp-eyebrow">04 / LIVE OPEN DATA</span><h3>全球科学数据实验台</h3><p>直接查询权威公共数据接口，把真实记录带入学习和实验；每次查询保留来源、口径和时间。</p></div><span class="skp-open-label">4 LIVE DATA SOURCES</span></div>'+
-      '<form id="skp-data-query-form" class="skp-data-query-form"><label for="skp-data-source">选择数据集</label><select id="skp-data-source" name="source"><option value="exoplanet">NASA Exoplanet Archive · 行星参数检索</option><option value="pubchem">PubChem · 化合物性质</option><option value="gbif">GBIF · 物种观测记录</option></select>'+
-      '<label for="skp-data-term">查询关键词</label><div><input id="skp-data-term" name="term" maxlength="100" required placeholder="例如：Kepler-22 b / aspirin / Panthera leo"><button type="submit" class="skp-primary">查询真实数据 ↗</button></div>'+
-      '<small>OpenAlex、PubChem、GBIF 与 NASA Exoplanet Archive 均可查询并导入工作台；NASA TAP 通过受控同源接口读取，结果在本机缓存 6 小时。GBIF 支持分页采集。</small></form>'+
+    section.innerHTML='<div class="skp-section-heading"><div><span class="skp-eyebrow">04 / LIVE OPEN DATA</span><h3>全球科学数据实验台</h3><p>直接查询权威公共数据接口，把真实记录带入学习和实验；每次查询保留来源、口径和时间。</p></div><span class="skp-open-label">5 LIVE DATA SOURCES</span></div>'+
+      '<form id="skp-data-query-form" class="skp-data-query-form"><label for="skp-data-source">选择数据集</label><select id="skp-data-source" name="source"><option value="exoplanet">NASA Exoplanet Archive · 行星参数检索</option><option value="pubchem">PubChem · 化合物性质</option><option value="gbif">GBIF · 物种观测记录</option><option value="usgs">USGS Water Data API v1 · 水文观测</option></select>'+
+      '<label for="skp-data-term">查询关键词 / USGS 站点编号</label><div><input id="skp-data-term" name="term" maxlength="100" required placeholder="例如：Kepler-22 b / aspirin / Panthera leo"><button type="submit" class="skp-primary">查询真实数据 ↗</button></div>'+
+      '<div id="skp-usgs-controls" class="skp-usgs-controls" hidden><label>观测频率<select id="skp-usgs-collection"><option value="daily">日统计值</option><option value="continuous">连续传感器观测</option></select></label><label>观测变量<select id="skp-usgs-parameter"><option value="00060">河流流量 · 00060</option><option value="00065">水位 / 水位高程 · 00065</option><option value="00010">水温 · 00010</option></select></label><label>时间范围<select id="skp-usgs-period"><option value="P90D">最近 90 天</option><option value="P30D">最近 30 天</option><option value="P1D">最近 24 小时</option></select></label><small class="skp-usgs-note">输入 USGS 监测站编号，例如 01491000。连续观测默认限制为最近 24 小时，数据量更易在单次请求中完整处理。</small></div>'+
+      '<small>OpenAlex、PubChem、GBIF、NASA Exoplanet Archive 和 USGS 均可查询并导入本地工作台。USGS 使用现代 OGC API v1，保留单位、UTC 时间及审核状态；不调用旧 WaterServices API。</small></form>'+
       '<div id="skp-data-results" class="skp-data-results" aria-live="polite"><div class="skp-empty">选择数据集并输入关键词，直接从公共科学数据库查询。</div></div>'+
       '<div class="skp-data-policy"><span>数据使用边界</span><p>NASA Exoplanet Archive 使用时应按研究数据集要求引用；PubChem 建议不超过每秒 5 次请求；GBIF 搜索可能按服务器负载限流。导出不意味着可忽略各记录原始许可。</p></div>';
     const anchor=root.querySelector('#skp-research');
     if(anchor)anchor.before(section);else root.querySelector('.science-knowledge-platform').appendChild(section);
   }
-  function normalizeOpenDataRows(source, payload, requestedLimit) {
+  function normalizeOpenDataRows(source, payload, requestedLimit, usgsRequest) {
     if(source==='exoplanet'){
       const rawRows=Array.isArray(payload)?payload:
         (payload&&Array.isArray(payload.data)?payload.data:(payload&&Array.isArray(payload.results)?payload.results:[]));
@@ -414,6 +416,10 @@
         'GBIF record key':row.key
       }));
     }
+    if(source==='usgs'){
+      if(!USGS_WATER||!usgsRequest)throw new Error('USGS 水文数据适配器或查询配置不可用。');
+      return USGS_WATER.normalize(payload,usgsRequest).rows.slice(0,Math.max(1,Math.min(300,Number(requestedLimit)||300)));
+    }
     return [];
   }
   function getOpenDataCache(key) {
@@ -451,12 +457,15 @@
     openDataFetchQueue=run.then(()=>undefined,()=>undefined);
     return run;
   }
-  async function fetchOpenData(source, rawTerm, paging) {
+  async function fetchOpenData(source, rawTerm, paging, sourceOptions) {
     const term=String(rawTerm||'').trim();
+    const usgsRequest=source==='usgs'
+      ?USGS_WATER.buildRequest(Object.assign({siteId:term,collection:'daily',parameterCode:'00060',period:'P90D'},sourceOptions||{}))
+      :null;
     const requestedOffset=source==='gbif'&&paging?Number(paging.offset)||0:0;
     const requestedLimit=source==='gbif'&&paging?Number(paging.limit)||100:100;
     const offset=Math.max(0,Math.min(99999,Math.floor(requestedOffset)));
-    const limit=source==='gbif'?Math.max(1,Math.min(300,100000-offset,Math.floor(requestedLimit))):source==='exoplanet'?50:12;
+    const limit=source==='gbif'?Math.max(1,Math.min(300,100000-offset,Math.floor(requestedLimit))):source==='usgs'?300:source==='exoplanet'?50:12;
     const definitions={
       exoplanet:{
         name:'NASA Exoplanet Archive TAP',
@@ -494,12 +503,19 @@
           url.searchParams.set('offset',String(offset));
           return url.href;
         }
+      },
+      usgs:{
+        name:'USGS Water Data API v1',
+        docs:'https://api.waterdata.usgs.gov/docs/ogcapi/',
+        validate:value=>/^(?:USGS-)?\d{1,15}$/i.test(value),
+        endpoint:()=>usgsRequest.endpoint
       }
     };
     const definition=definitions[source];
     if(!definition)throw new Error('未支持的数据源。');
     if(!definition.validate(term))throw new Error('查询关键词格式不符合该数据源要求；请使用英文名称、字母、数字和常见标点。');
-    const cacheKey=source==='gbif'?source+':'+term.toLowerCase()+':offset-'+offset+':limit-'+limit:source+':'+term.toLowerCase();
+    const cacheKey=source==='gbif'?source+':'+term.toLowerCase()+':offset-'+offset+':limit-'+limit:
+      source==='usgs'?source+':'+usgsRequest.cacheKey:source+':'+term.toLowerCase();
     const cached=getOpenDataCache(cacheKey);
     if(cached)return Object.assign({},cached,{cached:true});
     const requestEndpoint=definition.endpoint(term);
@@ -508,21 +524,25 @@
     const response=await requestOpenDataJson(requestEndpoint,source);
     if(!response.ok)throw new Error(definition.name+' 返回 HTTP '+response.status+'；请降低查询频率后重试。');
     const payload=await response.json();
-    const rows=normalizeOpenDataRows(source,payload,limit);
+    const usgsNormalized=source==='usgs'?USGS_WATER.normalize(payload,usgsRequest):null;
+    const rows=source==='usgs'?usgsNormalized.rows:normalizeOpenDataRows(source,payload,limit,usgsRequest);
     const result={
       source,
       sourceName:definition.name,
       docs:definition.docs,
       endpoint,
-      term,
+      term:source==='usgs'?usgsRequest.displayTerm:term,
       rows,
-      recordCount:source==='gbif'&&Number.isFinite(payload.count)?payload.count:rows.length,
+      recordCount:source==='gbif'&&Number.isFinite(payload.count)?payload.count:
+        source==='usgs'?usgsNormalized.recordCount:rows.length,
       fetchedAt:Date.now(),
       cached:false,
       offset:source==='gbif'&&Number.isFinite(payload.offset)?payload.offset:offset,
       pageLimit:source==='gbif'&&Number.isFinite(payload.limit)?payload.limit:limit,
       endOfRecords:source==='gbif'?payload.endOfRecords===true||offset+rows.length>=(Number(payload.count)||0):true,
-      nextOffset:source==='gbif'?offset+rows.length:null
+      nextOffset:source==='gbif'?offset+rows.length:null,
+      hasMore:source==='usgs'?usgsNormalized.hasMore:false,
+      timeSemantics:source==='usgs'?usgsNormalized.timeSemantics:null
     };
     if(!rows.length){
       if(source==='pubchem'&&payload&&payload.Fault)throw new Error(payload.Fault.Message||'PubChem 没有找到该化合物。');
@@ -531,6 +551,23 @@
     saveOpenDataCache(cacheKey,result);
     return result;
   }
+  function syncUsgsControls(){
+    const source=document.getElementById('skp-data-source');
+    const controls=document.getElementById('skp-usgs-controls');
+    const collection=document.getElementById('skp-usgs-collection');
+    const period=document.getElementById('skp-usgs-period');
+    const term=document.getElementById('skp-data-term');
+    if(!source||!controls)return;
+    const active=source.value==='usgs';
+    controls.hidden=!active;
+    controls.classList.toggle('is-visible',active);
+    if(term)term.placeholder=active?'例如：01491000（USGS 监测站编号）':'例如：Kepler-22 b / aspirin / Panthera leo';
+    if(!active||!collection||!period)return;
+    const allowed=collection.value==='continuous'?['P1D']:['P30D','P90D'];
+    Array.from(period.options).forEach(option=>{option.hidden=!allowed.includes(option.value);});
+    if(!allowed.includes(period.value))period.value=allowed[0];
+  }
+
   function safeOpenDataHref(value, allowedHosts) {
     try {
       const url=new URL(String(value||''));
@@ -541,6 +578,7 @@
     if(source==='exoplanet')return {api:['exoplanetarchive.ipac.caltech.edu'],docs:['exoplanetarchive.ipac.caltech.edu']};
     if(source==='pubchem')return {api:['pubchem.ncbi.nlm.nih.gov'],docs:['pubchem.ncbi.nlm.nih.gov']};
     if(source==='gbif')return {api:['api.gbif.org'],docs:['techdocs.gbif.org']};
+    if(source==='usgs')return {api:['api.waterdata.usgs.gov'],docs:['api.waterdata.usgs.gov','usgs.gov']};
     return {api:[],docs:[]};
   }
   function renderOpenDataResult(result) {
@@ -554,7 +592,7 @@
     summary.textContent=result.sourceName+' · 查询词：'+result.term+' · '+(result.cached?'使用本地缓存':'实时查询')+' · '+new Date(result.fetchedAt).toLocaleString();
     const count=document.createElement('strong');
     count.id='skp-data-result-count';
-    count.textContent=result.externalOnly?'官方 TAP 查询':result.source==='gbif'?'已加载 '+result.rows.length+' / '+result.recordCount+' 条':' '+result.rows.length+' 条记录';
+    count.textContent=result.externalOnly?'官方 TAP 查询':result.source==='gbif'||result.source==='usgs'?'已加载 '+result.rows.length+' / '+result.recordCount+' 条':' '+result.rows.length+' 条记录';
     header.append(summary,count);target.appendChild(header);
     if(result.externalOnly){
       const note=document.createElement('div');note.className='skp-empty';note.textContent=result.emptyMessage;
@@ -589,21 +627,21 @@
       columns.forEach(column=>{const th=document.createElement('th');th.textContent=column;headRow.appendChild(th);});
       thead.appendChild(headRow);table.appendChild(thead);
       const tbody=document.createElement('tbody');
-      const previewRows=result.source==='gbif'?result.rows.slice(0,12):result.rows;
+      const previewRows=result.source==='gbif'||result.source==='usgs'?result.rows.slice(0,12):result.rows;
       previewRows.forEach(row=>{
         const tr=document.createElement('tr');
         columns.forEach(column=>{const td=document.createElement('td');const value=row[column];td.textContent=value===null||value===undefined||value===''?'—':String(value);tr.appendChild(td);});
         tbody.appendChild(tr);
       });
       table.appendChild(tbody);wrap.appendChild(table);target.appendChild(wrap);
-      if(result.source==='gbif'&&result.rows.length>12){const previewNote=document.createElement('small');previewNote.className='skp-data-provenance';previewNote.textContent='为保持页面流畅，表格仅预览前 12 条；CSV 导出和工作台导入包含全部已采集的 '+result.rows.length+' 条记录。';target.appendChild(previewNote);}
+      if((result.source==='gbif'||result.source==='usgs')&&result.rows.length>12){const previewNote=document.createElement('small');previewNote.className='skp-data-provenance';previewNote.textContent='为保持页面流畅，表格仅预览前 12 条；CSV 导出和工作台导入包含本次已取得的 '+result.rows.length+' 条记录。';target.appendChild(previewNote);}
       const exportButton=document.createElement('button');
       exportButton.type='button';exportButton.className='skp-secondary';exportButton.dataset.skpExportOpenData='true';
       exportButton.textContent='导出当前结果 CSV';
       target.appendChild(exportButton);
       const importButton=document.createElement('button');
       importButton.type='button';importButton.className='skp-secondary';importButton.dataset.skpImportOpenData='true';
-      importButton.textContent=result.source==='gbif'?'导入已采集数据工作台（'+result.rows.length+' 条） ↗':'导入数据工作台 ↗';
+      importButton.textContent=result.source==='gbif'||result.source==='usgs'?'导入已采集数据工作台（'+result.rows.length+' 条） ↗':'导入数据工作台 ↗';
       target.appendChild(importButton);
       if(result.source==='gbif'){
         const controls=document.createElement('div');controls.className='skp-data-pagination';
@@ -637,6 +675,11 @@
     if(result.source==='gbif'){
       const note=document.createElement('small');note.className='skp-data-provenance';
       note.textContent='GBIF 每条观测记录可能有不同许可；导出前保留 Record licence、GBIF record key 和数据集归属。';
+      target.appendChild(note);
+    }
+    if(result.source==='usgs'){
+      const note=document.createElement('small');note.className='skp-data-provenance';
+      note.textContent=(result.timeSemantics||'时间字段按 API 原值保存')+'；请检查单位、参数代码与 Approval status。Provisional 表示临时数据，不等于最终审核值。'+(result.hasMore?' 本次已达到 300 条上限，仅导入首批记录。':'');
       target.appendChild(note);
     }
   }
@@ -2207,6 +2250,7 @@
     });
     document.addEventListener('change', event => {
       if(event.target.matches('[data-skp-evidence-upload]')){handleEvidenceFileUpload(event.target);return;}
+      if(event.target.id==='skp-data-source'||event.target.id==='skp-usgs-collection'){syncUsgsControls();return;}
       if (event.target.matches('[data-skp-portfolio-filter]')) { applyPortfolioFilters(); return; }
       if (event.target.id !== 'skp-plan-minutes') return;
       const minutes = Number(event.target.value);
@@ -2241,7 +2285,12 @@
         if(!source||!input||!target)return;
         const requestId=++openDataRequestId;
         target.textContent='正在连接公共科学数据库…';
-        fetchOpenData(source.value,input.value).then(result=>{
+        const sourceOptions=source.value==='usgs'?{
+          collection:document.getElementById('skp-usgs-collection')?.value||'daily',
+          parameterCode:document.getElementById('skp-usgs-parameter')?.value||'00060',
+          period:document.getElementById('skp-usgs-period')?.value||'P90D'
+        }:null;
+        fetchOpenData(source.value,input.value,null,sourceOptions).then(result=>{
           if(requestId===openDataRequestId)renderOpenDataResult(result);
         }).catch(error=>{
           if(requestId!==openDataRequestId)return;
@@ -2252,7 +2301,8 @@
           const docsBySource={
             pubchem:'https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest',
             gbif:'https://techdocs.gbif.org/en/openapi/v1/occurrence',
-            exoplanet:'https://exoplanetarchive.ipac.caltech.edu/docs/TAP/usingTAP.html'
+            exoplanet:'https://exoplanetarchive.ipac.caltech.edu/docs/TAP/usingTAP.html',
+            usgs:'https://api.waterdata.usgs.gov/docs/ogcapi/'
           };
           const help=document.createElement('a');
           help.href=docsBySource[source.value]||'https://openalex.org/';
