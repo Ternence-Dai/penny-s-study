@@ -16,13 +16,14 @@ const practice = sandbox.window.PennySciencePractice;
 const expectedTopics = [
   'functions','statistics','mechanics','energy','reactions','electrochem',
   'cell','ecosystem','algorithms','ml','climate','remote',
-  'materials','systems','solar','stars'
+  'materials','systems','solar','stars',
+  'calculus','circuits','kinetics','evolution','data-structures','hydrology','fuelcell','exoplanets'
 ];
 
-test('eight disciplines contain sixteen complete, locally readable courses', () => {
+test('eight disciplines contain twenty-four complete, locally readable courses', () => {
   const report = lessons.validate();
   assert.equal(report.valid, true, report.errors.join(', '));
-  assert.equal(report.count, 16);
+  assert.equal(report.count, 24);
   assert.deepEqual(Array.from(lessons.lessons, lesson => lesson.topicId), expectedTopics);
   for (const topicId of expectedTopics) {
     const lesson = lessons.get(topicId);
