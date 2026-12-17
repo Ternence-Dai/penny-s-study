@@ -1485,7 +1485,9 @@
     if (VISUAL_LESSONS && typeof VISUAL_LESSONS.mount === 'function') VISUAL_LESSONS.mount(modal);
     if (window.PennyScienceDynamicVisuals && typeof window.PennyScienceDynamicVisuals.mount === 'function') {
       window.PennyScienceDynamicVisuals.mount(modal);
-      if (window.PennyScienceRecallPractice) window.PennyScienceRecallPractice.mount(modal,{topicId:id,prompt:topic.question,reference:topic.body});
+    }
+    if (window.PennyScienceRecallPractice && typeof window.PennyScienceRecallPractice.mount === 'function') {
+      window.PennyScienceRecallPractice.mount(modal,{topicId:id,prompt:topic.question,reference:topic.body});
     }
     if (id === 'mechanics' && MOTION_LAB) MOTION_LAB.mount(modal);
     if (id === 'reactions' && STOICH_LAB) STOICH_LAB.mount(modal);
