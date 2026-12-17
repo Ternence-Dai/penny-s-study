@@ -95,7 +95,7 @@
       judgement:input.judgement,interpretation:input.interpretation,parameters:input.parameters,
       metrics:input.metrics,insight:input.insight
     });
-    const next=rows.filter(row=>row.topicId!==record.topicId).concat(record);
+    const next=rows.concat(record);
     const trimmed=next.slice(-MAX_RECORDS);
     const perTopic=trimmed.filter(row=>row.topicId===record.topicId);
     const retainedIds=new Set(perTopic.slice(-MAX_PER_TOPIC).map(row=>row.id));
