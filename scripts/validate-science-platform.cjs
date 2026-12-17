@@ -41,10 +41,12 @@ const visualApi = visualSandbox.window.PennyScienceVisualLessons;
 const requiredVisualTopics = [
   'functions','statistics','mechanics','energy','reactions','electrochem',
   'cell','ecosystem','algorithms','ml','climate','remote','materials',
-  'systems','solar','stars'
+  'systems','solar','stars','calculus','circuits','kinetics','evolution','data-structures','hydrology','fuelcell','exoplanets'
 ];
 assert.ok(visualApi && requiredVisualTopics.every(topicId => visualApi.has(topicId)),
-  'all 16 first-wave science topics must have a real visual lesson figure');
+  'all 24 science courses must have a real visual lesson figure');
+assert.equal(visualApi.topicIds.length,24,'visual atlas registry must enumerate all 24 courses');
+assert.equal(visualApi.guidedTopicIds.length,24,'all 24 courses must provide three guided visual stages');
 const stoichiometryLabCss = fs.readFileSync('assets/css/science-stoichiometry-lab-v1.css','utf8');
 const dataWorkbenchSource = fs.readFileSync('assets/js/science-data-workbench-v1.js','utf8');
 const dataWorkbenchCss = fs.readFileSync('assets/css/science-data-workbench-v1.css','utf8');
@@ -284,7 +286,8 @@ assert.ok(stoichiometryLabCss.includes('@media(max-width:680px)'),'stoichiometry
 const lessonSandbox = { window: {}, URL };
 vm.runInNewContext(lessonSource, lessonSandbox, { filename:'science-lesson-content-v1.js' });
 assert.equal(lessonSandbox.window.PennyScienceLessons.validate().valid,true,lessonSandbox.window.PennyScienceLessons.validate().errors.join(', '));
-assert.equal(lessonSandbox.window.PennyScienceLessons.validate().count,16,'all 16 starter topics must have full lesson content');
+assert.equal(lessonSandbox.window.PennyScienceLessons.validate().count,24,'all 24 course topics must have full lesson content');
+assert.ok(lessonSandbox.window.PennyScienceLessons.lessons.every(lesson=>lesson.sections.length===3 && lesson.example && lesson.activity && lesson.reviewStatus==='review-needed'),'all 24 courses must have three full sections, examples, activities and pending-review labels');
 const zipSandbox = {window:{Blob,TextEncoder,Uint8Array,Uint32Array,DataView,ArrayBuffer,Date,Promise}};
 vm.runInNewContext(zipSource,zipSandbox,{filename:'science-zip-archive-v1.js'});
 const zipApi = zipSandbox.window.PennyScienceZipArchive;
@@ -313,9 +316,12 @@ const practiceSandbox={window:{}};
 vm.runInNewContext(evidenceSource,practiceSandbox,{filename:'science-topic-evidence-v1.js'});
 vm.runInNewContext(practiceSource,practiceSandbox,{filename:'science-practice-bank-v1.js'});
 const practiceValidation=practiceSandbox.window.PennySciencePractice.validate();
+const evidenceValidation=practiceSandbox.window.PennyScienceEvidence.validate();
+assert.equal(evidenceValidation.valid,true,evidenceValidation.errors.join(', '));
+assert.equal(evidenceValidation.count,24,'evidence registry must cover all 24 courses');
 assert.equal(practiceValidation.valid,true,practiceValidation.errors.join(', '));
-assert.equal(practiceValidation.count,16,'practice sets must cover all 16 topics');
-assert.equal(practiceValidation.questionCount,64,'each topic must contain four cognitive levels');
+assert.equal(practiceValidation.count,24,'practice sets must cover all 24 topics');
+assert.equal(practiceValidation.questionCount,96,'each course must contain four cognitive levels');
 assert.ok(js.includes('PRACTICE.getQuestion') && js.includes('data-skp-question-id') && js.includes('data-question-level'),'topic assessment must submit and track each question individually');
 assert.ok(css.includes('.skp-quiz-question-card') && css.includes('.skp-quiz-progress'),'four-level practice set must expose progress and per-question feedback');
 assert.ok(css.includes('.skp-topic-quiz') && css.includes('.skp-quiz-option:focus-within'),'topic quiz controls must have visible focus and responsive presentation');
@@ -359,12 +365,12 @@ const domain = sandbox.window.PennyScienceDomain;
 assert.ok(domain,'domain module must publish its API');
 
 const ids = ['functions','statistics','mechanics','energy','reactions','electrochem',
-  'cell','ecosystem','algorithms','ml','climate','remote','materials','systems','solar','stars'];
+  'cell','ecosystem','algorithms','ml','climate','remote','materials','systems','solar','stars','calculus','circuits','kinetics','evolution','data-structures','hydrology','fuelcell','exoplanets'];
 const nodes = ids.map(id=>({id}));
 const graphCheck = domain.validateGraph(nodes);
 assert.equal(graphCheck.valid,true,'the curated prerequisite graph must be valid');
-assert.equal(graphCheck.nodeCount,16,'graph must cover the 16 starter concepts');
-assert.equal(graphCheck.edgeCount,17,'graph must expose 17 typed relationships');
+assert.equal(graphCheck.nodeCount,24,'graph must cover all 24 course concepts');
+assert.equal(graphCheck.edgeCount,25,'graph must expose 25 typed relationships');
 
 const mlPath = domain.buildPath('ml',nodes);
 assert.equal(mlPath.valid,true,'ML learning path must be generated');
