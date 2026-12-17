@@ -1514,6 +1514,7 @@
     const experimentStore=readExperimentStore();
     const experimentCount=experimentStore.items.filter(item=>item.subjectId===topic.subjectId).length;
     const reviewRows=readTopicReviews(topicId);
+    const reviewLocked=stateStorageLocked;
     const lastReview=reviewRows.length?reviewRows[reviewRows.length-1]:null;
     const source=EVIDENCE&&EVIDENCE.get(topicId);
     return {
@@ -1533,7 +1534,7 @@
         updatedAt:artifact?artifact.updatedAt:null,locked:artifactLocked
       },
       experiments:{count:experimentCount,locked:experimentStore.locked},
-      review:{count:reviewRows.length,dueAt:lastReview?lastReview.dueAt:null},
+      review:{count:reviewRows.length,dueAt:lastReview?lastReview.dueAt:null,locked:reviewLocked},
       source:{registered:!!source,checkedAt:source&&source.sourceCheckedAt||null,pending:true}
     };
   }
