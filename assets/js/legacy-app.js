@@ -3317,7 +3317,10 @@ function render(){
   }
   clearTimers();
   navTitle.textContent = TITLES[state.page] || '星赛通';
-  if (TABS.indexOf(state.page) >= 0){
+  const unifiedAstronomyRoute = window.PennyUnifiedWorkspace &&
+    typeof window.PennyUnifiedWorkspace.isAstronomyRoute === 'function' &&
+    window.PennyUnifiedWorkspace.isAstronomyRoute(state.page);
+  if (TABS.indexOf(state.page) >= 0 || unifiedAstronomyRoute){
     backBtn.classList.add('hidden');
     tabbar.classList.remove('hidden');
     document.querySelectorAll('.tabbar button').forEach(function(b){

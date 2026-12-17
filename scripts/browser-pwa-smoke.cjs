@@ -31,6 +31,10 @@ const fs = require('node:fs');
         !workerSource.includes("science-stoichiometry-lab-v1.css?v=20261216-stoichiometry-lab-v1") ||
         !workerSource.includes("science-lesson-progress-v1.js?v=20261216-lesson-progress-v1") ||
         !workerSource.includes("reference-shell-v4-boot.js?v=20261216-science-workspace-guard-v1") ||
+        !workerSource.includes("unified-science-workspace-v1.js?v=20261217-unified-shell-v1") ||
+        !workerSource.includes("unified-science-workspace-v1.css?v=20261217-unified-shell-v1") ||
+        !workerSource.includes("science-human-audio-v1.js?v=20261217-human-audio-v1") ||
+        !workerSource.includes("science-human-audio-v1.css?v=20261217-human-audio-v1") ||
         workerSource.includes("product-system-v9.css")) {
       throw new Error('PWA shell does not version and precache the new astronomy classroom interface');
     }
@@ -71,6 +75,38 @@ const fs = require('node:fs');
       throw new Error('Study navigation is not in its dedicated left grid column or overlaps the learning view: ' + JSON.stringify(wideStudy));
     }
 
+    const firstWorkspace = await page.evaluate(() => ({
+      scienceActive: window.PennyScienceHub && window.PennyScienceHub.isActive(),
+      primaryDestinations: document.querySelectorAll(
+        '#tabbar > button, #tabbar > .unified-astronomy-group > .unified-astronomy-heading > button'
+      ).length,
+      astronomySubroutes: document.querySelectorAll('#tabbar [data-unified-astronomy-route]').length,
+      scienceWorlds: document.querySelectorAll('#skp-visual-atlas .studio-visual-card').length
+    }));
+    if (!firstWorkspace.scienceActive || firstWorkspace.primaryDestinations !== 3 ||
+        firstWorkspace.astronomySubroutes !== 6 || firstWorkspace.scienceWorlds !== 8) {
+      throw new Error('Unified science landing/navigation is incomplete: ' + JSON.stringify(firstWorkspace));
+    }
+    fs.mkdirSync('artifacts', { recursive: true });
+    await page.screenshot({ path: 'artifacts/penny-unified-science-desktop.png', fullPage: true });
+    await page.setViewportSize({ width: 390, height: 844 });
+    const scienceMobileShell = await page.evaluate(() => ({
+      viewport: innerWidth,
+      primaryDestinations: document.querySelectorAll(
+        '#tabbar > button, #tabbar > .unified-astronomy-group > .unified-astronomy-heading > button'
+      ).length,
+      scienceActive: window.PennyScienceHub && window.PennyScienceHub.isActive(),
+      horizontalOverflow: document.documentElement.scrollWidth > innerWidth + 2
+    }));
+    if (scienceMobileShell.primaryDestinations !== 3 || !scienceMobileShell.scienceActive ||
+        scienceMobileShell.horizontalOverflow) {
+      throw new Error('Unified science mobile shell is clipped or has incorrect primary navigation: ' +
+        JSON.stringify(scienceMobileShell));
+    }
+    await page.screenshot({ path: 'artifacts/penny-unified-science-mobile.png', fullPage: true });
+    await page.setViewportSize({ width: 1365, height: 900 });
+    await page.locator('#tabbar [data-tab="home"]').click();
+    await page.waitForSelector('.astronomy-classroom');
     await page.setViewportSize({ width: 1920, height: 1080 });
     const desktopShell = await page.evaluate(() => {
       const rect = selector => {
@@ -188,6 +224,9 @@ const fs = require('node:fs');
     if (!firstKeyboardTarget) throw new Error('Skip navigation is not the first keyboard focus target');
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => document.activeElement?.getAttribute('id') === 'view');
+    await page.waitForFunction(() => window.PennyUnifiedWorkspace && window.PennyScienceHub && window.PennyScienceHub.isActive());
+    await page.locator('#tabbar [data-tab="home"]').click();
+    await page.waitForSelector('.astronomy-classroom');
     await page.waitForFunction(() => document.querySelector('#tabbar [data-tab="learn"]'));
     const initialStudyRoute = await page.evaluate(() => ({
       page: state.page,
@@ -920,8 +959,7 @@ const fs = require('node:fs');
         list: [question], index: 0, userAnswers: [null], evaluated: [false],
         correct: 0, wrong: 0, showAnswer: true, submitting: false
       };
-      window.state.page = 'practice';
-      window.render();
+      window.go('practice');
     });
     await page.waitForSelector('#view .w5-question-evidence');
     const evidenceDisclosure = await page.locator('#view .w5-question-evidence').innerText();
@@ -963,6 +1001,10 @@ const fs = require('node:fs');
         await route.fulfill({ response, body: JSON.stringify(manifest) });
       });
       await tamperedPage.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle', timeout: 30000 });
+      await tamperedPage.waitForFunction(() =>
+        window.PennyScienceHub && window.PennyScienceHub.isActive());
+      await tamperedPage.locator('#tabbar [data-tab="home"]').click();
+      await tamperedPage.waitForSelector('.astronomy-classroom');
       const tamperedSummary = await tamperedPage.evaluate(async () => {
         await window.questionEvidenceReady;
         return window.getQuestionEvidenceSummary();
@@ -974,8 +1016,7 @@ const fs = require('node:fs');
           list: [question], index: 0, userAnswers: [null], evaluated: [false],
           correct: 0, wrong: 0, showAnswer: true, submitting: false
         };
-        window.state.page = 'practice';
-        window.render();
+        window.go('practice');
       });
       await tamperedPage.waitForSelector('#view .w5-question-evidence');
       const tamperedDisclosure = await tamperedPage.locator('#view .w5-question-evidence').innerText();
@@ -1038,17 +1079,37 @@ const fs = require('node:fs');
 
     await page.locator('#view .w5-practice-actions .btn-main').click();
     await page.waitForFunction(() => window.state.practice?.index === 1);
-    await page.locator('#backBtn').click();
-    await page.waitForSelector('#view .w9-practice-resume', { timeout: 10000 });
-    const resumeCard = await page.locator('#view .w9-practice-resume').innerText();
-    if (!resumeCard.includes('继续上次练习') || !resumeCard.includes('已完成 1 / 2 题')) {
-      throw new Error('Home learning dashboard did not summarize the interrupted practice session: ' + resumeCard);
+    await page.locator('#tabbar [data-tab="home"]').click();
+    const resumeHomeDiagnostics = await page.evaluate(() => ({
+      page: window.state && window.state.page,
+      scienceActive: window.PennyScienceHub && window.PennyScienceHub.isActive(),
+      savedPractice: window.Store && window.Store.getActivePractice(),
+      modernResumeCardVisible: (() => {
+        const node = document.querySelector('#view .classroom-resume');
+        return !!node && node.getClientRects().length > 0 &&
+          getComputedStyle(node).visibility === 'visible';
+      })(),
+      resumeCardText: document.querySelector('#view .classroom-resume')?.innerText || ''
+    }));
+    if (resumeHomeDiagnostics.page !== 'home' || resumeHomeDiagnostics.scienceActive ||
+        !resumeHomeDiagnostics.savedPractice || !resumeHomeDiagnostics.modernResumeCardVisible ||
+        !resumeHomeDiagnostics.resumeCardText.includes('继续上次练习')) {
+      throw new Error('Astronomy Focus did not show the modern practice recovery card: ' +
+        JSON.stringify(resumeHomeDiagnostics));
+    }
+    const resumeCard = await page.locator('#view .classroom-resume').innerText();
+    if (!resumeCard.includes('继续上次练习') || !resumeCard.includes('浏览器练习恢复验收') ||
+        !resumeCard.includes('已答 1 / 2 题')) {
+      throw new Error('Astronomy Focus did not summarize the interrupted practice session: ' + resumeCard);
     }
 
     // A full page reload must preserve the exact question IDs, index, answer and score.
     await page.reload({ waitUntil: 'networkidle' });
-    await page.waitForSelector('#view .w9-practice-resume', { timeout: 10000 });
-    await page.locator('#view .w9-practice-resume__actions .btn-main').click();
+    await page.waitForFunction(() =>
+      window.PennyUnifiedWorkspace && window.PennyScienceHub && window.PennyScienceHub.isActive());
+    await page.locator('#tabbar [data-tab="home"]').click();
+    await page.waitForSelector('#view .classroom-resume', { state: 'visible', timeout: 10000 });
+    await page.locator('#view .classroom-resume button').click();
     await page.waitForFunction(() => window.state.page === 'practice' && window.state.practice?.index === 1);
     if (!(await page.locator('#view .stem').innerText()).includes('距离太阳最近的行星')) {
       throw new Error('Resumed practice did not restore the second question at its saved position');
@@ -1081,7 +1142,7 @@ const fs = require('node:fs');
       return session && session.correct === 1 && session.wrong === 1 &&
         session.evaluated.every(Boolean);
     });
-    await page.locator('#backBtn').click();
+    await page.locator('#tabbar [data-tab="home"]').click();
     await page.locator('#tabbar [data-tab="wrong"]').click();
     await page.waitForSelector('#view .group-head', { timeout: 10000 });
     const wrongSummary = await page.locator('#view .sub').first().innerText();
@@ -1165,6 +1226,11 @@ const fs = require('node:fs');
         mode: 'practice', total: 1, correct: 1, sessionId: 'peer-tab-session', time: Date.now()
       }])));
       await staleTab.waitForFunction(() => window.storageRecoveryRequired === true);
+      // The legacy primary-ledger warning belongs to the Astronomy Focus workspace.
+      // The app now boots into Science Exploration, so route there before asserting
+      // the legacy warning surface remains visible and its write guard is enforced.
+      await staleTab.locator('#tabbar [data-tab="home"]').click();
+      await staleTab.waitForSelector('#view .w9-storage-recovery', { state: 'visible', timeout: 10000 });
       const conflictState = await staleTab.evaluate(() => {
         const prefsBefore = localStorage.getItem('a_prefs_v6');
         const blocked = window.Store.savePrefs({ speed: 1.3, volume: 0.8, pitch: 1.1, aiModel: 'general' });
@@ -1227,7 +1293,7 @@ const fs = require('node:fs');
         './assets/css/nasa-exoplanet-explorer-v1.css?v=20261022-nasa-tap-v1',
         './assets/js/nasa-exoplanet-explorer-v1.js?v=20261022-nasa-tap-v1',
         './assets/js/question-bank.js',
-        './assets/js/legacy-app.js?v=20261216-science-route-ownership-v1',
+        './assets/js/legacy-app.js?v=20261217-unified-route-nav-v1',
         './assets/js/workspace-v5.js?v=20261019-v52',
         './assets/css/science-knowledge-platform-v1.css?v=20261216-visual-first-v1',
         './assets/css/science-immersive-studio-v2.css?v=20261217-immersive-studio-v2',
@@ -1288,15 +1354,23 @@ const fs = require('node:fs');
 
     await context.setOffline(true);
     await page.goto('http://127.0.0.1:4173/', { waitUntil: 'domcontentloaded', timeout: 20000 });
-    await page.waitForFunction(() => document.querySelector('#tabbar [data-tab="learn"]'));
+    await page.waitForFunction(() =>
+      window.PennyUnifiedWorkspace && window.PennyScienceHub && window.PennyScienceHub.isActive());
     const offlineRoot = await page.evaluate(() => ({
       title: document.title,
-      heading: document.querySelector('.classroom-hero h2')?.textContent.trim(),
+      heading: document.querySelector('.science-studio-v1 .skp-hero h2')?.textContent.trim(),
+      primaryDestinations: document.querySelectorAll(
+        '#tabbar > button, #tabbar > .unified-astronomy-group > .unified-astronomy-heading > button'
+      ).length,
       preserved: localStorage.getItem('penny-offline-acceptance')
     }));
-    if (!offlineRoot.heading || offlineRoot.preserved !== 'preserved') {
-      throw new Error('Offline root launch or local progress preservation failed: ' + JSON.stringify(offlineRoot));
+    if (!offlineRoot.heading || offlineRoot.primaryDestinations !== 3 ||
+        offlineRoot.preserved !== 'preserved') {
+      throw new Error('Offline science root launch or local progress preservation failed: ' + JSON.stringify(offlineRoot));
     }
+    // The offline evidence panel belongs to the Astronomy Focus route group.
+    await page.locator('#tabbar [data-tab="home"]').click();
+    await page.waitForSelector('#view .astronomy-classroom');
     const refilledAssetOffline = await page.evaluate(async () => {
       const response = await fetch('./assets/js/question-grading.js');
       return { ok: response.ok, status: response.status };
@@ -1342,17 +1416,21 @@ const fs = require('node:fs');
 
     const deepUrl = 'http://127.0.0.1:4173/learning/astronomy/contest?source=offline-smoke';
     await page.goto(deepUrl, { waitUntil: 'domcontentloaded', timeout: 20000 });
-    await page.waitForFunction(() => document.querySelector('#tabbar [data-tab="learn"]'));
+    await page.waitForFunction(() =>
+      window.PennyUnifiedWorkspace && window.PennyScienceHub && window.PennyScienceHub.isActive());
     await page.reload({ waitUntil: 'domcontentloaded', timeout: 20000 });
+    await page.waitForFunction(() =>
+      window.PennyUnifiedWorkspace && window.PennyScienceHub && window.PennyScienceHub.isActive());
     const deepRecovery = await page.evaluate(() => ({
       url: location.pathname + location.search,
       title: document.title,
-      appVisible: !!document.querySelector('.classroom-hero h2'),
-      learnTabVisible: !!document.querySelector('#tabbar [data-tab="learn"]'),
+      appVisible: !!document.querySelector('.science-studio-v1 .skp-hero h2'),
+      astronomyFocusVisible: !!document.querySelector('#tabbar [data-tab="home"]'),
+      learnTabVisible: !!document.querySelector('#tabbar [data-unified-astronomy-route="learn"]'),
       preserved: localStorage.getItem('penny-offline-acceptance')
     }));
-    if (!deepRecovery.appVisible || !deepRecovery.learnTabVisible ||
-        deepRecovery.preserved !== 'preserved' ||
+    if (!deepRecovery.appVisible || !deepRecovery.astronomyFocusVisible ||
+        !deepRecovery.learnTabVisible || deepRecovery.preserved !== 'preserved' ||
         !deepRecovery.url.includes('/learning/astronomy/contest')) {
       throw new Error('Offline deep-link recovery failed: ' + JSON.stringify(deepRecovery));
     }
