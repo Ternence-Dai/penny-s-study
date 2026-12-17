@@ -187,6 +187,8 @@ test('astronomy routes are grouped under one destination and remain reachable', 
       await page.waitForFunction(expected => window.state && window.state.page === expected, route);
       assert.equal(await page.locator('#tabbar [data-tab="home"].active').count(), 1,
         route + ' must remain visually grouped under Astronomy Focus');
+      assert.equal(await page.locator('#tabbar').evaluate(node => node.classList.contains('hidden')), false,
+        route + ' must retain the shared workspace navigation while the legacy route is active');
     }
     assert.equal(await page.locator('#tabbar > button, #tabbar > .unified-astronomy-group > .unified-astronomy-heading > button').count(), 3);
     assert.equal(await page.locator('#view .unified-context-nav button').count(), 6);
