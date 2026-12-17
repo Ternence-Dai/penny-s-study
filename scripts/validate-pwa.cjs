@@ -14,9 +14,6 @@ const unifiedWorkspaceRuntime = fs.readFileSync('assets/js/unified-science-works
 const scienceNewsRuntime = fs.readFileSync('assets/js/science-news-brief-v1.js', 'utf8');
 const solarSystemRuntime = fs.readFileSync('assets/js/science-solar-system-3d-v1.js', 'utf8');
 const astronomyRuntime = fs.readFileSync('assets/js/astronomy-classroom-v3.js', 'utf8');
-const scienceNewsRuntime = fs.readFileSync('assets/js/science-news-brief-v1.js', 'utf8');
-const solarSystemRuntime = fs.readFileSync('assets/js/science-solar-system-3d-v1.js', 'utf8');
-const astronomyRuntime = fs.readFileSync('assets/js/astronomy-classroom-v3.js', 'utf8');
 const wrongReviewRuntime = fs.readFileSync('assets/js/science-wrong-answer-review-v1.js', 'utf8');
 assert.doesNotThrow(() => new vm.Script(worker, { filename: 'service-worker.js' }),
   'service worker must parse before the browser attempts registration');
@@ -180,30 +177,6 @@ assert.ok(solarSystemRuntime.includes("THREE_VERSION = '0.187.0'") &&
   'solar system experiment must expose its pinned 3D model, 2D fallback and cleanup lifecycle');
 assert.ok(!html.includes('id="readerPanel"'),
   'the old global device-specific speech panel must not remain in the application shell');
-assert.doesNotThrow(() => new vm.Script(scienceNewsRuntime, { filename: 'science-news-brief-v1.js' }),
-  'fixed news narrator must parse without browser voice APIs');
-assert.doesNotThrow(() => new vm.Script(solarSystemRuntime, { filename: 'science-solar-system-3d-v1.js' }),
-  'solar system experiment must parse before the Astronomy Focus render');
-assert.ok(scienceNewsRuntime.includes('resource2.heygen.ai/text_to_speech/') &&
-          scienceNewsRuntime.includes('PennyScienceNewsBrief') &&
-          scienceNewsRuntime.includes('sourcePublishedAt'),
-  'news briefing must use one saved Mandarin narration and explicit source dates');
-assert.ok(!/speechSynthesis|SpeechSynthesisUtterance|getUserMedia/.test(scienceNewsRuntime),
-  'news playback must not require microphone recording or device-dependent browser TTS');
-assert.ok(!/speechSynthesis|SpeechSynthesisUtterance/.test(runtime),
-  'legacy reader compatibility must not retain device-dependent browser speech synthesis');
-assert.ok(!html.includes('id="readerPanel"'),
-  'global empty reader panel must not occupy the science/astronomy workspace');
-
-assert.ok(astronomyRuntime.includes('PennySolarSystem3D.renderLaunchCard()'),
-  'Astronomy Focus must mount the solar system experiment as a native workspace section');
-assert.ok(solarSystemRuntime.includes("THREE_VERSION = '0.187.0'") &&
-          solarSystemRuntime.includes('positionAt') &&
-          solarSystemRuntime.includes('data-solar3d-planet') &&
-          solarSystemRuntime.includes('renderFallback'),
-  'solar system model must expose its versioned 3D renderer, selectable planets and 2D fallback');
-assert.ok(!html.includes('id="readerPanel"'),
-  'the old global device-dependent reader panel must not occupy the unified study shell');
 assert.ok(!/speechSynthesis|SpeechSynthesisUtterance/.test(humanAudioRuntime),
   'lesson narration must not silently fall back to AI/browser TTS');
 assert.ok(humanAudioRuntime.includes('indexedDB') && humanAudioRuntime.includes('rightsConfirmed'),
