@@ -87,6 +87,24 @@ const fs = require('node:fs');
         firstWorkspace.astronomySubroutes !== 6 || firstWorkspace.scienceWorlds !== 8) {
       throw new Error('Unified science landing/navigation is incomplete: ' + JSON.stringify(firstWorkspace));
     }
+    fs.mkdirSync('artifacts', { recursive: true });
+    await page.screenshot({ path: 'artifacts/penny-unified-science-desktop.png', fullPage: true });
+    await page.setViewportSize({ width: 390, height: 844 });
+    const scienceMobileShell = await page.evaluate(() => ({
+      viewport: innerWidth,
+      primaryDestinations: document.querySelectorAll(
+        '#tabbar > button, #tabbar > .unified-astronomy-group > .unified-astronomy-heading > button'
+      ).length,
+      scienceActive: window.PennyScienceHub && window.PennyScienceHub.isActive(),
+      horizontalOverflow: document.documentElement.scrollWidth > innerWidth + 2
+    }));
+    if (scienceMobileShell.primaryDestinations !== 3 || !scienceMobileShell.scienceActive ||
+        scienceMobileShell.horizontalOverflow) {
+      throw new Error('Unified science mobile shell is clipped or has incorrect primary navigation: ' +
+        JSON.stringify(scienceMobileShell));
+    }
+    await page.screenshot({ path: 'artifacts/penny-unified-science-mobile.png', fullPage: true });
+    await page.setViewportSize({ width: 1365, height: 900 });
     await page.locator('#tabbar [data-tab="home"]').click();
     await page.waitForSelector('.astronomy-classroom');
     await page.setViewportSize({ width: 1920, height: 1080 });
@@ -984,6 +1002,10 @@ const fs = require('node:fs');
         await route.fulfill({ response, body: JSON.stringify(manifest) });
       });
       await tamperedPage.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle', timeout: 30000 });
+      await tamperedPage.waitForFunction(() =>
+        window.PennyScienceHub && window.PennyScienceHub.isActive());
+      await tamperedPage.locator('#tabbar [data-tab="home"]').click();
+      await tamperedPage.waitForSelector('.astronomy-classroom');
       const tamperedSummary = await tamperedPage.evaluate(async () => {
         await window.questionEvidenceReady;
         return window.getQuestionEvidenceSummary();
@@ -995,8 +1017,7 @@ const fs = require('node:fs');
           list: [question], index: 0, userAnswers: [null], evaluated: [false],
           correct: 0, wrong: 0, showAnswer: true, submitting: false
         };
-        window.state.page = 'practice';
-        window.render();
+        window.go('practice');
       });
       await tamperedPage.waitForSelector('#view .w5-question-evidence');
       const tamperedDisclosure = await tamperedPage.locator('#view .w5-question-evidence').innerText();
