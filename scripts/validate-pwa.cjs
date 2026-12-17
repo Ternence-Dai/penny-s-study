@@ -43,6 +43,10 @@ assert.ok(observatoryStyles.includes('.pdw-observatory-emblem') && observatorySt
   'observatory visual system must include the technical identity, lag visualization and reduced-motion support');
 assert.ok(dataWorkbenchRuntime.includes('PennyScienceTimeSeriesAnalysis.render(content, dataset.headers, rows)'),
   'time-series lab must be mounted inside the existing public-data workbench');
+const timeSeriesScriptPosition = html.indexOf("./assets/js/science-time-series-analysis-v1.js?v=20261217-time-series-lab-v1");
+const dataWorkbenchScriptPosition = html.indexOf("./assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v6");
+assert.ok(timeSeriesScriptPosition >= 0 && dataWorkbenchScriptPosition > timeSeriesScriptPosition,
+  'time-series renderer must load before the data workbench restores saved browser data');
 assert.doesNotThrow(() => new vm.Script(learningEvidenceRuntime, { filename: 'science-learning-evidence-v1.js' }),
   'course learning evidence renderer must parse before first lesson open');
 assert.ok(learningEvidenceRuntime.includes('PennyScienceLearningEvidence') && learningEvidenceRuntime.includes('nextStep'),
