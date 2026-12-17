@@ -29,7 +29,7 @@
       recall:Object.freeze({quality,at:safeDate(recall.at),locked:recall.locked===true}),
       artifact:Object.freeze({status:artifactStatus,updatedAt:safeDate(artifact.updatedAt),locked:artifact.locked===true}),
       experiments:Object.freeze({count:safeCount(experiments.count),locked:experiments.locked===true}),
-      review:Object.freeze({count:safeCount(review.count),dueAt:safeDate(review.dueAt)}),
+      review:Object.freeze({count:safeCount(review.count),dueAt:safeDate(review.dueAt),locked:review.locked===true}),
       source:Object.freeze({registered:source.registered===true,checkedAt:safeDate(source.checkedAt),pending:source.pending!==false})
     });
   }
@@ -45,6 +45,7 @@
     if(item.quiz.total>0&&item.quiz.answered<item.quiz.total)return '补完 '+(item.quiz.total-item.quiz.answered)+' 道尚未作答的不同题目，再查看每题最近一次作答表现。';
     if(item.recall.locked)return '主动回忆记录受保护；先修复或导出原始记录，再进行新的自评。';
     if(item.recall.quality===null)return '合上材料，先解释机制、变量和证据，再完成主动回忆自评。';
+    if(item.review.locked)return '复习历史不可读取；请先检查本机记录，避免把缺失排期当成未安排。';
     if(item.review.dueAt&&Date.parse(item.review.dueAt)<=Date.now())return '本课已进入间隔复习时间，先回忆后再查看参考要点。';
     if(item.artifact.locked)return '学习成果记录暂不可读取；请先保护并恢复本机数据。';
     if(item.artifact.status==='missing')return '把本课知识用于一个可检查的实践任务，并保存学习成果。';
@@ -73,7 +74,7 @@
       item.artifact.status==='locked'?'学习成果记录不可读取':'尚未保存本课实践成果';
     const experimentDetail=item.experiments.locked?'本学科实验账本不可读取':
       '本学科已保存 '+item.experiments.count+' 条实验记录（不等同于本课提交）';
-    const reviewDetail=item.review.dueAt?
+    const reviewDetail=item.review.locked?'复习历史不可读取':item.review.dueAt?
       (Date.parse(item.review.dueAt)<=Date.now()?'已到期 · ':'下次计划 · ')+new Date(item.review.dueAt).toLocaleString():
       '尚未建立本课的间隔复习排期';
     const sourceDetail=item.source.registered?
@@ -91,7 +92,7 @@
       '<article class="sle-tile sle-tile--recall"><div class="sle-tile-top"><span>主动回忆 · 主观自评</span><strong>'+recallValue+'</strong></div><div class="sle-state-line"><i></i><span>'+recallDetail+'</span></div></article>'+
       '<article class="sle-tile sle-tile--artifact"><div class="sle-tile-top"><span>实践成果</span><strong>'+artifactValue+'</strong></div><div class="sle-state-line"><i></i><span>'+artifactDetail+'</span></div></article>'+
       '<article class="sle-tile sle-tile--experiment"><div class="sle-tile-top"><span>本学科实验记录</span><strong>'+ (item.experiments.locked?'—':item.experiments.count)+'</strong></div><div class="sle-state-line"><i></i><span>'+experimentDetail+'</span></div></article>'+
-      '<article class="sle-tile sle-tile--review"><div class="sle-tile-top"><span>间隔复习</span><strong>'+item.review.count+' 次</strong></div><div class="sle-state-line"><i></i><span>'+reviewDetail+'</span></div></article>'+
+      '<article class="sle-tile sle-tile--review"><div class="sle-tile-top"><span>间隔复习</span><strong>'+(item.review.locked?'—':item.review.count+' 次')+'</strong></div><div class="sle-state-line"><i></i><span>'+reviewDetail+'</span></div></article>'+
       '</div>'+
       '<footer class="sle-footer"><div><b>来源与审校边界</b><span>'+sourceDetail+'</span></div><div><b>建议下一步</b><span>'+nextStep(item)+'</span></div></footer>'+
       '</section>';
