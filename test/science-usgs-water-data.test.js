@@ -20,9 +20,12 @@ test('request builder uses modern OGC API v1, bounded windows, and allowlisted p
   assert.equal(url.searchParams.get('parameter_code'),'00060');
   assert.equal(url.searchParams.get('statistic_id'),'00003');
   assert.equal(url.searchParams.get('datetime'),'P90D');
+  assert.equal(url.searchParams.get('time'),null);
   assert.equal(url.searchParams.get('limit'),'300');
   const live=api.buildRequest({siteId:'USGS-01491000',collection:'continuous',parameterCode:'00065',period:'P1D'});
   assert.equal(new URL(live.endpoint).searchParams.get('statistic_id'),null);
+  assert.equal(new URL(live.endpoint).searchParams.get('time'),'P1D');
+  assert.equal(new URL(live.endpoint).searchParams.get('datetime'),null);
   assert.throws(()=>api.buildRequest({siteId:'01491000',collection:'continuous',parameterCode:'00060',period:'P90D'}),/最近 1 天或 7 天/);
   assert.throws(()=>api.buildRequest({siteId:'01491000',collection:'daily',parameterCode:'00000',period:'P90D'}),/允许列表/);
 });
