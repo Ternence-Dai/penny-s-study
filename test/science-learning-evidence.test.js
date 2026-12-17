@@ -12,7 +12,7 @@ test('next action follows genuine evidence gaps, not a fake mastery score',()=>{
  const api=load();
  assert.match(api.nextStep(api.normalize({sections:{completed:1,total:3}})),/继续完成第 2 \/ 3 节/);
  assert.match(api.nextStep(api.normalize({sections:{completed:3,total:3},quiz:{answered:2,total:5}})),/补完 3 道/);
- assert.match(api.nextStep(api.normalize({sections:{completed:3,total:3},quiz:{answered:5,total:5},recall:{quality:5}})),/实践成果/);
+ assert.match(api.nextStep(api.normalize({sections:{completed:3,total:3},quiz:{answered:5,total:5},recall:{quality:5}})),/实践任务/);
 });
 test('render output labels subjective recall and experiment scope correctly',()=>{
  const api=load(),html=api.render({topicId:'fuelcell',topicName:'PEM 燃料电池',subjectName:'工程与材料',sections:{completed:2,total:3},quiz:{answered:3,total:5,correct:2,attempts:4},recall:{quality:4,at:'2026-12-17T08:00:00Z'},artifact:{status:'draft'},experiments:{count:1},review:{count:2},source:{registered:true,pending:true,checkedAt:'2026-12-16'}});
@@ -25,7 +25,7 @@ test('unknown recall quality and invalid timestamps never create false-positive 
 
 test('unreadable review history is surfaced and never described as an empty schedule',()=>{
  const api=load();
- const item=api.normalize({review:{count:0,dueAt:null,locked:true}});
+ const item=api.normalize({sections:{completed:3,total:3},quiz:{answered:5,total:5},recall:{quality:5},review:{count:0,dueAt:null,locked:true}});
  assert.match(api.nextStep(item),/复习历史不可读取/);
  assert.match(api.render(item),/复习历史不可读取/);
 });
