@@ -32,6 +32,11 @@ const checks = [
   ['mobile restores the in-page section navigator', workbenchCss.includes('.studio-local-nav') && workbenchCss.includes('display: flex !important;') && workbenchCss.includes('overflow-x: auto;')],
   ['tablet layout stacks the feature and task queue before subject exploration', workbenchCss.includes('@media (max-width: 980px) and (min-width: 761px)') && workbenchCss.includes('#skp-daily-plan {\n    grid-column: 1 / -1;\n    grid-row: 2;') && workbenchCss.includes('#skp-subjects { grid-row: 3; }')],
   ['mobile learning flow places the task queue before subjects and visual lessons', workbenchCss.includes('#skp-daily-plan { grid-column: 1; grid-row: 2; }') && workbenchCss.includes('#skp-subjects { grid-column: 1; grid-row: 4; }') && workbenchCss.includes('.studio-visual-atlas { grid-column: 1; grid-row: 5; }')],
+  ['subject inspector spans the entire learning canvas instead of one grid track', workbenchCss.includes('.science-studio-v1 > .skp-subject-detail {\n  grid-column:1 / -1 !important; grid-row:3; width:100%; min-width:0;')],
+  ['subject course cards use a real two-column responsive grid', workbenchCss.includes('.science-studio-v1 > .skp-subject-detail .skp-topic-grid {\n  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) !important;')],
+  ['course entry controls cannot shrink into narrow vertical strips', workbenchCss.includes('.science-studio-v1 > .skp-subject-detail .skp-topic-foot button {\n  flex:0 0 auto !important; width:auto !important; min-width:148px;')],
+  ['opening a subject shifts the visual and research zones down in document order', workbenchCss.includes(':has(> .skp-subject-detail) .studio-visual-atlas {grid-row:4}') && workbenchCss.includes(':has(> .skp-subject-detail) #skp-knowledge-graph {grid-row:5}')],
+  ['mobile subject detail is a single-column full-width panel', workbenchCss.includes('.science-studio-v1 > .skp-subject-detail .skp-topic-grid {\n    grid-template-columns:minmax(0,1fr) !important; gap:10px;')],
   ['workbench runtime toggles layout state without replacing app routes', workbenchJs.includes("classList.toggle('science-workbench-active', scienceActive)") && workbenchJs.includes('PennyScienceStudio.decorate')]
 ];
 
