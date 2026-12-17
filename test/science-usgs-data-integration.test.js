@@ -9,6 +9,7 @@ const validator=fs.readFileSync(new URL('scripts/validate-pwa.cjs',root),'utf8')
 const platform=fs.readFileSync(new URL('assets/js/science-knowledge-platform-v1.js',root),'utf8');
 const workbench=fs.readFileSync(new URL('assets/js/science-data-workbench-v1.js',root),'utf8');
 const usgs=fs.readFileSync(new URL('assets/js/science-usgs-water-data-v1.js',root),'utf8');
+const timeSeries=fs.readFileSync(new URL('assets/js/science-time-series-analysis-v1.js',root),'utf8');
 
 test('USGS source uses modern OGC v1 and is connected to the live open-data lab and importer',()=>{
   assert.match(usgs,/ogcapi\/v1\/collections/);
@@ -30,16 +31,20 @@ test('data workbench exposes descriptive linear regression with residual diagnos
   assert.match(workbench,/不代表因果/);
 });
 
-test('USGS adapter and research workspace assets load and remain available offline at shell v106',()=>{
+test('USGS and time-series research workbench assets load and remain available offline at shell v107',()=>{
   const assets=[
     './assets/css/science-research-workbench-v1.css?v=20261217-usgs-regression-v1',
-    './assets/js/science-usgs-water-data-v1.js?v=20261217-usgs-regression-v1'
+    './assets/js/science-usgs-water-data-v1.js?v=20261217-usgs-regression-v1',
+    './assets/css/science-time-series-analysis-v1.css?v=20261217-time-series-lab-v1',
+    './assets/js/science-time-series-analysis-v1.js?v=20261217-time-series-lab-v1'
   ];
   for(const asset of assets){
     assert.ok(html.includes(asset),'index.html must load '+asset);
     assert.ok(worker.includes("'"+asset+"'"),'service worker must precache '+asset);
     assert.ok(validator.includes("'"+asset+"'"),'PWA validator must require '+asset);
   }
-  assert.match(worker,/penny-study-shell-v106/);
-  assert.match(validator,/cacheVersion >= 106/);
+  assert.match(worker,/penny-study-shell-v107/);
+  assert.match(validator,/cacheVersion >= 107/);
+  assert.match(timeSeries,/PennyScienceTimeSeriesAnalysis/);
+  assert.match(workbench,/PennyScienceTimeSeriesAnalysis\.render/);
 });
