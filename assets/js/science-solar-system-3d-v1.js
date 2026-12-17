@@ -57,7 +57,7 @@
       '<span class="solar3d-orbit solar3d-orbit--two"></span><span class="solar3d-orbit solar3d-orbit--three"></span>' +
       '<span class="solar3d-sun">☼</span><span class="solar3d-dot solar3d-dot--earth"></span>' +
       '<span class="solar3d-dot solar3d-dot--saturn"></span></div>' +
-      '<div class="solar3d-launch-card__footer"><small>轨道半径与行星尺寸采用教学压缩比例，不按真实尺寸比例；轨道为近似模型。</small>' +
+      '<div class="solar3d-launch-card__footer"><small>轨道半径经过教学压缩，行星尺寸也被放大，不按真实尺寸比例；轨道为近似模型。</small>' +
       '<button type="button" data-solar3d-open>开启三维实验 ↗</button></div>' +
       '<div class="solar3d-overlay" data-solar3d-overlay hidden role="dialog" aria-modal="true" aria-label="太阳系三维轨道实验">' +
       '<div class="solar3d-lab"><header class="solar3d-lab__head"><div><span class="solar3d-kicker">SOLAR SYSTEM / ORBIT SIMULATOR</span>' +
