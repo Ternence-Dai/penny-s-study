@@ -29,7 +29,8 @@ test('each lesson section exposes recording, authorized upload, playback and loc
   assert.match(html, /data-human-audio-delete/);
   assert.match(html, /data-human-audio-speaker/);
   assert.match(html, /data-human-audio-rights/);
-  assert.match(html, /本人录制或已获授权的真人讲解录音/);
+  assert.match(html, /非 AI 合成的真人录音/);
+  assert.match(html, /拥有在本学习平台使用的权利/);
   assert.match(html, /真人讲解尚未录制/);
   assert.match(html, /当前浏览器设备/);
 });
