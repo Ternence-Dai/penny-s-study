@@ -606,7 +606,10 @@ const fs = require('node:fs');
       let parsed = null;
       try { parsed = raw ? JSON.parse(raw) : null; } catch (error) { parsed = { parseError: error.message }; }
       return {
-        modalTopic: modal?.querySelector('[data-skp-lesson]')?.dataset.skpLesson || null,
+        modalTopic: modal?.querySelector('.skp-full-lesson[data-skp-lesson]')?.dataset.skpLesson || null,
+        lessonTitle: modal?.querySelector('.skp-full-lesson h4')?.textContent || null,
+        modalProgressText: modal?.querySelector('[data-skp-lesson-progress-text]')?.textContent || null,
+        tocCompleted: modal?.querySelector('.skp-lesson-toc [data-skp-lesson-jump="0"]')?.className || null,
         firstValue: first?.value ?? null,
         firstChecked: first?.checked ?? null,
         firstCheckedAttribute: first?.hasAttribute('checked') ?? null,
