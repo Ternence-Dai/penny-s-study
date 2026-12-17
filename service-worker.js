@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'penny-study-shell-v105';
+const CACHE_NAME = 'penny-study-shell-v106';
 const APP_SHELL = [
   './',
   './index.html',
@@ -31,6 +31,7 @@ const APP_SHELL = [
   './assets/css/science-noaa-co2-case-v1.css?v=20261216-noaa-co2-v1',
   './assets/css/science-stoichiometry-lab-v1.css?v=20261216-stoichiometry-lab-v1',
   './assets/css/science-data-workbench-v1.css?v=20261215-data-workbench-v6',
+  './assets/css/science-research-workbench-v1.css?v=20261217-usgs-regression-v1',
   './assets/css/product-system.css?v=20261019-v8',
   './assets/css/workspace-v5.css?v=20261019-v5',
   './assets/css/practice-session-v9.css?v=20261019-v9',
@@ -77,6 +78,7 @@ const APP_SHELL = [
   './assets/js/science-visual-recall-v1.js?v=20261217-visual-recall-v2',
   './assets/js/science-learning-evidence-v1.js?v=20261217-learning-evidence-v1',
   './assets/js/science-investigation-notebook-v1.js?v=20261217-investigation-notebook-v1',
+  './assets/js/science-usgs-water-data-v1.js?v=20261217-usgs-regression-v1',
   './assets/js/science-knowledge-platform-v1.js?v=20261217-curriculum-24-v1',
   './assets/js/science-studio-shell-v1.js?v=20261217-immersive-studio-v2',
   './assets/js/science-human-audio-v1.js?v=20261217-human-audio-v1',
