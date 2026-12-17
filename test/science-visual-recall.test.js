@@ -48,3 +48,42 @@ test('review quality summary counts the latest per-topic self-ratings for the vi
     total:5,counts:{0:1,3:1,4:1,5:2}
   });
 });
+
+test('course recall panel mounts once, replaces duplicate legacy buttons and saves before bubbling the scheduler rating',()=>{
+  class Element {
+    constructor(tag){this.tagName=tag;this.className='';this.dataset={};this.children=[];this.listeners={};this.attributes={};this.parentNode=null;this.value='';this.textContent='';this.type='';}
+    append(...nodes){nodes.forEach(node=>{node.parentNode=this;this.children.push(node);});}
+    setAttribute(name,value){this.attributes[name]=String(value);}
+    addEventListener(name,handler){this.listeners[name]=handler;}
+    contains(node){return this.children.includes(node);}
+    remove(){if(this.parentNode){this.parentNode.children=this.parentNode.children.filter(child=>child!==this);this.parentNode=null;}}
+    get nextSibling(){return null;}
+    insertBefore(node,reference){node.parentNode=this;const index=reference?this.children.indexOf(reference):-1;if(index<0)this.children.push(node);else this.children.splice(index,0,node);}
+    closest(selector){if(selector==='[data-skp-review]'&&this.dataset.skpReview!==undefined)return this;return null;}
+    matches(selector){if(selector==='[data-recall-panel]')return this.dataset.recallPanel==='true';if(selector.startsWith('.'))return this.className.split(/\\s+/).includes(selector.slice(1));return false;}
+    querySelector(selector){for(const child of this.children){if(child.matches(selector))return child;const nested=child.querySelector(selector);if(nested)return nested;}return null;}
+    focus(){this.focused=true;}
+  }
+  const storage=new Map();
+  const window={localStorage:{getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value)}};
+  const document={createElement:tag=>new Element(tag)};
+  const sandbox={window,document,Date,JSON,Array,Object,String,Number,RegExp};
+  vm.runInNewContext(source,sandbox,{filename:'science-visual-recall-v1.js'});
+  const api=window.PennyScienceRecallPractice;
+  const root=new Element('div');
+  const anchor=new Element('div');anchor.className='dv-dynamic-lab';root.append(anchor);
+  const oldButtons=new Element('div');oldButtons.className='skp-review-buttons';root.append(oldButtons);
+  const panel=api.mount(root,{topicId:'mechanics',prompt:'How does motion work?',reference:'Position changes with time.'});
+  assert.ok(panel);
+  assert.equal(oldButtons.parentNode,null);
+  assert.equal(api.mount(root,{topicId:'mechanics',prompt:'ignored',reference:'ignored'}),null);
+  const answer=panel.querySelector('.pvr-answer');
+  const actions=panel.querySelector('.pvr-actions');
+  const good=actions.children.find(button=>button.dataset.skpReview==='4');
+  answer.value='Motion connects position, velocity and acceleration over time.';
+  let stopped=false;
+  actions.listeners.click({target:good,preventDefault(){},stopPropagation(){stopped=true;}});
+  assert.equal(stopped,false,'valid answers should bubble into the existing scheduled-review handler');
+  assert.equal(api.read()[0].topicId,'mechanics');
+  assert.equal(api.read()[0].quality,4);
+});
