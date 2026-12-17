@@ -14,7 +14,7 @@ const evidence=sandbox.window.PennyScienceEvidence;
 test('each introductory science topic has one evidence-linked formative check',()=>{
  const result=bank.validate();
  assert.equal(result.valid,true,result.errors.join(', '));
- assert.equal(result.count,16);
+ assert.equal(result.count,24);
  assert.equal(bank.items.length,evidence.entries.length);
  for(const entry of evidence.entries){
   const item=bank.get(entry.topicId);
