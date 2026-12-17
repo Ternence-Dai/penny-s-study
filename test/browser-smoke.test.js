@@ -232,6 +232,12 @@ test('news uses one fixed narrator and solar-system fallback remains interactive
     await page.locator('[data-solar3d-open]').click();
     await page.waitForFunction(() =>
       document.querySelector('[data-solar3d-status]')?.innerText.includes('2D 轨道兼容模式'));
+    const portal = await page.locator('[data-solar3d-overlay]').evaluate(node => ({
+      parentIsBody: node.parentElement === document.body,
+      visible: !node.hidden && node.getBoundingClientRect().width > 0,
+      clippedByCard: node.closest('.solar3d-launch-card') !== null
+    }));
+    assert.deepEqual(portal, { parentIsBody: true, visible: true, clippedByCard: false });
     assert.equal(await page.locator('[data-solar3d-planet]').count(), 8);
     await page.locator('[data-solar3d-planet="neptune"]').click();
     assert.match(await page.locator('[data-solar3d-selected-name]').innerText(), /海王星.*Neptune/);
