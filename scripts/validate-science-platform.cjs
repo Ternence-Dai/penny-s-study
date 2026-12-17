@@ -297,7 +297,9 @@ assert.ok(css.includes('.skp-portfolio-export-actions'),'portfolio must style JS
 const attachmentSandbox = {window:{}};
 vm.runInNewContext(attachmentSource,attachmentSandbox,{filename:'science-evidence-files-v1.js'});
 const attachmentApi = attachmentSandbox.window.PennyScienceEvidenceFiles;
-assert.equal(attachmentApi.version,'1.0.0');
+assert.equal(attachmentApi.version,'1.1.0');
+const attachmentTopicIds=['functions','statistics','calculus','mechanics','energy','circuits','reactions','electrochem','kinetics','cell','ecosystem','evolution','algorithms','ml','data-structures','climate','remote','hydrology','materials','systems','fuelcell','solar','stars','exoplanets'];
+assert.ok(attachmentTopicIds.every(topicId=>attachmentSource.includes("'"+topicId+"'")),'local evidence attachment store must recognize all 24 course topics');
 assert.ok(attachmentApi.limits.maxFileBytes===8*1024*1024 && attachmentApi.limits.maxFilesPerTopic===5,'evidence attachment limits must be enforced');
 assert.ok(js.includes('renderEvidenceFileManager') && js.includes('handleEvidenceFileUpload') && js.includes('handleEvidenceFileAction'),'lesson and portfolio views must expose local evidence attachment operations');
 assert.ok(css.includes('.skp-evidence-file-manager') && css.includes('.skp-evidence-file-row'),'local evidence attachment manager must have responsive styles');
