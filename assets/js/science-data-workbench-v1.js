@@ -1361,6 +1361,9 @@
     renderChart(content, analysis, rows);
     renderCorrelation(content, rows);
     renderRegression(content, analysis, rows);
+    if (root.PennyScienceTimeSeriesAnalysis && typeof root.PennyScienceTimeSeriesAnalysis.render === 'function') {
+      root.PennyScienceTimeSeriesAnalysis.render(content, dataset.headers, rows);
+    }
     renderQuality(content, analysis);
     renderPreview(content, rows);
   }
