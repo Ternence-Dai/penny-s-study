@@ -1143,10 +1143,16 @@ test('seven science exploration missions verify experiment targets and persist X
     );
 
     lab = await openLesson('biology', 'ecosystem');
+    assert.equal(await lab.locator('[data-quest-instrument-value]').innerText(), '1.00',
+      'live mission instrument must show the model output before the learner changes inputs');
     await setRange(lab, 'producerKj', 1000);
     await setRange(lab, 'efficiency1', 20);
     await setRange(lab, 'efficiency2', 20);
     await setRange(lab, 'efficiency3', 20);
+    assert.equal(await lab.locator('[data-quest-instrument-value]').innerText(), '8.00',
+      'live mission instrument must recompute when experiment sliders change');
+    assert.equal(await lab.locator('[data-quest-instrument]').getAttribute('data-state'), 'passed',
+      'live mission instrument must show the target state before verification');
     await lab.locator('[data-quest-verify]').click();
     await page.waitForFunction(() =>
       document.querySelector('[data-quest-topic="ecosystem"] [data-quest-status]')
