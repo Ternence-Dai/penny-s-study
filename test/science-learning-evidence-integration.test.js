@@ -32,6 +32,6 @@ test('PWA page references and service worker precaches the exact evidence assets
     assert.ok(worker.includes("'"+asset+"'"),'service worker must precache '+asset);
     assert.ok(validator.includes("'"+asset+"'"),'offline validator must require '+asset);
   }
-  assert.match(worker,/penny-study-shell-v104/);
+  assert.match(worker,/penny-study-shell-v105/);
   assert.match(validator,/cacheVersion >= 104/);
 });
