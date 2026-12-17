@@ -483,8 +483,69 @@ body.science-workbench-active[data-workspace="study"] .science-studio-v1 > .skp-
   }
 }
 
+
+/* Narrow desktop/tablet: keep the feature panel and the task queue readable. */
+@media (max-width: 980px) and (min-width: 761px) {
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1 > .skp-hero {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+  }
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1 #skp-daily-plan {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    max-height: none;
+  }
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1 #skp-subjects { grid-row: 3; }
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1 .studio-visual-atlas { grid-row: 4; }
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1 #skp-knowledge-graph { grid-row: 5; }
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1 #skp-review-queue,
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1 #skp-wrong-answer-review {
+    grid-row: 6;
+  }
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1 #skp-open-data-lab,
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1 #skp-research {
+    grid-row: 7;
+  }
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1 #skp-experiment-lab { grid-row: 8; }
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1 > .skp-section:has(.skp-source-grid) { grid-row: 9; }
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1 > .skp-integrity { grid-row: 10; }
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1 > .skp-footer { grid-row: 11; }
+}
+
 /* Mobile: restore a proper full-width canvas and the familiar bottom tab bar. */
 @media (max-width: 760px) {
+
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1 .studio-local-nav {
+    display: flex !important;
+    position: sticky;
+    top: 54px;
+    z-index: 32;
+    flex-wrap: nowrap;
+    gap: 7px;
+    width: 100%;
+    margin: 0;
+    padding: 8px;
+    overflow-x: auto;
+    border: 1px solid #2e526a;
+    border-radius: 12px;
+    background: rgba(7, 25, 42, .96);
+    box-shadow: 0 10px 24px rgba(2, 8, 23, .36);
+    scrollbar-width: thin;
+  }
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1 .studio-local-nav a {
+    flex: 0 0 auto;
+    min-height: 36px;
+    padding: 7px 10px;
+    border: 1px solid #31566b;
+    border-radius: 8px;
+    background: #102a3e;
+    color: #c2dbe8;
+    font-size: 10px;
+    font-weight: 760;
+    white-space: nowrap;
+  }
+
   body.science-workbench-active[data-workspace="study"] .app {
     display: flex !important;
     flex-direction: column;
