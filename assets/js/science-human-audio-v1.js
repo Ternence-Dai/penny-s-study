@@ -1,6 +1,6 @@
 /* Human-recorded narration for Penny Science Lab.
  * Audio is captured or supplied by the learner, stored in IndexedDB, and never
- * replaced with speechSynthesis. No audio is uploaded to a remote service.
+ * replaced with synthesized speech. No audio is uploaded to a remote service.
  */
 (function (root) {
   'use strict';
@@ -32,7 +32,7 @@
       '<strong>' + escapeHtml(heading || '本节讲解') + '</strong></div>' +
       '<span class="skp-human-audio__status" data-human-audio-status aria-live="polite">正在检查录音…</span></div>' +
       '<audio controls preload="none" hidden data-human-audio-player aria-label="真人讲解音频播放器"></audio>' +
-      '<div class="skp-human-audio__empty" data-human-audio-empty>暂无真人录音。录制或上传授权真人讲解后，即可在这里播放。</div>' +
+      '<div class="skp-human-audio__empty" data-human-audio-empty>真人讲解尚未录制。录制或上传授权真人讲解后，即可在这里播放。</div>' +
       '<div class="skp-human-audio__fields"><label>讲解者<input type="text" maxlength="60" autocomplete="name" placeholder="填写真人讲解者姓名" data-human-audio-speaker></label>' +
       '<label class="skp-human-audio__rights"><input type="checkbox" data-human-audio-rights><span>确认这是非 AI 合成的真人录音；本人录制或已获授权，并拥有在本学习平台使用的权利。</span></label></div>' +
       '<div class="skp-human-audio__actions"><button type="button" data-human-audio-start>● 开始真人录制</button>' +
