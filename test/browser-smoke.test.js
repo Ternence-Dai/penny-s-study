@@ -159,10 +159,37 @@ test('learning centre first screen renders its shell', async (t) => {
   try {
     assert.match(await page.title(), /Penny Science Lab|星赛通/);
     assert.match(await page.locator('h1').innerText(), /Penny Science Lab|星赛通/);
-    assert.equal(
-      await page.locator('h2').first().innerText(),
-      '星赛通 · 天文学习指挥台',
-    );
+    await page.waitForSelector('.science-knowledge-platform');
+    assert.match(await page.locator('.science-studio-v1 .skp-hero h2').innerText(), /科学.*亲手探索/s);
+    assert.equal(await page.locator('#skp-visual-atlas .studio-visual-card').count(), 8);
+    assert.equal(await page.locator('#tabbar > button, #tabbar > .unified-astronomy-group > .unified-astronomy-heading > button').count(), 3);
+    assert.equal(await page.locator('#tabbar .unified-astronomy-children [data-unified-astronomy-route]').count(), 6);
+    assert.equal(await page.evaluate(() => window.PennyScienceHub.isActive()), true);
+    assertClean(session);
+  } finally {
+    await context.close();
+  }
+});
+
+test('astronomy routes are grouped under one destination and remain reachable', async (t) => {
+  const session = await openWorkbench(t);
+  if (!session) return;
+  const { context, page } = session;
+  try {
+    await page.waitForSelector('.science-knowledge-platform');
+    await page.locator('#tabbar [data-tab="home"]').click();
+    await page.waitForSelector('.astronomy-classroom');
+    const routes = ['learn','practice','exam','wrong','ai','news'];
+    for (const route of routes) {
+      const button = page.locator('#tabbar [data-unified-astronomy-route="' + route + '"]');
+      assert.equal(await button.count(), 1, route + ' must have one nested astronomy destination');
+      await button.click();
+      await page.waitForFunction(expected => window.state && window.state.page === expected, route);
+      assert.equal(await page.locator('#tabbar [data-tab="home"].active').count(), 1,
+        route + ' must remain visually grouped under Astronomy Focus');
+    }
+    assert.equal(await page.locator('#tabbar > button, #tabbar > .unified-astronomy-group > .unified-astronomy-heading > button').count(), 3);
+    assert.equal(await page.locator('#view .unified-context-nav button').count(), 6);
     assertClean(session);
   } finally {
     await context.close();
@@ -174,6 +201,8 @@ test('question bank evidence panel renders its review counts', async (t) => {
   if (!session) return;
   const { context, page } = session;
   try {
+    await page.locator('#tabbar [data-tab="home"]').click();
+    await page.waitForSelector('.astronomy-classroom');
     await page.waitForFunction(
       () =>
         document.querySelector('main') &&
@@ -195,6 +224,8 @@ test('NASA exoplanet panel is mounted without loading data', async (t) => {
   if (!session) return;
   const { context, page } = session;
   try {
+    await page.locator('#tabbar [data-tab="home"]').click();
+    await page.waitForSelector('.astronomy-classroom');
     assert.equal(
       await page.locator('#nasaExoplanetExplorer').count(),
       1,
@@ -318,6 +349,12 @@ test('all eight science categories open substantial local lessons', async (t) =>
         const lesson = page.locator('.skp-modal .skp-full-lesson[data-skp-lesson="' + topicId + '"]');
         await lesson.waitFor();
         assert.equal(await lesson.locator('.skp-lesson-section').count(), 3, topicId+' course sections');
+        assert.equal(await lesson.locator('.skp-human-audio').count(), 3,
+          topicId+' must provide one human-voice player/recorder for each lesson section');
+        assert.equal(await lesson.locator('[data-human-audio-rights]').count(), 3,
+          topicId+' human recordings must require rights confirmation');
+        assert.equal(await lesson.locator('[data-human-audio-upload]').count(), 3,
+          topicId+' must support uploading a licensed human recording for every section');
         assert.equal(await lesson.locator('.skp-lesson-reading').count(), 3, topicId+' must keep all three section explanations available');
         assert.equal(await lesson.locator('.skp-lesson-reading[open]').count(), 0, topicId+' should open in visual-first mode');
         assert.ok(await lesson.locator('.skp-lesson-objectives li').count() >= 3);
