@@ -139,7 +139,7 @@
     const q=clamp(v.heat,0,1200),w=clamp(v.work,0,1000),du=q-w;
     const body='<rect class="dv-system" x="265" y="84" width="230" height="150" rx="22"/>'+
       '<path class="dv-flow dv-flow--heat" d="M52 158H255" stroke-width="'+(3+q/120)+'"/>'+
-      '<path class="dv-flow dv-flow--work" d="M505 158H710" stroke-width="'+(3+w/110)+'"/'+
+      '<path class="dv-flow dv-flow--work" d="M505 158H710" stroke-width="'+(3+w/110)+'"/>'+
       '<path class="dv-guide" d="M260 60V255 M500 60V255"/>'+
       '<g class="dv-label"><text x="150" y="118" text-anchor="middle">Q = '+fmt(q,0)+' kJ</text><text x="150" y="205" text-anchor="middle">热量输入</text><text x="380" y="142" text-anchor="middle">系统</text><text x="380" y="171" text-anchor="middle">ΔU = Q − W</text><text x="380" y="207" text-anchor="middle">'+fmt(du,0)+' kJ</text><text x="610" y="118" text-anchor="middle">W = '+fmt(w,0)+' kJ</text><text x="610" y="205" text-anchor="middle">对外做功</text></g>';
     return {svg:svgBase('热量与功的能量流',body),
