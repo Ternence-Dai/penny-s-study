@@ -1409,7 +1409,7 @@
         topicName:(topicIndex.get(record.topicId)||{}).name||null
       })),
       attachmentManifest,
-      restorationNote:'本 ZIP 包含学习成果 JSON、主动回忆答案与所有列出的原始附件。附件路径位于 attachments/；导入前请核对文件清单。该文件不包含登录凭据或云端同步状态。'
+      restorationNote:'本 ZIP 包含学习成果 JSON、主动回忆答案、模型探究参数快照与解释，以及所有列出的原始附件。附件路径位于 attachments/；导入前请核对文件清单。该文件不包含登录凭据或云端同步状态。'
     };
     archiveEntries.unshift({
       name:'backup.json',
