@@ -42,7 +42,7 @@ test('portfolio and full ZIP exports preserve learner-written active recall resp
   const backupEnd=platformJs.indexOf('function renderTopicLesson',backupStart);
   const backup=platformJs.slice(backupStart,backupEnd);
   assert.match(portfolio,/const recallResponses = window\.PennyScienceRecallPractice/);
-  assert.match(portfolio,/if \(!records\.length && !recallResponses\.length\) return false/);
+  assert.match(portfolio,/if \(!records\.length && !recallResponses\.length && !investigationRecords\.length\) return false/);
   assert.match(portfolio,/recallResponseCount:recallResponses\.length/);
   assert.match(backup,/const recallResponses=window\.PennyScienceRecallPractice/);
   assert.match(backup,/recallResponseCount:recallResponses\.length/);
