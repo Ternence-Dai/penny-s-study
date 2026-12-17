@@ -30,7 +30,7 @@ const checks = [
   ['desktop-only shell is scoped to the active science workspace', workbenchCss.includes('body.science-workbench-active[data-workspace="study"]')],
   ['mobile keeps a bottom navigation and a single-column learning canvas', /@media\s*\(max-width:\s*760px\)[\s\S]*?position:\s*fixed[\s\S]*?bottom:\s*0[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)/.test(workbenchCss)],
   ['mobile restores the in-page section navigator', workbenchCss.includes('.studio-local-nav') && workbenchCss.includes('display: flex !important;') && workbenchCss.includes('overflow-x: auto;')],
-  ['tablet layout stacks the feature and task queue before subject exploration', /@media\\s*\\(max-width:\\s*980px\\) and \\(min-width:\\s*761px\\)[\\s\\S]*?#skp-daily-plan\\s*\\{[^}]*grid-row:\\s*2/s.test(workbenchCss) && /#skp-subjects\\s*\\{\\s*grid-row:\\s*3/s.test(workbenchCss)],
+  ['tablet layout stacks the feature and task queue before subject exploration', workbenchCss.includes('@media (max-width: 980px) and (min-width: 761px)') && workbenchCss.includes('#skp-daily-plan {\n    grid-column: 1 / -1;\n    grid-row: 2;') && workbenchCss.includes('#skp-subjects { grid-row: 3; }')],
   ['workbench runtime toggles layout state without replacing app routes', workbenchJs.includes("classList.toggle('science-workbench-active', scienceActive)") && workbenchJs.includes('PennyScienceStudio.decorate')]
 ];
 
