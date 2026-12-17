@@ -610,6 +610,7 @@
     evaluate: evaluate,
     verify: verify,
     getProgress: getProgress,
+    instrumentReading: instrumentReading,
     render: render,
     mount: mount
   });
