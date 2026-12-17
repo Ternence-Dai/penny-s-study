@@ -59,3 +59,8 @@ test('exports use strict recall reads so corrupted or unavailable answers are no
   assert.match(portfolio,/PennyScienceRecallPractice\.readStrict\(\)/);
   assert.match(backup,/PennyScienceRecallPractice\.readStrict\(\)/);
 });
+
+test('backup completion reports the number of saved recall answers',()=>{
+  assert.match(platformJs,/return \{recordCount:records\.length,recallResponseCount:recallResponses\.length/);
+  assert.match(platformJs,/result\.recallResponseCount\+' 条主动回忆答案/);
+});
