@@ -1227,6 +1227,11 @@ const fs = require('node:fs');
         mode: 'practice', total: 1, correct: 1, sessionId: 'peer-tab-session', time: Date.now()
       }])));
       await staleTab.waitForFunction(() => window.storageRecoveryRequired === true);
+      // The legacy primary-ledger warning belongs to the Astronomy Focus workspace.
+      // The app now boots into Science Exploration, so route there before asserting
+      // the legacy warning surface remains visible and its write guard is enforced.
+      await staleTab.locator('#tabbar [data-tab="home"]').click();
+      await staleTab.waitForSelector('#view .w9-storage-recovery', { state: 'visible', timeout: 10000 });
       const conflictState = await staleTab.evaluate(() => {
         const prefsBefore = localStorage.getItem('a_prefs_v6');
         const blocked = window.Store.savePrefs({ speed: 1.3, volume: 0.8, pitch: 1.1, aiModel: 'general' });
