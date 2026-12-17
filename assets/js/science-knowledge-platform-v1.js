@@ -1479,6 +1479,65 @@
       '</article>';
   }
 
+  function buildTopicLearningEvidence(topicId) {
+    const topic=allTopics().find(item=>item.id===topicId);
+    if(!topic)throw new Error('学习证据主题不存在。');
+    const lesson=LESSONS&&LESSONS.get(topicId);
+    const totalSections=lesson&&Array.isArray(lesson.sections)?lesson.sections.length:0;
+    const sectionProgress=LESSON_PROGRESS
+      ? LESSON_PROGRESS.get(topicId,totalSections)
+      : {completedSections:[],locked:true};
+    let quizRows=[];
+    let quizLocked=stateStorageLocked;
+    try{
+      quizRows=readTopicQuizAttempts().filter(row=>row.topicId===topicId);
+      quizLocked=quizLocked||stateStorageLocked;
+    }catch(_){quizLocked=true;}
+    const quizBank=PRACTICE&&PRACTICE.get(topicId);
+    const questions=quizBank&&Array.isArray(quizBank.questions)?quizBank.questions:[];
+    const latestByQuestion=new Map();
+    quizRows.forEach(row=>latestByQuestion.set(row.questionId,row));
+    const latestAttempts=Array.from(latestByQuestion.values());
+    let recall=null;
+    let recallLocked=false;
+    try{
+      const rows=window.PennyScienceRecallPractice
+        ? window.PennyScienceRecallPractice.readStrict() : [];
+      recall=rows.find(row=>row.topicId===topicId)||null;
+    }catch(_){recallLocked=true;}
+    let artifact=null;
+    let artifactLocked=stateStorageLocked;
+    try{
+      artifact=getLearningArtifact(topicId);
+      artifactLocked=artifactLocked||stateStorageLocked;
+    }catch(_){artifactLocked=true;}
+    const experimentStore=readExperimentStore();
+    const experimentCount=experimentStore.items.filter(item=>item.subjectId===topic.subjectId).length;
+    const reviewRows=readTopicReviews(topicId);
+    const lastReview=reviewRows.length?reviewRows[reviewRows.length-1]:null;
+    const source=EVIDENCE&&EVIDENCE.get(topicId);
+    return {
+      topicId:topic.id,topicName:topic.name,subjectName:topic.subjectName,
+      sections:{
+        completed:sectionProgress.completedSections.length,total:totalSections,
+        locked:sectionProgress.locked===true,updatedAt:sectionProgress.updatedAt
+      },
+      quiz:{
+        answered:latestAttempts.length,total:questions.length,
+        correct:latestAttempts.filter(row=>row.correct).length,
+        attempts:quizRows.length,locked:quizLocked
+      },
+      recall:{quality:recall?recall.quality:null,at:recall?recall.at:null,locked:recallLocked},
+      artifact:{
+        status:artifactLocked?'locked':artifact?(artifact.status==='submitted'?'submitted':'draft'):'missing',
+        updatedAt:artifact?artifact.updatedAt:null,locked:artifactLocked
+      },
+      experiments:{count:experimentCount,locked:experimentStore.locked},
+      review:{count:reviewRows.length,dueAt:lastReview?lastReview.dueAt:null},
+      source:{registered:!!source,checkedAt:source&&source.sourceCheckedAt||null,pending:true}
+    };
+  }
+
   function showTopic(id) {
     const focusReturnTarget = document.activeElement;
     const topic = allTopics().find(item => item.id === id);
@@ -1495,6 +1554,8 @@
       : '尚无复习记录；完成主动回忆后建立个人复习计划。';
     const lessonUi=renderTopicLesson(id);
     const quizUi=renderTopicQuiz(id);
+    const learningEvidenceUi=window.PennyScienceLearningEvidence
+      ? window.PennyScienceLearningEvidence.render(buildTopicLearningEvidence(id)) : '';
     const evidence = EVIDENCE && EVIDENCE.get(id);
     const evidenceUi = evidence
       ? '<aside class="skp-topic-evidence" aria-label="主题来源和审核状态"><div class="skp-topic-evidence-heading"><b>学习目标与知识来源</b><span class="skp-evidence-pending">待人工审核</span></div>'+
@@ -1513,7 +1574,7 @@
     }).join('')+'</div></div>':'';
     const modal = document.createElement('div');
     modal.className = 'skp-modal-backdrop';
-    modal.innerHTML = '<section class="skp-modal" role="dialog" aria-modal="true" aria-labelledby="skp-modal-title"><button class="skp-modal-close" type="button" data-skp-close aria-label="关闭">×</button><span class="skp-eyebrow">'+escapeHtml(subject.name)+' / '+escapeHtml(topic.level)+'</span><h3 id="skp-modal-title">'+escapeHtml(topic.name)+'</h3><p class="skp-modal-question">'+escapeHtml(topic.question)+'</p><details class="skp-topic-brief"><summary>主题背景 · 展开文字介绍</summary><div class="skp-modal-body">'+escapeHtml(topic.body)+'</div></details>'+lessonUi+quizUi+evidenceUi+relatedHtml+reviewUi+'<div class="skp-modal-actions"><button type="button" class="skp-secondary" data-skp-close>稍后学习</button><button type="button" class="skp-primary" data-skp-complete="'+escapeHtml(id)+'">'+(done?'取消完成标记':'标记已学完')+'</button></div><small>学习完成标记仅表示你主动记录了本主题，不代表通过考试或获得知识认证。</small></section>';
+    modal.innerHTML = '<section class="skp-modal" role="dialog" aria-modal="true" aria-labelledby="skp-modal-title"><button class="skp-modal-close" type="button" data-skp-close aria-label="关闭">×</button><span class="skp-eyebrow">'+escapeHtml(subject.name)+' / '+escapeHtml(topic.level)+'</span><h3 id="skp-modal-title">'+escapeHtml(topic.name)+'</h3><p class="skp-modal-question">'+escapeHtml(topic.question)+'</p><details class="skp-topic-brief"><summary>主题背景 · 展开文字介绍</summary><div class="skp-modal-body">'+escapeHtml(topic.body)+'</div></details>'+lessonUi+quizUi+learningEvidenceUi+evidenceUi+relatedHtml+reviewUi+'<div class="skp-modal-actions"><button type="button" class="skp-secondary" data-skp-close>稍后学习</button><button type="button" class="skp-primary" data-skp-complete="'+escapeHtml(id)+'">'+(done?'取消完成标记':'标记已学完')+'</button></div><small>学习完成标记仅表示你主动记录了本主题，不代表通过考试或获得知识认证。</small></section>';
     document.body.appendChild(modal);
     if (window.PennyScienceHumanAudio && typeof window.PennyScienceHumanAudio.mount === 'function') window.PennyScienceHumanAudio.mount(modal);
     if (VISUAL_LESSONS && typeof VISUAL_LESSONS.mount === 'function') VISUAL_LESSONS.mount(modal);
