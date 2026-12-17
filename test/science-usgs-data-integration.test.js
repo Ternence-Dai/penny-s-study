@@ -15,7 +15,9 @@ test('USGS source uses modern OGC v1 and is connected to the live open-data lab 
   assert.match(platform,/USGS_WATER\.buildRequest/);
   assert.match(platform,/value="usgs"/);
   assert.match(platform,/source==='usgs'/);
-  assert.match(workbench,/source === 'usgs'/);
+  assert.match(workbench,/'usgs'/);
+  assert.match(workbench,/PROVENANCE_HOSTS/);
+  assert.match(workbench,/linearRegression,/);
   assert.doesNotMatch(platform,/waterservices\.usgs\.gov/);
 });
 
