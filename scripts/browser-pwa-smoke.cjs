@@ -597,6 +597,51 @@ const fs = require('node:fs');
     if (!(await courseProgress.innerText()).includes('1 / 3 节已学习')) {
       throw new Error('Course card did not restore the saved chapter progress after re-entering the subject');
     }
+    const detailDesktopLayout = await page.locator('.skp-subject-detail').evaluate(node => {
+      const detail = node.getBoundingClientRect();
+      const view = document.querySelector('#view').getBoundingClientRect();
+      const subjects = document.querySelector('#skp-subjects').getBoundingClientRect();
+      const visualAtlas = document.querySelector('#skp-visual-atlas').getBoundingClientRect();
+      const grid = node.querySelector('.skp-topic-grid');
+      return {
+        width: detail.width,
+        viewWidth: view.width,
+        subjectBottom: subjects.bottom,
+        detailTop: detail.top,
+        detailBottom: detail.bottom,
+        visualAtlasTop: visualAtlas.top,
+        gridColumns: getComputedStyle(grid).gridTemplateColumns.split(' ').length
+      };
+    });
+    if (detailDesktopLayout.width < detailDesktopLayout.viewWidth * 0.9 ||
+        detailDesktopLayout.gridColumns !== 2 ||
+        detailDesktopLayout.detailTop < detailDesktopLayout.subjectBottom - 2 ||
+        detailDesktopLayout.visualAtlasTop < detailDesktopLayout.detailBottom - 2) {
+      throw new Error('Selected subject inspector is not a full-width section between the subject atlas and visual lessons: ' + JSON.stringify(detailDesktopLayout));
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    const detailMobileLayout = await page.locator('.skp-subject-detail').evaluate(node => {
+      const detail = node.getBoundingClientRect();
+      const grid = node.querySelector('.skp-topic-grid');
+      const button = node.querySelector('[data-skp-topic="mechanics"]');
+      const buttonRect = button.getBoundingClientRect();
+      return {
+        viewport: innerWidth,
+        documentWidth: document.documentElement.scrollWidth,
+        detailWidth: detail.width,
+        gridColumns: getComputedStyle(grid).gridTemplateColumns.split(' ').length,
+        buttonWidth: buttonRect.width,
+        buttonHeight: buttonRect.height
+      };
+    });
+    if (detailMobileLayout.documentWidth > detailMobileLayout.viewport + 2 ||
+        detailMobileLayout.gridColumns !== 1 ||
+        detailMobileLayout.detailWidth > detailMobileLayout.viewport ||
+        detailMobileLayout.buttonWidth < 132 ||
+        detailMobileLayout.buttonHeight > 64) {
+      throw new Error('Mobile subject inspector is clipped or its course action is compressed: ' + JSON.stringify(detailMobileLayout));
+    }
+    await page.setViewportSize({ width: 1365, height: 900 });
     const mechanicsEntry = page.locator('.skp-subject-detail [data-skp-topic="mechanics"]');
     await mechanicsEntry.evaluate(node => node.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }));
     const mechanicsEntryHitTest = await mechanicsEntry.evaluate(node => {
