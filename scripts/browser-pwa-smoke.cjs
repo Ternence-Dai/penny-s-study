@@ -638,7 +638,7 @@ const fs = require('node:fs');
         api: window.PennyScienceLessonProgress?.get('mechanics', 3) || null
       };
     });
-    if (!reopenedProgressState.firstChecked) {
+    if (reopenedProgressState.modalTopic !== 'mechanics' || !reopenedProgressState.firstChecked) {
       throw new Error('Lesson did not restore the completed section when reopened: ' + JSON.stringify(reopenedProgressState));
     }
     await page.setViewportSize({ width: 390, height: 844 });
