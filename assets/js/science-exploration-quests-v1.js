@@ -312,7 +312,7 @@
   }
 
   root.PennyScienceExplorationQuests = Object.freeze({
-    version: '1.0.0',
+    version: '1.1.0',
     storeKey: STORE_KEY,
     pointsPerQuest: POINTS_PER_QUEST,
     missions: MISSIONS,
