@@ -214,6 +214,7 @@
       alpha: false,
       powerPreference: 'low-power'
     });
+    session.renderer=renderer;
     renderer.setPixelRatio(Math.min(root.devicePixelRatio || 1, root.matchMedia && root.matchMedia('(max-width: 680px)').matches ? 1.15 : 1.5));
     renderer.setSize(width, height, false);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -335,14 +336,12 @@
       if (!session.paused) animate();
     };
     const onSpeed = () => { session.speed = Number(controls.speed.value)||10; };
-    const onOrbits = () => orbitLines.forEach(line => { line.visible = controls.orbits.checked; });
     const onZoomIn = () => { cameraState.radius=Math.max(20,cameraState.radius*0.85); aimCamera(); };
     const onZoomOut = () => { cameraState.radius=Math.min(72,cameraState.radius*1.16); aimCamera(); };
     const onResetCamera = () => { cameraState.theta=0.74;cameraState.phi=1.12;cameraState.radius=36;aimCamera(); };
     const onReset = () => { session.days=0; updateTime(overlay,session); render(); };
     controls.toggle.addEventListener('click',onToggle);
     controls.speed.addEventListener('change',onSpeed);
-    controls.orbits.addEventListener('change',onOrbits);
     controls.zoomIn.addEventListener('click',onZoomIn);
     controls.zoomOut.addEventListener('click',onZoomOut);
     controls.resetCamera.addEventListener('click',onResetCamera);
@@ -364,17 +363,19 @@
     session.planetMeshes=planetMeshes;
     session.orbitLines=orbitLines;
     session.mode='3d';
-    const resizeObserver = new ResizeObserver(() => {
-      if (!stage.isConnected || session.disposed) return;
-      const rect=stage.getBoundingClientRect();
-      if (rect.width<10||rect.height<10) return;
-      renderer.setSize(rect.width,rect.height,false);
-      camera.aspect=rect.width/rect.height;
-      camera.updateProjectionMatrix();
-      render();
-    });
-    resizeObserver.observe(stage);
-    session.resizeObserver=resizeObserver;
+    if (typeof ResizeObserver === 'function') {
+      const resizeObserver = new ResizeObserver(() => {
+        if (!stage.isConnected || session.disposed) return;
+        const rect=stage.getBoundingClientRect();
+        if (rect.width<10||rect.height<10) return;
+        renderer.setSize(rect.width,rect.height,false);
+        camera.aspect=rect.width/rect.height;
+        camera.updateProjectionMatrix();
+        render();
+      });
+      resizeObserver.observe(stage);
+      session.resizeObserver=resizeObserver;
+    }
 
     function render() {
       if (session.disposed || !overlay.isConnected || overlay.hidden) return;
@@ -454,6 +455,10 @@
     } catch (error) {
       if (session.disposed) return;
       try {
+        if(session.renderer){
+          try{session.renderer.dispose();session.renderer.forceContextLoss();}catch(_){}
+          session.renderer=null;
+        }
         const webglCanvas=overlay.querySelector('[data-solar3d-canvas]');
         const canvas=overlay.querySelector('[data-solar3d-fallback-canvas]');
         if(webglCanvas)webglCanvas.hidden=true;
