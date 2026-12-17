@@ -404,3 +404,19 @@
 @media(prefers-reduced-motion:reduce){
   .pdw-action{transition:none}
 }
+
+@keyframes pdw-observatory-orbit{
+  from{transform:rotate(-32deg)}
+  to{transform:rotate(328deg)}
+}
+@keyframes pdw-observatory-pulse{
+  0%,100%{opacity:1;box-shadow:0 0 0 4px rgba(103,242,220,.11),0 0 13px rgba(103,242,220,.55)}
+  50%{opacity:.72;box-shadow:0 0 0 7px rgba(103,242,220,.035),0 0 20px rgba(103,242,220,.78)}
+}
+.pdw-observatory-emblem__orbit{animation:pdw-observatory-orbit 34s linear infinite}
+.pdw-observatory-header .pdw-kicker i{animation:pdw-observatory-pulse 3.6s ease-in-out infinite}
+.pdw-ts-panel:hover{border-color:rgba(102,225,213,.48);box-shadow:0 18px 58px rgba(0,0,0,.22),inset 0 1px rgba(226,255,255,.05),0 0 42px rgba(37,180,183,.075)}
+@media(prefers-reduced-motion:reduce){
+  .pdw-observatory-emblem__orbit,.pdw-observatory-header .pdw-kicker i{animation:none}
+  .pdw-action,.pdw-ts-panel{transition:none}
+}
