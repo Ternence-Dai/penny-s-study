@@ -759,7 +759,7 @@ const fs = require('node:fs');
       throw new Error('Mobile subject inspector is clipped or its course action is compressed: ' + JSON.stringify(detailMobileLayout));
     }
     await page.setViewportSize({ width: 1365, height: 900 });
-    const mechanicsEntry = page.locator('.skp-subject-detail [data-skp-topic="mechanics"]');
+    const mechanicsEntry = page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="mechanics"]');
     await mechanicsEntry.evaluate(node => node.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }));
     const mechanicsEntryHitTest = await mechanicsEntry.evaluate(node => {
       const rect = node.getBoundingClientRect();
