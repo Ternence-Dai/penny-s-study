@@ -558,7 +558,15 @@
         if(!session.paused)session.raf=root.requestAnimationFrame(run);
         text(overlay.querySelector('[data-solar3d-status]'),'当前设备使用 2D 轨道兼容模式；所有行星与时间控制仍可使用。');
       } catch (fallbackError) {
-        text(overlay.querySelector('[data-solar3d-status]'),'3D 与 2D 画布均不可用；可使用右侧行星清单查看轨道数据。');
+        const details = [
+          '3D 与 2D 画布均不可用',
+          'Three.js：' + String(error && error.message || error || '未知错误'),
+          'Canvas：' + String(fallbackError && fallbackError.message || fallbackError || '未知错误')
+        ].join('；');
+        text(overlay.querySelector('[data-solar3d-status]'),details);
+        if (root.console && typeof root.console.error === 'function') {
+          root.console.error('[PennySolarSystem3D] renderer and fallback initialization failed',error,fallbackError);
+        }
       }
     }
   }
