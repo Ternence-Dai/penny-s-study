@@ -35,6 +35,10 @@ const fs = require('node:fs');
         !workerSource.includes("unified-science-workspace-v1.css?v=20261217-unified-shell-v1") ||
         !workerSource.includes("science-human-audio-v1.js?v=20261217-human-audio-v1") ||
         !workerSource.includes("science-human-audio-v1.css?v=20261217-human-audio-v1") ||
+        !workerSource.includes("science-news-brief-v1.js?v=20261217-news-brief-v1") ||
+        !workerSource.includes("science-news-brief-v1.css?v=20261217-news-brief-v1") ||
+        !workerSource.includes("science-solar-system-3d-v1.js?v=20261217-solar-system-3d-v1") ||
+        !workerSource.includes("science-solar-system-3d-v1.css?v=20261217-solar-system-3d-v1") ||
         workerSource.includes("product-system-v9.css")) {
       throw new Error('PWA shell does not version and precache the new astronomy classroom interface');
     }
@@ -107,7 +111,87 @@ const fs = require('node:fs');
     await page.setViewportSize({ width: 1365, height: 900 });
     await page.locator('#tabbar [data-tab="home"]').click();
     await page.waitForSelector('.astronomy-classroom');
+    await page.locator('#tabbar [data-unified-astronomy-route="news"]').click();
+    await page.waitForSelector('.science-news-page .science-news-player');
+    const newsBriefSummary = await page.evaluate(() => ({
+      title: document.querySelector('.science-news-header h2')?.textContent,
+      stories: document.querySelectorAll('.science-news-card').length,
+      players: document.querySelectorAll('[data-news-digest-player]').length,
+      sourceLinks: document.querySelectorAll('.science-news-card a[href^="https://"]').length,
+      voice: window.PennyScienceNewsBrief && window.PennyScienceNewsBrief.narrator.name,
+      readerPanel: !!document.querySelector('#readerPanel'),
+      recorder: !!document.querySelector('[data-human-audio-start]')
+    }));
+    if (newsBriefSummary.players !== 1 || newsBriefSummary.stories !== 3 ||
+        newsBriefSummary.sourceLinks !== 3 || newsBriefSummary.readerPanel || newsBriefSummary.recorder ||
+        newsBriefSummary.voice !== 'Jianguo - Smooth & Measured') {
+      throw new Error('News must use a single fixed narrator and source-linked articles without a recording gate: ' +
+        JSON.stringify(newsBriefSummary));
+    }
+    await page.locator('#tabbar [data-tab="home"]').click();
+    await page.waitForSelector('.solar3d-launch-card');
+    await page.waitForFunction(() => {
+      const button = document.querySelector('.solar3d-launch-card [data-solar3d-open]');
+      return button && button.dataset.solar3dBound === 'true';
+    }, null, { timeout: 5000 });
+    await page.locator('.solar3d-launch-card [data-solar3d-open]').click();
+    const solarLaunchState = await page.evaluate(() => {
+      const button = document.querySelector('.solar3d-launch-card [data-solar3d-open]');
+      const overlays = Array.from(document.querySelectorAll('[data-solar3d-overlay]'));
+      return {
+        api: typeof window.PennySolarSystem3D?.open,
+        bound: button?.dataset.solar3dBound || null,
+        overlayCount: overlays.length,
+        overlays: overlays.map(node => ({
+          hidden: node.hidden,
+          parent: node.parentElement && node.parentElement.tagName,
+          parentIsBody: node.parentElement === document.body,
+          status: node.querySelector('[data-solar3d-status]')?.textContent
+        }))
+      };
+    });
+    if (solarLaunchState.api !== 'function' || !solarLaunchState.bound ||
+        !solarLaunchState.overlays.some(row => !row.hidden && row.parentIsBody)) {
+      throw new Error('Solar system launch action did not open its body-level modal: ' +
+        JSON.stringify(solarLaunchState));
+    }
+    await page.waitForFunction(() => {
+      const status = Array.from(document.querySelectorAll('[data-solar3d-status]'))
+        .find(node => !node.closest('[hidden]'))?.innerText || '';
+      return status.includes('3D 场景已就绪') ||
+        status.includes('2D 轨道兼容模式') ||
+        status.includes('3D 与 2D 画布均不可用') ||
+        status.includes('实验启动失败');
+    }, null, { timeout: 20000 });
+    const sceneStatus = await page.locator('[data-solar3d-overlay]:not([hidden]) [data-solar3d-status]').innerText();
+    if (sceneStatus.includes('3D 与 2D 画布均不可用') || sceneStatus.includes('实验启动失败')) {
+      throw new Error('Solar system renderer initialization failed: ' + sceneStatus);
+    }
+    const solarLab = await page.evaluate(() => {
+      const modal=document.querySelector('[data-solar3d-overlay]:not([hidden])');
+      return {
+        modalCount: document.querySelectorAll('[data-solar3d-overlay]:not([hidden])').length,
+        planets: modal ? modal.querySelectorAll('[data-solar3d-planet]').length : 0,
+        selected: modal?.querySelector('[data-solar3d-selected-name]')?.textContent,
+        canvas: !!modal?.querySelector('.solar3d-stage canvas'),
+        model: window.PennySolarSystem3D && window.PennySolarSystem3D.planets.length
+      };
+    });
+    if (solarLab.modalCount !== 1 || solarLab.planets !== 8 || solarLab.model !== 8 || !solarLab.canvas ||
+        !solarLab.selected.includes('地球')) {
+      throw new Error('Solar system experiment did not mount its eight-planet model: ' + JSON.stringify(solarLab));
+    }
+    const solarPortal = await page.locator('[data-solar3d-overlay]:not([hidden])').evaluate(node => ({
+      parentIsBody: node.parentElement === document.body,
+      visible: !node.hidden && node.getBoundingClientRect().width > 0,
+      clipped: !!node.closest('.solar3d-launch-card')
+    }));
+    if (!solarPortal.parentIsBody || !solarPortal.visible || solarPortal.clipped) {
+      throw new Error('Solar system dialog is clipped by the launch card: ' + JSON.stringify(solarPortal));
+    }
+    await page.locator('[data-solar3d-overlay]:not([hidden]) [data-solar3d-close]').click();
     await page.setViewportSize({ width: 1920, height: 1080 });
+
     const desktopShell = await page.evaluate(() => {
       const rect = selector => {
         const node = document.querySelector(selector);

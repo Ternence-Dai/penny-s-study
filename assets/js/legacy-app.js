@@ -2472,256 +2472,48 @@ document.addEventListener('input', function(e){
 });
 
 /* ==========================================
-   读报器（优化音量与风格）
+   读报器兼容层：转发到固定的本期播报音轨
    ========================================== */
 var Reader = {
-  synth: window.speechSynthesis,
-  utterance: null,
-  sentences: [],
-  idx: 0,
-  playing: false,
-  speed: 1,
-  volume: 1,
-  pitch: 1.05,
-  current: null,
-  voices: [],
-  chineseVoices: [],
-  bestVoice: null,
-
-  init: function(){
-    var self = this;
-    if (!this.synth){ console.warn('浏览器不支持语音合成'); return; }
-    var prefs = Store.getPrefs();
-    this.speed = prefs.speed || 1;
-    this.volume = prefs.volume || 1;
-    this.pitch = prefs.pitch || 1.05;
-
-    var loadVoices = function(){
-      self.voices = self.synth.getVoices();
-      self.pickBestVoice();
-      // 更新 UI
-      var sp = $('#rSpeed'); if (sp) sp.value = self.speed;
-      var sv = $('#rSpeedVal'); if (sv) sv.textContent = self.speed.toFixed(1) + 'x';
-      var vp = $('#rVol'); if (vp) vp.value = self.volume;
-      var vv = $('#rVolVal'); if (vv) vv.textContent = Math.round(self.volume * 100) + '%';
-      var pp = $('#rPitch'); if (pp) pp.value = self.pitch;
-      var pv = $('#rPitchVal'); if (pv) pv.textContent = self.pitch.toFixed(2);
-    };
-    loadVoices();
-    if (this.synth.onvoiceschanged !== undefined){
-      this.synth.onvoiceschanged = loadVoices;
-    }
+  init: function () {},
+  read: function () {
+    return window.PennyScienceNewsBrief
+      ? window.PennyScienceNewsBrief.playIssue()
+      : false;
   },
-
-  pickBestVoice: function(){
-    var zh = this.voices.filter(function(v){
-      return v.lang && (v.lang.indexOf('zh') === 0 || v.lang.indexOf('cmn') === 0 || v.lang.indexOf('Chinese') >= 0);
-    });
-    this.chineseVoices = zh;
-    // 优先级：自然语音 > 云端 > 普通
-    var priority = [
-      /Microsoft\s*(Xiaoxiao|Yunxi|Yunyang|Xiaoyi)/i,
-      /Google\s*普通话/i,
-      /Ting-?Ting|Tingting/i,
-      /Mei-?Jia|Meijia/i,
-      /Sin-?ji/i,
-      /Yaoyao/i,
-      /Xiaoxiao|Yunxi|Yunyang/i,
-      /zh-CN/i,
-      /zh/i
-    ];
-    var self = this;
-    this.bestVoice = null;
-    for (var p = 0; p < priority.length && !this.bestVoice; p++){
-      for (var i = 0; i < zh.length; i++){
-        if (priority[p].test(zh[i].name)){ self.bestVoice = zh[i]; break; }
-      }
-    }
-    if (!this.bestVoice && zh.length) this.bestVoice = zh[0];
+  toggle: function () {
+    if (!window.PennyScienceNewsBrief) return false;
+    var audio = document.querySelector('[data-news-digest-player]');
+    if (audio && !audio.paused) return window.PennyScienceNewsBrief.pauseIssue();
+    return window.PennyScienceNewsBrief.playIssue();
   },
-
-  splitSentences: function(text){
-    var parts = text.replace(/\n+/g, '。\n').split(/(?<=[。！？；\n])/g)
-      .map(function(s){ return s.trim(); })
-      .filter(function(s){ return s.length > 1; });
-    var result = [];
-    parts.forEach(function(p){
-      if (p.length > 55){
-        p.split(/(?<=[，、：])/g).forEach(function(s){
-          if (s.trim().length > 1) result.push(s.trim());
-        });
-      } else {
-        result.push(p);
-      }
-    });
-    return result;
+  stop: function () {
+    return window.PennyScienceNewsBrief
+      ? window.PennyScienceNewsBrief.pauseIssue()
+      : false;
   },
-
-  read: function(news){
-    this.stop();
-    if (!this.synth){
-      alert('当前浏览器不支持语音朗读，请使用 Chrome / Edge / Safari 打开');
-      return;
-    }
-    this.current = news;
-    this.sentences = this.splitSentences(news.body);
-    if (!this.sentences.length){ alert('无法解析文本'); return; }
-    this.idx = 0;
-    this.playing = true;
-    this.showPanel(news);
-    this.speakNext();
+  prev: function () {
+    var audio = document.querySelector('[data-news-digest-player]');
+    if (audio) audio.currentTime = Math.max(0, audio.currentTime - 10);
   },
-
-  speakNext: function(){
-    var self = this;
-    if (!this.playing || this.idx >= this.sentences.length){
-      if (this.idx >= this.sentences.length){
-        this.playing = false;
-        this.updatePlayBtn();
-        var st = $('#readerStatus'); if (st) st.textContent = '朗读完毕';
-      }
-      return;
-    }
-    var text = this.sentences[this.idx];
-    var u = new SpeechSynthesisUtterance(text);
-    if (this.bestVoice) u.voice = this.bestVoice;
-    u.lang = 'zh-CN';
-    u.rate = this.speed;
-    u.volume = this.volume;
-    u.pitch = this.pitch;
-    u.onend = function(){
-      if (!self.playing) return;
-      self.idx++;
-      self.highlightCurrent();
-      // 短延迟更自然
-      setTimeout(function(){ self.speakNext(); }, 60);
-    };
-    u.onerror = function(){
-      if (!self.playing) return;
-      self.idx++;
-      self.highlightCurrent();
-      setTimeout(function(){ self.speakNext(); }, 60);
-    };
-    this.utterance = u;
-    this.highlightCurrent();
-    this.synth.speak(u);
+  next: function () {
+    var audio = document.querySelector('[data-news-digest-player]');
+    if (audio) audio.currentTime = Math.min(audio.duration || Infinity, audio.currentTime + 10);
   },
-
-  highlightCurrent: function(){
-    var container = $('#readerText');
-    if (!container || !this.current) return;
-    var html = '';
-    var self = this;
-    this.sentences.forEach(function(s, i){
-      html += '<span class="' + (i === self.idx ? 'hl' : '') + '">' + esc(s) + '</span>';
-    });
-    container.innerHTML = html;
-    var st = $('#readerStatus');
-    if (st) st.textContent = (this.idx + 1) + ' / ' + this.sentences.length + ' 句';
-    var el = container.querySelector('.hl');
-    if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  setSpeed: function (value) {
+    return window.PennyScienceNewsBrief
+      ? window.PennyScienceNewsBrief.setRate(value)
+      : false;
   },
-
-  showPanel: function(news){
-    var panel = $('#readerPanel');
-    if (!panel) return;
-    var t = $('#readerTitle'); if (t) t.textContent = news.title;
-    var container = $('#readerText');
-    if (container){
-      var self = this;
-      var html = '';
-      this.sentences.forEach(function(s, i){
-        html += '<span class="' + (i === 0 ? 'hl' : '') + '">' + esc(s) + '</span>';
-      });
-      container.innerHTML = html;
-    }
-    panel.classList.add('show');
-    this.updatePlayBtn();
+  setVolume: function (value) {
+    var audio = document.querySelector('[data-news-digest-player]');
+    if (!audio) return false;
+    audio.volume = Math.max(0, Math.min(1, Number(value) || 0));
+    return audio.volume;
   },
-
-  updatePlayBtn: function(){
-    var btn = $('#readerPlay');
-    if (!btn) return;
-    if (this.playing){
-      btn.textContent = '⏸ 暂停';
-      btn.classList.add('playing');
-    } else {
-      btn.textContent = '▶ 播放';
-      btn.classList.remove('playing');
-    }
-    document.querySelectorAll('.news-card').forEach(function(c){
-      c.classList.toggle('active', Reader.current && c.dataset.id === Reader.current.id);
-    });
-  },
-
-  toggle: function(){
-    if (!this.current){
-      alert('请先选择一条资讯');
-      return;
-    }
-    if (this.playing){
-      this.playing = false;
-      this.synth.cancel();
-      this.updatePlayBtn();
-      var st = $('#readerStatus');
-      if (st) st.textContent = '已暂停 (' + (this.idx + 1) + '/' + this.sentences.length + ')';
-    } else {
-      if (this.idx >= this.sentences.length) this.idx = 0;
-      this.playing = true;
-      this.updatePlayBtn();
-      this.speakNext();
-    }
-  },
-
-  stop: function(){
-    if (this.synth) this.synth.cancel();
-    this.playing = false;
-    this.idx = 0;
-    this.updatePlayBtn();
-    var p = $('#readerPanel'); if (p) p.classList.remove('show');
-    document.querySelectorAll('.news-card').forEach(function(c){ c.classList.remove('active'); });
-  },
-
-  prev: function(){
-    if (!this.playing) return;
-    this.idx = Math.max(0, this.idx - 1);
-    this.synth.cancel();
-    this.speakNext();
-  },
-
-  next: function(){
-    if (!this.playing) return;
-    this.idx = Math.min(this.sentences.length - 1, this.idx + 1);
-    this.synth.cancel();
-    this.speakNext();
-  },
-
-  setSpeed: function(v){
-    this.speed = parseFloat(v) || 1;
-    var el = $('#rSpeedVal'); if (el) el.textContent = this.speed.toFixed(1) + 'x';
-    var prefs = Store.getPrefs(); prefs.speed = this.speed; Store.savePrefs(prefs);
-    if (this.playing){
-      this.synth.cancel();
-      setTimeout(this.speakNext.bind(this), 80);
-    }
-  },
-  setVolume: function(v){
-    this.volume = parseFloat(v) || 1;
-    var el = $('#rVolVal'); if (el) el.textContent = Math.round(this.volume * 100) + '%';
-    var prefs = Store.getPrefs(); prefs.volume = this.volume; Store.savePrefs(prefs);
-    if (this.playing){
-      this.synth.cancel();
-      setTimeout(this.speakNext.bind(this), 80);
-    }
-  },
-  setPitch: function(v){
-    this.pitch = parseFloat(v) || 1;
-    var el = $('#rPitchVal'); if (el) el.textContent = this.pitch.toFixed(2);
-    var prefs = Store.getPrefs(); prefs.pitch = this.pitch; Store.savePrefs(prefs);
-    if (this.playing){
-      this.synth.cancel();
-      setTimeout(this.speakNext.bind(this), 80);
-    }
+  setPitch: function () {
+    // A pre-rendered narration cannot be pitch-shifted by this compatibility API.
+    return false;
   }
 };
 Reader.init();

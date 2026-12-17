@@ -214,6 +214,7 @@
       '<h2>星赛通 · 天文学习指挥台</h2><p>从知识地图到专项训练、竞赛模拟与错题复盘，围绕真实本机学习记录安排学习路径。</p>' +
       '<div class="classroom-hero__actions"><button type="button" onclick="go(\'learn\')">探索知识星图 ↗</button><button type="button" onclick="startExam(\''+currentLevel+'\')">开始竞赛模拟</button></div></div>' +
       '<div class="classroom-hero__orb" aria-hidden="true"><span class="orbit orbit-a"></span><span class="orbit orbit-b"></span><span class="planet planet-main">✦</span><span class="planet planet-small">•</span><b>SKY<br>LAB</b></div></header>' +
+      (window.PennySolarSystem3D ? window.PennySolarSystem3D.renderLaunchCard() : '') +
       evidencePanel +
       '<section class="nasa-exoplanet-explorer" id="nasaExoplanetExplorer" aria-label="NASA 官方系外行星数据">' +
         '<div class="nasa-exoplanet-explorer__head"><div><span class="classroom-kicker">NASA EXOPLANET ARCHIVE / LIVE DATA</span>' +

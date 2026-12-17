@@ -41,6 +41,8 @@
 <link rel="stylesheet" href="./assets/css/science-stoichiometry-lab-v1.css?v=20261216-stoichiometry-lab-v1">
 <link rel="stylesheet" href="./assets/css/unified-science-workspace-v1.css?v=20261217-unified-shell-v1">
 <link rel="stylesheet" href="./assets/css/science-human-audio-v1.css?v=20261217-human-audio-v1">
+<link rel="stylesheet" href="./assets/css/science-news-brief-v1.css?v=20261217-news-brief-v1">
+<link rel="stylesheet" href="./assets/css/science-solar-system-3d-v1.css?v=20261217-solar-system-3d-v1">
 <link rel="stylesheet" href="./assets/css/readability-accessibility-v10.css?v=20261021-v10">
 
 </head>
@@ -66,23 +68,13 @@
     <button data-tab="profile"><span class="ico">👤</span>我的</button>
   </nav>
 </div>
-<div class="reader-panel" id="readerPanel">
-  <div class="reader-head"><div class="reader-title" id="readerTitle">未选择</div><div id="readerStatus">就绪</div></div>
-  <div class="reader-text" id="readerText"></div>
-  <div class="reader-row">
-    <button class="main" id="readerPlay" onclick="Reader.toggle()">▶ 播放</button>
-    <button onclick="Reader.stop()">■ 停止</button><button onclick="Reader.prev()">上一句</button><button onclick="Reader.next()">下一句</button>
-  </div>
-  <div class="reader-sliders">
-    <div class="r-slider"><label for="rSpeed">语速</label><input type="range" id="rSpeed" min="0.6" max="1.8" step="0.05" value="1" oninput="Reader.setSpeed(this.value)"><span class="r-val" id="rSpeedVal">1.0x</span></div>
-    <div class="r-slider"><label for="rVol">音量</label><input type="range" id="rVol" min="0.3" max="1" step="0.05" value="1" oninput="Reader.setVolume(this.value)"><span class="r-val" id="rVolVal">100%</span></div>
-    <div class="r-slider"><label for="rPitch">音调</label><input type="range" id="rPitch" min="0.7" max="1.4" step="0.05" value="1.05" oninput="Reader.setPitch(this.value)"><span class="r-val" id="rPitchVal">1.05</span></div>
-  </div>
-</div>
+
 <footer id="developerAttribution" aria-label="开发者信息" style="position:fixed;right:12px;bottom:10px;z-index:10000;padding:7px 12px;border:1px solid #3b82f6;border-radius:8px;background:rgba(10,20,42,.96);color:#dbeafe;font:12px/1.5 system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.28)">开发者：戴煜 · <a href="mailto:ternence.dai@outlook.com" style="color:#93c5fd;text-decoration:underline">ternence.dai@outlook.com</a></footer>
 <script src="./assets/js/question-bank.js"></script>
 <script src="./assets/js/question-grading.js"></script>
 <script src="./assets/js/legacy-app.js?v=20261217-unified-route-nav-v1"></script>
+<script src="./assets/js/science-news-brief-v1.js?v=20261217-news-brief-v1"></script>
+<script src="./assets/js/science-solar-system-3d-v1.js?v=20261217-solar-system-3d-v1"></script>
 <script src="./assets/js/astronomy-classroom-v3.js?v=20261023-topic-map-v1"></script>
 <script src="./assets/js/science-domain-v1.js?v=20261215-daily-plan-v1"></script>
 <script src="./assets/js/science-topic-evidence-v1.js?v=20261215-evidence-registry-v1"></script>
