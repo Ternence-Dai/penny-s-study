@@ -13,54 +13,38 @@ const worker = read('service-worker.js');
 const validator = read('scripts/validate-pwa.cjs');
 
 test('subject explorer opens a real visual spotlight above the complete course constellation', () => {
-  assert.match(platform, /skp-subject-command/);
-  assert.match(platform, /spotlightTopic/);
-  assert.match(platform, /spotlightVisual/);
-  assert.match(platform, /completedTopics/);
-  assert.match(platform, /COURSE CONSTELLATION/);
-  assert.match(platform, /skp-subject-command__visual/);
-  assert.match(platform, /\\.skp-topic-grid \\\[data-skp-topic\\\]/);
+  for (const token of ['skp-subject-command', 'spotlightTopic', 'spotlightVisual', 'completedTopics', 'COURSE CONSTELLATION', 'skp-subject-command__visual']) {
+    assert.ok(platform.includes(token), 'subject hub must include ' + token);
+  }
+  assert.ok(platform.includes("detail.querySelectorAll('.skp-topic-grid [data-skp-topic]').length"));
 });
 
 test('course lesson opens in a paired original-diagram and interactive-model visual deck', () => {
-  assert.match(platform, /skp-course-cockpit/);
-  assert.match(platform, /skp-course-visual-deck/);
-  assert.match(platform, /VISUAL ENGINE \\/ 01/);
-  assert.match(platform, /VISUAL_LESSONS\\.render\\(topicId/);
-  assert.match(platform, /PennyScienceDynamicVisuals\\.render\\(topicId\\)/);
-  assert.match(platform, /PennyScienceDynamicVisuals\\.mount\\(modal\\)/);
-  assert.match(visualLessons, /function render\\(topicId/);
-  assert.match(dynamicEngine, /function render\\(topic,options\\)/);
+  for (const token of ['skp-course-cockpit', 'skp-course-visual-deck', 'VISUAL ENGINE / 01', 'VISUAL_LESSONS.render(topicId', 'PennyScienceDynamicVisuals.render(topicId)', 'PennyScienceDynamicVisuals.mount(modal)']) {
+    assert.ok(platform.includes(token), 'course cockpit must include ' + token);
+  }
+  assert.ok(visualLessons.includes('function render(topicId'));
+  assert.ok(dynamicEngine.includes('function render(topic,options)'));
 });
 
 test('chapter constellation is grounded in actual lesson sections and real saved progress', () => {
-  assert.match(platform, /CURRICULUM MAP \\/ 02/);
-  assert.match(platform, /data-skp-lesson-jump/);
-  assert.match(platform, /aria-current="step"/);
-  assert.match(platform, /completed\\.has\\(index\\)/);
-  assert.match(platform, /data-skp-lesson-progress-ring/);
-  assert.match(platform, /LESSON_PROGRESS\\.toggle\\(id, index, lesson\\.sections\\.length\\)/);
-  assert.match(platform, /data-skp-route-progress/);
-  assert.match(platform, /progressRing\\.style\\.setProperty/);
+  for (const token of ['CURRICULUM MAP / 02', 'data-skp-lesson-jump', 'aria-current="step"', 'completed.has(index)', 'data-skp-lesson-progress-ring', 'LESSON_PROGRESS.toggle(id, index, lesson.sections.length)', 'data-skp-route-progress', 'progressRing.style.setProperty']) {
+    assert.ok(platform.includes(token), 'chapter route must include ' + token);
+  }
 });
 
 test('visual cockpit keeps each model control local and does not promote progress to mastery', () => {
-  assert.match(platform, /仅统计学习者标记完成的章节，不代表知识掌握或课程认证/);
-  assert.match(platform, /data-dv-field/);
-  assert.match(dynamicEngine, /addEventListener\\('input'/);
-  assert.match(dynamicEngine, /LOCAL MODEL/);
-  assert.match(platform, /data-skp-lesson-section-toggle/);
+  assert.ok(platform.includes('仅统计学习者标记完成的章节，不代表知识掌握或课程认证'));
+  assert.ok(platform.includes('data-dv-field'));
+  assert.ok(dynamicEngine.includes("addEventListener('input'"));
+  assert.ok(dynamicEngine.includes('LOCAL MODEL'));
+  assert.ok(platform.includes('data-skp-lesson-section-toggle'));
 });
 
 test('course cockpit is responsive, touch friendly and respects reduced motion', () => {
-  assert.match(css, /\\.skp-course-visual-deck__grid/);
-  assert.match(css, /\\.skp-subject-command__visual/);
-  assert.match(css, /\\.skp-lesson-progress-ring/);
-  assert.match(css, /\\.skp-lesson-toc li\\.is-current/);
-  assert.match(css, /@media\\(max-width:980px\\)/);
-  assert.match(css, /@media\\(max-width:620px\\)/);
-  assert.match(css, /:focus-visible/);
-  assert.match(css, /prefers-reduced-motion/);
+  for (const token of ['.skp-course-visual-deck__grid', '.skp-subject-command__visual', '.skp-lesson-progress-ring', '.skp-lesson-toc li.is-current', '@media(max-width:980px)', '@media(max-width:620px)', ':focus-visible', 'prefers-reduced-motion']) {
+    assert.ok(css.includes(token), 'course cockpit style must include ' + token);
+  }
 });
 
 test('course cockpit stylesheet is versioned and included in the offline PWA shell', () => {
@@ -68,6 +52,6 @@ test('course cockpit stylesheet is versioned and included in the offline PWA she
   assert.ok(html.includes(asset));
   assert.ok(worker.includes("'" + asset + "'"));
   assert.ok(validator.includes("'" + asset + "'"));
-  assert.match(worker, /penny-study-shell-v109/);
-  assert.match(validator, /cacheVersion >= 109/);
+  assert.ok(worker.includes("penny-study-shell-v109"));
+  assert.ok(validator.includes('cacheVersion >= 109'));
 });
