@@ -527,7 +527,7 @@ const fs = require('node:fs');
         consoleMessages: consoleMessages.slice(-12)
       }));
     }
-    await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').evaluate(node => node.click());
+    await page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="mechanics"]').evaluate(node => node.click());
     await page.waitForSelector('.skp-modal [data-motion-lab]');
     const liveCourseLab = page.locator('.skp-modal [data-dynamic-topic="mechanics"]');
     if (await liveCourseLab.count() !== 1) throw new Error('Each science course must mount its topic-specific live visualization');
