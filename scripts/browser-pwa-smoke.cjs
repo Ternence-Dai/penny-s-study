@@ -167,17 +167,21 @@ const fs = require('node:fs');
     if (sceneStatus.includes('3D 与 2D 画布均不可用') || sceneStatus.includes('实验启动失败')) {
       throw new Error('Solar system renderer initialization failed: ' + sceneStatus);
     }
-    const solarLab = await page.evaluate(() => ({
-      planets: document.querySelectorAll('[data-solar3d-planet]').length,
-      selected: document.querySelector('[data-solar3d-selected-name]')?.textContent,
-      canvas: !!document.querySelector('.solar3d-stage canvas'),
-      model: window.PennySolarSystem3D && window.PennySolarSystem3D.planets.length
-    }));
+    const solarLab = await page.evaluate(() => {
+      const modal=document.querySelector('[data-solar3d-overlay]:not([hidden])');
+      return {
+        modalCount: document.querySelectorAll('[data-solar3d-overlay]:not([hidden])').length,
+        planets: modal ? modal.querySelectorAll('[data-solar3d-planet]').length : 0,
+        selected: modal?.querySelector('[data-solar3d-selected-name]')?.textContent,
+        canvas: !!modal?.querySelector('.solar3d-stage canvas'),
+        model: window.PennySolarSystem3D && window.PennySolarSystem3D.planets.length
+      };
+    });
     if (solarLab.planets !== 8 || solarLab.model !== 8 || !solarLab.canvas ||
         !solarLab.selected.includes('地球')) {
       throw new Error('Solar system experiment did not mount its eight-planet model: ' + JSON.stringify(solarLab));
     }
-    const solarPortal = await page.locator('[data-solar3d-overlay]').evaluate(node => ({
+    const solarPortal = await page.locator('[data-solar3d-overlay]:not([hidden])').evaluate(node => ({
       parentIsBody: node.parentElement === document.body,
       visible: !node.hidden && node.getBoundingClientRect().width > 0,
       clipped: !!node.closest('.solar3d-launch-card')
@@ -185,7 +189,7 @@ const fs = require('node:fs');
     if (!solarPortal.parentIsBody || !solarPortal.visible || solarPortal.clipped) {
       throw new Error('Solar system dialog is clipped by the launch card: ' + JSON.stringify(solarPortal));
     }
-    await page.locator('[data-solar3d-close]').click();
+    await page.locator('[data-solar3d-overlay]:not([hidden]) [data-solar3d-close]').click();
     await page.setViewportSize({ width: 1920, height: 1080 });
 
     const desktopShell = await page.evaluate(() => {
