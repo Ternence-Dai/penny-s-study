@@ -9,6 +9,8 @@ const worker = fs.readFileSync('service-worker.js', 'utf8');
 const runtime = fs.readFileSync('assets/js/legacy-app.js', 'utf8');
 const scienceRuntime = fs.readFileSync('assets/js/science-knowledge-platform-v1.js', 'utf8');
 const studioRuntime = fs.readFileSync('assets/js/science-studio-shell-v1.js', 'utf8');
+const humanAudioRuntime = fs.readFileSync('assets/js/science-human-audio-v1.js', 'utf8');
+const unifiedWorkspaceRuntime = fs.readFileSync('assets/js/unified-science-workspace-v1.js', 'utf8');
 const wrongReviewRuntime = fs.readFileSync('assets/js/science-wrong-answer-review-v1.js', 'utf8');
 assert.doesNotThrow(() => new vm.Script(worker, { filename: 'service-worker.js' }),
   'service worker must parse before the browser attempts registration');
@@ -63,7 +65,11 @@ const requiredAssets = [
   './assets/js/science-wrong-answer-review-v1.js?v=20261216-wrong-answer-center-v1',
   './assets/js/science-knowledge-platform-v1.js?v=20261217-immersive-studio-v3',
   './assets/css/science-immersive-studio-v2.css?v=20261217-immersive-studio-v2',
+  './assets/css/unified-science-workspace-v1.css?v=20261217-unified-shell-v1',
+  './assets/css/science-human-audio-v1.css?v=20261217-human-audio-v1',
   './assets/js/science-studio-shell-v1.js?v=20261217-immersive-studio-v2',
+  './assets/js/science-human-audio-v1.js?v=20261217-human-audio-v1',
+  './assets/js/unified-science-workspace-v1.js?v=20261217-unified-shell-v1',
   './assets/js/nasa-exoplanet-explorer-v1.js?v=20261022-nasa-tap-v1',
   './assets/js/workspace-v5.js?v=20261019-v52',
   './assets/css/astronomy-classroom-v3.css?v=20261022-classroom-v5-workspace-v1',
@@ -119,7 +125,7 @@ for (const icon of manifest.icons) {
 // and precaching alone would not fix the install check.
 assert.ok(worker.includes("'.png'"),
   'service worker static-asset allowlist must cover PNG icons so precached icons are served cache-first');
-assert.match(worker, /const CACHE_NAME = 'penny-study-shell-v90'/,
+assert.match(worker, /const CACHE_NAME = 'penny-study-shell-v91'/,
   'install-prompt asset change must invalidate the previous offline shell cache');
 assert.ok(worker.includes('request.method !== \'GET\''),
   'service worker must not intercept mutations');
@@ -136,6 +142,22 @@ assert.match(worker, /const CACHE_NAME = 'penny-study-shell-v\d+'/,
   'service worker cache must use a versioned shell key so old offline assets can be invalidated');
 assert.ok(worker.includes("'./assets/css/science-studio-shell-v1.css?v=20261216-studio-rebuild-v1'"),
   'offline shell must precache the dynamically loaded Science Studio stylesheet');
+assert.doesNotThrow(() => new vm.Script(humanAudioRuntime, { filename: 'science-human-audio-v1.js' }),
+  'human narration logic must parse before course playback');
+assert.doesNotThrow(() => new vm.Script(unifiedWorkspaceRuntime, { filename: 'unified-science-workspace-v1.js' }),
+  'unified navigation logic must parse before the first render');
+assert.ok(!/speechSynthesis|SpeechSynthesisUtterance/.test(humanAudioRuntime),
+  'lesson narration must not silently fall back to AI/browser TTS');
+assert.ok(humanAudioRuntime.includes('indexedDB') && humanAudioRuntime.includes('rightsConfirmed'),
+  'human recordings must be stored locally with speaker-rights confirmation');
+assert.ok(scienceRuntime.includes('PennyScienceHumanAudio.render(topicId,index,section.heading)') &&
+          scienceRuntime.includes('PennyScienceHumanAudio.mount(modal)'),
+  'each lesson section must mount the human narration recorder/player');
+assert.ok(unifiedWorkspaceRuntime.includes("Science Exploration") === false &&
+          unifiedWorkspaceRuntime.includes("'science'") &&
+          unifiedWorkspaceRuntime.includes("'profile'") &&
+          unifiedWorkspaceRuntime.includes("'exam'"),
+  'unified navigation must preserve science, archive and all legacy astronomy routes');
 assert.ok(studioRuntime.includes("./assets/css/science-studio-shell-v1.css?v=20261216-studio-rebuild-v1"),
   'Science Studio runtime must request its versioned stylesheet');
 assert.ok(worker.includes("'./assets/js/science-wrong-answer-review-v1.js?v=20261216-wrong-answer-center-v1'"),
