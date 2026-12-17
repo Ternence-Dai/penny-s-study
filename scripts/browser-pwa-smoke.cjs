@@ -598,6 +598,7 @@ const fs = require('node:fs');
       throw new Error('Course card did not restore the saved chapter progress after re-entering the subject');
     }
     const mechanicsEntry = page.locator('.skp-subject-detail [data-skp-topic="mechanics"]');
+    await mechanicsEntry.evaluate(node => node.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }));
     const mechanicsEntryHitTest = await mechanicsEntry.evaluate(node => {
       const rect = node.getBoundingClientRect();
       const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
@@ -612,7 +613,7 @@ const fs = require('node:fs');
         hitIsTarget: hit === node || node.contains(hit)
       };
     });
-    if (mechanicsEntryHitTest.targetTopic !== 'mechanics' || !mechanicsEntryHitTest.visible || !mechanicsEntryHitTest.hitIsTarget) {
+    if (mechanicsEntryHitTest.targetTopic !== 'mechanics' || !mechanicsEntryHitTest.visible || !mechanicsEntryHitTest.hitIsTarget || mechanicsEntryHitTest.rect.width < 132 || mechanicsEntryHitTest.rect.height > 64) {
       throw new Error('Mechanics course entry is obscured or not positioned for an actual click: ' + JSON.stringify(mechanicsEntryHitTest));
     }
     await mechanicsEntry.click();
