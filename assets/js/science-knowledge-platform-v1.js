@@ -1312,7 +1312,9 @@
     const records = readLearningArtifacts();
     const recallResponses = window.PennyScienceRecallPractice
       ? window.PennyScienceRecallPractice.readStrict() : [];
-    if (!records.length && !recallResponses.length) return false;
+    const investigationRecords = window.PennyScienceInvestigationNotebook
+      ? window.PennyScienceInvestigationNotebook.readStrict() : [];
+    if (!records.length && !recallResponses.length && !investigationRecords.length) return false;
     const topicIndex = new Map(allTopics().map(topic=>[topic.id,topic]));
     const attachmentManifest = await evidenceFileManifest(records.map(record=>record.topicId));
     const payload = {
@@ -1322,12 +1324,14 @@
       scope:'current-browser-device',
       recordCount:records.length,
       recallResponseCount:recallResponses.length,
+      investigationRecordCount:investigationRecords.length,
       summary:portfolioMetrics(records),
       recallSummary:window.PennyScienceRecallPractice
         ? window.PennyScienceRecallPractice.summarize(recallResponses) : null,
       recallResponses,
       attachmentManifest,
       attachmentNote:'附件二进制文件保存在本机 IndexedDB；JSON 仅包含附件清单。请在作品集页面逐个下载文件进行完整备份。',
+      investigationRecords,
       records:records.map(record=>({
         ...record,
         subjectName:(topicIndex.get(record.topicId)||{}).subjectName || null,
@@ -1359,6 +1363,8 @@
     if(stateStorageLocked)throw new Error('学习档案校验失败，已停止备份。');
     const recallResponses=window.PennyScienceRecallPractice
       ? window.PennyScienceRecallPractice.readStrict() : [];
+    const investigationRecords=window.PennyScienceInvestigationNotebook
+      ? window.PennyScienceInvestigationNotebook.readStrict() : [];
     const topics=allTopics();
     const topicIndex=new Map(topics.map(topic=>[topic.id,topic]));
     const attachmentManifest=[];
@@ -1390,11 +1396,13 @@
       scope:'current-browser-device',
       recordCount:records.length,
       recallResponseCount:recallResponses.length,
+      investigationRecordCount:investigationRecords.length,
       attachmentCount,
       summary:portfolioMetrics(records),
       recallSummary:window.PennyScienceRecallPractice
         ? window.PennyScienceRecallPractice.summarize(recallResponses) : null,
       recallResponses,
+      investigationRecords,
       records:records.map(record=>({
         ...record,
         subjectName:(topicIndex.get(record.topicId)||{}).subjectName||null,
@@ -1411,7 +1419,7 @@
     const archive=await ZIP_ARCHIVE.create(archiveEntries);
     const ok=downloadBlobFile('penny-science-learning-backup-'+exportedAt.slice(0,10)+'.zip',archive);
     if(!ok)throw new Error('浏览器未能创建 ZIP 下载文件。');
-    return {recordCount:records.length,recallResponseCount:recallResponses.length,attachmentCount,archiveBytes:archive.size};
+    return {recordCount:records.length,recallResponseCount:recallResponses.length,investigationRecordCount:investigationRecords.length,attachmentCount,archiveBytes:archive.size};
   }
 
   function renderTopicLesson(topicId) {
@@ -1424,6 +1432,8 @@
       ? VISUAL_LESSONS.render(topicId,undefined,{interactive:true}) : '';
     const dynamicVisualUi = window.PennyScienceDynamicVisuals && typeof window.PennyScienceDynamicVisuals.render === 'function'
       ? window.PennyScienceDynamicVisuals.render(topicId) : '';
+    const investigationUi = window.PennyScienceInvestigationNotebook && typeof window.PennyScienceInvestigationNotebook.render === 'function'
+      ? window.PennyScienceInvestigationNotebook.render(topicId) : '';
     const progress = LESSON_PROGRESS
       ? LESSON_PROGRESS.get(topicId, lesson.sections.length)
       : {completedSections:[], complete:false, locked:true, reason:'章节进度模块未加载。'};
@@ -1461,6 +1471,7 @@
       '<header class="skp-lesson-header"><div><span class="skp-eyebrow">FULL LESSON / '+escapeHtml(LESSONS.version)+'</span><h4>'+escapeHtml(lesson.title)+'</h4></div><span class="skp-lesson-duration">'+escapeHtml(lesson.duration)+'</span></header>'+
       visualUi+
       dynamicVisualUi+
+      investigationUi+
       '<div class="skp-lesson-objectives"><strong>本课学习目标</strong><ul>'+objectives+'</ul>'+
       '<small>难度：'+escapeHtml(lesson.level)+' · 学习内容版本：'+escapeHtml(LESSONS.version)+' · 状态：待学科审校</small></div>'+
       progressUi+
@@ -1516,6 +1527,12 @@
     const reviewRows=readTopicReviews(topicId);
     const reviewLocked=stateStorageLocked;
     const lastReview=reviewRows.length?reviewRows[reviewRows.length-1]:null;
+    let investigationCount=0;
+    let investigationLocked=false;
+    try{
+      investigationCount=window.PennyScienceInvestigationNotebook
+        ? window.PennyScienceInvestigationNotebook.readTopic(topicId).length : 0;
+    }catch(_){investigationLocked=true;}
     const source=EVIDENCE&&EVIDENCE.get(topicId);
     return {
       topicId:topic.id,topicName:topic.name,subjectName:topic.subjectName,
@@ -1534,6 +1551,7 @@
         updatedAt:artifact?artifact.updatedAt:null,locked:artifactLocked
       },
       experiments:{count:experimentCount,locked:experimentStore.locked},
+      investigations:{count:investigationCount,locked:investigationLocked},
       review:{count:reviewRows.length,dueAt:lastReview?lastReview.dueAt:null,locked:reviewLocked},
       source:{registered:!!source,checkedAt:source&&source.sourceCheckedAt||null,pending:true}
     };
@@ -1581,6 +1599,9 @@
     if (VISUAL_LESSONS && typeof VISUAL_LESSONS.mount === 'function') VISUAL_LESSONS.mount(modal);
     if (window.PennyScienceDynamicVisuals && typeof window.PennyScienceDynamicVisuals.mount === 'function') {
       window.PennyScienceDynamicVisuals.mount(modal);
+    }
+    if (window.PennyScienceInvestigationNotebook && typeof window.PennyScienceInvestigationNotebook.mount === 'function') {
+      window.PennyScienceInvestigationNotebook.mount(modal);
     }
     if (window.PennyScienceRecallPractice && typeof window.PennyScienceRecallPractice.mount === 'function') {
       window.PennyScienceRecallPractice.mount(modal,{topicId:id,prompt:topic.question,reference:topic.body});
