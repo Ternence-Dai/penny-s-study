@@ -240,7 +240,7 @@ test('news uses one fixed narrator and solar-system fallback remains interactive
           (node.innerText.includes('2D 轨道兼容模式') || node.innerText.includes('3D 与 2D 画布均不可用') || node.innerText.includes('实验启动失败'))));
     const fallbackStatus=await page.locator('[data-solar3d-overlay]:not([hidden]) [data-solar3d-status]').innerText();
     assert.doesNotMatch(fallbackStatus,/3D 与 2D 画布均不可用|实验启动失败/,fallbackStatus);
-    const portal = await page.locator('[data-solar3d-overlay]').evaluate(node => ({
+    const portal = await page.locator('[data-solar3d-overlay]:not([hidden])').evaluate(node => ({
       parentIsBody: node.parentElement === document.body,
       visible: !node.hidden && node.getBoundingClientRect().width > 0,
       clippedByCard: node.closest('.solar3d-launch-card') !== null
@@ -253,8 +253,8 @@ test('news uses one fixed narrator and solar-system fallback remains interactive
     await page.locator('[data-solar3d-overlay]:not([hidden]) [data-solar3d-speed]').selectOption('50');
     await page.locator('[data-solar3d-overlay]:not([hidden]) [data-solar3d-toggle]').click();
     assert.equal(await page.locator('[data-solar3d-overlay]:not([hidden]) [data-solar3d-toggle]').innerText(), '继续模拟');
-    await page.locator('[data-solar3d-toggle]').click();
-    assert.equal(await page.locator('[data-solar3d-toggle]').innerText(), '暂停模拟');
+    await page.locator('[data-solar3d-overlay]:not([hidden]) [data-solar3d-toggle]').click();
+    assert.equal(await page.locator('[data-solar3d-overlay]:not([hidden]) [data-solar3d-toggle]').innerText(), '暂停模拟');
     await page.locator('[data-solar3d-overlay]:not([hidden]) [data-solar3d-orbits]').uncheck();
     await page.locator('[data-solar3d-overlay]:not([hidden]) [data-solar3d-reset]').click();
     assert.equal(await page.locator('[data-solar3d-overlay]:not([hidden]) [data-solar3d-day]').innerText(), '第 0 天');
@@ -267,7 +267,7 @@ test('news uses one fixed narrator and solar-system fallback remains interactive
     assert.ok(mobileLab.width > 340 && mobileLab.width <= mobileLab.viewport);
     assert.equal(mobileLab.overflow, false);
     await page.locator('[data-solar3d-overlay]:not([hidden]) [data-solar3d-close]').click();
-    assert.equal(await page.locator('[data-solar3d-overlay]').getAttribute('hidden'), '');
+    assert.equal(await page.locator('[data-solar3d-overlay]:not([hidden])').count(), '');
     await page.unroute('https://cdn.jsdelivr.net/npm/three@0.187.0/**');
     assertClean(session);
   } finally {
