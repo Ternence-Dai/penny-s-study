@@ -48,6 +48,12 @@ test('observatory visual system is responsive, keyboard-visible and respects red
   assert.match(visual, /pdw-observatory-emblem/);
 });
 
+test('time-series renderer loads before the workbench restores a saved dataset', () => {
+  const renderer = html.indexOf('./assets/js/science-time-series-analysis-v1.js?v=20261217-time-series-lab-v1');
+  const workbenchScript = html.indexOf('./assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v6');
+  assert.ok(renderer >= 0 && workbenchScript > renderer);
+});
+
 test('new visual assets are linked by the page and available in the offline shell', () => {
   const asset = './assets/css/science-observatory-visual-system-v1.css?v=20261217-observatory-visual-v1';
   assert.ok(html.includes(asset));
