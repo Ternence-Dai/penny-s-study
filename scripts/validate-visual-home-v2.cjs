@@ -20,12 +20,12 @@ const checks = [
 
 let failed = 0;
 for (const [label, passed] of checks) {
-  process.stdout.write((passed ? '✓ ' : '✗ ') + label + '\\n');
+  process.stdout.write((passed ? '✓ ' : '✗ ') + label + '\n');
   if (!passed) failed += 1;
 }
 if (failed) {
-  process.stderr.write(failed + ' visual-home validation check(s) failed.\\n');
+  process.stderr.write(failed + ' visual-home validation check(s) failed.\n');
   process.exitCode = 1;
 } else {
-  process.stdout.write('Visual-first home v2 validation passed (' + checks.length + ' checks).\\n');
+  process.stdout.write('Visual-first home v2 validation passed (' + checks.length + ' checks).\n');
 }
