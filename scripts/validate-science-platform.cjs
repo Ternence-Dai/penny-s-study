@@ -88,6 +88,32 @@ assert.ok(immersiveCss.includes('.studio-hero-exhibit') && immersiveCss.includes
 assert.ok(html.includes('./assets/css/science-immersive-studio-v2.css?v=20261217-immersive-studio-v2') && worker.includes("'./assets/css/science-immersive-studio-v2.css?v=20261217-immersive-studio-v2'"), 'immersive science styles must load online and be precached offline');
 assert.ok(js.includes('EXPLORATION_QUESTS.mount(modal, CONCEPT_LABS)'),'measurable exploration missions must mount inside interactive lab lessons');
 assert.ok(explorationQuestsSource.includes('POINTS_PER_QUEST = 50') && explorationQuestsSource.includes('data-quest-verify') && explorationQuestsSource.includes('getProgress'),'exploration missions must verify learner results and maintain local progress');
+
+const questSandbox = { window: {} };
+vm.runInNewContext(conceptLabSource, questSandbox, { filename: 'science-concept-labs-v1.js' });
+vm.runInNewContext(expandedConceptLabSource, questSandbox, { filename: 'science-expanded-concept-labs-v1.js' });
+vm.runInNewContext(expandedConceptLabV2Source, questSandbox, { filename: 'science-expanded-concept-labs-v2.js' });
+vm.runInNewContext(explorationQuestsSource, questSandbox, { filename: 'science-exploration-quests-v1.js' });
+const questApi = questSandbox.window.PennyScienceExplorationQuests;
+const questLabs = questSandbox.window.PennyScienceConceptLabs;
+assert.equal(questApi.missions.length,15,'all 15 parameter-driven science labs must have a measurable mission');
+assert.equal(new Set(questApi.missions.map(mission=>mission.topicId)).size,15,'each interactive lab must have exactly one distinct mission');
+const expandedMissionFixtures = {
+  statistics:{n:100,sigma:5},
+  energy:{q:600,w:200},
+  ml:{trainPct:70,leakage:false},
+  systems:{tau:5,time:15},
+  functions:{slope:3,intercept:2,x:4},
+  mechanics:{speed:20,angleDeg:45,gravity:9.8,progressPct:50},
+  electrochem:{zincConcentration:0.1,copperConcentration:10},
+  solar:{semiMajorAxis:2,eccentricity:0.5,phaseDeg:0}
+};
+for (const [topicId,values] of Object.entries(expandedMissionFixtures)) {
+  const result=questLabs.calculate(topicId,values);
+  assert.equal(questApi.evaluate(topicId,result,values),true,topicId+' mission must be achievable using the published lab model');
+}
+assert.equal(questApi.getProgress({getItem:()=>null}).totalCount,15,'learner progress denominator must cover all 15 lab missions');
+
 assert.ok(explorationQuestsCss.includes('.skp-exploration-quest') && explorationQuestsCss.includes('@media(max-width:600px)'),'mission panels must be visually distinct and mobile responsive');
 assert.ok(html.includes('./assets/js/science-exploration-quests-v1.js?v=20261217-exploration-quests-v1') && worker.includes("'./assets/js/science-exploration-quests-v1.js?v=20261217-exploration-quests-v1'"),'exploration quest runtime must load online and be available offline');
 assert.ok(html.includes('./assets/css/science-exploration-quests-v1.css?v=20261217-exploration-quests-v1') && worker.includes("'./assets/css/science-exploration-quests-v1.css?v=20261217-exploration-quests-v1'"),'exploration quest styles must load online and be available offline');
