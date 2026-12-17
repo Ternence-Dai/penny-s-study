@@ -2051,7 +2051,7 @@
         return;
       }
       const scroll = event.target.closest('[data-skp-scroll]');
-      if (scroll) { const id=scroll.dataset.skpScroll==='subjects'?'skp-subjects':'skp-research'; const node=document.getElementById(id); if(node)node.scrollIntoView({behavior:'smooth'}); }
+      if (scroll) { const targets={subjects:'skp-subjects','visual-atlas':'skp-visual-atlas',research:'skp-research'}; const id=targets[scroll.dataset.skpScroll]; const node=id&&document.getElementById(id); if(node)node.scrollIntoView({behavior:'smooth',block:'start'}); }
     });
     document.addEventListener('input', event => {
       if (event.target.matches('[data-skp-portfolio-search]')) applyPortfolioFilters();
