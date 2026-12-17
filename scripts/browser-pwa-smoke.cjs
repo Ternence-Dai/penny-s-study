@@ -31,6 +31,10 @@ const fs = require('node:fs');
         !workerSource.includes("science-stoichiometry-lab-v1.css?v=20261216-stoichiometry-lab-v1") ||
         !workerSource.includes("science-lesson-progress-v1.js?v=20261216-lesson-progress-v1") ||
         !workerSource.includes("reference-shell-v4-boot.js?v=20261216-science-workspace-guard-v1") ||
+        !workerSource.includes("unified-science-workspace-v1.js?v=20261217-unified-shell-v1") ||
+        !workerSource.includes("unified-science-workspace-v1.css?v=20261217-unified-shell-v1") ||
+        !workerSource.includes("science-human-audio-v1.js?v=20261217-human-audio-v1") ||
+        !workerSource.includes("science-human-audio-v1.css?v=20261217-human-audio-v1") ||
         workerSource.includes("product-system-v9.css")) {
       throw new Error('PWA shell does not version and precache the new astronomy classroom interface');
     }
@@ -71,6 +75,20 @@ const fs = require('node:fs');
       throw new Error('Study navigation is not in its dedicated left grid column or overlaps the learning view: ' + JSON.stringify(wideStudy));
     }
 
+    const firstWorkspace = await page.evaluate(() => ({
+      scienceActive: window.PennyScienceHub && window.PennyScienceHub.isActive(),
+      primaryDestinations: document.querySelectorAll(
+        '#tabbar > button, #tabbar > .unified-astronomy-group > .unified-astronomy-heading > button'
+      ).length,
+      astronomySubroutes: document.querySelectorAll('#tabbar [data-unified-astronomy-route]').length,
+      scienceWorlds: document.querySelectorAll('#skp-visual-atlas .studio-visual-card').length
+    }));
+    if (!firstWorkspace.scienceActive || firstWorkspace.primaryDestinations !== 3 ||
+        firstWorkspace.astronomySubroutes !== 6 || firstWorkspace.scienceWorlds !== 8) {
+      throw new Error('Unified science landing/navigation is incomplete: ' + JSON.stringify(firstWorkspace));
+    }
+    await page.locator('#tabbar [data-tab="home"]').click();
+    await page.waitForSelector('.astronomy-classroom');
     await page.setViewportSize({ width: 1920, height: 1080 });
     const desktopShell = await page.evaluate(() => {
       const rect = selector => {
