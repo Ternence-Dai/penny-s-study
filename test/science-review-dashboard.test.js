@@ -33,3 +33,18 @@ test('recall and rating visuals remain responsive on narrow screens',()=>{
   assert.match(styles,/@media\(max-width:620px\)/);
   assert.match(styles,/\.skp-recall-rating-grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
 });
+
+test('portfolio and full ZIP exports preserve learner-written active recall responses',()=>{
+  const portfolioStart=platformJs.indexOf('async function exportLearningPortfolio');
+  const portfolioEnd=platformJs.indexOf('function downloadBlobFile',portfolioStart);
+  const portfolio=platformJs.slice(portfolioStart,portfolioEnd);
+  const backupStart=platformJs.indexOf('async function exportLearningBackup');
+  const backupEnd=platformJs.indexOf('function renderTopicLesson',backupStart);
+  const backup=platformJs.slice(backupStart,backupEnd);
+  assert.match(portfolio,/const recallResponses = window\.PennyScienceRecallPractice/);
+  assert.match(portfolio,/if \(!records\.length && !recallResponses\.length\) return false/);
+  assert.match(portfolio,/recallResponseCount:recallResponses\.length/);
+  assert.match(backup,/const recallResponses=window\.PennyScienceRecallPractice/);
+  assert.match(backup,/recallResponseCount:recallResponses\.length/);
+  assert.match(backup,/recallResponses,/);
+});
