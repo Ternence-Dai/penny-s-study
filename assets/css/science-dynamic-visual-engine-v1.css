@@ -167,3 +167,40 @@
 @media(prefers-reduced-motion:reduce){
   .skp-dynamic-lab .dv-flow,.skp-dynamic-lab .dv-pulse,.skp-dynamic-lab .dv-orbit-dot{animation:none!important}
 }
+
+/* Fit the featured interactive model inside the existing hero instrument frame. */
+body.science-workbench-active[data-workspace="study"] .science-studio-v1 .studio-hero-exhibit .skp-dynamic-lab--compact {
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  max-height:100%;
+  overflow:hidden;
+  padding:8px 10px !important;
+  gap:5px;
+  border:0;
+  border-radius:12px;
+  background:linear-gradient(145deg,rgba(7,24,39,.62),rgba(7,24,39,.24));
+  box-shadow:none;
+}
+body.science-workbench-active[data-workspace="study"] .science-studio-v1 .studio-hero-exhibit .skp-dynamic-lab--compact .dv-svg {
+  width:100%;
+  height:clamp(125px,14vw,185px) !important;
+  max-height:185px !important;
+}
+body.science-workbench-active[data-workspace="study"] .science-studio-v1 .studio-hero-exhibit .skp-dynamic-lab--compact .dv-scene {
+  min-height:0;
+  padding:0;
+}
+body.science-workbench-active[data-workspace="study"] .science-studio-v1 .studio-hero-exhibit .skp-dynamic-lab--compact .dv-readouts {
+  gap:4px;
+}
+body.science-workbench-active[data-workspace="study"] .science-studio-v1 .studio-hero-exhibit .skp-dynamic-lab--compact .dv-metric {
+  padding:5px 6px;
+  background:rgba(11,37,54,.7);
+}
+@media(max-width:760px) {
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1 .studio-hero-exhibit .skp-dynamic-lab--compact .dv-svg {
+    height:150px !important;
+    max-height:150px !important;
+  }
+}
