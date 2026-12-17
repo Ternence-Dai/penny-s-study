@@ -45,7 +45,8 @@ test('normalizer preserves real value, UTC time, units, coordinates, and approva
   assert.equal(result.rows[0].Value,12.5);
   assert.equal(result.rows[0].Unit,'ft^3/s');
   assert.equal(result.rows[0]['Approval status'],'Provisional');
-  assert.equal(result.rows[0]['Observation time (UTC)'],'2026-12-17T12:00:00Z');
+  assert.equal(result.rows[0]['Observation time (API source)'],'2026-12-17T12:00:00Z');
+  assert.match(result.timeSemantics,/UTC/);
   assert.equal(result.rows[0].Longitude,-75.1);
   assert.equal(result.rows[0].Latitude,40.2);
 });
@@ -57,6 +58,7 @@ test('normalizer does not invent missing readings and rejects wrong response env
   }}]},request);
   assert.equal(result.rows.length,1);
   assert.equal(result.rows[0].Value,null);
+  assert.match(result.timeSemantics,/Calendar date/);
   assert.throws(()=>api.normalize({results:[]},request),/FeatureCollection/);
   assert.throws(()=>api.normalize({type:'FeatureCollection',features:Array(301).fill({properties:{}})},request),/超过本次查询上限/);
 });
