@@ -112,10 +112,12 @@ const fs = require('node:fs');
         '#tabbar > button, #tabbar > .unified-astronomy-group > .unified-astronomy-heading > button'
       ).length,
       scienceActive: window.PennyScienceHub && window.PennyScienceHub.isActive(),
-      horizontalOverflow: document.documentElement.scrollWidth > innerWidth + 2
+      horizontalOverflow: document.documentElement.scrollWidth > innerWidth + 2,
+      sectionNavVisible: !!document.querySelector('.science-studio-v1 .studio-local-nav') &&
+        getComputedStyle(document.querySelector('.science-studio-v1 .studio-local-nav')).display !== 'none'
     }));
     if (scienceMobileShell.primaryDestinations !== 3 || !scienceMobileShell.scienceActive ||
-        scienceMobileShell.horizontalOverflow) {
+        scienceMobileShell.horizontalOverflow || !scienceMobileShell.sectionNavVisible) {
       throw new Error('Unified science mobile shell is clipped or has incorrect primary navigation: ' +
         JSON.stringify(scienceMobileShell));
     }
