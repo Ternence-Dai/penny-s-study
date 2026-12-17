@@ -11,7 +11,9 @@
     const recall=value.recall&&typeof value.recall==='object'?value.recall:{};
     const artifact=value.artifact&&typeof value.artifact==='object'?value.artifact:{};
     const experiments=value.experiments&&typeof value.experiments==='object'?value.experiments:{};
+    const investigations=value.investigations&&typeof value.investigations==='object'?value.investigations:{};
     const review=value.review&&typeof value.review==='object'?value.review:{};
+
     const source=value.source&&typeof value.source==='object'?value.source:{};
     const totalSections=safeCount(sections.total);
     const completedSections=Math.min(totalSections,safeCount(sections.completed));
@@ -29,6 +31,7 @@
       recall:Object.freeze({quality,at:safeDate(recall.at),locked:recall.locked===true}),
       artifact:Object.freeze({status:artifactStatus,updatedAt:safeDate(artifact.updatedAt),locked:artifact.locked===true}),
       experiments:Object.freeze({count:safeCount(experiments.count),locked:experiments.locked===true}),
+      investigations:Object.freeze({count:safeCount(investigations.count),locked:investigations.locked===true}),
       review:Object.freeze({count:safeCount(review.count),dueAt:safeDate(review.dueAt),locked:review.locked===true}),
       source:Object.freeze({registered:source.registered===true,checkedAt:safeDate(source.checkedAt),pending:source.pending!==false})
     });
@@ -50,7 +53,9 @@
     if(item.artifact.locked)return '学习成果记录暂不可读取；请先保护并恢复本机数据。';
     if(item.artifact.status==='missing')return '把本课知识用于一个可检查的实践任务，并保存学习成果。';
     if(item.artifact.status==='draft')return '完善实践成果中的证据、方法、不确定度与反思，再考虑提交。';
-    return '本课已有章节、练习、回忆与成果记录。继续按计划复习，或把知识迁移到跨学科实验。';
+    if(item.investigations.locked)return '模型探究记录暂不可读取；请先检查本机存储，避免覆盖原始记录。';
+    if(item.investigations.count===0)return '先写出可检验的假设，再改变一个模型参数；记录输出、判断和解释。';
+    return '本课已有章节、练习、回忆、成果与模型探究记录。继续按计划复习，或把知识迁移到跨学科实验。';
   }
   function progressTile(title,value,detail,percent,tone){
     const width=Math.max(0,Math.min(100,Number.isFinite(percent)?percent:0));
@@ -74,6 +79,8 @@
       item.artifact.status==='locked'?'学习成果记录不可读取':'尚未保存本课实践成果';
     const experimentDetail=item.experiments.locked?'本学科实验账本不可读取':
       '本学科已保存 '+item.experiments.count+' 条实验记录（不等同于本课提交）';
+    const investigationDetail=item.investigations.locked?'本课模型探究记录不可读取':
+      '本课已保存 '+item.investigations.count+' 条假设、参数快照与模型输出记录';
     const reviewDetail=item.review.locked?'复习历史不可读取':item.review.dueAt?
       (Date.parse(item.review.dueAt)<=Date.now()?'已到期 · ':'下次计划 · ')+new Date(item.review.dueAt).toLocaleString():
       '尚未建立本课的间隔复习排期';
@@ -92,6 +99,7 @@
       '<article class="sle-tile sle-tile--recall"><div class="sle-tile-top"><span>主动回忆 · 主观自评</span><strong>'+recallValue+'</strong></div><div class="sle-state-line"><i></i><span>'+recallDetail+'</span></div></article>'+
       '<article class="sle-tile sle-tile--artifact"><div class="sle-tile-top"><span>实践成果</span><strong>'+artifactValue+'</strong></div><div class="sle-state-line"><i></i><span>'+artifactDetail+'</span></div></article>'+
       '<article class="sle-tile sle-tile--experiment"><div class="sle-tile-top"><span>本学科实验记录</span><strong>'+ (item.experiments.locked?'—':item.experiments.count)+'</strong></div><div class="sle-state-line"><i></i><span>'+experimentDetail+'</span></div></article>'+
+      '<article class="sle-tile sle-tile--investigation"><div class="sle-tile-top"><span>模型探究记录</span><strong>'+(item.investigations.locked?'—':item.investigations.count)+'</strong></div><div class="sle-state-line"><i></i><span>'+investigationDetail+'</span></div></article>'+
       '<article class="sle-tile sle-tile--review"><div class="sle-tile-top"><span>间隔复习</span><strong>'+(item.review.locked?'—':item.review.count+' 次')+'</strong></div><div class="sle-state-line"><i></i><span>'+reviewDetail+'</span></div></article>'+
       '</div>'+
       '<footer class="sle-footer"><div><b>来源与审校边界</b><span>'+sourceDetail+'</span></div><div><b>建议下一步</b><span>'+nextStep(item)+'</span></div></footer>'+

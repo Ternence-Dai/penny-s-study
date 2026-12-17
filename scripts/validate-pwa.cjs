@@ -19,6 +19,11 @@ const solarSystemRuntime = fs.readFileSync('assets/js/science-solar-system-3d-v1
 const astronomyRuntime = fs.readFileSync('assets/js/astronomy-classroom-v3.js', 'utf8');
 const wrongReviewRuntime = fs.readFileSync('assets/js/science-wrong-answer-review-v1.js', 'utf8');
 const learningEvidenceRuntime = fs.readFileSync('assets/js/science-learning-evidence-v1.js', 'utf8');
+const investigationRuntime = fs.readFileSync('assets/js/science-investigation-notebook-v1.js', 'utf8');
+assert.doesNotThrow(() => new vm.Script(investigationRuntime, { filename: 'science-investigation-notebook-v1.js' }),
+  'investigation notebook must parse before first lesson open');
+assert.ok(investigationRuntime.includes('PennyScienceInvestigationNotebook') && investigationRuntime.includes('readStrict'),
+  'investigation notebook must expose strict persistent records');
 assert.doesNotThrow(() => new vm.Script(learningEvidenceRuntime, { filename: 'science-learning-evidence-v1.js' }),
   'course learning evidence renderer must parse before first lesson open');
 assert.ok(learningEvidenceRuntime.includes('PennyScienceLearningEvidence') && learningEvidenceRuntime.includes('nextStep'),
@@ -53,6 +58,7 @@ const requiredAssets = [
   './assets/css/science-dynamic-visual-engine-v1.css?v=20261217-live-models-v1',
   './assets/css/science-visual-recall-v1.css?v=20261217-visual-recall-v2',
   './assets/css/science-learning-evidence-v1.css?v=20261217-learning-evidence-v1',
+  './assets/css/science-investigation-notebook-v1.css?v=20261217-investigation-notebook-v1',
   './assets/js/science-dynamic-visual-engine-v1.js?v=20261217-live-models-v1',
   './assets/js/science-workbench-layout-v3.js?v=20261217-workbench-v3',
   './assets/js/question-bank.js',
@@ -84,6 +90,7 @@ const requiredAssets = [
   './assets/js/science-wrong-answer-review-v1.js?v=20261216-wrong-answer-center-v1',
   './assets/js/science-visual-recall-v1.js?v=20261217-visual-recall-v2',
   './assets/js/science-learning-evidence-v1.js?v=20261217-learning-evidence-v1',
+  './assets/js/science-investigation-notebook-v1.js?v=20261217-investigation-notebook-v1',
   './assets/js/science-knowledge-platform-v1.js?v=20261217-curriculum-24-v1',
   './assets/css/science-immersive-studio-v2.css?v=20261217-immersive-studio-v2',
   './assets/css/unified-science-workspace-v1.css?v=20261217-unified-shell-v1',
@@ -155,7 +162,7 @@ for (const icon of manifest.icons) {
 assert.ok(worker.includes("'.png'"),
   'service worker static-asset allowlist must cover PNG icons so precached icons are served cache-first');
 const cacheVersion = Number((worker.match(/const CACHE_NAME = 'penny-study-shell-v(\d+)'/) || [])[1]);
-assert.ok(Number.isInteger(cacheVersion) && cacheVersion >= 104,
+assert.ok(Number.isInteger(cacheVersion) && cacheVersion >= 105,
   'offline shell cache revision must advance with the course learning evidence trace release');
 assert.ok(worker.includes('request.method !== \'GET\''),
   'service worker must not intercept mutations');
