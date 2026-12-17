@@ -888,8 +888,10 @@
         escapeHtml(topic.name) + '</strong></header>' + visual +
         '<button type="button" data-skp-topic="' + escapeHtml(topic.id) + '">打开视觉课程 ↗</button></article>';
     }).join('');
-    const heroVisual = VISUAL_LESSONS && typeof VISUAL_LESSONS.render === 'function'
-      ? VISUAL_LESSONS.render('mechanics', undefined, {interactive:true}) : '';
+    const heroVisual = window.PennyScienceDynamicVisuals && typeof window.PennyScienceDynamicVisuals.render === 'function'
+      ? window.PennyScienceDynamicVisuals.render('mechanics', {compact:true})
+      : (VISUAL_LESSONS && typeof VISUAL_LESSONS.render === 'function'
+        ? VISUAL_LESSONS.render('mechanics', undefined, {interactive:true}) : '');
     root.innerHTML = '<div class="science-knowledge-platform">'+
       '<header class="skp-hero"><div class="skp-hero-copy"><span class="skp-eyebrow">PENNY SCIENCE STUDIO / LEARN BY EXPLORING</span>'+
       '<h2>科学，<br><em>亲手探索。</em></h2>'+
@@ -907,6 +909,9 @@
       '<footer class="skp-footer">PENNY SCIENCE LAB · 本地学习进度保存在当前浏览器设备 · 外部数据按来源许可使用</footer></div>';
     const heroFigure = root.querySelector('.studio-hero-exhibit .skp-visual-lesson');
     if (heroFigure && VISUAL_LESSONS && typeof VISUAL_LESSONS.mount === 'function') VISUAL_LESSONS.mount(heroFigure);
+    if (window.PennyScienceDynamicVisuals && typeof window.PennyScienceDynamicVisuals.mount === 'function') {
+      window.PennyScienceDynamicVisuals.mount(root);
+    }
     // Own subject navigation on the button itself. Do not rely on a page-level
     // delegated click handler: the legacy app also has global navigation handlers.
     root.querySelectorAll('[data-skp-subject]').forEach(button => {
@@ -1378,6 +1383,8 @@
     const objectives = lesson.objectives.map(item => '<li>'+escapeHtml(item)+'</li>').join('');
     const visualUi = VISUAL_LESSONS && typeof VISUAL_LESSONS.render === 'function'
       ? VISUAL_LESSONS.render(topicId,undefined,{interactive:true}) : '';
+    const dynamicVisualUi = window.PennyScienceDynamicVisuals && typeof window.PennyScienceDynamicVisuals.render === 'function'
+      ? window.PennyScienceDynamicVisuals.render(topicId) : '';
     const progress = LESSON_PROGRESS
       ? LESSON_PROGRESS.get(topicId, lesson.sections.length)
       : {completedSections:[], complete:false, locked:true, reason:'章节进度模块未加载。'};
@@ -1414,6 +1421,7 @@
     return '<article class="skp-full-lesson" data-skp-lesson="'+escapeHtml(lesson.topicId)+'" data-lesson-version="'+escapeHtml(LESSONS.version)+'">'+
       '<header class="skp-lesson-header"><div><span class="skp-eyebrow">FULL LESSON / '+escapeHtml(LESSONS.version)+'</span><h4>'+escapeHtml(lesson.title)+'</h4></div><span class="skp-lesson-duration">'+escapeHtml(lesson.duration)+'</span></header>'+
       visualUi+
+      dynamicVisualUi+
       '<div class="skp-lesson-objectives"><strong>本课学习目标</strong><ul>'+objectives+'</ul>'+
       '<small>难度：'+escapeHtml(lesson.level)+' · 学习内容版本：'+escapeHtml(LESSONS.version)+' · 状态：待学科审校</small></div>'+
       progressUi+
@@ -1470,6 +1478,9 @@
     document.body.appendChild(modal);
     if (window.PennyScienceHumanAudio && typeof window.PennyScienceHumanAudio.mount === 'function') window.PennyScienceHumanAudio.mount(modal);
     if (VISUAL_LESSONS && typeof VISUAL_LESSONS.mount === 'function') VISUAL_LESSONS.mount(modal);
+    if (window.PennyScienceDynamicVisuals && typeof window.PennyScienceDynamicVisuals.mount === 'function') {
+      window.PennyScienceDynamicVisuals.mount(modal);
+    }
     if (id === 'mechanics' && MOTION_LAB) MOTION_LAB.mount(modal);
     if (id === 'reactions' && STOICH_LAB) STOICH_LAB.mount(modal);
     if (CONCEPT_LABS) CONCEPT_LABS.mount(modal);
