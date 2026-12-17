@@ -121,10 +121,25 @@ const fs = require('node:fs');
           top('#skp-daily-plan') < top('.science-studio-v1 .studio-local-nav') &&
           top('.science-studio-v1 .studio-local-nav') < top('#skp-subjects') &&
           top('#skp-subjects') < top('#skp-visual-atlas');
+      })(),
+      graph: (() => {
+        const graph = document.querySelector('#skp-knowledge-graph');
+        const svg = graph?.querySelector('.skn-network-svg');
+        const rect = svg?.getBoundingClientRect();
+        return {
+          viewBox: svg?.getAttribute('viewBox') || '',
+          width: rect?.width || 0,
+          height: rect?.height || 0,
+          columns: graph ? getComputedStyle(graph.querySelector('.skn-workspace')).gridTemplateColumns.split(' ').length : 0,
+          nodes: graph?.querySelectorAll('[data-skn-node]').length || 0,
+          overflow: !!(rect && rect.right > innerWidth + 2)
+        };
       })()
     }));
     if (scienceMobileShell.primaryDestinations !== 3 || !scienceMobileShell.scienceActive ||
-        scienceMobileShell.horizontalOverflow || !scienceMobileShell.sectionNavVisible || !scienceMobileShell.learningOrder) {
+        scienceMobileShell.horizontalOverflow || !scienceMobileShell.sectionNavVisible || !scienceMobileShell.learningOrder ||
+        scienceMobileShell.graph.viewBox !== '0 0 360 984' || scienceMobileShell.graph.width > 390 ||
+        scienceMobileShell.graph.columns !== 1 || scienceMobileShell.graph.nodes !== 24 || scienceMobileShell.graph.overflow) {
       throw new Error('Unified science mobile shell is clipped or has incorrect primary navigation: ' +
         JSON.stringify(scienceMobileShell));
     }
@@ -388,6 +403,68 @@ const fs = require('node:fs');
       throw new Error('Science home failed to expose its physics subject: ' + JSON.stringify({
         ...scienceHomeState, pageErrors, consoleMessages: consoleMessages.slice(-20)
       }));
+    }
+    await page.waitForSelector('#skp-knowledge-graph .skn-network-svg');
+    const networkStartState = await page.evaluate(() => ({
+      nodes: document.querySelectorAll('#skp-knowledge-graph [data-skn-node]').length,
+      edges: document.querySelectorAll('#skp-knowledge-graph [data-skn-edge]').length,
+      groups: document.querySelectorAll('#skp-knowledge-graph [data-skn-group]').length,
+      selected: document.querySelector('#skp-knowledge-graph .skn-inspector h4')?.textContent || '',
+      filters: document.querySelectorAll('#skp-knowledge-graph [data-skn-filter]').length
+    }));
+    if (networkStartState.nodes !== 24 || networkStartState.edges !== 25 ||
+        networkStartState.groups !== 8 || networkStartState.selected !== '力学与运动' ||
+        networkStartState.filters !== 4) {
+      throw new Error('Interactive knowledge network did not mount all 24 topics and 25 typed relations: ' + JSON.stringify(networkStartState));
+    }
+    await page.locator('#skp-knowledge-graph [data-skn-node="exoplanets"]').click();
+    const selectedNetworkNode = await page.locator('#skp-knowledge-graph [data-skn-inspector]').evaluate(node => ({
+      title: node.querySelector('h4')?.textContent || '',
+      subject: node.querySelector('.skn-selected-subject')?.textContent || '',
+      courseAction: !!node.querySelector('[data-skp-topic="exoplanets"]'),
+      relatedCount: node.querySelectorAll('[data-skn-select]').length
+    }));
+    if (selectedNetworkNode.title !== '系外行星探测与证据' ||
+        !selectedNetworkNode.subject.includes('天文学与空间科学') ||
+        !selectedNetworkNode.courseAction || selectedNetworkNode.relatedCount < 1) {
+      throw new Error('Selecting a graph node did not reveal its course, evidence path and neighboring concepts: ' + JSON.stringify(selectedNetworkNode));
+    }
+    await page.locator('#skp-knowledge-graph [data-skn-filter="application"]').click();
+    if (await page.locator('#skp-knowledge-graph [data-skn-filter="application"]').getAttribute('aria-pressed') !== 'true' ||
+        await page.locator('#skp-knowledge-graph [data-skn-edge-type="application"]').count() !== 3) {
+      throw new Error('Knowledge relation filter did not isolate the three registered engineering/application links');
+    }
+    await page.locator('#skp-knowledge-graph [data-skn-filter="all"]').click();
+    const networkSearch = page.locator('#skp-knowledge-graph [data-skn-search]');
+    await networkSearch.fill('fuelcell');
+    const searchState = await page.locator('#skp-knowledge-graph').evaluate(node => ({
+      status: node.querySelector('[data-skn-status]')?.textContent || '',
+      fuelVisible: !node.querySelector('[data-skn-node="fuelcell"]')?.classList.contains('is-muted'),
+      otherDimmed: node.querySelector('[data-skn-node="mechanics"]')?.classList.contains('is-muted')
+    }));
+    if (!searchState.status.includes('1 个匹配节点') || !searchState.fuelVisible || !searchState.otherDimmed) {
+      throw new Error('Knowledge node search did not focus the matching topic: ' + JSON.stringify(searchState));
+    }
+    await networkSearch.fill('');
+    await page.locator('#skp-knowledge-graph [data-skn-node="ml"]').click();
+    await page.locator('#skp-knowledge-graph [data-skn-build-path="ml"]').click();
+    const highlightedPath = await page.locator('#skp-knowledge-graph').evaluate(node => ({
+      selected: node.querySelector('.skn-inspector h4')?.textContent || '',
+      nodes: node.querySelectorAll('.skn-node.is-path').length,
+      edges: node.querySelectorAll('.skn-edge-line.is-path').length
+    }));
+    if (highlightedPath.selected !== '机器学习基础' || highlightedPath.nodes !== 3 || highlightedPath.edges !== 2) {
+      throw new Error('The graph did not highlight the prerequisite chain into machine learning: ' + JSON.stringify(highlightedPath));
+    }
+    await page.locator('#skp-path-target').selectOption('calculus');
+    await page.locator('#skp-knowledge-graph [data-skp-build-path]').click();
+    const legacyPathHighlight = await page.locator('#skp-knowledge-graph').evaluate(node => ({
+      target: node.querySelector('#skp-path-target')?.value || '',
+      nodes: node.querySelectorAll('.skn-node.is-path').length,
+      chips: node.querySelectorAll('#skp-path-output .skn-path-chips li').length
+    }));
+    if (legacyPathHighlight.target !== 'calculus' || legacyPathHighlight.nodes !== 2 || legacyPathHighlight.chips !== 2) {
+      throw new Error('The original prerequisite path builder is not synchronized with the visual network: ' + JSON.stringify(legacyPathHighlight));
     }
     const featuredLiveModel = page.locator('.studio-hero-exhibit [data-dynamic-topic="mechanics"]');
     if (await featuredLiveModel.count() !== 1) throw new Error('Homepage hero must expose the featured live mechanics model');
