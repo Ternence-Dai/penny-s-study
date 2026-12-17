@@ -725,3 +725,96 @@ body.science-workbench-active[data-workspace="study"] .science-studio-v1 > .skp-
     transition: none !important;
   }
 }
+
+/* Selected subject inspector is a full-width, inline learning workspace. */
+body.science-workbench-active[data-workspace="study"] .science-studio-v1 > .skp-subject-detail {
+  grid-column:1 / -1 !important; grid-row:3; width:100%; min-width:0; margin:0 !important;
+  padding:clamp(16px,2vw,28px) !important; border:1px solid #3f7587; border-radius:20px;
+  background:radial-gradient(ellipse at 88% 0%,rgba(65,170,184,.18),transparent 42%),linear-gradient(145deg,#102b41,#091a2d);
+  box-shadow:0 22px 58px rgba(1,8,20,.34);
+}
+body.science-workbench-active[data-workspace="study"] .science-studio-v1 > .skp-subject-detail .skp-section-heading {
+  align-items:flex-end; flex-direction:row; justify-content:space-between; gap:14px; margin-bottom:18px;
+}
+body.science-workbench-active[data-workspace="study"] .science-studio-v1 > .skp-subject-detail .skp-topic-grid {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) !important; align-items:stretch;
+  gap:16px; width:100%; min-width:0;
+}
+body.science-workbench-active[data-workspace="study"] .science-studio-v1 > .skp-subject-detail .skp-topic-card {
+  display:flex; flex-direction:column; min-width:0; width:100%; min-height:310px; padding:15px !important;
+  border:1px solid #3a6079; border-radius:15px; background:linear-gradient(155deg,#142f48,#0b2034);
+}
+body.science-workbench-active[data-workspace="study"] .science-studio-v1 > .skp-subject-detail .studio-topic-visual {
+  min-width:0; min-height:0; margin-bottom:12px; overflow:hidden; border:1px solid rgba(89,148,166,.24);
+  border-radius:11px; background:radial-gradient(ellipse at 50% 50%,rgba(63,162,176,.16),transparent 72%),#0b1d30;
+}
+body.science-workbench-active[data-workspace="study"] .science-studio-v1 > .skp-subject-detail .studio-topic-visual .skp-visual-lesson__canvas {
+  width:100%; height:150px !important; min-height:150px !important; max-height:150px;
+}
+body.science-workbench-active[data-workspace="study"] .science-studio-v1 > .skp-subject-detail .skp-topic-card h4 {
+  margin:8px 0; font-size:18px !important;
+}
+body.science-workbench-active[data-workspace="study"] .science-studio-v1 > .skp-subject-detail .skp-topic-card > p {
+  min-height:0; margin:0 0 12px; color:#abc3d4; font-size:11px; line-height:1.7;
+}
+body.science-workbench-active[data-workspace="study"] .science-studio-v1 > .skp-subject-detail .studio-topic-progress {
+  margin-top:auto; padding:10px 0;
+}
+body.science-workbench-active[data-workspace="study"] .science-studio-v1 > .skp-subject-detail .skp-topic-foot {
+  display:flex; flex-direction:row; align-items:center; justify-content:space-between; flex-wrap:wrap;
+  gap:10px; width:100%; min-width:0; margin-top:8px; padding-top:10px;
+  border-top:1px solid rgba(121,165,184,.16);
+}
+body.science-workbench-active[data-workspace="study"] .science-studio-v1 > .skp-subject-detail .skp-topic-foot button {
+  flex:0 0 auto !important; width:auto !important; min-width:148px; min-height:42px; padding:8px 13px !important;
+  border-radius:9px; font-size:11px !important; line-height:1.2; white-space:nowrap;
+}
+/* Reflow the remaining dashboard after the inline inspector is inserted. */
+body.science-workbench-active[data-workspace="study"] .science-studio-v1:has(> .skp-subject-detail) .studio-visual-atlas {grid-row:4}
+body.science-workbench-active[data-workspace="study"] .science-studio-v1:has(> .skp-subject-detail) #skp-knowledge-graph {grid-row:5}
+body.science-workbench-active[data-workspace="study"] .science-studio-v1:has(> .skp-subject-detail) #skp-review-queue,
+body.science-workbench-active[data-workspace="study"] .science-studio-v1:has(> .skp-subject-detail) #skp-wrong-answer-review {grid-row:6}
+body.science-workbench-active[data-workspace="study"] .science-studio-v1:has(> .skp-subject-detail) #skp-open-data-lab,
+body.science-workbench-active[data-workspace="study"] .science-studio-v1:has(> .skp-subject-detail) #skp-research {grid-row:7}
+body.science-workbench-active[data-workspace="study"] .science-studio-v1:has(> .skp-subject-detail) #skp-experiment-lab {grid-row:8}
+body.science-workbench-active[data-workspace="study"] .science-studio-v1:has(> .skp-subject-detail) > .skp-section:has(.skp-source-grid) {grid-row:9}
+body.science-workbench-active[data-workspace="study"] .science-studio-v1:has(> .skp-subject-detail) > .skp-integrity {grid-row:10}
+body.science-workbench-active[data-workspace="study"] .science-studio-v1:has(> .skp-subject-detail) > .skp-footer {grid-row:11}
+@media (max-width:980px) and (min-width:761px) {
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1 > .skp-subject-detail {grid-row:4}
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1:has(> .skp-subject-detail) .studio-visual-atlas {grid-row:5}
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1:has(> .skp-subject-detail) #skp-knowledge-graph {grid-row:6}
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1:has(> .skp-subject-detail) #skp-review-queue,
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1:has(> .skp-subject-detail) #skp-wrong-answer-review {grid-row:7}
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1:has(> .skp-subject-detail) #skp-open-data-lab,
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1:has(> .skp-subject-detail) #skp-research {grid-row:8}
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1:has(> .skp-subject-detail) #skp-experiment-lab {grid-row:9}
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1:has(> .skp-subject-detail) > .skp-section:has(.skp-source-grid) {grid-row:10}
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1:has(> .skp-subject-detail) > .skp-integrity {grid-row:11}
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1:has(> .skp-subject-detail) > .skp-footer {grid-row:12}
+}
+@media (max-width:760px) {
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1 > .skp-subject-detail {
+    grid-column:1; grid-row:5; width:100%; padding:14px !important;
+  }
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1 > .skp-subject-detail .skp-section-heading {
+    align-items:flex-start; flex-direction:row; gap:8px;
+  }
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1 > .skp-subject-detail .skp-topic-grid {
+    grid-template-columns:minmax(0,1fr) !important; gap:10px;
+  }
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1 > .skp-subject-detail .skp-topic-card {min-height:0; padding:11px !important}
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1 > .skp-subject-detail .studio-topic-visual .skp-visual-lesson__canvas {
+    height:132px !important; min-height:132px !important; max-height:132px;
+  }
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1:has(> .skp-subject-detail) .studio-visual-atlas {grid-row:6}
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1:has(> .skp-subject-detail) #skp-knowledge-graph {grid-row:7}
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1:has(> .skp-subject-detail) #skp-review-queue,
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1:has(> .skp-subject-detail) #skp-wrong-answer-review {grid-row:8}
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1:has(> .skp-subject-detail) #skp-open-data-lab,
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1:has(> .skp-subject-detail) #skp-research {grid-row:9}
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1:has(> .skp-subject-detail) #skp-experiment-lab {grid-row:10}
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1:has(> .skp-subject-detail) > .skp-section:has(.skp-source-grid) {grid-row:11}
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1:has(> .skp-subject-detail) > .skp-integrity {grid-row:12}
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1:has(> .skp-subject-detail) > .skp-footer {grid-row:13}
+}
