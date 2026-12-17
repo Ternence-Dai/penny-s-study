@@ -83,13 +83,15 @@
       const longitude=Array.isArray(geometry)&&Number.isFinite(Number(geometry[0]))?Number(geometry[0]):null;
       const latitude=Array.isArray(geometry)&&Number.isFinite(Number(geometry[1]))?Number(geometry[1]):null;
       rows.push({
-        'Observation time (UTC)':String(props.time||''),
+        'Observation time (API source)':String(props.time||''),
         'Value':numericValue,
         'Unit':String(props.unit_of_measure||request.unitHint),
         'Parameter code':String(props.parameter_code||request.parameterCode),
         'Statistic ID':String(props.statistic_id||''),
         'USGS monitoring location':String(props.monitoring_location_id||request.siteId),
-        'Approval status':String(props.approval_status||props.approvals_status||'Not supplied'),
+        'Approval status':Array.isArray(props.approval_status||props.approvals_status)
+          ?(props.approval_status||props.approvals_status).join(', ')
+          :String(props.approval_status||props.approvals_status||'Not supplied'),
         'Qualifier':String(props.qualifier||''),
         'Last modified (UTC)':String(props.last_modified||''),
         'Longitude':longitude,
@@ -103,7 +105,9 @@
       recordCount:Number.isFinite(matched)&&matched>=rows.length?matched:
         Number.isFinite(returned)&&returned>=rows.length?returned:rows.length,
       hasMore:Number.isFinite(matched)&&matched>rows.length,
-      timeZone:'UTC'
+      timeSemantics:request.collection==='continuous'
+        ?'ISO 8601 time strings in UTC with timezone information'
+        :'Calendar dates as supplied by USGS'
     });
   }
   root.PennyScienceUsgsWaterData=Object.freeze({
