@@ -1,0 +1,283 @@
+.solar3d-launch-card {
+  position:relative;
+  display:grid;
+  grid-template-columns:minmax(0,1.2fr) minmax(180px,.8fr);
+  gap:18px 22px;
+  margin:18px 0;
+  padding:22px;
+  overflow:hidden;
+  border:1px solid #47788b;
+  border-radius:19px;
+  background:
+    radial-gradient(ellipse at 85% 18%,#347f9a3c,transparent 35%),
+    radial-gradient(ellipse at 15% 120%,#3c67a544,transparent 42%),
+    linear-gradient(125deg,#0b2034,#0e2a41 56%,#0a1a30);
+  box-shadow:0 18px 50px #02081766,inset 0 1px #efffff16;
+}
+.solar3d-kicker {
+  color:#84e5dc;
+  font-size:9px;
+  font-weight:900;
+  letter-spacing:.15em;
+}
+.solar3d-launch-card__copy {min-width:0}
+.solar3d-launch-card__copy h3 {
+  margin:9px 0 8px;
+  color:#f0fbff;
+  font-size:clamp(22px,2.7vw,32px);
+  letter-spacing:-.035em;
+}
+.solar3d-launch-card__copy p {
+  max-width:58ch;
+  margin:0;
+  color:#aac2d3;
+  font-size:12px;
+  line-height:1.8;
+}
+.solar3d-launch-card__facts {
+  display:flex;
+  flex-wrap:wrap;
+  gap:7px;
+  margin-top:14px;
+}
+.solar3d-launch-card__facts span {
+  padding:6px 9px;
+  border:1px solid #335f77;
+  border-radius:999px;
+  background:#0b2236;
+  color:#c2e5ec;
+  font-size:9px;
+}
+.solar3d-launch-card__visual {
+  position:relative;
+  min-height:170px;
+  display:grid;
+  place-items:center;
+  overflow:hidden;
+  border:1px solid #30576f;
+  border-radius:15px;
+  background:radial-gradient(ellipse at center,#19445a,#091a2b 72%);
+}
+.solar3d-orbit {
+  position:absolute;
+  width:var(--orbit-size);
+  height:var(--orbit-size);
+  border:1px solid #69a9c05e;
+  border-radius:50%;
+  transform:rotateX(66deg) rotateZ(var(--orbit-rot));
+}
+.solar3d-orbit--one {--orbit-size:90px;--orbit-rot:16deg}
+.solar3d-orbit--two {--orbit-size:145px;--orbit-rot:-14deg}
+.solar3d-orbit--three {--orbit-size:196px;--orbit-rot:9deg}
+.solar3d-sun {
+  display:grid;
+  place-items:center;
+  width:38px;height:38px;
+  border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#fff0bd,#ffb34d 58%,#a85b35);
+  color:#763d22;
+  font-size:25px;
+  box-shadow:0 0 28px #ffc46a99,0 0 65px #ffbc4c33;
+}
+.solar3d-dot {
+  position:absolute;
+  display:block;
+  width:10px;height:10px;
+  border-radius:50%;
+  box-shadow:0 0 12px currentColor;
+}
+.solar3d-dot--earth {color:#5caaff;background:#5caaff;transform:translate(47px,-32px)}
+.solar3d-dot--saturn {width:14px;height:14px;color:#d4bc84;background:#d4bc84;transform:translate(-83px,38px)}
+.solar3d-launch-card__footer {
+  grid-column:1/-1;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:12px;
+  padding-top:13px;
+  border-top:1px solid #31566e;
+}
+.solar3d-launch-card__footer small {
+  max-width:66ch;
+  color:#829eb3;
+  font-size:9px;
+  line-height:1.6;
+}
+.solar3d-launch-card__footer button {
+  min-height:39px;
+  padding:9px 14px;
+  border:1px solid #62b8b2;
+  border-radius:8px;
+  background:linear-gradient(120deg,#1a5863,#16465a);
+  color:#e5fffb;
+  font-size:11px;
+  font-weight:850;
+  cursor:pointer;
+}
+.solar3d-overlay[hidden] {display:none!important}
+.solar3d-overlay {
+  position:fixed;
+  inset:12px;
+  z-index:11000;
+  display:grid;
+  place-items:center;
+  padding:12px;
+  background:#020815eF;
+  backdrop-filter:blur(15px);
+}
+.solar3d-lab {
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr);
+  width:min(1420px,100%);
+  height:min(900px,100%);
+  overflow:hidden;
+  border:1px solid #47758a;
+  border-radius:19px;
+  background:linear-gradient(145deg,#0d2033,#071626);
+  box-shadow:0 28px 100px #000b;
+}
+.solar3d-lab__head {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  padding:16px 19px;
+  border-bottom:1px solid #31546b;
+  background:linear-gradient(120deg,#102a40,#0b1d30);
+}
+.solar3d-lab__head h3 {margin:5px 0;color:#effaff;font-size:20px}
+.solar3d-lab__head p {margin:0;color:#92afc2;font-size:10px}
+.solar3d-lab__head-actions {display:flex;gap:7px;flex-shrink:0}
+.solar3d-lab__head-actions button {
+  min-height:35px;padding:7px 10px;
+  border:1px solid #345b73;border-radius:7px;
+  background:#10283c;color:#c8e2ed;font-size:10px;font-weight:750;
+}
+.solar3d-lab__head-actions button[data-solar3d-close] {
+  border-color:#78515a;background:#351f2b;color:#ffd4d7;
+}
+.solar3d-lab__body {
+  min-height:0;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 285px;
+}
+.solar3d-stage-wrap {
+  min-width:0;
+  min-height:0;
+  display:grid;
+  grid-template-rows:minmax(250px,1fr) auto auto;
+  padding:13px;
+  gap:10px;
+}
+.solar3d-stage {
+  position:relative;
+  min-width:0;
+  min-height:250px;
+  overflow:hidden;
+  border:1px solid #294c63;
+  border-radius:13px;
+  background:#061522;
+}
+.solar3d-stage canvas {
+  display:block;
+  width:100%;
+  height:100%;
+  min-height:250px;
+  touch-action:none;
+  outline:none;
+}
+.solar3d-stage__status {
+  position:absolute;
+  left:10px;top:10px;
+  padding:6px 8px;
+  border:1px solid #2c5066;
+  border-radius:7px;
+  background:#061726d9;
+  color:#9cb9ca;
+  font-size:9px;
+  pointer-events:none;
+}
+.solar3d-stage__hint {
+  position:absolute;right:10px;bottom:9px;
+  color:#7f9db2;font-size:9px;pointer-events:none;
+}
+.solar3d-controls {
+  display:flex;align-items:center;flex-wrap:wrap;gap:7px;
+}
+.solar3d-controls button,.solar3d-controls select {
+  min-height:34px;padding:7px 9px;
+  border:1px solid #355b74;border-radius:7px;
+  background:#102a3e;color:#d0e7f1;font-size:10px;font-weight:750;
+}
+.solar3d-controls label {
+  display:flex;align-items:center;gap:7px;
+  color:#9fb8c8;font-size:10px;
+}
+.solar3d-controls select {padding-right:22px}
+.solar3d-timebar {
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:8px 10px;border:1px solid #294b62;border-radius:8px;
+  background:#0b1e2f;color:#8faabd;font-size:10px;
+}
+.solar3d-timebar strong {color:#8ce5dc;font-variant-numeric:tabular-nums}
+.solar3d-timebar label {display:flex;align-items:center;gap:5px}
+.solar3d-timebar input {accent-color:#71d8d0}
+.solar3d-inspector {
+  min-height:0;overflow:auto;
+  padding:15px;border-left:1px solid #2a4a60;
+  background:linear-gradient(180deg,#0b1e30,#081626);
+}
+.solar3d-inspector__selected {
+  display:grid;gap:6px;padding-bottom:13px;border-bottom:1px solid #2b4b61;
+}
+.solar3d-inspector__selected strong {color:#eefaff;font-size:20px}
+.solar3d-inspector__selected small {color:#8edbd6;font-size:10px}
+.solar3d-inspector__selected p {margin:0;color:#a3bacc;font-size:11px;line-height:1.7}
+.solar3d-readouts {display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:13px 0}
+.solar3d-readouts div {
+  padding:9px;border:1px solid #294c62;border-radius:8px;background:#0d2336;
+}
+.solar3d-readouts dt {color:#809db2;font-size:9px}
+.solar3d-readouts dd {margin:5px 0 0;color:#d8f4f5;font-size:12px;font-weight:850;font-variant-numeric:tabular-nums}
+.solar3d-planet-list {display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.solar3d-planet-list button {
+  display:grid;grid-template-columns:10px 1fr;align-items:center;gap:3px 7px;
+  min-width:0;padding:7px;border:1px solid #284a61;border-radius:7px;
+  background:#0c2235;color:#d5e8f1;text-align:left;
+}
+.solar3d-planet-list button.is-selected {border-color:#69cfc6;background:#123d4b;box-shadow:inset 2px 0 #72ded5}
+.solar3d-planet-list i {grid-row:1 / span 2;width:8px;height:8px;border-radius:50%;background:var(--planet-color);box-shadow:0 0 8px var(--planet-color)}
+.solar3d-planet-list span {font-size:10px;font-weight:850}
+.solar3d-planet-list small {color:#82a0b4;font-size:8px}
+.solar3d-scale-note {margin:12px 0 0;color:#7896aa;font-size:9px;line-height:1.65}
+@media(max-width:850px) {
+  .solar3d-lab {height:100%;max-height:100%;border-radius:13px}
+  .solar3d-lab__body {grid-template-columns:minmax(0,1fr) 245px}
+}
+@media(max-width:680px) {
+  .solar3d-launch-card {grid-template-columns:1fr;padding:15px;gap:11px;border-radius:15px}
+  .solar3d-launch-card__visual {min-height:135px}
+  .solar3d-launch-card__footer {grid-column:auto;align-items:stretch}
+  .solar3d-launch-card__footer button {width:100%}
+  .solar3d-overlay {inset:0;padding:5px}
+  .solar3d-lab {grid-template-rows:auto minmax(0,1fr);border-radius:10px}
+  .solar3d-lab__head {padding:11px;align-items:flex-start}
+  .solar3d-lab__head h3 {font-size:16px}
+  .solar3d-lab__head p {max-width:42ch;font-size:9px}
+  .solar3d-lab__head-actions {flex-direction:column}
+  .solar3d-lab__body {grid-template-columns:1fr;grid-template-rows:minmax(250px,1fr) auto}
+  .solar3d-stage-wrap {grid-template-rows:minmax(230px,1fr) auto auto;padding:7px;gap:7px}
+  .solar3d-stage,.solar3d-stage canvas {min-height:230px}
+  .solar3d-controls {gap:5px}
+  .solar3d-controls button,.solar3d-controls select {min-height:32px;padding:6px 8px;font-size:9px}
+  .solar3d-inspector {display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:9px;border-left:0;border-top:1px solid #2a4a60}
+  .solar3d-inspector__selected {grid-column:1/-1}
+  .solar3d-readouts {margin:0}
+  .solar3d-planet-list {gap:4px}
+  .solar3d-planet-list button {padding:5px}
+  .solar3d-scale-note {grid-column:1/-1;margin:0}
+}
+@media(prefers-reduced-motion:reduce) {
+  .solar3d-launch-card * {scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
