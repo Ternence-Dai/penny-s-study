@@ -1938,7 +1938,7 @@
       if(backupExport){
         const status=document.querySelector('.skp-portfolio-disclaimer');
         backupExport.disabled=true;
-        if(status)status.textContent='正在读取 16 个主题的本机附件、生成清单并构建 ZIP…';
+        if(status)status.textContent='正在读取 24 个主题的本机附件、生成清单并构建 ZIP…';
         exportLearningBackup().then(result=>{
           if(status)status.textContent='完整备份已生成：'+result.recordCount+' 份学习成果、'+result.attachmentCount+' 个原始附件，ZIP '+formatEvidenceFileSize(result.archiveBytes)+'。文件仅下载到本机，不会上传。';
         }).catch(error=>{
