@@ -738,9 +738,9 @@
     section.id = 'pdw-workbench';
     section.setAttribute('aria-labelledby', 'pdw-title');
     section.innerHTML =
-      '<div class="pdw-heading"><div><span class="pdw-kicker">05 / LOCAL DATA STUDIO</span><h3 id="pdw-title">本地数据分析工作台</h3><p>接收 OpenAlex / PubChem / GBIF / USGS 数据，也可导入 CSV / JSON；完成来源追溯、筛选清洗、数据质量诊断、相关性与线性拟合分析。</p></div><span class="pdw-local-mark">LOCAL ONLY · NO UPLOAD</span></div>' +
-      '<div class="pdw-import-row"><label class="pdw-upload" for="pdw-file"><input id="pdw-file" type="file" accept=".csv,.json,text/csv,application/json"><span class="pdw-upload-icon">＋</span><span><strong>导入 CSV / JSON</strong><small>最大 4 MB · 最多 5,000 行 · 50 列</small></span></label><div class="pdw-import-hint"><b>支持的数据格式</b><span>CSV（逗号、分号或制表符分隔）</span><span>JSON 对象数组 / records / data / rows</span><span>所有解析和分析均在当前浏览器本地完成</span></div></div>' +
-      '<div id="pdw-status" class="pdw-status" role="status" aria-live="polite">当前没有导入数据。</div>' +
+      '<header class="pdw-heading pdw-observatory-header"><div class="pdw-observatory-copy"><span class="pdw-kicker"><i></i> PENNY SCIENCE / OBSERVATORY 01</span><h3 id="pdw-title">科学观测舱</h3><p>让开放数据成为可检验、可追溯的科学证据。</p><div class="pdw-observatory-capabilities"><span>LOCAL COMPUTE</span><span>TRACEABLE DATA</span><span>OFFLINE READY</span></div></div><div class="pdw-observatory-emblem" aria-hidden="true"><span class="pdw-observatory-emblem__orbit"></span><span class="pdw-observatory-emblem__core">P<small>SCIENCE</small></span><i></i><b></b><small class="pdw-observatory-emblem__label">OBSERVATION / CONTROL</small></div></header>' +
+      '<div class="pdw-import-row pdw-observatory-intake"><label class="pdw-upload pdw-observatory-upload" for="pdw-file"><input id="pdw-file" type="file" accept=".csv,.json,text/csv,application/json"><span class="pdw-upload-icon">↥</span><span><strong>载入观测数据</strong><small>CSV / JSON · 4 MB · 5,000 行 / 50 列</small></span><span class="pdw-upload-command">SELECT FILE ↗</span></label><div class="pdw-import-hint pdw-observatory-formats"><div><b>DATA INPUT</b><strong>CSV <i>·</i> JSON</strong></div><span>OpenAlex / PubChem / GBIF / USGS</span><span>所有处理在本机浏览器完成，不上传数据</span></div></div>' +
+      '<div id="pdw-status" class="pdw-status" role="status" aria-live="polite"><i></i> 当前没有导入数据。</div>' +
       '<div id="pdw-content" class="pdw-content"></div>';
     anchor.after(section);
     renderDataset();
