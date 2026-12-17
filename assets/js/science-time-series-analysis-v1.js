@@ -428,3 +428,184 @@
     const stride = Math.max(1, Math.ceil(model.points.length / 250));
     model.points.forEach((point, index) => {
       if (index % stride !== 0 && index !== model.points.length - 1 && !point.anomaly) return;
+      const circle = svgNode(svg, 'circle', {
+        cx: x(point.timestamp), cy: y(point.value), r: point.anomaly ? 5.3 : 2.6,
+        fill: point.anomaly ? '#ff727f' : '#7ca7fb',
+        stroke: point.anomaly ? '#ffe0e3' : '#d8e6ff', 'stroke-width': point.anomaly ? 1.4 : 0.55
+      });
+      svgNode(circle, 'title', {}, new Date(point.timestamp).toISOString() + ' · ' + point.value + (point.anomaly ? ' · 候选异常' : ''));
+    });
+    const legend = el('div', 'pdw-ts-legend');
+    [['观测值','#7ca7fb'],['滚动均值','#7bd7cc'],['线性趋势','#f1b86c'],['候选异常','#ff727f']].forEach(item => {
+      const entry = el('span', '');
+      const swatch = el('i', '');
+      swatch.style.background = item[1];
+      entry.append(swatch, document.createTextNode(item[0]));
+      legend.appendChild(entry);
+    });
+    wrap.append(svg, legend);
+    parent.appendChild(wrap);
+  }
+
+  function renderLag(parent, headers, rows, timeField) {
+    const candidates = headers.filter(name => name !== timeField && !/(^|\b)(id|key|code|cid|run\s*id|record\s*id)(\b|$)/i.test(name) && rows.filter(row => Number.isFinite(parseNumeric(row[headers.indexOf(name)]))).length >= 6);
+    const controls = el('div', 'pdw-ts-controls pdw-ts-lag-controls');
+    if (!candidates.length) {
+      parent.appendChild(el('p', 'pdw-empty', '没有可参与滞后相关分析的数值字段。'));
+      return;
+    }
+    if (!candidates.includes(selection.xField)) selection.xField = candidates[0];
+    if (!candidates.includes(selection.yField)) selection.yField = candidates.find(name => name !== selection.xField) || candidates[0];
+    const xControl = makeSelect('变量 X', 'xField', candidates.map(value => ({ value, label: value })), selection.xField);
+    const yControl = makeSelect('变量 Y', 'yField', candidates.map(value => ({ value, label: value })), selection.yField);
+    controls.append(xControl.label, yControl.label);
+    parent.appendChild(controls);
+    let report;
+    try {
+      report = calculateLagCorrelation(headers, rows, timeField, selection.xField, selection.yField, { maxLag: DEFAULTS.maxLag });
+    } catch (error) {
+      parent.appendChild(el('p', 'pdw-empty', error.message));
+      return;
+    }
+    if (!report.regularSampling) {
+      parent.appendChild(el('p', 'pdw-ts-warning', report.reason));
+      return;
+    }
+    if (report.reason) {
+      parent.appendChild(el('p', 'pdw-empty', report.reason));
+      return;
+    }
+    const best = report.bestLag;
+    const summary = el('div', 'pdw-ts-lag-summary');
+    summary.append(
+      metric('最强 |r| 对应滞后', best ? (best.lag > 0 ? '+' : '') + best.lag : '—', report.intervalLabel + '/采样间隔'),
+      metric('Pearson r', best ? best.coefficient.toFixed(4) : '—', best ? best.count + ' 组有效配对' : ''),
+      metric('变量关系', selection.xField === selection.yField ? '自相关' : '交叉相关', '不代表因果关系')
+    );
+    parent.appendChild(summary);
+    const table = el('table', 'pdw-table pdw-ts-lag-table');
+    const head = el('tr');
+    ['滞后步数 k','时间偏移','配对数 n','Pearson r'].forEach(label => head.appendChild(el('th', '', label)));
+    const thead = el('thead'); thead.appendChild(head); table.appendChild(thead);
+    const body = el('tbody');
+    report.lags.forEach(item => {
+      const row = el('tr');
+      const offset = item.lag === 0 ? '0' : (item.lag > 0 ? '+' : '−') + formatInterval(Math.abs(item.lag) * report.typicalIntervalMs);
+      [item.lag > 0 ? '+' + item.lag : String(item.lag), offset, item.count, item.coefficient === null ? '样本不足 / 零方差' : item.coefficient.toFixed(4)].forEach(value => row.appendChild(el('td', '', value)));
+      if (best && item.lag === best.lag) row.className = 'is-best';
+      body.appendChild(row);
+    });
+    table.appendChild(body);
+    const wrap = el('div', 'pdw-table-wrap'); wrap.appendChild(table); parent.appendChild(wrap);
+    parent.appendChild(el('p', 'pdw-ts-note', report.convention + ' 仅对等间隔采样计算；不进行插值、重采样或缺失值填补。滞后相关用于探索先后关系，不足以证明因果。'));
+  }
+
+  function renderPanel(parent, headers, rows) {
+    parent.replaceChildren();
+    const panel = el('section', 'pdw-panel pdw-ts-panel');
+    panel.dataset.pdwTsPanel = 'true';
+    panel.append(el('div', 'pdw-ts-heading', '时间序列实验台'), el('p', 'pdw-panel-note', '把传感器、环境监测、设备测试或实验数据放进时间轴。趋势、滚动异常与滞后关系均在本机计算；不更改原始记录、不自动补值。'));
+    const timeFields = detectTimeFields(headers, rows);
+    const numericFields = headers.filter((name, index) => rows.filter(row => Number.isFinite(parseNumeric(row[index])) && String(row[index] == null ? '' : row[index]).trim() !== '').length >= 6 && !/(^|\b)(id|key|code|cid|run\s*id|record\s*id)(\b|$)/i.test(name));
+    if (!timeFields.length || !numericFields.length) {
+      panel.appendChild(el('p', 'pdw-empty', '未识别到可分析的 ISO 日期/时区时间字段与数值测量字段。建议时间采用 YYYY-MM-DD 或带 Z/UTC 偏移的 ISO 8601 时间戳；至少需要 6 个有效观测值。'));
+      parent.appendChild(panel);
+      return;
+    }
+    if (!timeFields.some(field => field.name === selection.timeField)) selection.timeField = timeFields[0].name;
+    if (!numericFields.includes(selection.valueField)) selection.valueField = numericFields[0];
+    if (!numericFields.includes(selection.xField)) selection.xField = numericFields[0];
+    if (!numericFields.includes(selection.yField)) selection.yField = numericFields.find(name => name !== selection.xField) || numericFields[0];
+    const controls = el('div', 'pdw-ts-controls');
+    const timeControl = makeSelect('时间字段', 'timeField', timeFields.map(field => ({ value: field.name, label: field.name })), selection.timeField);
+    const valueControl = makeSelect('测量变量', 'valueField', numericFields.map(value => ({ value, label: value })), selection.valueField);
+    const windowControl = makeSelect('滚动窗口', 'windowSize', [3,5,7,14].map(value => ({ value: String(value), label: value + ' 个观测点' })), selection.windowSize);
+    controls.append(timeControl.label, valueControl.label, windowControl.label);
+    panel.appendChild(controls);
+    let model;
+    try {
+      model = analyzeTimeSeries(headers, rows, selection.timeField, selection.valueField, { windowSize: Number(selection.windowSize) });
+    } catch (error) {
+      panel.appendChild(el('p', 'pdw-empty', error.message));
+      parent.appendChild(panel);
+      return;
+    }
+    latest = { headers, rows, model };
+    const format = value => Number.isFinite(value) ? value.toPrecision(5) : '—';
+    const interval = model.typicalIntervalMs === null ? '无法估计' : formatInterval(model.typicalIntervalMs);
+    const metrics = el('div', 'pdw-ts-metrics');
+    metrics.append(
+      metric('有效观测 n', model.n, model.invalidNumericRows + ' 行数值缺失/无效'),
+      metric('变化速率 / 天', format(model.slopePerDay), model.slopePerDay > 0 ? '总体上升' : model.slopePerDay < 0 ? '总体下降' : '线性趋势不明显'),
+      metric('趋势拟合 R²', format(model.rSquared), '仅描述样本内线性拟合'),
+      metric('候选异常点', model.anomalyCount, 'Theil-Sen 趋势 + 残差 MAD 3.5'),
+      metric('时间覆盖', model.timestampCount, model.invalidTimeRows + ' 行时间无效'),
+      metric('典型采样间隔', interval, model.regularSampling ? '间隔近似稳定' : '间隔不规则 / 未知')
+    );
+    panel.appendChild(metrics);
+    if (!model.regularSampling) panel.appendChild(el('p', 'pdw-ts-warning', '检测到时间间隔不规则或有效时间点不足。趋势图仍按实际时间戳绘制，但滞后相关不会把相邻行当作固定时间步长。'));
+    renderChart(panel, model);
+    const anomalies = model.points.filter(point => point.anomaly);
+    const anomalyPanel = el('div', 'pdw-ts-anomalies');
+    anomalyPanel.append(el('h5', '', '候选异常观测'), el('p', 'pdw-ts-note', '异常基线只使用当前时点之前的数据：先用 Theil-Sen 估计局部趋势，再对历史趋势残差计算 MAD。持续性工况变化、季节性和传感器校准问题仍需结合业务知识复核。'));
+    if (!anomalies.length) {
+      anomalyPanel.appendChild(el('p', 'pdw-empty', '当前阈值下未发现候选异常点。'));
+    } else {
+      const table = el('table', 'pdw-table pdw-ts-anomaly-table');
+      const tr = el('tr'); ['时间（UTC）','观测值','此前中位数','趋势预测值','稳健偏差分数','行号'].forEach(label => tr.appendChild(el('th', '', label)));
+      const thead = el('thead'); thead.appendChild(tr); table.appendChild(thead);
+      const body = el('tbody');
+      anomalies.slice(0, 20).forEach(point => {
+        const row = el('tr');
+        [point.time.replace('T',' ').replace('Z',''), point.value, point.priorMedian, point.baselinePrediction, point.robustScore === null ? point.anomalyReason : point.robustScore.toFixed(3), point.rowIndex + 2].forEach(value => row.appendChild(el('td', '', value)));
+        body.appendChild(row);
+      });
+      table.appendChild(body);
+      const wrap = el('div', 'pdw-table-wrap'); wrap.appendChild(table); anomalyPanel.appendChild(wrap);
+      if (anomalies.length > 20) anomalyPanel.appendChild(el('p', 'pdw-ts-note', '表格仅显示前 20 个候选异常点；完整结果可导出。'));
+    }
+    panel.appendChild(anomalyPanel);
+    const lagPanel = el('div', 'pdw-ts-lag');
+    lagPanel.append(el('h5', '', '滞后相关 / 自相关'), el('p', 'pdw-ts-note', '探索一个变量的历史值与另一个变量未来值之间的线性相关；若选择同一变量，则计算自相关。'));
+    renderLag(lagPanel, headers, rows, selection.timeField);
+    panel.appendChild(lagPanel);
+    const actions = el('div', 'pdw-cleaning-row');
+    const exportButton = el('button', 'pdw-action pdw-action-primary', '导出时间序列分析 CSV');
+    exportButton.type = 'button'; exportButton.dataset.pdwTsAction = 'export';
+    actions.appendChild(exportButton);
+    panel.append(actions, el('p', 'pdw-ts-note', '导出文件包含源数据行号、UTC 时间、观测值、滚动均值、历史中位数、稳健尺度、异常标记和趋势估计；不会覆写导入数据。'));
+    parent.appendChild(panel);
+  }
+
+  function render(parent, headers, rows) {
+    latest = { headers, rows, model: null };
+    renderPanel(parent, headers, rows);
+  }
+
+  document.addEventListener('change', event => {
+    const control = event.target && event.target.closest('[data-pdw-ts-control]');
+    if (!control || !latest) return;
+    const key = control.dataset.pdwTsControl;
+    if (!Object.prototype.hasOwnProperty.call(selection, key)) return;
+    selection[key] = control.value;
+    if (key === 'valueField') {
+      selection.xField = control.value;
+      selection.yField = latest.headers.filter(name => name !== selection.timeField && name !== control.value)[0] || control.value;
+    }
+    const panel = control.closest('[data-pdw-ts-panel]');
+    if (panel && panel.parentElement) renderPanel(panel.parentElement, latest.headers, latest.rows);
+  });
+
+  document.addEventListener('click', event => {
+    const button = event.target && event.target.closest('[data-pdw-ts-action="export"]');
+    if (!button || !latest || !latest.model) return;
+    const blob = new Blob([exportAnalysisCsv(latest.model)], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'penny-time-series-analysis-' + new Date().toISOString().slice(0, 10) + '.csv';
+    link.hidden = true;
+    document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+  });
+})(typeof window !== 'undefined' ? window : globalThis);
