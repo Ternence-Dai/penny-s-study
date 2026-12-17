@@ -580,6 +580,8 @@
       const placeholder=overlay.__solar3dPlaceholder;
       if (placeholder && placeholder.parentNode) {
         placeholder.parentNode.replaceChild(overlay,placeholder);
+      } else {
+        overlay.remove();
       }
       delete overlay.__solar3dPlaceholder;
     }
@@ -618,17 +620,17 @@
       if(closeButton){
         event.preventDefault();
         close(closeButton.closest('[data-solar3d-overlay]'));
+        return;
+      }
+      const navigationTarget=target.closest('#tabbar [data-tab],#tabbar [data-unified-astronomy-route]');
+      if(navigationTarget && activeSession) {
+        close(activeSession.overlay);
       }
     }, true);
     if (typeof MutationObserver !== 'undefined' && root.document.body) {
-      const observer=new MutationObserver(()=>{
-        bindLaunchButtons();
-        if(activeSession && activeSession.placeholder && !activeSession.placeholder.isConnected) {
-          const overlay=activeSession.overlay;
-          disposeSession(activeSession);
-          if(overlay && overlay.isConnected)overlay.remove();
-        }
-      });
+      // Only bind controls as new cards enter the view. A normal app render
+      // must not destroy an active body-level experiment dialog.
+      const observer=new MutationObserver(bindLaunchButtons);
       observer.observe(root.document.body,{childList:true,subtree:true});
     }
     root.document.addEventListener('visibilitychange',()=>{
