@@ -11,13 +11,13 @@
   const MISSIONS = Object.freeze([
     {
       topicId: 'cell', id: 'cell-missense-mutation', title: '让一个碱基替换产生错义突变',
-      goal: '启用单碱基替换，把第 5 位 A 改为 T，观察密码子从 GAA 变为 GTA，突变类型显示为“错义突变”。',
+      goal: '启用单碱基替换，把第 5 位 A 改为 T，观察 mRNA 密码子从 GAA 变为 GUA，突变类型显示为“错义突变”。',
       hint: '打开突变开关；位点滑块设为 5，替换碱基选择 T。留意氨基酸序列是否随之改变。',
-      feedback: '试试第 5 位 A → T。单个碱基变化会把 GAA 改成 GTA。',
+      feedback: '试试第 5 位 A → T。DNA 改变后转录出的 mRNA 密码子会从 GAA 变成 GUA。',
       evaluate: function (result, values) {
         return Boolean(values.mutationEnabled) && result && result.mutation &&
           result.mutation.kind === '错义突变' && result.mutation.originalCodon === 'GAA' &&
-          result.mutation.mutatedCodon === 'GTA';
+          result.mutation.mutatedCodon === 'GUA';
       }
     },
     {
