@@ -1237,7 +1237,7 @@
       "answerId": "b",
       "explanation": "大质量恒星的核心温度和压力更高，核反应速率通常更大，尽管燃料更多，消耗速率增长更快。"
     }
-  ]
+  ],
   "calculus": [
     {questionId:"calculus-core-02",level:"understand",prompt:"函数在某点的导数在几何上表示什么？",options:[["a","曲线与 x 轴围成的面积"],["b","该点切线的斜率"],["c","函数在所有区间的平均值"],["d","曲线的最大高度"]],answerId:"b",explanation:"导数是差商极限，几何意义为曲线在该点处切线的斜率。"},
     {questionId:"calculus-core-03",level:"apply",prompt:"位置模型 s(t)=t²+2t（m），t 以秒计。t=2 s 时的瞬时速度是多少？",options:[["a","2 m/s"],["b","4 m/s"],["c","6 m/s"],["d","8 m/s"]],answerId:"c",explanation:"v(t)=s′(t)=2t+2，代入 t=2 得 6 m/s。"},
