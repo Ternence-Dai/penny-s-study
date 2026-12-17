@@ -432,7 +432,7 @@ test('all eight science categories open three substantial local lessons', async 
           topicId+' course card must expose three guided visual stages');
         assert.equal(await visualCard.locator('[data-skp-course-progress]').count(), 1,
           topicId+' course card must preserve the saved chapter progress marker');
-        await subjectDetail.locator('[data-skp-topic="' + topicId + '"]').click();
+        await subjectDetail.locator('.skp-topic-grid [data-skp-topic="' + topicId + '"]').click();
         const lesson = page.locator('.skp-modal .skp-full-lesson[data-skp-lesson="' + topicId + '"]');
         await lesson.waitFor();
         assert.equal(await lesson.locator('.skp-lesson-section').count(), 3, topicId+' course sections');
