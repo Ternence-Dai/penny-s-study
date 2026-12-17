@@ -859,7 +859,7 @@
       (visual || '<div class="skp-topic-visual-fallback">SCIENCE / '+escapeHtml(subject.name)+'</div>')+'</div>'+
       '<div class="skp-topic-meta"><span>'+escapeHtml(subject.name)+'</span><span>'+escapeHtml(duration)+'</span></div>'+
       '<h4>'+escapeHtml(topic.name)+'</h4><p>'+escapeHtml(preview)+'</p>'+
-      '<div class="studio-topic-progress"><div class="studio-topic-progress__meta"><span>'+escapeHtml(progressLabel)+'</span><span>'+escapeHtml(topic.level)+'</span></div>'+
+      '<div class="studio-topic-progress"><div class="studio-topic-progress__meta"><span data-skp-course-progress>'+escapeHtml(progressLabel)+'</span><span>'+escapeHtml(topic.level)+'</span></div>'+
       '<div class="studio-topic-progress__track" role="progressbar" aria-label="'+escapeHtml(topic.name)+'课程章节进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+progressPercent+'"><span style="width:'+progressPercent+'%"></span></div></div>'+
       '<div class="skp-topic-foot"><span>'+escapeHtml(topic.level)+'</span><button type="button" data-skp-topic="'+escapeHtml(topic.id)+'">'+(done?'继续复习':'进入图解课程')+' ↗</button></div></article>';
   }
