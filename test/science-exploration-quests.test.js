@@ -51,6 +51,20 @@ test('all sixteen science lessons expose one concrete, measurable exploration mi
   }
 });
 
+test('live mission instruments map all sixteen lab models to current readings and target lines', () => {
+  for (const [topicId, result] of fixtures) {
+    const reading = quests.instrumentReading(topicId, result);
+    assert.ok(reading.label, topicId + ' must expose a metric label');
+    assert.ok(reading.value !== undefined && reading.value !== '', topicId + ' must expose a live value');
+    assert.ok(reading.target, topicId + ' must expose the mission target');
+    if (reading.scale) {
+      assert.ok(reading.scale.max > reading.scale.min, topicId + ' scale must have a positive range');
+      assert.ok(reading.scale.target >= reading.scale.min && reading.scale.target <= reading.scale.max,
+        topicId + ' target marker must sit inside its declared scale');
+    }
+  }
+});
+
 test('a learner cannot claim a challenge before the experiment reaches its target', () => {
   const storage = createStorage();
   const failed = quests.verify('stars', { massSolar: 1, mainSequenceLifetimeGyr: 10 }, {}, storage, '2026-12-17T09:00:00.000Z');
@@ -103,6 +117,10 @@ test('quest panel provides an accessible verification action and progress feedba
   const html = quests.render('remote', quests.getProgress(storage));
   assert.match(html, /data-quest-panel/);
   assert.match(html, /data-quest-verify/);
+  assert.match(html, /data-quest-instrument/);
+  assert.match(html, /data-quest-instrument-value/);
+  assert.match(html, /data-quest-instrument-target/);
+  assert.match(html, /data-quest-instrument-scale/);
   assert.match(html, /aria-live="polite"/);
   assert.match(html, /0 \/ 16/);
   assert.match(html, /任务提示/);
