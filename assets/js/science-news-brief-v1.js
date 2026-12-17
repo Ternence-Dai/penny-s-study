@@ -89,6 +89,7 @@
       '<small>2026 年 12 月 17 日 · 三条近期科学消息</small></div><span class="science-news-player__voice">中文纪录片式男声</span></div>' +
       '<audio data-news-digest-player controls preload="none" src="' + AUDIO_URL +
       '" aria-label="今日天文科学简报，固定中文播音音轨"></audio>' +
+      '<p class="science-news-player__status" data-news-player-status aria-live="polite">音频就绪 · 点击播放</p>' +
       '<div class="science-news-player__controls"><button type="button" data-news-play>▶ 播放本期播报</button>' +
       '<button type="button" data-news-pause>暂停</button>' +
       '<label>语速 <select data-news-rate aria-label="播报语速"><option value="0.85">0.85×</option>' +
