@@ -399,19 +399,19 @@ test('science topic knowledge check renders and records formative feedback', asy
 });
 
 
-test('all eight science categories open substantial local lessons', async (t) => {
+test('all eight science categories open three substantial local lessons', async (t) => {
   const session = await openWorkbench(t);
   if (!session) return;
   const { context, page } = session;
   const subjects = [
-    ['math','数学与统计',['functions','statistics']],
-    ['physics','物理学',['mechanics','energy']],
-    ['chemistry','化学',['reactions','electrochem']],
-    ['biology','生命科学',['cell','ecosystem']],
-    ['computer','计算机与人工智能',['algorithms','ml']],
-    ['earth','地球与环境科学',['climate','remote']],
-    ['engineering','工程与材料',['materials','systems']],
-    ['space','天文学与空间科学',['solar','stars']],
+    ['math','数学与统计',['functions','statistics','calculus']],
+    ['physics','物理学',['mechanics','energy','circuits']],
+    ['chemistry','化学',['reactions','electrochem','kinetics']],
+    ['biology','生命科学',['cell','ecosystem','evolution']],
+    ['computer','计算机与人工智能',['algorithms','ml','data-structures']],
+    ['earth','地球与环境科学',['climate','remote','hydrology']],
+    ['engineering','工程与材料',['materials','systems','fuelcell']],
+    ['space','天文学与空间科学',['solar','stars','exoplanets']],
   ];
   try {
     await page.locator('#tabbar button[data-tab="science"]').click();
@@ -423,7 +423,7 @@ test('all eight science categories open substantial local lessons', async (t) =>
       assert.match(await subjectDetail.locator('h3').innerText(), new RegExp(subjectName));
       assert.equal(await subjectDetail.locator('.skp-subject-course-intro').count(), 0,
         subjectId+' must not fall back to the removed text-heavy course overview');
-      assert.equal(await subjectDetail.locator('[data-course-unit]').count(), 2);
+      assert.equal(await subjectDetail.locator('[data-course-unit]').count(), 3);
       for (const topicId of topicIds) {
         const visualCard = subjectDetail.locator('[data-course-unit="' + topicId + '"]');
         assert.equal(await visualCard.locator('.studio-topic-visual .skp-visual-lesson__svg').count(), 1,
