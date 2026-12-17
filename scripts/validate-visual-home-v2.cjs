@@ -37,6 +37,7 @@ const checks = [
   ['course entry controls cannot shrink into narrow vertical strips', workbenchCss.includes('.science-studio-v1 > .skp-subject-detail .skp-topic-foot button {\n  flex:0 0 auto !important; width:auto !important; min-width:148px;')],
   ['opening a subject shifts the visual and research zones down in document order', workbenchCss.includes(':has(> .skp-subject-detail) .studio-visual-atlas {grid-row:4}') && workbenchCss.includes(':has(> .skp-subject-detail) #skp-knowledge-graph {grid-row:5}')],
   ['mobile subject detail is a single-column full-width panel', workbenchCss.includes('.science-studio-v1 > .skp-subject-detail .skp-topic-grid {\n    grid-template-columns:minmax(0,1fr) !important; gap:10px;')],
+  ['daily planning rationale remains accessible but does not crowd the visible queue', workbenchCss.includes('#skp-daily-plan .skp-daily-note {\n  position:absolute !important;') && workbenchCss.includes('clip-path:inset(50%) !important;')],
   ['workbench runtime toggles layout state without replacing app routes', workbenchJs.includes("classList.toggle('science-workbench-active', scienceActive)") && workbenchJs.includes('PennyScienceStudio.decorate')]
 ];
 
