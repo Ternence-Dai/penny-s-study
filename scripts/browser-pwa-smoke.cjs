@@ -177,7 +177,7 @@ const fs = require('node:fs');
         model: window.PennySolarSystem3D && window.PennySolarSystem3D.planets.length
       };
     });
-    if (solarLab.planets !== 8 || solarLab.model !== 8 || !solarLab.canvas ||
+    if (solarLab.modalCount !== 1 || solarLab.planets !== 8 || solarLab.model !== 8 || !solarLab.canvas ||
         !solarLab.selected.includes('地球')) {
       throw new Error('Solar system experiment did not mount its eight-planet model: ' + JSON.stringify(solarLab));
     }
