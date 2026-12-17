@@ -2001,7 +2001,7 @@
       event.stopPropagation();
       detail.remove();
     };
-    const renderedCourseCount = detail.querySelectorAll('[data-skp-topic]').length;
+    const renderedCourseCount = detail.querySelectorAll('.skp-topic-grid [data-skp-topic]').length;
     if (renderedCourseCount !== subject.topics.length) {
       throw new Error('Subject course-card rendering mismatch: '+renderedCourseCount+' / '+subject.topics.length);
     }
