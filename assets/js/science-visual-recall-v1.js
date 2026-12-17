@@ -17,11 +17,22 @@
       quality===null||typeof at!=='string'||!Number.isFinite(Date.parse(at)))return null;
     return {topicId,answer,quality,at};
   }
+  function readStrict(){
+    let raw;
+    try{raw=w.localStorage.getItem(KEY);}
+    catch(_){throw new Error('无法读取本机主动回忆记录；为保护原始数据，已停止写入或导出。');}
+    if(raw===null)return [];
+    let rows;
+    try{rows=JSON.parse(raw);}
+    catch(_){throw new Error('主动回忆记录不是有效 JSON；为保护原始数据，已停止覆盖。');}
+    if(!Array.isArray(rows))throw new Error('主动回忆记录结构不是数组；为保护原始数据，已停止覆盖。');
+    const normalized=rows.map(normalizeRecord);
+    if(normalized.some(row=>!row))throw new Error('主动回忆记录包含无效条目；请先导出或修复原始记录，系统不会覆盖它。');
+    return normalized.slice(-200);
+  }
   function read(){
-    try{
-      const rows=JSON.parse(w.localStorage.getItem(KEY)||'[]');
-      return Array.isArray(rows)?rows.map(normalizeRecord).filter(Boolean).slice(-200):[];
-    }catch(_){return [];}
+    try{return readStrict();}
+    catch(_){return [];}
   }
   function summarize(rows){
     const records=Array.isArray(rows)?rows.map(normalizeRecord).filter(Boolean):[];
@@ -41,12 +52,12 @@
     const record=normalizeRecord(value);
     if(!record)return {ok:false,error:'答案或自评数据不符合记录要求。'};
     try{
-      const rows=read().filter(row=>row.topicId!==record.topicId);
+      const rows=readStrict().filter(row=>row.topicId!==record.topicId);
       rows.push(record);
       w.localStorage.setItem(KEY,JSON.stringify(rows.slice(-200)));
       return {ok:true,summary:summarize(rows)};
-    }catch(_){
-      return {ok:false,error:'本地存储不可用或空间不足。答案仍保留在输入框中，请先复制后重试。'};
+    }catch(error){
+      return {ok:false,error:(error&&error.message?error.message:'本地存储不可用或空间不足。')+' 答案仍保留在输入框中；旧记录未被覆盖。'};
     }
   }
   function makeElement(tag,className,text){
@@ -129,6 +140,6 @@
   }
   w.PennyScienceRecallPractice=Object.freeze({
     version:'2.1.0',key:KEY,qualityValues:QUALITY,ratingForQuality,summarizeRatings,
-    normalizeRecord,read,summarize,save,mount
+    normalizeRecord,read,readStrict,summarize,save,mount
   });
 })(window);
