@@ -981,9 +981,29 @@ test('seven science exploration missions verify experiment targets and persist X
     }
 
     let lab = await openLesson('biology', 'cell');
-    await lab.locator('[data-concept-field="mutationEnabled"]').check();
+    await lab.locator('[data-concept-field="mutationEnabled"]').evaluate(node => {
+      node.checked = true;
+      node.dispatchEvent(new Event('input', { bubbles: true }));
+    });
     await setRange(lab, 'mutationIndex', 4);
     await setRange(lab, 'replacementCode', 3);
+    const cellDebug = await lab.evaluate(root => {
+      const values = {};
+      root.querySelectorAll('[data-concept-field]').forEach(field => {
+        values[field.dataset.conceptField] = field.type === 'checkbox' ? field.checked : Number(field.value);
+      });
+      const result = window.PennyScienceConceptLabs.calculate('cell', values);
+      return {
+        values,
+        mutation: result.mutation,
+        passesQuest: window.PennyScienceExplorationQuests.evaluate('cell', result, values)
+      };
+    });
+    assert.equal(cellDebug.values.mutationEnabled, true, JSON.stringify(cellDebug));
+    assert.equal(cellDebug.mutation.kind, '错义突变', JSON.stringify(cellDebug));
+    assert.equal(cellDebug.mutation.originalCodon, 'GAA', JSON.stringify(cellDebug));
+    assert.equal(cellDebug.mutation.mutatedCodon, 'GTA', JSON.stringify(cellDebug));
+    assert.equal(cellDebug.passesQuest, true, JSON.stringify(cellDebug));
     await lab.locator('[data-quest-verify]').click();
     await page.waitForFunction(() =>
       document.querySelector('[data-quest-topic="cell"] [data-quest-status]')
