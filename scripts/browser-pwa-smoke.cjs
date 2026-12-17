@@ -1081,6 +1081,26 @@ const fs = require('node:fs');
     await page.locator('#view .w5-practice-actions .btn-main').click();
     await page.waitForFunction(() => window.state.practice?.index === 1);
     await page.locator('#tabbar [data-tab="home"]').click();
+    const resumeHomeDiagnostics = await page.evaluate(() => ({
+      page: window.state && window.state.page,
+      scienceActive: window.PennyScienceHub && window.PennyScienceHub.isActive(),
+      practice: window.state && window.state.practice ? {
+        index: window.state.practice.index,
+        wrong: window.state.practice.wrong,
+        correct: window.state.practice.correct,
+        listLength: window.state.practice.list.length
+      } : null,
+      savedPractice: window.Store && window.Store.getActivePractice(),
+      savedRaw: localStorage.getItem('a_active_practice_v1'),
+      resumeCardInDom: !!document.querySelector('#view .w9-practice-resume'),
+      classroomInDom: !!document.querySelector('#view .astronomy-classroom'),
+      viewStart: document.querySelector('#view')?.innerText.slice(0, 480) || ''
+    }));
+    if (resumeHomeDiagnostics.page !== 'home' || resumeHomeDiagnostics.scienceActive ||
+        !resumeHomeDiagnostics.resumeCardInDom) {
+      throw new Error('Returning to Astronomy Focus did not restore the interrupted practice session: ' +
+        JSON.stringify(resumeHomeDiagnostics));
+    }
     await page.waitForSelector('#view .w9-practice-resume', { timeout: 10000 });
     const resumeCard = await page.locator('#view .w9-practice-resume').innerText();
     if (!resumeCard.includes('继续上次练习') || !resumeCard.includes('已完成 1 / 2 题')) {
