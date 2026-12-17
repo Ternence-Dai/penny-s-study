@@ -66,6 +66,7 @@
       '<button type="button" data-solar3d-close aria-label="关闭三维实验">关闭 ×</button></div></header>' +
       '<div class="solar3d-lab__body"><div class="solar3d-stage-wrap"><div class="solar3d-stage" data-solar3d-stage>' +
       '<canvas data-solar3d-canvas aria-label="可交互太阳系轨道三维场景"></canvas>' +
+      '<canvas data-solar3d-fallback-canvas hidden aria-label="太阳系二维轨道兼容视图"></canvas>' +
       '<div class="solar3d-stage__status" data-solar3d-status role="status" aria-live="polite">正在初始化轨道实验…</div>' +
       '<div class="solar3d-stage__hint">拖动旋转 · 点击行星选择</div></div>' +
       '<div class="solar3d-controls"><button type="button" data-solar3d-toggle>暂停模拟</button>' +
@@ -136,6 +137,7 @@
     session.renderFallback = () => {
       if (!canvas.isConnected || !overlay.isConnected || overlay.hidden) return;
       context.clearRect(0, 0, width, height);
+      const showOrbits = session.showOrbits !== false;
       context.fillStyle = '#071726';
       context.fillRect(0, 0, width, height);
       const centerX = width * 0.5;
@@ -144,6 +146,7 @@
       const maxAU = PLANETS[PLANETS.length - 1].orbitAu;
       const radiusFor = au => Math.pow(au / maxAU, ORBIT_SCALE.distanceExponent) * maxRadius;
       PLANETS.forEach(planet => {
+        if (!showOrbits) return;
         const radius = radiusFor(planet.orbitAu);
         context.beginPath();
         context.ellipse(centerX, centerY, radius, radius * 0.76, 0, 0, TAU);
@@ -352,16 +355,9 @@
     session.disposers.push(() => controls.resetCamera.removeEventListener('click',onResetCamera));
     session.disposers.push(() => controls.reset.removeEventListener('click',onReset));
 
-    const buttons = overlay.querySelectorAll('[data-solar3d-planet]');
-    buttons.forEach(button => {
-      const onSelect = () => {
-        const id=button.dataset.solar3dPlanet;
-        setSelected(overlay,id);
-        planetMeshes.forEach(mesh=>mesh.scale.setScalar(mesh.userData.planetId===id?1.24:1));
-      };
-      button.addEventListener('click',onSelect);
-      session.disposers.push(()=>button.removeEventListener('click',onSelect));
-    });
+    const fallbackCanvas=overlay.querySelector('[data-solar3d-fallback-canvas]');
+    if(fallbackCanvas)fallbackCanvas.hidden=true;
+    canvas.hidden=false;
     session.renderer=renderer;
     session.scene=scene;
     session.camera=camera;
@@ -419,11 +415,33 @@
     overlay.classList.add('is-open');
     if (activeSession) disposeSession(activeSession);
     const session={
-      days:0,speed:10,paused:!!(root.matchMedia&&root.matchMedia('(prefers-reduced-motion: reduce)').matches),
+      days:0,speed:10,showOrbits:true,paused:!!(root.matchMedia&&root.matchMedia('(prefers-reduced-motion: reduce)').matches),
       selectedId:'earth',raf:null,disposed:false,disposers:[],renderer:null,mode:'loading'
     };
     activeSession=session;
+    session.overlay=overlay;
     setSelected(overlay,'earth');
+    const planetButtons=overlay.querySelectorAll('[data-solar3d-planet]');
+    planetButtons.forEach(button=>{
+      const onSelect=()=>{
+        const id=button.dataset.solar3dPlanet;
+        setSelected(overlay,id);
+        if(session.planetMeshes){
+          session.planetMeshes.forEach(mesh=>mesh.scale.setScalar(mesh.userData.planetId===id?1.24:1));
+        }
+        if(session.render)session.render();
+      };
+      button.addEventListener('click',onSelect);
+      session.disposers.push(()=>button.removeEventListener('click',onSelect));
+    });
+    const orbitToggle=overlay.querySelector('[data-solar3d-orbits]');
+    const onOrbitToggle=()=>{
+      session.showOrbits=orbitToggle.checked;
+      if(session.orbitLines)session.orbitLines.forEach(line=>{line.visible=session.showOrbits;});
+      if(session.render)session.render();
+    };
+    orbitToggle.addEventListener('change',onOrbitToggle);
+    session.disposers.push(()=>orbitToggle.removeEventListener('change',onOrbitToggle));
     const toggle=overlay.querySelector('[data-solar3d-toggle]');
     text(toggle,session.paused?'继续模拟':'暂停模拟');
     try {
@@ -434,7 +452,10 @@
     } catch (error) {
       if (session.disposed) return;
       try {
-        const canvas=overlay.querySelector('[data-solar3d-canvas]');
+        const webglCanvas=overlay.querySelector('[data-solar3d-canvas]');
+        const canvas=overlay.querySelector('[data-solar3d-fallback-canvas]');
+        if(webglCanvas)webglCanvas.hidden=true;
+        if(canvas)canvas.hidden=false;
         const drawSession={days:0,selectedId:'earth',disposed:false,mode:'2d',raf:null};
         session.fallbackSession=drawSession;
         drawFallback(canvas,overlay,drawSession);
@@ -505,6 +526,12 @@
         close(closeButton.closest('[data-solar3d-overlay]'));
       }
     });
+    if (typeof MutationObserver !== 'undefined' && root.document.body) {
+      const observer=new MutationObserver(()=>{
+        if(activeSession && activeSession.overlay && !activeSession.overlay.isConnected)disposeSession(activeSession);
+      });
+      observer.observe(root.document.body,{childList:true,subtree:true});
+    }
     root.document.addEventListener('visibilitychange',()=>{
       if(root.document.hidden && activeSession && activeSession.raf){
         root.cancelAnimationFrame(activeSession.raf);
