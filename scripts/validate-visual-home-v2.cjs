@@ -15,7 +15,8 @@ const checks = [
   ['mobile layout has a dedicated breakpoint', /@media\s*\(max-width:\s*680px\)/.test(css)],
   ['reduced-motion preference is respected', /prefers-reduced-motion:\s*reduce/.test(css)],
   ['prose-heavy hero and subject descriptions are suppressed', css.includes('.skp-hero-copy > p { display: none; }') && css.includes('.studio-subject-card > p { display: none; }')],
-  ['visual cards retain a direct lesson action', css.includes('.studio-visual-card > button')]
+  ['visual cards retain a direct lesson action', css.includes('.studio-visual-card > button')],
+  ['semantic lesson figure canvas is sized correctly', css.includes('.studio-visual-card .skp-visual-lesson__canvas') && css.includes('.studio-visual-card .skp-visual-lesson__svg')]
 ];
 
 let failed = 0;
