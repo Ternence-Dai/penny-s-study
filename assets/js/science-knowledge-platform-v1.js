@@ -1465,7 +1465,7 @@
     if (id === 'mechanics' && MOTION_LAB) MOTION_LAB.mount(modal);
     if (id === 'reactions' && STOICH_LAB) STOICH_LAB.mount(modal);
     if (CONCEPT_LABS) CONCEPT_LABS.mount(modal);
-    if (EXPLORATION_QUESTS && CONCEPT_LABS) EXPLORATION_QUESTS.mount(modal, CONCEPT_LABS);
+    if (EXPLORATION_QUESTS && CONCEPT_LABS) EXPLORATION_QUESTS.mount(modal, CONCEPT_LABS, STOICH_LAB);
     if (id === 'climate' && CLIMATE_CASE) CLIMATE_CASE.mount(modal);
     if (id === 'climate' && NOAA_CO2_CASE) NOAA_CO2_CASE.mount(modal);
     refreshEvidenceFileManagers(modal);
