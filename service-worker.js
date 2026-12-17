@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'penny-study-shell-v100';
+const CACHE_NAME = 'penny-study-shell-v101';
 const APP_SHELL = [
   './',
   './index.html',
@@ -15,6 +15,7 @@ const APP_SHELL = [
   './assets/css/topic-mastery-map-v1.css?v=20261023-topic-map-v1',
   './assets/css/learning-workflow-v1.css?v=20261211-workflow-v1',
   './assets/css/science-knowledge-platform-v1.css?v=20261216-visual-first-v1',
+  './assets/css/science-knowledge-network-v1.css?v=20261217-knowledge-network-v1',
   './assets/css/science-immersive-studio-v2.css?v=20261217-immersive-studio-v2',
   './assets/css/science-visual-first-home-v2.css?v=20261217-visual-home-v2',
   './assets/css/unified-science-workspace-v1.css?v=20261217-unified-shell-v1',
@@ -57,6 +58,7 @@ const APP_SHELL = [
   './assets/js/science-visual-lessons-v1.js?v=20261217-curriculum-atlas-v1',
   './assets/js/science-dynamic-visual-engine-v1.js?v=20261217-live-models-v1',
   './assets/js/science-lesson-progress-v1.js?v=20261216-lesson-progress-v1',
+  './assets/js/science-knowledge-network-v1.js?v=20261217-knowledge-network-v1',
   './assets/js/science-learning-artifacts-v1.js?v=20261215-learning-artifacts-v1',
   './assets/js/science-evidence-files-v1.js?v=20261217-evidence-files-24-v1',
   './assets/js/science-zip-archive-v1.js?v=20261215-zip-archive-v1',
