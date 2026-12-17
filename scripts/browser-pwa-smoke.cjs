@@ -597,7 +597,25 @@ const fs = require('node:fs');
     if (!(await courseProgress.innerText()).includes('1 / 3 节已学习')) {
       throw new Error('Course card did not restore the saved chapter progress after re-entering the subject');
     }
-    await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').click({ force: true });
+    const mechanicsEntry = page.locator('.skp-subject-detail [data-skp-topic="mechanics"]');
+    const mechanicsEntryHitTest = await mechanicsEntry.evaluate(node => {
+      const rect = node.getBoundingClientRect();
+      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      return {
+        targetTopic: node.dataset.skpTopic,
+        text: node.textContent.trim(),
+        rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
+        visible: getComputedStyle(node).display !== 'none' && getComputedStyle(node).visibility !== 'hidden',
+        hitTag: hit?.tagName || null,
+        hitTopic: hit?.closest('[data-skp-topic]')?.dataset.skpTopic || null,
+        hitText: hit?.textContent?.trim().slice(0, 80) || null,
+        hitIsTarget: hit === node || node.contains(hit)
+      };
+    });
+    if (mechanicsEntryHitTest.targetTopic !== 'mechanics' || !mechanicsEntryHitTest.visible || !mechanicsEntryHitTest.hitIsTarget) {
+      throw new Error('Mechanics course entry is obscured or not positioned for an actual click: ' + JSON.stringify(mechanicsEntryHitTest));
+    }
+    await mechanicsEntry.click();
     await page.waitForSelector('.skp-modal [data-skp-lesson-section-toggle]');
     const reopenedProgressState = await page.evaluate(() => {
       const modal = document.querySelector('.skp-modal');
