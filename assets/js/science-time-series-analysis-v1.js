@@ -490,6 +490,76 @@
     parent.appendChild(wrap);
   }
 
+  function renderLagProfile(parent, report) {
+    if (!report || !Array.isArray(report.lags) || !report.lags.length) return;
+    const frame = el('div', 'pdw-ts-lag-visual');
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 900 210');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('class', 'pdw-ts-lag-svg');
+    svg.setAttribute('aria-label', '滞后相关系数图：横轴为滞后步数，纵轴为 Pearson r，正相关向上、负相关向下。');
+    svgNode(svg, 'title', {}, '滞后相关系数谱');
+    svgNode(svg, 'desc', {}, report.convention + ' 每根柱代表一个滞后位置，颜色用于突出最强相关，不代表因果。');
+    const margin = { left: 42, right: 22, top: 22, bottom: 43 };
+    const width = 900 - margin.left - margin.right;
+    const zeroY = 102;
+    const amplitude = 66;
+    const count = report.lags.length;
+    const step = width / count;
+    const barWidth = Math.max(5, Math.min(24, step * .58));
+    [-1, -.5, 0, .5, 1].forEach(level => {
+      const y = zeroY - level * amplitude;
+      svgNode(svg, 'line', {
+        x1: margin.left, y1: y, x2: margin.left + width, y2: y,
+        stroke: level === 0 ? 'rgba(164,203,222,.62)' : 'rgba(119,164,199,.18)',
+        'stroke-width': level === 0 ? 1.5 : 1,
+        'stroke-dasharray': level === 0 ? '' : '3 7'
+      });
+      if (level === -1 || level === 0 || level === 1) {
+        svgNode(svg, 'text', { x: margin.left - 10, y: y + 4, fill: '#7996b0', 'font-size': 10, 'text-anchor': 'end' }, level.toFixed(1));
+      }
+    });
+    report.lags.forEach((item, index) => {
+      const center = margin.left + step * (index + .5);
+      if (item.coefficient === null) {
+        svgNode(svg, 'line', { x1: center, y1: zeroY - 3, x2: center, y2: zeroY + 3, stroke: 'rgba(139,166,190,.3)', 'stroke-width': 2, 'stroke-linecap': 'round' });
+      } else {
+        const height = Math.max(2, Math.abs(item.coefficient) * amplitude);
+        const isBest = report.bestLag && item.lag === report.bestLag.lag;
+        const positive = item.coefficient >= 0;
+        const fill = isBest ? '#ffc47d' : positive ? '#62e8d4' : '#a895ff';
+        const rect = svgNode(svg, 'rect', {
+          x: center - barWidth / 2,
+          y: positive ? zeroY - height : zeroY,
+          width: barWidth,
+          height,
+          rx: Math.min(4, barWidth / 3),
+          fill,
+          opacity: isBest ? 1 : .78,
+          class: isBest ? 'pdw-ts-lag-bar is-best' : 'pdw-ts-lag-bar'
+        });
+        svgNode(rect, 'title', {}, '滞后 ' + item.lag + ' · r=' + item.coefficient.toFixed(4) + ' · n=' + item.count);
+      }
+      const label = item.lag === 0 || item.lag % 3 === 0;
+      if (label) {
+        const text = item.lag > 0 ? '+' + item.lag : String(item.lag);
+        svgNode(svg, 'text', { x: center, y: 190, fill: report.bestLag && item.lag === report.bestLag.lag ? '#ffd49f' : '#8da8bf', 'font-size': 10, 'text-anchor': 'middle' }, text);
+      }
+    });
+    svgNode(svg, 'text', { x: margin.left, y: 13, fill: '#91aec6', 'font-size': 10 }, 'PEARSON r');
+    svgNode(svg, 'text', { x: margin.left + width, y: 205, fill: '#91aec6', 'font-size': 10, 'text-anchor': 'end' }, 'LAG STEPS →');
+    const legend = el('div', 'pdw-ts-legend pdw-ts-lag-legend');
+    [['正相关','#62e8d4'],['负相关','#a895ff'],['最强相关','#ffc47d']].forEach(item => {
+      const entry = el('span', '');
+      const swatch = el('i', '');
+      swatch.style.background = item[1];
+      entry.append(swatch, document.createTextNode(item[0]));
+      legend.appendChild(entry);
+    });
+    frame.append(svg, legend);
+    parent.appendChild(frame);
+  }
+
   function renderLag(parent, headers, rows, timeField) {
     const candidates = headers.filter(name => name !== timeField && !/(^|\b)(id|key|code|cid|run\s*id|record\s*id)(\b|$)/i.test(name) && rows.filter(row => Number.isFinite(parseNumeric(row[headers.indexOf(name)]))).length >= 6);
     const controls = el('div', 'pdw-ts-controls pdw-ts-lag-controls');
@@ -526,6 +596,7 @@
       metric('变量关系', selection.xField === selection.yField ? '自相关' : '交叉相关', '不代表因果关系')
     );
     parent.appendChild(summary);
+    renderLagProfile(parent, report);
     const table = el('table', 'pdw-table pdw-ts-lag-table');
     const head = el('tr');
     ['滞后步数 k','时间偏移','配对数 n','Pearson r'].forEach(label => head.appendChild(el('th', '', label)));
@@ -616,7 +687,7 @@
     }
     panel.appendChild(anomalyPanel);
     const lagPanel = el('div', 'pdw-ts-lag');
-    lagPanel.append(el('h5', '', '滞后相关 / 自相关'), el('p', 'pdw-ts-note', '探索一个变量的历史值与另一个变量未来值之间的线性相关；若选择同一变量，则计算自相关。'));
+    lagPanel.append(el('h5', '', '滞后相关 / 自相关'), el('p', 'pdw-ts-note', '观察变量之间的时间偏移结构；选择同一字段可计算自相关。'));
     renderLag(lagPanel, headers, rows, selection.timeField);
     panel.appendChild(lagPanel);
     const actions = el('div', 'pdw-cleaning-row');
