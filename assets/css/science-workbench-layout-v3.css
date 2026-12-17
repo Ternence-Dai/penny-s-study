@@ -85,7 +85,7 @@
     margin-top: auto;
   }
 
-  body.science-workbench-active[data-workspace="study"] #tabbar.unified-primary-navigation.science-nav-active .unified-astronomy-group {
+  body.science-workbench-active[data-workspace="study"] #tabbar.unified-primary-navigation.science-nav-active .unified-astronomy-children {
     display: none !important;
   }
 
