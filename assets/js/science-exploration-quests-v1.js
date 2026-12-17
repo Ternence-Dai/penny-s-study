@@ -79,6 +79,62 @@
         return Boolean(result) && result.massSolar >= 1.5 && result.mainSequenceLifetimeGyr < 3.7;
       }
     }
+    ,{
+      topicId: 'statistics', id: 'statistics-precision-target', title: '把均值标准误降到 0.50 以下',
+      goal: '将样本量 n 调整到至少 100、总体标准差 σ 调整到 5 或更低，观察标准误降至 0.50 以下。',
+      hint: '标准误为 σ/√n。增大样本量会降低抽样波动，但不能修复有偏抽样。',
+      feedback: '把样本量提高到 100 以上，并把 σ 调到 5 或更低。',
+      evaluate: function (result) { return Boolean(result) && result.n >= 100 && result.sigma <= 5 && result.standardError <= 0.5; }
+    },
+    {
+      topicId: 'energy', id: 'energy-balance-positive', title: '完成 400 kJ 的系统能量增加',
+      goal: '把热量 Q 设为 600 kJ、系统对外做功 W 设为 200 kJ，验证 ΔU = Q − W = 400 kJ。',
+      hint: '注意符号约定：Q 为进入系统的热量，W 为系统对外做功。',
+      feedback: '将 Q 调至 600 kJ、W 调至 200 kJ，检查能量收支。',
+      evaluate: function (result) { return Boolean(result) && result.q === 600 && result.w === 200 && Math.abs(result.deltaU - 400) < 1e-9; }
+    },
+    {
+      topicId: 'ml', id: 'ml-clean-split', title: '建立无数据泄漏的数据划分',
+      goal: '训练集占比设为 70%，并保持“切分前拟合预处理器”的数据泄漏开关关闭。',
+      hint: '先切分数据，再只在训练集拟合预处理器；验证集用于模型选择，测试集留到最后。',
+      feedback: '将训练集比例设为 70%，并确认数据泄漏开关处于关闭状态。',
+      evaluate: function (result) { return Boolean(result) && result.trainPct === 70 && result.leakage === false && result.train + result.validation + result.test === result.total; }
+    },
+    {
+      topicId: 'systems', id: 'systems-settling-response', title: '观察一阶系统达到约 95% 响应',
+      goal: '将时间常数 τ 设为 5 s、观察时间设为 15 s，观察一阶响应达到约 95%。',
+      hint: '一阶系统在 3τ 时达到约 95% 的最终变化量；这是理想模型，不代表真实设备测试结果。',
+      feedback: '将 τ 设为 5 s、时间设为 15 s，再查看响应百分比。',
+      evaluate: function (result) { return Boolean(result) && result.tau === 5 && result.time === 15 && result.percent >= 94 && result.percent <= 96; }
+    },
+    {
+      topicId: 'functions', id: 'functions-linear-model', title: '构建并验证线性函数模型',
+      goal: '设置斜率 k=3、截距 b=2、输入 x=4，验证模型输出 y=14。',
+      hint: '线性模型 y=kx+b；斜率描述单位输入变化对应的输出变化率。',
+      feedback: '把斜率设为 3、截距设为 2、输入设为 4。',
+      evaluate: function (result) { return Boolean(result) && result.slope === 3 && result.intercept === 2 && result.x === 4 && result.y === 14; }
+    },
+    {
+      topicId: 'mechanics', id: 'mechanics-projectile-range', title: '预测 45° 抛射的理想射程',
+      goal: '把初速度设为 20 m/s、发射角设为 45°、重力加速度设为 9.8 m/s²，比较模型射程。',
+      hint: '忽略空气阻力且起落高度相同，理论射程为 v₀²sin(2θ)/g。',
+      feedback: '将速度调到 20 m/s、角度 45°、重力加速度 9.8 m/s²。',
+      evaluate: function (result) { return Boolean(result) && result.speed === 20 && result.angleDeg === 45 && Math.abs(result.gravity - 9.8) < 1e-9 && Math.abs(result.range - 400/9.8) < 1e-6; }
+    },
+    {
+      topicId: 'electrochem', id: 'electrochem-nernst-shift', title: '观察浓度差对电池电势的影响',
+      goal: '把锌离子浓度设为 0.1 mol/L、铜离子浓度设为 10 mol/L，观察能斯特模型电势高于 1.15 V。',
+      hint: '在本教学模型的 298.15 K 条件下，反应商变化会通过 ln(Q) 项改变电池电势。',
+      feedback: '将锌离子浓度调至 0.1 mol/L、铜离子浓度调至 10 mol/L。',
+      evaluate: function (result) { return Boolean(result) && result.zincConcentration === 0.1 && result.copperConcentration === 10 && result.cellPotential > 1.15; }
+    },
+    {
+      topicId: 'solar', id: 'solar-kepler-orbit', title: '识别椭圆轨道的近日点与远日点',
+      goal: '将半长轴设为 2 AU、偏心率设为 0.5、相位设为 0°，验证近日点 1 AU、远日点 3 AU。',
+      hint: '椭圆轨道 r=a(1−e²)/(1+e cosν)；近日点与远日点分别为 a(1−e) 和 a(1+e)。',
+      feedback: '将半长轴设为 2 AU、偏心率 0.5、相位 0°。',
+      evaluate: function (result) { return Boolean(result) && result.semiMajorAxis === 2 && result.eccentricity === 0.5 && result.phaseDeg === 0 && Math.abs(result.perihelionAU - 1) < 1e-9 && Math.abs(result.aphelionAU - 3) < 1e-9; }
+    }
   ]);
 
   const MISSION_BY_TOPIC = Object.freeze(MISSIONS.reduce(function (index, mission) {
