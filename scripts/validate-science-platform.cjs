@@ -86,10 +86,41 @@ assert.ok(js.includes("VISUAL_LESSONS.render('mechanics', undefined, {interactiv
 assert.ok(js.includes("'visual-atlas':'skp-visual-atlas'") && js.includes("data-skp-scroll=\"visual-atlas\""), 'the primary explore CTA must scroll to the visual atlas, not the research section');
 assert.ok(immersiveCss.includes('.studio-hero-exhibit') && immersiveCss.includes('.studio-topic-visual') && immersiveCss.includes('@media(max-width:700px)'), 'immersive visual surfaces must have dedicated responsive styles');
 assert.ok(html.includes('./assets/css/science-immersive-studio-v2.css?v=20261217-immersive-studio-v2') && worker.includes("'./assets/css/science-immersive-studio-v2.css?v=20261217-immersive-studio-v2'"), 'immersive science styles must load online and be precached offline');
-assert.ok(js.includes('EXPLORATION_QUESTS.mount(modal, CONCEPT_LABS)'),'measurable exploration missions must mount inside interactive lab lessons');
+assert.ok(js.includes('EXPLORATION_QUESTS.mount(modal, CONCEPT_LABS, STOICH_LAB)'),'measurable exploration missions must mount inside interactive lab lessons');
 assert.ok(explorationQuestsSource.includes('POINTS_PER_QUEST = 50') && explorationQuestsSource.includes('data-quest-verify') && explorationQuestsSource.includes('getProgress'),'exploration missions must verify learner results and maintain local progress');
+
+const questSandbox = { window: {} };
+vm.runInNewContext(conceptLabSource, questSandbox, { filename: 'science-concept-labs-v1.js' });
+vm.runInNewContext(expandedConceptLabSource, questSandbox, { filename: 'science-expanded-concept-labs-v1.js' });
+vm.runInNewContext(expandedConceptLabV2Source, questSandbox, { filename: 'science-expanded-concept-labs-v2.js' });
+vm.runInNewContext(explorationQuestsSource, questSandbox, { filename: 'science-exploration-quests-v1.js' });
+vm.runInNewContext(stoichiometryLabSource, questSandbox, { filename: 'science-stoichiometry-lab-v1.js' });
+const questApi = questSandbox.window.PennyScienceExplorationQuests;
+const questStoich = questSandbox.window.PennyStoichiometryLab;
+const stoichFixture = questStoich.sampleInput();
+assert.equal(questApi.evaluate('reactions',questStoich.analyze(stoichFixture),stoichFixture),true,'chemistry stoichiometry mission must be achievable from its synthetic teaching fixture');
+const questLabs = questSandbox.window.PennyScienceConceptLabs;
+assert.equal(questApi.missions.length,16,'all 16 interactive science lessons must have a measurable mission');
+assert.equal(new Set(questApi.missions.map(mission=>mission.topicId)).size,16,'each interactive lesson must have exactly one distinct mission');
+const expandedMissionFixtures = {
+  statistics:{n:100,sigma:5},
+  energy:{q:600,w:200},
+  ml:{trainPct:70,leakage:false},
+  systems:{tau:5,time:15},
+  functions:{slope:3,intercept:2,x:4},
+  mechanics:{speed:20,angleDeg:45,gravity:9.8,progressPct:50},
+  electrochem:{zincConcentration:0.1,copperConcentration:10},
+  solar:{semiMajorAxis:2,eccentricity:0.5,phaseDeg:0}
+};
+for (const [topicId,values] of Object.entries(expandedMissionFixtures)) {
+  const result=questLabs.calculate(topicId,values);
+  assert.equal(questApi.evaluate(topicId,result,values),true,topicId+' mission must be achievable using the published lab model');
+}
+assert.equal(questApi.getProgress({getItem:()=>null}).totalCount,16,'learner progress denominator must cover all 16 science missions');
+assert.ok(js.includes('EXPLORATION_QUESTS.mount(modal, CONCEPT_LABS, STOICH_LAB)'),'chemistry stoichiometry mission must mount alongside the dedicated chemistry lab');
+
 assert.ok(explorationQuestsCss.includes('.skp-exploration-quest') && explorationQuestsCss.includes('@media(max-width:600px)'),'mission panels must be visually distinct and mobile responsive');
-assert.ok(html.includes('./assets/js/science-exploration-quests-v1.js?v=20261217-exploration-quests-v1') && worker.includes("'./assets/js/science-exploration-quests-v1.js?v=20261217-exploration-quests-v1'"),'exploration quest runtime must load online and be available offline');
+assert.ok(html.includes('./assets/js/science-exploration-quests-v1.js?v=20261217-exploration-quests-v3') && worker.includes("'./assets/js/science-exploration-quests-v1.js?v=20261217-exploration-quests-v3'"),'exploration quest runtime must load online and be available offline');
 assert.ok(html.includes('./assets/css/science-exploration-quests-v1.css?v=20261217-exploration-quests-v1') && worker.includes("'./assets/css/science-exploration-quests-v1.css?v=20261217-exploration-quests-v1'"),'exploration quest styles must load online and be available offline');
 assert.ok(js.includes('CONCEPT_LABS.render(topicId)') && js.includes('conceptLabUi+') && js.includes('CONCEPT_LABS.mount(modal)'),'interactive topic labs must render and mount in the selected lesson modal');
 assert.ok(js.includes("topicId === 'climate' && CLIMATE_CASE") && js.includes('climateCaseUi+') && js.includes("if (id === 'climate' && CLIMATE_CASE) CLIMATE_CASE.mount(modal);"),'NASA GISTEMP real-data case must render and mount inside the climate lesson');

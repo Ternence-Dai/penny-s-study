@@ -28,12 +28,21 @@ const fixtures = [
   ['climate', { albedo: 0.4, absorbedShortwave: 204.15 }, {}],
   ['remote', { ndvi: 0.0588, redReflectance: 40, nirReflectance: 45 }, {}],
   ['materials', { grainSize: 10, porosity: 5, relativeStrengthIndex: 1.276 }, {}],
-  ['stars', { massSolar: 1.5, mainSequenceLifetimeGyr: 3.63 }, {}]
+  ['stars', { massSolar: 1.5, mainSequenceLifetimeGyr: 3.63 }, {}],
+  ['statistics', { n: 100, sigma: 5, standardError: 0.5 }, { n: 100, sigma: 5 }],
+  ['energy', { q: 600, w: 200, deltaU: 400 }, { q: 600, w: 200 }],
+  ['ml', { trainPct: 70, total: 1000, train: 700, validation: 150, test: 150, leakage: false }, { trainPct: 70, leakage: false }],
+  ['systems', { tau: 5, time: 15, percent: 95.0212931632136 }, { tau: 5, time: 15 }],
+  ['functions', { slope: 3, intercept: 2, x: 4, y: 14 }, { slope: 3, intercept: 2, x: 4 }],
+  ['mechanics', { speed: 20, angleDeg: 45, gravity: 9.8, range: 400 / 9.8 }, { speed: 20, angleDeg: 45, gravity: 9.8 }],
+  ['electrochem', { zincConcentration: 0.1, copperConcentration: 10, cellPotential: 1.159 }, { zincConcentration: 0.1, copperConcentration: 10 }],
+  ['solar', { semiMajorAxis: 2, eccentricity: 0.5, phaseDeg: 0, perihelionAU: 1, aphelionAU: 3 }, { semiMajorAxis: 2, eccentricity: 0.5, phaseDeg: 0 }],
+  ['reactions', { limitingReagent: 'A', theoreticalProductMass: 35.744047619 }, {}]
 ];
 
-test('the seven interactive science courses each expose one concrete, measurable exploration mission', () => {
+test('all sixteen science lessons expose one concrete, measurable exploration mission', () => {
   assert.ok(quests, 'the exploration quest module must be loaded');
-  assert.equal(quests.missions.length, 7);
+  assert.equal(quests.missions.length, 16);
   for (const [topicId, result, values] of fixtures) {
     const mission = quests.missions.find(item => item.topicId === topicId);
     assert.ok(mission, topicId + ' must have an exploration mission');
@@ -95,6 +104,6 @@ test('quest panel provides an accessible verification action and progress feedba
   assert.match(html, /data-quest-panel/);
   assert.match(html, /data-quest-verify/);
   assert.match(html, /aria-live="polite"/);
-  assert.match(html, /0 \/ 7/);
+  assert.match(html, /0 \/ 16/);
   assert.match(html, /任务提示/);
 });

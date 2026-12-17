@@ -5,11 +5,12 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const html = read('index.html');
 const css = read('assets/css/science-visual-first-home-v2.css');
 const sw = read('service-worker.js');
+const cacheRevision = Number(sw.match(/const CACHE_NAME = 'penny-study-shell-v(\d+)'/)?.[1] || 0);
 
 const checks = [
   ['home stylesheet is loaded by the document', html.includes('science-visual-first-home-v2.css?v=20261217-visual-home-v2')],
   ['home stylesheet is included in the offline shell', sw.includes('./assets/css/science-visual-first-home-v2.css?v=20261217-visual-home-v2')],
-  ['offline shell cache revision is advanced', /penny-study-shell-v94/.test(sw)],
+  ['offline shell cache revision is at least v96', cacheRevision >= 96],
   ['desktop visual gallery uses four columns', /\.studio-visual-grid\s*\{[^}]*repeat\(4,\s*minmax\(0,\s*1fr\)\)/s.test(css)],
   ['desktop subject gallery uses four columns', /\.skp-subject-grid\s*\{[^}]*repeat\(4,\s*minmax\(0,\s*1fr\)\)/s.test(css)],
   ['mobile layout has a dedicated breakpoint', /@media\s*\(max-width:\s*680px\)/.test(css)],

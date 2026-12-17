@@ -1196,7 +1196,7 @@ test('seven science exploration missions verify experiment targets and persist X
         ?.textContent.includes('挑战完成')
     );
 
-    assert.equal(await lab.locator('[data-quest-progress]').innerText(), '7 / 7 项完成 · 350 XP');
+    assert.equal(await lab.locator('[data-quest-progress]').innerText(), '7 / 16 项完成 · 350 XP');
     assert.equal(await lab.locator('[data-quest-level]').innerText(), '科学家');
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('penny-science-exploration-quests-v1')));
     assert.equal(stored.schemaVersion, 1);
@@ -1207,7 +1207,7 @@ test('seven science exploration missions verify experiment targets and persist X
     const completedButton = page.locator('[data-quest-topic="stars"] [data-quest-verify]');
     assert.equal(await completedButton.isDisabled(), true,
       'a completed challenge must not award points again when the learner reopens the lesson');
-    assert.equal(await page.locator('[data-quest-progress]').last().innerText(), '7 / 7 项完成 · 350 XP');
+    assert.equal(await page.locator('[data-quest-progress]').last().innerText(), '7 / 16 项完成 · 350 XP');
     assertClean(session);
   } finally {
     await context.close();
