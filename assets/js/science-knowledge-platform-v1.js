@@ -27,6 +27,7 @@
   const MOTION_LAB = window.PennyMotionLab;
   const STOICH_LAB = window.PennyStoichiometryLab;
   const CONCEPT_LABS = window.PennyScienceConceptLabs;
+  const EXPLORATION_QUESTS = window.PennyScienceExplorationQuests;
   const CLIMATE_CASE = window.PennyClimateCase;
   const NOAA_CO2_CASE = window.PennyScienceNoaaCo2Case;
   const MAX_TOPIC_QUIZ_ATTEMPTS = 500;
@@ -1452,6 +1453,7 @@
     if (id === 'mechanics' && MOTION_LAB) MOTION_LAB.mount(modal);
     if (id === 'reactions' && STOICH_LAB) STOICH_LAB.mount(modal);
     if (CONCEPT_LABS) CONCEPT_LABS.mount(modal);
+    if (EXPLORATION_QUESTS && CONCEPT_LABS) EXPLORATION_QUESTS.mount(modal, CONCEPT_LABS);
     if (id === 'climate' && CLIMATE_CASE) CLIMATE_CASE.mount(modal);
     if (id === 'climate' && NOAA_CO2_CASE) NOAA_CO2_CASE.mount(modal);
     refreshEvidenceFileManagers(modal);
