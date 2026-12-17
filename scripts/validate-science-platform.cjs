@@ -77,7 +77,7 @@ assert.doesNotThrow(()=>new vm.Script(dataWorkbenchSource,{filename:'science-dat
 assert.ok(html.includes('Penny Science Lab · 全科学知识学习平台'),'document title must identify the new platform');
 assert.ok(html.includes('./assets/css/science-knowledge-platform-v1.css?v=20261216-visual-first-v1'),'page must load the platform stylesheet');
 assert.ok(html.includes('./assets/css/science-illustrated-lessons-v1.css?v=20261216-guided-visual-v1'),'page must load the illustrated lesson stylesheet');
-assert.ok(html.includes('./assets/js/science-visual-lessons-v1.js?v=20261217-unique-figure-ids-v2') && worker.includes("'./assets/js/science-visual-lessons-v1.js?v=20261216-guided-visual-v1'"),'visual figures must be loaded online and precached offline');
+assert.ok(html.includes('./assets/js/science-visual-lessons-v1.js?v=20261217-unique-figure-ids-v2') && worker.includes("'./assets/js/science-visual-lessons-v1.js?v=20261217-unique-figure-ids-v2'"),'visual figures must be loaded online and precached offline');
 assert.ok(visualSource.includes('DNA —转录→ mRNA —翻译→ 多肽链') && visualSource.includes('一阶阶跃响应') && visualSource.includes('NDVI ='),'visual figures must cover core concepts across the disciplines');
 assert.ok(js.includes('VISUAL_LESSONS.render(topicId,undefined,{interactive:true})') && js.includes('visualUi+'),'every structured topic lesson must render its interactive visual explainer before its objectives and prose');
 assert.ok(js.includes('VISUAL_LESSONS.render(topic.id)') && js.includes('id="skp-visual-atlas"') && js.includes('studio-visual-grid'), 'science home must surface a visual lesson gallery instead of only subject entry cards');
