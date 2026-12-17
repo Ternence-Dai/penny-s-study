@@ -22,7 +22,7 @@ test('course modal mounts the evidence trace alongside the actual lesson and pra
   assert.match(platform,/lessonUi\+quizUi\+learningEvidenceUi\+evidenceUi/);
 });
 
-test('PWA page references and service worker precaches the exact evidence assets',()=>{
+test('PWA page references and service worker precaches the evidence and investigation assets at shell v105',()=>{
   const assets=[
     './assets/css/science-learning-evidence-v1.css?v=20261217-learning-evidence-v1',
     './assets/js/science-learning-evidence-v1.js?v=20261217-learning-evidence-v1'
