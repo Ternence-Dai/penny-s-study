@@ -14,6 +14,8 @@ test('all structured courses place a topic-specific investigation notebook besid
   assert.match(platform,/PennyScienceInvestigationNotebook[\s\S]{0,120}\.render\(topicId\)/);
   assert.match(platform,/dynamicVisualUi\+investigationUi/);
   assert.match(platform,/PennyScienceInvestigationNotebook\.mount\(modal\)/);
+  assert.match(notebook,/eventRoot\.addEventListener\('input'/);
+  assert.match(notebook,/data-dv-field/);
 });
 
 test('course evidence reads investigation history as its own topic-level evidence category',()=>{
