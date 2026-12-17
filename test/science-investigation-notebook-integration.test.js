@@ -42,6 +42,6 @@ test('PWA loads and precaches notebook assets exactly at shell revision 106',()=
     assert.ok(validator.includes("'"+asset+"'"),'PWA validator must require '+asset);
   }
   assert.match(worker,/penny-study-shell-v106/);
-  assert.match(validator,/cacheVersion >= 105/);
+  assert.match(validator,/cacheVersion >= 106/);
   assert.match(notebook,/PennyScienceInvestigationNotebook/);
 });
