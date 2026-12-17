@@ -593,7 +593,16 @@
         event.preventDefault();
         const card=button.closest('.solar3d-launch-card');
         const overlay=card && card.querySelector('[data-solar3d-overlay]');
-        open(overlay);
+        const launching=open(overlay);
+        if (launching && typeof launching.catch === 'function') {
+          launching.catch(error => {
+            text(overlay && overlay.querySelector('[data-solar3d-status]'),
+              '实验启动失败：' + String(error && error.message || error || '未知错误'));
+            if (root.console && typeof root.console.error === 'function') {
+              root.console.error('[PennySolarSystem3D] launch failed before renderer initialization',error);
+            }
+          });
+        }
       });
     });
   }
