@@ -32,6 +32,22 @@ test('every starter subject topic has its own original, accessible SVG lesson fi
   }
 });
 
+test('multiple renders of one topic receive unique accessible SVG and marker IDs', () => {
+  const first = api.render('mechanics', null, {interactive:true});
+  const second = api.render('mechanics', null, {interactive:true});
+  const firstTitle = first.match(/<title id="([^"]+)"/)[1];
+  const secondTitle = second.match(/<title id="([^"]+)"/)[1];
+  const firstDesc = first.match(/<desc id="([^"]+)"/)[1];
+  const secondDesc = second.match(/<desc id="([^"]+)"/)[1];
+  const firstArrow = first.match(/<marker id="([^"]+)"/)[1];
+  const secondArrow = second.match(/<marker id="([^"]+)"/)[1];
+  assert.notEqual(firstTitle, secondTitle);
+  assert.notEqual(firstDesc, secondDesc);
+  assert.notEqual(firstArrow, secondArrow);
+  assert.match(first, new RegExp('aria-labelledby="' + firstTitle + ' ' + firstDesc + '"'));
+  assert.match(second, new RegExp('aria-labelledby="' + secondTitle + ' ' + secondDesc + '"'));
+});
+
 test('unknown topics and unsafe source records never create fabricated citations', () => {
   assert.equal(api.has('not-a-topic'), false);
   assert.equal(api.render('not-a-topic'), '');
