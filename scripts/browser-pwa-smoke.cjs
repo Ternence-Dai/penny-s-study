@@ -117,7 +117,7 @@ const fs = require('node:fs');
         getComputedStyle(document.querySelector('.science-studio-v1 .studio-local-nav')).display !== 'none',
       learningOrder: (() => {
         const top = selector => document.querySelector(selector)?.getBoundingClientRect().top ?? Infinity;
-        return top('#skp-hero') < top('#skp-daily-plan') &&
+        return top('.science-studio-v1 > .skp-hero') < top('#skp-daily-plan') &&
           top('#skp-daily-plan') < top('.science-studio-v1 .studio-local-nav') &&
           top('.science-studio-v1 .studio-local-nav') < top('#skp-subjects') &&
           top('#skp-subjects') < top('#skp-visual-atlas');
