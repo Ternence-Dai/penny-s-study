@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'penny-study-shell-v93';
+const CACHE_NAME = 'penny-study-shell-v94';
 const APP_SHELL = [
   './',
   './index.html',
@@ -16,6 +16,7 @@ const APP_SHELL = [
   './assets/css/learning-workflow-v1.css?v=20261211-workflow-v1',
   './assets/css/science-knowledge-platform-v1.css?v=20261216-visual-first-v1',
   './assets/css/science-immersive-studio-v2.css?v=20261217-immersive-studio-v2',
+  './assets/css/science-visual-first-home-v2.css?v=20261217-visual-home-v2',
   './assets/css/unified-science-workspace-v1.css?v=20261217-unified-shell-v1',
   './assets/css/science-human-audio-v1.css?v=20261217-human-audio-v1',
   './assets/css/science-news-brief-v1.css?v=20261217-news-brief-v1',
