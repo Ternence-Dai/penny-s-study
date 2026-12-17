@@ -5,7 +5,7 @@
  */
 (function(root){
   'use strict';
-  const version='1.0.0';
+  const version='1.1.0';
   const lessons=[
     {
       topicId:'functions',title:'函数与变化：把现实关系写成可检验的模型',duration:'50–60 分钟',level:'基础',prerequisites:['变量与四则运算','平面直角坐标系'],
