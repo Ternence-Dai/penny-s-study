@@ -206,6 +206,9 @@ const fs = require('node:fs');
     if (!firstKeyboardTarget) throw new Error('Skip navigation is not the first keyboard focus target');
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => document.activeElement?.getAttribute('id') === 'view');
+    await page.waitForFunction(() => window.PennyUnifiedWorkspace && window.PennyScienceHub && window.PennyScienceHub.isActive());
+    await page.locator('#tabbar [data-tab="home"]').click();
+    await page.waitForSelector('.astronomy-classroom');
     await page.waitForFunction(() => document.querySelector('#tabbar [data-tab="learn"]'));
     const initialStudyRoute = await page.evaluate(() => ({
       page: state.page,
