@@ -119,7 +119,7 @@
       '<div class="skp-visual-lesson__source"><span>图为本项目原创概念示意，不是实测数据或教材原图。</span>' + sourceLink + '</div></figcaption></figure>';
   }
   root.PennyScienceVisualLessons = Object.freeze({
-    version:'1.2.0',topicIds:ORDER,guidedTopicIds:Object.freeze(Object.keys(GUIDED_STEPS)),
+    version:'1.2.0',topicIds:ORDER,guidedTopicIds:Object.freeze(ORDER.filter(topicId=>Object.prototype.hasOwnProperty.call(GUIDED_STEPS,topicId))),
     has:topicId=>Object.prototype.hasOwnProperty.call(FIGURES,topicId),
     get:topicId=>FIGURES[topicId]||null,
     getGuidedSteps:topicId=>GUIDED_STEPS[topicId]||null,
