@@ -12,7 +12,7 @@ const validator=fs.readFileSync(new URL('scripts/validate-pwa.cjs',root),'utf8')
 
 test('all structured courses place a topic-specific investigation notebook beside the live model',()=>{
   assert.match(platform,/investigationUi = window\.PennyScienceInvestigationNotebook[\s\S]{0,220}render\(topicId\)/);
-  assert.match(platform,/dynamicVisualUi\+investigationUi/);
+  assert.match(platform,/dynamicVisualUi\+\s*investigationUi/);
   assert.match(platform,/PennyScienceInvestigationNotebook\.mount\(modal\)/);
   assert.match(notebook,/eventRoot\.addEventListener\('input'/);
   assert.match(notebook,/data-dv-field/);
