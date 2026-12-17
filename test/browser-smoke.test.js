@@ -947,3 +947,137 @@ test('remote sensing, materials and stellar lessons respond to exploration contr
     await context.close();
   }
 });
+
+
+test('seven science exploration missions verify experiment targets and persist XP locally', async (t) => {
+  const session = await openWorkbench(t);
+  if (!session) return;
+  const { context, page } = session;
+  try {
+    await page.evaluate(() => localStorage.removeItem('penny-science-exploration-quests-v1'));
+    await page.locator('#tabbar button[data-tab="science"]').click();
+    await page.waitForSelector('.science-knowledge-platform');
+
+    async function openLesson(subjectId, topicId) {
+      const closeModal = page.locator('.skp-modal-close');
+      if (await closeModal.count()) await closeModal.first().click();
+      const closeSubject = page.locator('.skp-subject-detail [data-skp-close-subject]');
+      if (await closeSubject.count() && await closeSubject.first().isVisible()) {
+        await closeSubject.first().click();
+      }
+      await page.locator('[data-skp-subject="' + subjectId + '"]').click();
+      await page.locator('.skp-subject-detail [data-skp-topic="' + topicId + '"]').click();
+      const lab = page.locator('[data-concept-topic="' + topicId + '"]');
+      await lab.waitFor();
+      await lab.locator('[data-quest-panel]').waitFor();
+      return lab;
+    }
+
+    async function setRange(lab, name, value) {
+      await lab.locator('[data-concept-field="' + name + '"]').evaluate((node, next) => {
+        node.value = String(next);
+        node.dispatchEvent(new Event('input', { bubbles: true }));
+      }, value);
+    }
+
+    let lab = await openLesson('biology', 'cell');
+    await lab.locator('[data-concept-field="mutationEnabled"]').evaluate(node => {
+      node.checked = true;
+      node.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await setRange(lab, 'mutationIndex', 4);
+    await setRange(lab, 'replacementCode', 3);
+    const cellDebug = await lab.evaluate(root => {
+      const values = {};
+      root.querySelectorAll('[data-concept-field]').forEach(field => {
+        values[field.dataset.conceptField] = field.type === 'checkbox' ? field.checked : Number(field.value);
+      });
+      const result = window.PennyScienceConceptLabs.calculate('cell', values);
+      return {
+        values,
+        mutation: result.mutation,
+        passesQuest: window.PennyScienceExplorationQuests.evaluate('cell', result, values)
+      };
+    });
+    assert.equal(cellDebug.values.mutationEnabled, true, JSON.stringify(cellDebug));
+    assert.equal(cellDebug.mutation.kind, '错义突变', JSON.stringify(cellDebug));
+    assert.equal(cellDebug.mutation.originalCodon, 'GAA', JSON.stringify(cellDebug));
+    assert.equal(cellDebug.mutation.mutatedCodon, 'GUA', JSON.stringify(cellDebug));
+    assert.equal(cellDebug.passesQuest, true, JSON.stringify(cellDebug));
+    await lab.locator('[data-quest-verify]').click();
+    await page.waitForFunction(() =>
+      document.querySelector('[data-quest-topic="cell"] [data-quest-status]')
+        ?.textContent.includes('挑战完成')
+    );
+
+    lab = await openLesson('biology', 'ecosystem');
+    await setRange(lab, 'producerKj', 1000);
+    await setRange(lab, 'efficiency1', 20);
+    await setRange(lab, 'efficiency2', 20);
+    await setRange(lab, 'efficiency3', 20);
+    await lab.locator('[data-quest-verify]').click();
+    await page.waitForFunction(() =>
+      document.querySelector('[data-quest-topic="ecosystem"] [data-quest-status]')
+        ?.textContent.includes('挑战完成')
+    );
+
+    lab = await openLesson('computer', 'algorithms');
+    await setRange(lab, 'target', 17);
+    await setRange(lab, 'step', 3);
+    await lab.locator('[data-quest-verify]').click();
+    await page.waitForFunction(() =>
+      document.querySelector('[data-quest-topic="algorithms"] [data-quest-status]')
+        ?.textContent.includes('挑战完成')
+    );
+
+    lab = await openLesson('earth', 'climate');
+    await setRange(lab, 'albedo', 0.4);
+    await lab.locator('[data-quest-verify]').click();
+    await page.waitForFunction(() =>
+      document.querySelector('[data-quest-topic="climate"] [data-quest-status]')
+        ?.textContent.includes('挑战完成')
+    );
+
+    lab = await openLesson('earth', 'remote');
+    await setRange(lab, 'redReflectance', 40);
+    await setRange(lab, 'nirReflectance', 45);
+    await lab.locator('[data-quest-verify]').click();
+    await page.waitForFunction(() =>
+      document.querySelector('[data-quest-topic="remote"] [data-quest-status]')
+        ?.textContent.includes('挑战完成')
+    );
+
+    lab = await openLesson('engineering', 'materials');
+    await setRange(lab, 'grainSize', 10);
+    await setRange(lab, 'porosity', 5);
+    await lab.locator('[data-quest-verify]').click();
+    await page.waitForFunction(() =>
+      document.querySelector('[data-quest-topic="materials"] [data-quest-status]')
+        ?.textContent.includes('挑战完成')
+    );
+
+    lab = await openLesson('space', 'stars');
+    await setRange(lab, 'massSolar', 1.5);
+    await lab.locator('[data-quest-verify]').click();
+    await page.waitForFunction(() =>
+      document.querySelector('[data-quest-topic="stars"] [data-quest-status]')
+        ?.textContent.includes('挑战完成')
+    );
+
+    assert.equal(await lab.locator('[data-quest-progress]').innerText(), '7 / 7 项完成 · 350 XP');
+    assert.equal(await lab.locator('[data-quest-level]').innerText(), '科学家');
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('penny-science-exploration-quests-v1')));
+    assert.equal(stored.schemaVersion, 1);
+    assert.equal(Object.keys(stored.records).length, 7);
+    assert.equal(stored.records.stars.points, 50);
+
+    await openLesson('space', 'stars');
+    const completedButton = page.locator('[data-quest-topic="stars"] [data-quest-verify]');
+    assert.equal(await completedButton.isDisabled(), true,
+      'a completed challenge must not award points again when the learner reopens the lesson');
+    assert.equal(await page.locator('[data-quest-progress]').last().innerText(), '7 / 7 项完成 · 350 XP');
+    assertClean(session);
+  } finally {
+    await context.close();
+  }
+});
