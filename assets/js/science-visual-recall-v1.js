@@ -29,6 +29,14 @@
       hard:records.filter(x=>x.quality===3).length,good:records.filter(x=>x.quality===4).length,
       easy:records.filter(x=>x.quality===5).length};
   }
+  function summarizeRatings(rows){
+    const counts={0:0,3:0,4:0,5:0};
+    (Array.isArray(rows)?rows:[]).forEach(row=>{
+      const quality=ratingForQuality(row&&row.quality);
+      if(quality!==null)counts[quality]+=1;
+    });
+    return {total:Object.values(counts).reduce((sum,value)=>sum+value,0),counts};
+  }
   function save(value){
     const record=normalizeRecord(value);
     if(!record)return {ok:false,error:'答案或自评数据不符合记录要求。'};
@@ -120,7 +128,7 @@
     return panel;
   }
   w.PennyScienceRecallPractice=Object.freeze({
-    version:'2.0.0',key:KEY,qualityValues:QUALITY,ratingForQuality,
+    version:'2.1.0',key:KEY,qualityValues:QUALITY,ratingForQuality,summarizeRatings,
     normalizeRecord,read,summarize,save,mount
   });
 })(window);
