@@ -687,6 +687,22 @@ body.science-workbench-active[data-workspace="study"] .science-studio-v1 > .skp-
     max-height: 118px;
   }
 
+
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1 > .skp-hero { grid-column: 1; grid-row: 1; }
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1 #skp-daily-plan { grid-column: 1; grid-row: 2; }
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1 .studio-local-nav { grid-column: 1; grid-row: 3; }
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1 #skp-subjects { grid-column: 1; grid-row: 4; }
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1 .studio-visual-atlas { grid-column: 1; grid-row: 5; }
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1 #skp-knowledge-graph { grid-column: 1; grid-row: 6; }
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1 #skp-review-queue,
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1 #skp-wrong-answer-review { grid-column: 1; grid-row: 7; }
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1 #skp-open-data-lab,
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1 #skp-research { grid-column: 1; grid-row: 8; }
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1 #skp-experiment-lab { grid-column: 1; grid-row: 9; }
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1 > .skp-section:has(.skp-source-grid) { grid-column: 1; grid-row: 10; }
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1 > .skp-integrity { grid-column: 1; grid-row: 11; }
+  body.science-workbench-active[data-workspace="study"] .science-studio-v1 > .skp-footer { grid-column: 1; grid-row: 12; }
+
   body.science-workbench-active[data-workspace="study"] .science-studio-v1 .skp-section-heading {
     align-items: flex-start;
     flex-direction: column;
