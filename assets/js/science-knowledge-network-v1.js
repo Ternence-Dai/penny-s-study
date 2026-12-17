@@ -225,6 +225,9 @@
         event.preventDefault();selectNode(node.dataset.sknNode);
       }
     });
+    section.addEventListener('skn-path-ready',event=>{
+      if(event.detail&&event.detail.valid)applyPath(event.detail);
+    });
     section.addEventListener('input',event=>{
       if(event.target.matches('[data-skn-search]')){
         state.query=event.target.value.trim();
