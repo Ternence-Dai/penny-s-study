@@ -57,13 +57,8 @@
     nav.dataset.unifiedNavigation = 'v1';
     nav.classList.add('unified-primary-navigation');
 
-    // Keep legacy render() semantics: practice/exam are now first-class
-    // contextual astronomy routes, so the global navigation stays visible.
-    if (Array.isArray(window.TABS)) {
-      ['practice', 'exam'].forEach(id => {
-        if (!window.TABS.includes(id)) window.TABS.push(id);
-      });
-    }
+    // Do not mutate the legacy TABS list: the legacy renderer recognizes this
+    // route group through PennyUnifiedWorkspace and keeps the old resume flow.
     if (window.TITLES) {
       Object.assign(window.TITLES, {
         home: '天文专项工作台',
