@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'penny-study-shell-v97';
+const CACHE_NAME = 'penny-study-shell-v98';
 const APP_SHELL = [
   './',
   './index.html',
@@ -48,11 +48,11 @@ const APP_SHELL = [
   './assets/js/nasa-exoplanet-explorer-v1.js?v=20261022-nasa-tap-v1',
   './assets/js/workspace-v5.js?v=20261019-v52',
   './src/domain/index.js?v=20261215-science-review-v1',
-  './assets/js/science-domain-v1.js?v=20261215-daily-plan-v1',
-  './assets/js/science-topic-evidence-v1.js?v=20261215-evidence-registry-v1',
-  './assets/js/science-practice-bank-v1.js?v=20261215-practice-bank-v2',
-  './assets/js/science-lesson-content-v1.js?v=20261215-lessons-v1',
-  './assets/js/science-visual-lessons-v1.js?v=20261217-unique-figure-ids-v2',
+  './assets/js/science-domain-v1.js?v=20261217-learning-graph-v2',
+  './assets/js/science-topic-evidence-v1.js?v=20261217-curriculum-evidence-v1',
+  './assets/js/science-practice-bank-v1.js?v=20261217-curriculum-practice-v1',
+  './assets/js/science-lesson-content-v1.js?v=20261217-curriculum-24-v1',
+  './assets/js/science-visual-lessons-v1.js?v=20261217-curriculum-atlas-v1',
   './assets/js/science-lesson-progress-v1.js?v=20261216-lesson-progress-v1',
   './assets/js/science-learning-artifacts-v1.js?v=20261215-learning-artifacts-v1',
   './assets/js/science-evidence-files-v1.js?v=20261215-evidence-files-v1',
@@ -66,7 +66,7 @@ const APP_SHELL = [
   './assets/js/science-climate-case-v1.js?v=20261216-gistemp-case-v1',
   './assets/js/science-noaa-co2-case-v1.js?v=20261216-noaa-co2-v1',
   './assets/js/science-wrong-answer-review-v1.js?v=20261216-wrong-answer-center-v1',
-  './assets/js/science-knowledge-platform-v1.js?v=20261217-immersive-studio-v3',
+  './assets/js/science-knowledge-platform-v1.js?v=20261217-curriculum-24-v1',
   './assets/js/science-studio-shell-v1.js?v=20261217-immersive-studio-v2',
   './assets/js/science-human-audio-v1.js?v=20261217-human-audio-v1',
   './assets/js/science-news-brief-v1.js?v=20261217-news-brief-v1',
