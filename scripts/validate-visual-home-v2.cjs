@@ -53,7 +53,7 @@ const checks = [
   ['knowledge map renders the existing 24 curriculum topics and typed graph edges', dynamicNetworkJs.includes('const SUBJECT_ORDER') && dynamicNetworkJs.includes('PennyScienceKnowledgeNetwork') && dynamicNetworkJs.includes('data-skn-edge-type') && scienceRuntime.includes('PennyScienceKnowledgeNetwork.mount(section,nodes,DOMAIN.RELATIONSHIPS)')],
   ['network connects selected topics to local chapter progress and prerequisite paths', dynamicNetworkJs.includes('PennyScienceLessonProgress?.get') && dynamicNetworkJs.includes('PennyScienceDomain?.buildPath') && scienceRuntime.includes('skn-path-ready')],
   ['network has relation filters, topic search, node inspector and keyboard focus', dynamicNetworkJs.includes('data-skn-filter') && dynamicNetworkJs.includes('data-skn-search') && dynamicNetworkJs.includes('data-skn-inspector') && dynamicNetworkJs.includes('role="button" tabindex=')],
-  ['mobile graph uses a dedicated two-column subject layout with no external graph runtime', dynamicNetworkJs.includes('const groupsPerRow=mobile?2:4') && !/https?:\\/\\//.test(dynamicNetworkJs)]
+  ['mobile graph uses a dedicated two-column subject layout with no external graph runtime', dynamicNetworkJs.includes('const groupsPerRow=mobile?2:4') && !dynamicNetworkJs.includes('https://') && !dynamicNetworkJs.includes('http://')],
   ['workbench runtime toggles layout state without replacing app routes', workbenchJs.includes("classList.toggle('science-workbench-active', scienceActive)") && workbenchJs.includes('PennyScienceStudio.decorate')]
 ];
 
