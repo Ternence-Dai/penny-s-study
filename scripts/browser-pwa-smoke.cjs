@@ -1093,13 +1093,18 @@ const fs = require('node:fs');
       savedPractice: window.Store && window.Store.getActivePractice(),
       savedRaw: localStorage.getItem('a_active_practice_v1'),
       resumeCardInDom: !!document.querySelector('#view .w9-practice-resume'),
-      resumeCardVisible: !!document.querySelector('#view .w9-practice-resume') &&
-        document.querySelector('#view .w9-practice-resume').getClientRects().length > 0 &&
-        getComputedStyle(document.querySelector('#view .w9-practice-resume')).visibility === 'visible',
+      resumeCardVisible: (() => {
+        const node = document.querySelector('#view .w9-practice-resume');
+        if (!node) return false;
+        const style = getComputedStyle(node);
+        const box = node.getBoundingClientRect();
+        return node.getClientRects().length > 0 && box.width > 0 && box.height > 0 &&
+          style.visibility === 'visible';
+      })(),
       resumeCardChain: (() => {
         const chain = [];
         let node = document.querySelector('#view .w9-practice-resume');
-        while (node && chain.length < 9) {
+        while (node && chain.length < 12) {
           const style = getComputedStyle(node);
           const box = node.getBoundingClientRect();
           chain.push({
@@ -1107,7 +1112,8 @@ const fs = require('node:fs');
               (node.className && typeof node.className === 'string' ? '.' + node.className.trim().replace(/\\s+/g, '.') : ''),
             hidden: node.hidden, display: style.display, visibility: style.visibility,
             opacity: style.opacity, contentVisibility: style.contentVisibility,
-            width: Math.round(box.width), height: Math.round(box.height)
+            width: Math.round(box.width), height: Math.round(box.height),
+            overflow: style.overflow, position: style.position
           });
           node = node.parentElement;
         }
@@ -1116,6 +1122,7 @@ const fs = require('node:fs');
       classroomInDom: !!document.querySelector('#view .astronomy-classroom'),
       viewStart: document.querySelector('#view')?.innerText.slice(0, 480) || ''
     }));
+    console.log('PENNY_PRACTICE_RESUME_DIAGNOSTICS ' + JSON.stringify(resumeHomeDiagnostics));
     await page.screenshot({ path: 'artifacts/penny-practice-resume-debug.png', fullPage: false });
     if (resumeHomeDiagnostics.page !== 'home' || resumeHomeDiagnostics.scienceActive ||
         !resumeHomeDiagnostics.resumeCardInDom || !resumeHomeDiagnostics.resumeCardVisible) {
