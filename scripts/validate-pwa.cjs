@@ -136,7 +136,7 @@ for (const icon of manifest.icons) {
 // and precaching alone would not fix the install check.
 assert.ok(worker.includes("'.png'"),
   'service worker static-asset allowlist must cover PNG icons so precached icons are served cache-first');
-const cacheVersion = Number((worker.match(/const CACHE_NAME = 'penny-study-shell-v(\\d+)'/) || [])[1]);
+const cacheVersion = Number((worker.match(/const CACHE_NAME = 'penny-study-shell-v(\d+)'/) || [])[1]);
 assert.ok(Number.isInteger(cacheVersion) && cacheVersion >= 94,
   'offline shell cache revision must advance beyond the pre-visual-redesign baseline');
 assert.ok(worker.includes('request.method !== \'GET\''),
