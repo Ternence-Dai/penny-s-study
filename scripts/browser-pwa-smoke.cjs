@@ -599,8 +599,25 @@ const fs = require('node:fs');
     }
     await page.locator('.skp-subject-detail [data-skp-topic="mechanics"]').click({ force: true });
     await page.waitForSelector('.skp-modal [data-skp-lesson-section-toggle]');
-    if (!(await page.locator('.skp-modal [data-skp-lesson-section-toggle]').nth(0).isChecked())) {
-      throw new Error('Lesson did not restore the completed section when reopened');
+    const reopenedProgressState = await page.evaluate(() => {
+      const modal = document.querySelector('.skp-modal');
+      const first = modal?.querySelector('[data-skp-lesson-section-toggle]');
+      const raw = localStorage.getItem('penny-science-lesson-progress-v1');
+      let parsed = null;
+      try { parsed = raw ? JSON.parse(raw) : null; } catch (error) { parsed = { parseError: error.message }; }
+      return {
+        modalTopic: modal?.querySelector('[data-skp-lesson]')?.dataset.skpLesson || null,
+        firstValue: first?.value ?? null,
+        firstChecked: first?.checked ?? null,
+        firstCheckedAttribute: first?.hasAttribute('checked') ?? null,
+        allInputs: [...(modal?.querySelectorAll('[data-skp-lesson-section-toggle]') || [])]
+          .map(input => ({ value: input.value, checked: input.checked, checkedAttribute: input.hasAttribute('checked') })),
+        stored: parsed,
+        api: window.PennyScienceLessonProgress?.get('mechanics', 3) || null
+      };
+    });
+    if (!reopenedProgressState.firstChecked) {
+      throw new Error('Lesson did not restore the completed section when reopened: ' + JSON.stringify(reopenedProgressState));
     }
     await page.setViewportSize({ width: 390, height: 844 });
     const progressMobile = await page.locator('.skp-modal .skp-lesson-progress').evaluate(node => ({
