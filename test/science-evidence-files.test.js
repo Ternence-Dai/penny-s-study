@@ -9,7 +9,7 @@ vm.runInNewContext(source, sandbox, {filename:'science-evidence-files-v1.js'});
 const api = sandbox.window.PennyScienceEvidenceFiles;
 
 test('evidence files expose bounded local-only attachment policy', () => {
-  assert.equal(api.version, '1.0.0');
+  assert.equal(api.version, '1.1.0');
   assert.equal(api.limits.maxFileBytes, 8 * 1024 * 1024);
   assert.equal(api.limits.maxFilesPerTopic, 5);
   assert.equal(api.limits.maxTopicBytes, 25 * 1024 * 1024);
@@ -26,6 +26,9 @@ test('evidence file validation accepts supported files and sanitizes names', () 
   assert.equal(api.inspectFile('energy', {
     name:'thermal-image.PNG', type:'image/png', size:1024
   }).valid, true);
+  assert.equal(api.inspectFile('calculus', {
+    name:'derivative-curve.csv', type:'text/csv', size:64
+  }).valid, true, 'new curriculum courses must accept local evidence attachments');
   assert.equal(api.sanitizeFilename('../../unsafe' + String.fromCharCode(10) + 'name.pdf'), '.._.._unsafename.pdf');
 });
 

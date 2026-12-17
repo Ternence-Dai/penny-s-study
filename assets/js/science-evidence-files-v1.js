@@ -10,10 +10,12 @@
   const MAX_FILE_BYTES = 8 * 1024 * 1024;
   const MAX_FILES_PER_TOPIC = 5;
   const MAX_TOPIC_BYTES = 25 * 1024 * 1024;
+  const VERSION = '1.1.0';
   const TOPIC_IDS = [
-    'functions','statistics','mechanics','energy','reactions','electrochem',
-    'cell','ecosystem','algorithms','ml','climate','remote','materials',
-    'systems','solar','stars'
+    'functions','statistics','calculus','mechanics','energy','circuits',
+    'reactions','electrochem','kinetics','cell','ecosystem','evolution',
+    'algorithms','ml','data-structures','climate','remote','hydrology',
+    'materials','systems','fuelcell','solar','stars','exoplanets'
   ];
   const TYPES = {
     '.png':'image/png',
@@ -225,7 +227,7 @@
   }
 
   root.PennyScienceEvidenceFiles = Object.freeze({
-    version:'1.0.0',
+    version:VERSION,
     limits:Object.freeze({
       maxFileBytes:MAX_FILE_BYTES,
       maxFilesPerTopic:MAX_FILES_PER_TOPIC,

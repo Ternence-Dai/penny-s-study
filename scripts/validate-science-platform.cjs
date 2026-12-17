@@ -41,10 +41,12 @@ const visualApi = visualSandbox.window.PennyScienceVisualLessons;
 const requiredVisualTopics = [
   'functions','statistics','mechanics','energy','reactions','electrochem',
   'cell','ecosystem','algorithms','ml','climate','remote','materials',
-  'systems','solar','stars'
+  'systems','solar','stars','calculus','circuits','kinetics','evolution','data-structures','hydrology','fuelcell','exoplanets'
 ];
 assert.ok(visualApi && requiredVisualTopics.every(topicId => visualApi.has(topicId)),
-  'all 16 first-wave science topics must have a real visual lesson figure');
+  'all 24 science courses must have a real visual lesson figure');
+assert.equal(visualApi.topicIds.length,24,'visual atlas registry must enumerate all 24 courses');
+assert.equal(visualApi.guidedTopicIds.length,24,'all 24 courses must provide three guided visual stages');
 const stoichiometryLabCss = fs.readFileSync('assets/css/science-stoichiometry-lab-v1.css','utf8');
 const dataWorkbenchSource = fs.readFileSync('assets/js/science-data-workbench-v1.js','utf8');
 const dataWorkbenchCss = fs.readFileSync('assets/css/science-data-workbench-v1.css','utf8');
@@ -77,7 +79,7 @@ assert.doesNotThrow(()=>new vm.Script(dataWorkbenchSource,{filename:'science-dat
 assert.ok(html.includes('Penny Science Lab · 全科学知识学习平台'),'document title must identify the new platform');
 assert.ok(html.includes('./assets/css/science-knowledge-platform-v1.css?v=20261216-visual-first-v1'),'page must load the platform stylesheet');
 assert.ok(html.includes('./assets/css/science-illustrated-lessons-v1.css?v=20261216-guided-visual-v1'),'page must load the illustrated lesson stylesheet');
-assert.ok(html.includes('./assets/js/science-visual-lessons-v1.js?v=20261217-unique-figure-ids-v2') && worker.includes("'./assets/js/science-visual-lessons-v1.js?v=20261217-unique-figure-ids-v2'"),'visual figures must be loaded online and precached offline');
+assert.ok(html.includes('./assets/js/science-visual-lessons-v1.js?v=20261217-curriculum-atlas-v1') && worker.includes("'./assets/js/science-visual-lessons-v1.js?v=20261217-curriculum-atlas-v1'"),'visual figures must be loaded online and precached offline');
 assert.ok(visualSource.includes('DNA —转录→ mRNA —翻译→ 多肽链') && visualSource.includes('一阶阶跃响应') && visualSource.includes('NDVI ='),'visual figures must cover core concepts across the disciplines');
 assert.ok(js.includes('VISUAL_LESSONS.render(topicId,undefined,{interactive:true})') && js.includes('visualUi+'),'every structured topic lesson must render its interactive visual explainer before its objectives and prose');
 assert.ok(js.includes('VISUAL_LESSONS.render(topic.id)') && js.includes('id="skp-visual-atlas"') && js.includes('studio-visual-grid'), 'science home must surface a visual lesson gallery instead of only subject entry cards');
@@ -139,7 +141,7 @@ assert.ok(html.includes('./assets/js/science-expanded-concept-labs-v2.js?v=20261
 assert.ok(html.includes('./assets/css/science-expanded-concept-labs-v2.css?v=20261216-exploration-stations-v3') && worker.includes("'./assets/css/science-expanded-concept-labs-v2.css?v=20261216-exploration-stations-v3'"),'second tranche visual styles must load and remain available offline');
 assert.ok(expandedConceptLabV2Css.includes('.skp-concept-sequence-grid') && expandedConceptLabV2Css.includes('.skp-concept-trace-list') && expandedConceptLabV2Css.includes('.skp-remote-chart') && expandedConceptLabV2Css.includes('.skp-material-grain') && expandedConceptLabV2Css.includes('.skp-stars-chart') && expandedConceptLabV2Css.includes('@media(max-width:680px)'),'new learning diagrams need readable, responsive styles');
 assert.ok(conceptLabCss.includes('.skp-concept-lab') && conceptLabCss.includes('@media(max-width:680px)'),'concept lab styling must include responsive layout');
-assert.ok(html.includes('./assets/js/science-domain-v1.js?v=20261215-daily-plan-v1'),'page must load the domain module');
+assert.ok(html.includes('./assets/js/science-domain-v1.js?v=20261217-learning-graph-v2'),'page must load the domain module');
 assert.ok(html.includes('./assets/js/reference-shell-v4-boot.js?v=20261216-science-workspace-guard-v1'),'page must load the science-aware reference shell');
 assert.ok(referenceShellSource.includes('window.PennyScienceHub.isActive()'),'delayed astronomy shell must not replace an active science workspace');
 assert.ok(referenceShellSource.indexOf('window.PennyScienceHub.isActive()') < referenceShellSource.indexOf('target.innerHTML = html'),'reference shell must check science ownership before replacing #view');
@@ -147,7 +149,7 @@ assert.ok(html.includes('./assets/js/science-lesson-progress-v1.js?v=20261216-le
 assert.ok(worker.includes("'./assets/js/science-lesson-progress-v1.js?v=20261216-lesson-progress-v1'"),'offline shell must precache the chapter progress module');
 assert.ok(html.includes('./assets/js/science-learning-artifacts-v1.js?v=20261215-learning-artifacts-v1'),'page must load the learning artifact model before the platform');
 assert.ok(html.includes('./assets/js/science-wrong-answer-review-v1.js?v=20261216-wrong-answer-center-v1'),'page must load local wrong-answer aggregation before the science platform');
-assert.ok(html.includes('./assets/js/science-knowledge-platform-v1.js?v=20261217-immersive-studio-v3'),'page must load the platform module');
+assert.ok(html.includes('./assets/js/science-knowledge-platform-v1.js?v=20261217-curriculum-24-v1'),'page must load the platform module');
 assert.ok(worker.includes("'./assets/js/science-wrong-answer-review-v1.js?v=20261216-wrong-answer-center-v1'"),'wrong-answer aggregation must be precached for offline review');
 assert.ok(html.includes('./assets/css/science-motion-lab-v1.css?v=20261216-motion-lab-v1'),'page must load the motion lab stylesheet');
 assert.ok(html.includes('./assets/js/science-motion-lab-v1.js?v=20261216-motion-lab-v1'),'page must load the motion lab before the platform UI');
@@ -155,16 +157,16 @@ assert.ok(html.includes('./assets/css/science-stoichiometry-lab-v1.css?v=2026121
 assert.ok(html.includes('./assets/js/science-stoichiometry-lab-v1.js?v=20261216-stoichiometry-lab-v1'),'page must load the stoichiometry lab before the platform UI');
 assert.ok(html.includes('./assets/css/science-concept-labs-v1.css?v=20261216-concept-labs-v1'),'page must load the interactive concept lab stylesheet');
 assert.ok(html.includes('./assets/js/science-concept-labs-v1.js?v=20261216-concept-labs-v1'),'page must load the concept lab module before the platform UI');
-assert.ok(html.includes('./assets/js/science-evidence-files-v1.js?v=20261215-evidence-files-v1'),'page must load the local attachment store before the platform UI');
+assert.ok(html.includes('./assets/js/science-evidence-files-v1.js?v=20261217-evidence-files-24-v1'),'page must load the local attachment store before the platform UI');
 assert.ok(html.includes('./assets/js/science-zip-archive-v1.js?v=20261215-zip-archive-v1'),'page must load the offline ZIP archive module before the platform UI');
-assert.ok(html.includes('./assets/js/science-topic-evidence-v1.js?v=20261215-evidence-registry-v1'),'page must load the topic evidence registry before the platform UI');
-assert.ok(html.includes('./assets/js/science-practice-bank-v1.js?v=20261215-practice-bank-v2'),'page must load the formative practice bank before the platform UI');
-assert.ok(html.includes('./assets/js/science-lesson-content-v1.js?v=20261215-lessons-v1'),'page must load structured lesson content before the platform UI');
+assert.ok(html.includes('./assets/js/science-topic-evidence-v1.js?v=20261217-curriculum-evidence-v1'),'page must load the topic evidence registry before the platform UI');
+assert.ok(html.includes('./assets/js/science-practice-bank-v1.js?v=20261217-curriculum-practice-v1'),'page must load the formative practice bank before the platform UI');
+assert.ok(html.includes('./assets/js/science-lesson-content-v1.js?v=20261217-curriculum-24-v1'),'page must load structured lesson content before the platform UI');
 assert.ok(html.includes('./assets/css/science-data-workbench-v1.css?v=20261215-data-workbench-v6'),'page must load local data workbench styles');
 assert.ok(html.includes('./assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v6'),'page must load the local data workbench module');
 assert.ok(worker.includes("'./assets/css/science-knowledge-platform-v1.css?v=20261216-visual-first-v1'"),'science stylesheet must be precached');
-assert.ok(worker.includes("'./assets/js/science-domain-v1.js?v=20261215-daily-plan-v1'"),'science domain module must be precached');
-assert.ok(worker.includes("'./assets/js/science-knowledge-platform-v1.js?v=20261217-immersive-studio-v3'"),'science module must be precached');
+assert.ok(worker.includes("'./assets/js/science-domain-v1.js?v=20261217-learning-graph-v2'"),'science domain module must be precached');
+assert.ok(worker.includes("'./assets/js/science-knowledge-platform-v1.js?v=20261217-curriculum-24-v1'"),'science module must be precached');
 assert.ok(html.includes('./assets/css/science-climate-case-v1.css?v=20261216-gistemp-case-v1') && worker.includes("'./assets/css/science-climate-case-v1.css?v=20261216-gistemp-case-v1'"),'NASA climate case stylesheet must be loaded and precached');
 assert.ok(html.includes('./assets/js/science-climate-case-v1.js?v=20261216-gistemp-case-v1') && worker.includes("'./assets/js/science-climate-case-v1.js?v=20261216-gistemp-case-v1'"),'NASA climate case runtime must be loaded and precached');
 assert.ok(html.includes('./assets/css/science-noaa-co2-case-v1.css?v=20261216-noaa-co2-v1') && worker.includes("'./assets/css/science-noaa-co2-case-v1.css?v=20261216-noaa-co2-v1'"),'NOAA CO2 stylesheet must be loaded and precached');
@@ -175,9 +177,9 @@ assert.ok(worker.includes("'./assets/css/science-stoichiometry-lab-v1.css?v=2026
 assert.ok(worker.includes("'./assets/js/science-stoichiometry-lab-v1.js?v=20261216-stoichiometry-lab-v1'"),'stoichiometry lab module must be precached');
 assert.ok(worker.includes("'./assets/css/science-concept-labs-v1.css?v=20261216-concept-labs-v1'"),'concept lab stylesheet must be precached');
 assert.ok(worker.includes("'./assets/js/science-concept-labs-v1.js?v=20261216-concept-labs-v1'"),'concept lab module must be precached');
-assert.ok(worker.includes("'./assets/js/science-topic-evidence-v1.js?v=20261215-evidence-registry-v1'"),'topic evidence registry must be precached');
-assert.ok(worker.includes("'./assets/js/science-practice-bank-v1.js?v=20261215-practice-bank-v2'"),'formative practice bank must be precached');
-assert.ok(worker.includes("'./assets/js/science-lesson-content-v1.js?v=20261215-lessons-v1'"),'full science lesson content must be precached for offline study');
+assert.ok(worker.includes("'./assets/js/science-topic-evidence-v1.js?v=20261217-curriculum-evidence-v1'"),'topic evidence registry must be precached');
+assert.ok(worker.includes("'./assets/js/science-practice-bank-v1.js?v=20261217-curriculum-practice-v1'"),'formative practice bank must be precached');
+assert.ok(worker.includes("'./assets/js/science-lesson-content-v1.js?v=20261217-curriculum-24-v1'"),'full science lesson content must be precached for offline study');
 assert.ok(worker.includes("'./assets/js/science-learning-artifacts-v1.js?v=20261215-learning-artifacts-v1'"),'learning artifact model must be precached for offline study');
 assert.ok(worker.includes("'./assets/js/science-zip-archive-v1.js?v=20261215-zip-archive-v1'"),'offline ZIP backup module must be precached');
 assert.ok(worker.includes("'./assets/css/science-data-workbench-v1.css?v=20261215-data-workbench-v6'"),'data workbench stylesheet must be precached');
@@ -284,7 +286,8 @@ assert.ok(stoichiometryLabCss.includes('@media(max-width:680px)'),'stoichiometry
 const lessonSandbox = { window: {}, URL };
 vm.runInNewContext(lessonSource, lessonSandbox, { filename:'science-lesson-content-v1.js' });
 assert.equal(lessonSandbox.window.PennyScienceLessons.validate().valid,true,lessonSandbox.window.PennyScienceLessons.validate().errors.join(', '));
-assert.equal(lessonSandbox.window.PennyScienceLessons.validate().count,16,'all 16 starter topics must have full lesson content');
+assert.equal(lessonSandbox.window.PennyScienceLessons.validate().count,24,'all 24 course topics must have full lesson content');
+assert.ok(lessonSandbox.window.PennyScienceLessons.lessons.every(lesson=>lesson.sections.length===3 && lesson.example && lesson.activity && lesson.reviewStatus==='review-needed'),'all 24 courses must have three full sections, examples, activities and pending-review labels');
 const zipSandbox = {window:{Blob,TextEncoder,Uint8Array,Uint32Array,DataView,ArrayBuffer,Date,Promise}};
 vm.runInNewContext(zipSource,zipSandbox,{filename:'science-zip-archive-v1.js'});
 const zipApi = zipSandbox.window.PennyScienceZipArchive;
@@ -294,7 +297,9 @@ assert.ok(css.includes('.skp-portfolio-export-actions'),'portfolio must style JS
 const attachmentSandbox = {window:{}};
 vm.runInNewContext(attachmentSource,attachmentSandbox,{filename:'science-evidence-files-v1.js'});
 const attachmentApi = attachmentSandbox.window.PennyScienceEvidenceFiles;
-assert.equal(attachmentApi.version,'1.0.0');
+assert.equal(attachmentApi.version,'1.1.0');
+const attachmentTopicIds=['functions','statistics','calculus','mechanics','energy','circuits','reactions','electrochem','kinetics','cell','ecosystem','evolution','algorithms','ml','data-structures','climate','remote','hydrology','materials','systems','fuelcell','solar','stars','exoplanets'];
+assert.ok(attachmentTopicIds.every(topicId=>attachmentSource.includes("'"+topicId+"'")),'local evidence attachment store must recognize all 24 course topics');
 assert.ok(attachmentApi.limits.maxFileBytes===8*1024*1024 && attachmentApi.limits.maxFilesPerTopic===5,'evidence attachment limits must be enforced');
 assert.ok(js.includes('renderEvidenceFileManager') && js.includes('handleEvidenceFileUpload') && js.includes('handleEvidenceFileAction'),'lesson and portfolio views must expose local evidence attachment operations');
 assert.ok(css.includes('.skp-evidence-file-manager') && css.includes('.skp-evidence-file-row'),'local evidence attachment manager must have responsive styles');
@@ -309,13 +314,16 @@ assert.ok(artifactSource.includes("reviewerStatus:'not-reviewed'"),'learner subm
 assert.ok(css.includes('.skp-lesson-artifact') && css.includes('.skp-artifact-rubric-item'),'learning portfolio must have a responsive styled form and rubric');
 assert.ok(css.includes('.skp-full-lesson') && css.includes('.skp-lesson-example') && css.includes('.skp-lesson-activity'),'full lesson view must style explanations, worked examples and practical activities');
 assert.ok(practiceSource.includes('review-needed') && practiceSource.includes('exactly-four-options-required') && practiceSource.includes('all-four-cognitive-levels-required'),'formative question bank must validate four cognitive levels and remain explicitly unreviewed');
-const practiceSandbox={window:{}};
+const practiceSandbox={window:{},URL};
 vm.runInNewContext(evidenceSource,practiceSandbox,{filename:'science-topic-evidence-v1.js'});
 vm.runInNewContext(practiceSource,practiceSandbox,{filename:'science-practice-bank-v1.js'});
 const practiceValidation=practiceSandbox.window.PennySciencePractice.validate();
+const evidenceValidation=practiceSandbox.window.PennyScienceEvidence.validate();
+assert.equal(evidenceValidation.valid,true,evidenceValidation.errors.join(', '));
+assert.equal(evidenceValidation.count,24,'evidence registry must cover all 24 courses');
 assert.equal(practiceValidation.valid,true,practiceValidation.errors.join(', '));
-assert.equal(practiceValidation.count,16,'practice sets must cover all 16 topics');
-assert.equal(practiceValidation.questionCount,64,'each topic must contain four cognitive levels');
+assert.equal(practiceValidation.count,24,'practice sets must cover all 24 topics');
+assert.equal(practiceValidation.questionCount,96,'each course must contain four cognitive levels');
 assert.ok(js.includes('PRACTICE.getQuestion') && js.includes('data-skp-question-id') && js.includes('data-question-level'),'topic assessment must submit and track each question individually');
 assert.ok(css.includes('.skp-quiz-question-card') && css.includes('.skp-quiz-progress'),'four-level practice set must expose progress and per-question feedback');
 assert.ok(css.includes('.skp-topic-quiz') && css.includes('.skp-quiz-option:focus-within'),'topic quiz controls must have visible focus and responsive presentation');
@@ -359,12 +367,12 @@ const domain = sandbox.window.PennyScienceDomain;
 assert.ok(domain,'domain module must publish its API');
 
 const ids = ['functions','statistics','mechanics','energy','reactions','electrochem',
-  'cell','ecosystem','algorithms','ml','climate','remote','materials','systems','solar','stars'];
+  'cell','ecosystem','algorithms','ml','climate','remote','materials','systems','solar','stars','calculus','circuits','kinetics','evolution','data-structures','hydrology','fuelcell','exoplanets'];
 const nodes = ids.map(id=>({id}));
 const graphCheck = domain.validateGraph(nodes);
 assert.equal(graphCheck.valid,true,'the curated prerequisite graph must be valid');
-assert.equal(graphCheck.nodeCount,16,'graph must cover the 16 starter concepts');
-assert.equal(graphCheck.edgeCount,17,'graph must expose 17 typed relationships');
+assert.equal(graphCheck.nodeCount,24,'graph must cover all 24 course concepts');
+assert.equal(graphCheck.edgeCount,25,'graph must expose 25 typed relationships');
 
 const mlPath = domain.buildPath('ml',nodes);
 assert.equal(mlPath.valid,true,'ML learning path must be generated');

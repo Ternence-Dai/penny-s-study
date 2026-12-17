@@ -21,7 +21,16 @@
     {from:'remote',to:'ecosystem',type:'application',label:'遥感数据用于生态系统监测'},
     {from:'statistics',to:'ecosystem',type:'connection',label:'抽样与统计推断解释生物多样性数据'},
     {from:'ml',to:'remote',type:'application',label:'机器学习用于遥感影像分类'},
-    {from:'solar',to:'stars',type:'connection',label:'太阳是理解恒星演化的近距离样本'}
+    {from:'solar',to:'stars',type:'connection',label:'太阳是理解恒星演化的近距离样本'},
+    {from:'functions',to:'calculus',type:'prerequisite',label:'函数与变化是理解导数和瞬时变化率的基础'},
+    {from:'energy',to:'circuits',type:'prerequisite',label:'能量与电势差支撑电路分析'},
+    {from:'reactions',to:'kinetics',type:'prerequisite',label:'化学计量关系支撑反应速率表达'},
+    {from:'cell',to:'evolution',type:'prerequisite',label:'遗传信息与变异是群体演化的基础'},
+    {from:'algorithms',to:'data-structures',type:'prerequisite',label:'算法分析帮助比较数据结构操作成本'},
+    {from:'climate',to:'hydrology',type:'connection',label:'气候驱动影响降水与流域水量过程'},
+    {from:'electrochem',to:'fuelcell',type:'application',label:'燃料电池把氧化还原反应转化为电能'},
+    {from:'solar',to:'exoplanets',type:'connection',label:'太阳系提供行星系统与轨道观测的参照'}
+
   ]);
 
   const EXPERIMENT_FIELDS = Object.freeze([

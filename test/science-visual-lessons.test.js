@@ -10,9 +10,9 @@ const sandbox = { window: {} };
 vm.runInNewContext(source, sandbox, { filename: 'science-visual-lessons-v1.js' });
 const api = sandbox.window.PennyScienceVisualLessons;
 assert.ok(api, 'visual lesson module must publish its API');
-const expectedTopics = ['functions','statistics','mechanics','energy','reactions','electrochem','cell','ecosystem','algorithms','ml','climate','remote','materials','systems','solar','stars'];
+const expectedTopics = ['functions','statistics','calculus','mechanics','energy','circuits','reactions','electrochem','kinetics','cell','ecosystem','evolution','algorithms','ml','data-structures','climate','remote','hydrology','materials','systems','fuelcell','solar','stars','exoplanets'];
 
-test('every starter subject topic has its own original, accessible SVG lesson figure', () => {
+test('every course topic has its own original, accessible SVG lesson figure', () => {
   assert.deepEqual(Array.from(api.topicIds), expectedTopics);
   for (const topicId of expectedTopics) {
     assert.equal(api.has(topicId), true, topicId + ' must have a figure');
@@ -64,7 +64,7 @@ test('figures state that they are original schematics rather than measurements o
 });
 
 
-test('all 16 topic figures expose three guided visual stages with grounded SVG focus targets', () => {
+test('all 24 course figures expose three guided visual stages with grounded SVG focus targets', () => {
   assert.deepEqual(Array.from(api.guidedTopicIds), expectedTopics);
   for (const topicId of expectedTopics) {
     const figure = api.get(topicId);
