@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'penny-study-shell-v106';
+const CACHE_NAME = 'penny-study-shell-v107';
 const APP_SHELL = [
   './',
   './index.html',
@@ -32,6 +32,7 @@ const APP_SHELL = [
   './assets/css/science-stoichiometry-lab-v1.css?v=20261216-stoichiometry-lab-v1',
   './assets/css/science-data-workbench-v1.css?v=20261215-data-workbench-v6',
   './assets/css/science-research-workbench-v1.css?v=20261217-usgs-regression-v1',
+  './assets/css/science-time-series-analysis-v1.css?v=20261217-time-series-lab-v1',
   './assets/css/product-system.css?v=20261019-v8',
   './assets/css/workspace-v5.css?v=20261019-v5',
   './assets/css/practice-session-v9.css?v=20261019-v9',
@@ -87,7 +88,8 @@ const APP_SHELL = [
   './assets/js/unified-science-workspace-v1.js?v=20261217-unified-shell-v1',
   './assets/js/science-workbench-layout-v3.js?v=20261217-workbench-v3',
   './assets/css/science-studio-shell-v1.css?v=20261216-studio-rebuild-v1',
-  './assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v6'
+  './assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v6',
+  './assets/js/science-time-series-analysis-v1.js?v=20261217-time-series-lab-v1'
 ];
 const PRECACHED_URLS = new Set(APP_SHELL.map(asset => new URL(asset, self.location.href).href));
 
