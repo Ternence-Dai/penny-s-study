@@ -11,6 +11,9 @@ const scienceRuntime = fs.readFileSync('assets/js/science-knowledge-platform-v1.
 const studioRuntime = fs.readFileSync('assets/js/science-studio-shell-v1.js', 'utf8');
 const humanAudioRuntime = fs.readFileSync('assets/js/science-human-audio-v1.js', 'utf8');
 const unifiedWorkspaceRuntime = fs.readFileSync('assets/js/unified-science-workspace-v1.js', 'utf8');
+const scienceNewsRuntime = fs.readFileSync('assets/js/science-news-brief-v1.js', 'utf8');
+const solarSystemRuntime = fs.readFileSync('assets/js/science-solar-system-3d-v1.js', 'utf8');
+const astronomyRuntime = fs.readFileSync('assets/js/astronomy-classroom-v3.js', 'utf8');
 const wrongReviewRuntime = fs.readFileSync('assets/js/science-wrong-answer-review-v1.js', 'utf8');
 assert.doesNotThrow(() => new vm.Script(worker, { filename: 'service-worker.js' }),
   'service worker must parse before the browser attempts registration');
@@ -67,8 +70,12 @@ const requiredAssets = [
   './assets/css/science-immersive-studio-v2.css?v=20261217-immersive-studio-v2',
   './assets/css/unified-science-workspace-v1.css?v=20261217-unified-shell-v1',
   './assets/css/science-human-audio-v1.css?v=20261217-human-audio-v1',
+  './assets/css/science-news-brief-v1.css?v=20261217-news-brief-v1',
+  './assets/css/science-solar-system-3d-v1.css?v=20261217-solar-system-3d-v1',
   './assets/js/science-studio-shell-v1.js?v=20261217-immersive-studio-v2',
   './assets/js/science-human-audio-v1.js?v=20261217-human-audio-v1',
+  './assets/js/science-news-brief-v1.js?v=20261217-news-brief-v1',
+  './assets/js/science-solar-system-3d-v1.js?v=20261217-solar-system-3d-v1',
   './assets/js/unified-science-workspace-v1.js?v=20261217-unified-shell-v1',
   './assets/js/nasa-exoplanet-explorer-v1.js?v=20261022-nasa-tap-v1',
   './assets/js/workspace-v5.js?v=20261019-v52',
@@ -125,7 +132,7 @@ for (const icon of manifest.icons) {
 // and precaching alone would not fix the install check.
 assert.ok(worker.includes("'.png'"),
   'service worker static-asset allowlist must cover PNG icons so precached icons are served cache-first');
-assert.match(worker, /const CACHE_NAME = 'penny-study-shell-v92'/,
+assert.match(worker, /const CACHE_NAME = 'penny-study-shell-v93'/,
   'install-prompt asset change must invalidate the previous offline shell cache');
 assert.ok(worker.includes('request.method !== \'GET\''),
   'service worker must not intercept mutations');
@@ -146,6 +153,25 @@ assert.doesNotThrow(() => new vm.Script(humanAudioRuntime, { filename: 'science-
   'human narration logic must parse before course playback');
 assert.doesNotThrow(() => new vm.Script(unifiedWorkspaceRuntime, { filename: 'unified-science-workspace-v1.js' }),
   'unified navigation logic must parse before the first render');
+assert.doesNotThrow(() => new vm.Script(scienceNewsRuntime, { filename: 'science-news-brief-v1.js' }),
+  'fixed news narrator must parse without browser voice APIs');
+assert.doesNotThrow(() => new vm.Script(solarSystemRuntime, { filename: 'science-solar-system-3d-v1.js' }),
+  'solar system experiment must parse before the Astronomy Focus render');
+assert.ok(scienceNewsRuntime.includes('resource2.heygen.ai/text_to_speech/') &&
+          scienceNewsRuntime.includes('PennyScienceNewsBrief') &&
+          scienceNewsRuntime.includes('sourcePublishedAt'),
+  'news briefing must use one saved Mandarin narration and explicit source dates');
+assert.ok(!/speechSynthesis|SpeechSynthesisUtterance|getUserMedia/.test(scienceNewsRuntime),
+  'news playback must not require microphone recording or device-dependent browser TTS');
+assert.ok(astronomyRuntime.includes('PennySolarSystem3D.renderLaunchCard()'),
+  'Astronomy Focus must mount the solar system experiment as a native workspace section');
+assert.ok(solarSystemRuntime.includes("THREE_VERSION = '0.187.0'") &&
+          solarSystemRuntime.includes('positionAt') &&
+          solarSystemRuntime.includes('data-solar3d-planet') &&
+          solarSystemRuntime.includes('renderFallback'),
+  'solar system model must expose its versioned 3D renderer, selectable planets and 2D fallback');
+assert.ok(!html.includes('id="readerPanel"'),
+  'the old global device-dependent reader panel must not occupy the unified study shell');
 assert.ok(!/speechSynthesis|SpeechSynthesisUtterance/.test(humanAudioRuntime),
   'lesson narration must not silently fall back to AI/browser TTS');
 assert.ok(humanAudioRuntime.includes('indexedDB') && humanAudioRuntime.includes('rightsConfirmed'),
