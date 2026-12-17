@@ -12,6 +12,7 @@ const studioRuntime = fs.readFileSync('assets/js/science-studio-shell-v1.js', 'u
 const humanAudioRuntime = fs.readFileSync('assets/js/science-human-audio-v1.js', 'utf8');
 const unifiedWorkspaceRuntime = fs.readFileSync('assets/js/unified-science-workspace-v1.js', 'utf8');
 const workbenchRuntime = fs.readFileSync('assets/js/science-workbench-layout-v3.js', 'utf8');
+const dynamicVisualRuntime = fs.readFileSync('assets/js/science-dynamic-visual-engine-v1.js', 'utf8');
 const scienceNewsRuntime = fs.readFileSync('assets/js/science-news-brief-v1.js', 'utf8');
 const solarSystemRuntime = fs.readFileSync('assets/js/science-solar-system-3d-v1.js', 'utf8');
 const astronomyRuntime = fs.readFileSync('assets/js/astronomy-classroom-v3.js', 'utf8');
@@ -41,6 +42,8 @@ const requiredAssets = [
   './assets/css/science-stoichiometry-lab-v1.css?v=20261216-stoichiometry-lab-v1',
   './assets/css/readability-accessibility-v10.css?v=20261021-v10',
   './assets/css/science-workbench-layout-v3.css?v=20261217-workbench-v3',
+  './assets/css/science-dynamic-visual-engine-v1.css?v=20261217-live-models-v1',
+  './assets/js/science-dynamic-visual-engine-v1.js?v=20261217-live-models-v1',
   './assets/js/science-workbench-layout-v3.js?v=20261217-workbench-v3',
   './assets/js/question-bank.js',
   './src/domain/index.js?v=20261215-science-review-v1',
@@ -140,7 +143,7 @@ for (const icon of manifest.icons) {
 assert.ok(worker.includes("'.png'"),
   'service worker static-asset allowlist must cover PNG icons so precached icons are served cache-first');
 const cacheVersion = Number((worker.match(/const CACHE_NAME = 'penny-study-shell-v(\d+)'/) || [])[1]);
-assert.ok(Number.isInteger(cacheVersion) && cacheVersion >= 94,
+assert.ok(Number.isInteger(cacheVersion) && cacheVersion >= 100,
   'offline shell cache revision must advance beyond the pre-visual-redesign baseline');
 assert.ok(worker.includes('request.method !== \'GET\''),
   'service worker must not intercept mutations');
@@ -161,6 +164,10 @@ assert.doesNotThrow(() => new vm.Script(humanAudioRuntime, { filename: 'science-
   'human narration logic must parse before course playback');
 assert.doesNotThrow(() => new vm.Script(workbenchRuntime, { filename: 'science-workbench-layout-v3.js' }),
   'workbench layout logic must parse before the first science view render');
+assert.doesNotThrow(() => new vm.Script(dynamicVisualRuntime, { filename: 'science-dynamic-visual-engine-v1.js' }),
+  'all topic-specific live simulation logic must parse before the course opens');
+assert.ok(dynamicVisualRuntime.includes('const TOPICS = Object.freeze') && dynamicVisualRuntime.includes('PennyScienceDynamicVisuals'),
+  'the live visual engine must be available before science course rendering');
 assert.doesNotThrow(() => new vm.Script(unifiedWorkspaceRuntime, { filename: 'unified-science-workspace-v1.js' }),
   'unified navigation logic must parse before the first render');
 assert.doesNotThrow(() => new vm.Script(scienceNewsRuntime, { filename: 'science-news-brief-v1.js' }),
