@@ -14,6 +14,9 @@ const unifiedWorkspaceRuntime = fs.readFileSync('assets/js/unified-science-works
 const scienceNewsRuntime = fs.readFileSync('assets/js/science-news-brief-v1.js', 'utf8');
 const solarSystemRuntime = fs.readFileSync('assets/js/science-solar-system-3d-v1.js', 'utf8');
 const astronomyRuntime = fs.readFileSync('assets/js/astronomy-classroom-v3.js', 'utf8');
+const scienceNewsRuntime = fs.readFileSync('assets/js/science-news-brief-v1.js', 'utf8');
+const solarSystemRuntime = fs.readFileSync('assets/js/science-solar-system-3d-v1.js', 'utf8');
+const astronomyRuntime = fs.readFileSync('assets/js/astronomy-classroom-v3.js', 'utf8');
 const wrongReviewRuntime = fs.readFileSync('assets/js/science-wrong-answer-review-v1.js', 'utf8');
 assert.doesNotThrow(() => new vm.Script(worker, { filename: 'service-worker.js' }),
   'service worker must parse before the browser attempts registration');
@@ -72,8 +75,12 @@ const requiredAssets = [
   './assets/css/science-human-audio-v1.css?v=20261217-human-audio-v1',
   './assets/css/science-news-brief-v1.css?v=20261217-news-brief-v1',
   './assets/css/science-solar-system-3d-v1.css?v=20261217-solar-system-3d-v1',
+  './assets/css/science-news-brief-v1.css?v=20261217-news-brief-v1',
+  './assets/css/science-solar-system-3d-v1.css?v=20261217-solar-system-3d-v1',
   './assets/js/science-studio-shell-v1.js?v=20261217-immersive-studio-v2',
   './assets/js/science-human-audio-v1.js?v=20261217-human-audio-v1',
+  './assets/js/science-news-brief-v1.js?v=20261217-news-brief-v1',
+  './assets/js/science-solar-system-3d-v1.js?v=20261217-solar-system-3d-v1',
   './assets/js/science-news-brief-v1.js?v=20261217-news-brief-v1',
   './assets/js/science-solar-system-3d-v1.js?v=20261217-solar-system-3d-v1',
   './assets/js/unified-science-workspace-v1.js?v=20261217-unified-shell-v1',
@@ -153,6 +160,26 @@ assert.doesNotThrow(() => new vm.Script(humanAudioRuntime, { filename: 'science-
   'human narration logic must parse before course playback');
 assert.doesNotThrow(() => new vm.Script(unifiedWorkspaceRuntime, { filename: 'unified-science-workspace-v1.js' }),
   'unified navigation logic must parse before the first render');
+assert.doesNotThrow(() => new vm.Script(scienceNewsRuntime, { filename: 'science-news-brief-v1.js' }),
+  'news brief module must parse before the reader opens');
+assert.doesNotThrow(() => new vm.Script(solarSystemRuntime, { filename: 'science-solar-system-3d-v1.js' }),
+  'solar system experiment must parse before Astronomy Focus renders');
+assert.ok(scienceNewsRuntime.includes('resource2.heygen.ai/text_to_speech/') &&
+          scienceNewsRuntime.includes('sourcePublishedAt') &&
+          scienceNewsRuntime.includes('PennyScienceNewsBrief'),
+  'news must have one fixed saved Mandarin narration and source publication dates');
+assert.ok(!/speechSynthesis|SpeechSynthesisUtterance|getUserMedia/.test(scienceNewsRuntime),
+  'news must not use device-dependent TTS or require a user microphone recording');
+assert.ok(astronomyRuntime.includes('PennySolarSystem3D.renderLaunchCard()'),
+  'the solar system lab must be integrated into the Astronomy Focus home');
+assert.ok(solarSystemRuntime.includes("THREE_VERSION = '0.187.0'") &&
+          solarSystemRuntime.includes('positionAt') &&
+          solarSystemRuntime.includes('renderFallback') &&
+          solarSystemRuntime.includes('visibilitychange') &&
+          solarSystemRuntime.includes('disposeSession'),
+  'solar system experiment must expose its pinned 3D model, 2D fallback and cleanup lifecycle');
+assert.ok(!html.includes('id="readerPanel"'),
+  'the old global device-specific speech panel must not remain in the application shell');
 assert.doesNotThrow(() => new vm.Script(scienceNewsRuntime, { filename: 'science-news-brief-v1.js' }),
   'fixed news narrator must parse without browser voice APIs');
 assert.doesNotThrow(() => new vm.Script(solarSystemRuntime, { filename: 'science-solar-system-3d-v1.js' }),
