@@ -49,7 +49,7 @@
         const kicker=copy.querySelector('.skp-eyebrow');
         if(kicker) kicker.textContent='PENNY SCIENCE STUDIO  /  LEARN BY EXPLORING';
         const p=copy.querySelector('p');
-        if(p) p.textContent='一座面向真实学习的数字科学博物馆：从图解课程进入知识，从交互实验验证原理，用开放数据连接现实世界。';
+        if(p) p.textContent='看见原理，动手验证，把好奇心变成自己的发现。';
       }
     }
     const subjects=root.querySelector('#skp-subjects');

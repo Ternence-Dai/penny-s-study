@@ -300,13 +300,21 @@ test('all eight science categories open substantial local lessons', async (t) =>
     await page.waitForSelector('.science-knowledge-platform');
     for (const [subjectId, subjectName, topicIds] of subjects) {
       await page.locator('[data-skp-subject="' + subjectId + '"]').click();
-      const courseIntro = page.locator('.skp-subject-detail .skp-subject-course-intro');
-      await courseIntro.waitFor();
-      assert.match(await courseIntro.innerText(), /2 \/ 2 个完整课程已配置/);
-      assert.match(await page.locator('.skp-subject-detail h3').innerText(), new RegExp(subjectName));
-      assert.equal(await page.locator('.skp-subject-detail [data-course-unit]').count(), 2);
+      const subjectDetail = page.locator('.skp-subject-detail');
+      await subjectDetail.waitFor();
+      assert.match(await subjectDetail.locator('h3').innerText(), new RegExp(subjectName));
+      assert.equal(await subjectDetail.locator('.skp-subject-course-intro').count(), 0,
+        subjectId+' must not fall back to the removed text-heavy course overview');
+      assert.equal(await subjectDetail.locator('[data-course-unit]').count(), 2);
       for (const topicId of topicIds) {
-        await page.locator('.skp-subject-detail [data-skp-topic="' + topicId + '"]').click();
+        const visualCard = subjectDetail.locator('[data-course-unit="' + topicId + '"]');
+        assert.equal(await visualCard.locator('.studio-topic-visual .skp-visual-lesson__svg').count(), 1,
+          topicId+' course card must lead with its original visual lesson');
+        assert.equal(await visualCard.locator('[data-skp-visual-step]').count(), 3,
+          topicId+' course card must expose three guided visual stages');
+        assert.equal(await visualCard.locator('[data-skp-course-progress]').count(), 1,
+          topicId+' course card must preserve the saved chapter progress marker');
+        await subjectDetail.locator('[data-skp-topic="' + topicId + '"]').click();
         const lesson = page.locator('.skp-modal .skp-full-lesson[data-skp-lesson="' + topicId + '"]');
         await lesson.waitFor();
         assert.equal(await lesson.locator('.skp-lesson-section').count(), 3, topicId+' course sections');

@@ -848,12 +848,20 @@
     const duration = lesson ? lesson.duration : topic.time;
     const preview = lesson ? lesson.objectives[0] : topic.question;
     const lessonProgress = lesson && LESSON_PROGRESS ? LESSON_PROGRESS.get(topic.id, lesson.sections.length) : null;
-    const progressLabel = !lesson ? '' : !lessonProgress ? '进度模块不可用' : lessonProgress.locked
-      ? '进度不可读' : lessonProgress.completedSections.length+' / '+lesson.sections.length+' 节已学习';
-    return '<article class="skp-topic-card" data-course-unit="'+escapeHtml(topic.id)+'"><div class="skp-topic-meta"><span>'+escapeHtml(subject.group)+'</span><span>'+escapeHtml(duration)+'</span></div>'+
+    const completedSections = lessonProgress && !lessonProgress.locked ? lessonProgress.completedSections.length : 0;
+    const progressLabel = !lesson ? '课程待建设' : !lessonProgress ? '进度不可用' : lessonProgress.locked
+      ? '进度已保护' : completedSections+' / '+lesson.sections.length+' 节已学习';
+    const progressPercent = lesson && lesson.sections.length ? Math.round(completedSections / lesson.sections.length * 100) : 0;
+    const visual = VISUAL_LESSONS && VISUAL_LESSONS.get(topic.id) && typeof VISUAL_LESSONS.render === 'function'
+      ? VISUAL_LESSONS.render(topic.id, undefined, {interactive:true}) : '';
+    return '<article class="skp-topic-card" data-course-unit="'+escapeHtml(topic.id)+'">'+
+      '<div class="studio-topic-visual" aria-label="'+escapeHtml(topic.name)+'知识图解">'+
+      (visual || '<div class="skp-topic-visual-fallback">SCIENCE / '+escapeHtml(subject.name)+'</div>')+'</div>'+
+      '<div class="skp-topic-meta"><span>'+escapeHtml(subject.name)+'</span><span>'+escapeHtml(duration)+'</span></div>'+
       '<h4>'+escapeHtml(topic.name)+'</h4><p>'+escapeHtml(preview)+'</p>'+
-      '<div class="skp-course-unit-details"><span>'+(lesson?lesson.sections.length+' 节系统讲解':'课程内容待编写')+'</span><span>'+(lesson?'逐步例题 · 实践任务 · 答案检查':'暂无完整课程')+'</span>'+(lesson?'<span data-skp-course-progress>'+escapeHtml(progressLabel)+'</span>':'')+'</div>'+
-      '<div class="skp-topic-foot"><span>'+escapeHtml(topic.level)+'</span><button type="button" data-skp-topic="'+escapeHtml(topic.id)+'">'+(done?'继续复习':'进入完整课程')+' ↗</button></div></article>';
+      '<div class="studio-topic-progress"><div class="studio-topic-progress__meta"><span data-skp-course-progress>'+escapeHtml(progressLabel)+'</span><span>'+escapeHtml(topic.level)+'</span></div>'+
+      '<div class="studio-topic-progress__track" role="progressbar" aria-label="'+escapeHtml(topic.name)+'课程章节进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+progressPercent+'"><span style="width:'+progressPercent+'%"></span></div></div>'+
+      '<div class="skp-topic-foot"><span>'+escapeHtml(topic.level)+'</span><button type="button" data-skp-topic="'+escapeHtml(topic.id)+'">'+(done?'继续复习':'进入图解课程')+' ↗</button></div></article>';
   }
   function render() {
     const root = document.getElementById('view');
@@ -862,7 +870,7 @@
     const total = allTopics().length;
     const percent = total ? Math.round(p.completed.length / total * 100) : 0;
     const visualHighlights = subjects.map(subject => {
-      const topic = subject.topics[0];
+      const topic = subject.id === 'physics' ? subject.topics[1] : subject.topics[0];
       const figure = topic && VISUAL_LESSONS && typeof VISUAL_LESSONS.get === 'function'
         ? VISUAL_LESSONS.get(topic.id) : null;
       const visual = figure && typeof VISUAL_LESSONS.render === 'function'
@@ -870,26 +878,27 @@
       if (!topic || !figure || !visual) return '';
       return '<article class="studio-visual-card"><header><span>' + escapeHtml(subject.name) + '</span><strong>' +
         escapeHtml(topic.name) + '</strong></header>' + visual +
-        '<button type="button" data-skp-topic="' + escapeHtml(topic.id) + '">进入完整图解课程 ↗</button></article>';
+        '<button type="button" data-skp-topic="' + escapeHtml(topic.id) + '">打开视觉课程 ↗</button></article>';
     }).join('');
+    const heroVisual = VISUAL_LESSONS && typeof VISUAL_LESSONS.render === 'function'
+      ? VISUAL_LESSONS.render('mechanics', undefined, {interactive:true}) : '';
     root.innerHTML = '<div class="science-knowledge-platform">'+
-      '<header class="skp-hero"><div class="skp-hero-copy"><span class="skp-eyebrow">PENNY SCIENCE LAB / OPEN KNOWLEDGE NETWORK</span>'+
-      '<h2>把好奇心，变成<br><em>可验证的科学能力。</em></h2>'+
-      '<p>跨学科知识地图、开放教材、科研文献、真实数据与交互实验。沿着问题学习，用证据检验理解，再把知识变成自己的项目。</p>'+
-      '<div class="skp-hero-actions"><button type="button" class="skp-primary" data-skp-scroll="subjects">探索学科地图</button><button type="button" class="skp-secondary" data-skp-scroll="research">发现科研文献 ↗</button><button type="button" class="skp-secondary" data-skp-open-portfolio>学习作品集 ↗</button></div></div>'+
-      '<div class="skp-orbit" aria-hidden="true"><div class="skp-orbit-ring ring-a"></div><div class="skp-orbit-ring ring-b"></div><div class="skp-orbit-core">SCI<br>LAB</div><i>∑</i><b>⚛</b><small>DNA</small></div></header>'+
-      '<section class="skp-stats" aria-label="学习概况"><article><span>知识主题</span><strong>'+total+'</strong><small>8 个学科领域 · 可持续扩展</small></article><article><span>已完成主题</span><strong>'+p.completed.length+'</strong><small>本设备保存 · 不虚构学习记录</small></article><article><span>学习覆盖率</span><strong>'+percent+'%</strong><small>按已完成主题计算</small></article><article><span>开放数据源</span><strong>'+sources.length+'</strong><small>外部来源 · 许可逐项核对</small></article></section>'+
+      '<header class="skp-hero"><div class="skp-hero-copy"><span class="skp-eyebrow">PENNY SCIENCE STUDIO / LEARN BY EXPLORING</span>'+
+      '<h2>科学，<br><em>亲手探索。</em></h2>'+
+      '<p>看见原理，动手验证，把好奇心变成自己的发现。</p>'+
+      '<div class="skp-hero-actions"><button type="button" class="skp-primary" data-skp-scroll="visual-atlas">开始探索八大学科 ↗</button><button type="button" class="skp-secondary" data-skp-open-portfolio>我的探索档案</button></div></div>'+
+      '<div class="studio-hero-exhibit"><div class="studio-hero-exhibit__top"><span>FEATURED EXPERIMENT / PHYSICS</span><strong>抛体运动</strong></div>'+heroVisual+'</div></header>'+
+      '<section class="skp-section studio-visual-atlas" id="skp-visual-atlas"><div class="skp-section-heading"><div><span class="skp-eyebrow">01 / VISUAL SCIENCE WORLDS</span><h3>先探索图像，再进入课程</h3><p>八大学科的原创互动图解直接呈现在首页。选择一幅图，进入对应课程、实验与练习。</p></div><span class="skp-section-index">8 VISUAL LESSONS</span></div><div class="studio-visual-grid">'+visualHighlights+'</div></section>'+
       '<section class="skp-section" id="skp-subjects"><div class="skp-section-heading"><div><span class="skp-eyebrow">01 / KNOWLEDGE ATLAS</span><h3>跨学科知识地图</h3><p>从基础概念出发，连接数学方法、自然规律、工程应用和前沿研究。</p></div><span class="skp-section-index">8 DOMAINS</span></div>'+
       '<div class="skp-subject-grid">'+subjects.map(subject=>'<article class="skp-subject skp-'+subject.color+'"><div class="skp-subject-top"><span class="skp-subject-icon">'+subject.icon+'</span><span>'+escapeHtml(subject.group)+'</span></div><h4>'+escapeHtml(subject.name)+'</h4><p>'+escapeHtml(subject.summary)+'</p><div class="skp-subject-bottom"><span>'+subject.topics.length+' 个入门主题</span><button type="button" data-skp-subject="'+subject.id+'">打开知识路径 →</button></div></article>').join('')+'</div></section>'+
-      '<section class="skp-section studio-visual-atlas" id="skp-visual-atlas"><div class="skp-section-heading"><div><span class="skp-eyebrow">02 / ILLUSTRATED KNOWLEDGE</span><h3>先看图，再理解科学</h3><p>精选八大学科的核心知识图解。每幅图都附有读图指引、关键关系和来源状态；图解是原创概念示意，不冒充实测数据或教材原图。</p></div><span class="skp-section-index">8 VISUAL LESSONS</span></div><div class="studio-visual-grid">'+visualHighlights+'</div></section>'+
-      '<section class="skp-section skp-learning-path"><div class="skp-section-heading"><div><span class="skp-eyebrow">03 / LEARNING SCIENCE</span><h3>一条真正有效的学习闭环</h3><p>把学习过程拆成可观察、可复盘的动作，而不是只累计浏览时长。</p></div></div>'+
-      '<div class="skp-cycle">'+[['01','提出问题','把模糊好奇心转成可回答的问题'],['02','建立模型','阅读教材、定义变量与核心概念'],['03','主动回忆','不看答案，先解释、推导或作答'],['04','实验验证','用模拟器、代码或真实数据检验'],['05','间隔复习','按遗忘与掌握情况安排复习'],['06','公开成果','记录方法、数据、误差与结论']].map((item,i)=>'<article><b>'+item[0]+'</b><strong>'+item[1]+'</strong><p>'+item[2]+'</p>'+(i<5?'<i aria-hidden="true">→</i>':'')+'</article>').join('')+'</div></section>'+
       '<section class="skp-section" id="skp-research"><div class="skp-section-heading"><div><span class="skp-eyebrow">04 / RESEARCH DISCOVERY</span><h3>连接全球科研知识</h3><p>通过 OpenAlex 检索真实学术作品元数据；文献摘要与结论需回到原文核查。</p></div><span class="skp-open-label">OPENALEX · CC0 METADATA</span></div>'+
       '<form class="skp-research-form" id="skp-research-form"><label for="skp-research-query">搜索研究主题、论文关键词或科学问题</label><div><input id="skp-research-query" type="search" maxlength="160" placeholder="例如：solid state batteries / climate change / cell biology" required><button type="submit">检索科研文献 ↗</button></div><small>直接访问 OpenAlex 公共 API；无登录密钥。网络不可用时，仍可使用下方开放资源目录。</small></form><div id="skp-research-results" class="skp-research-results" aria-live="polite"><div class="skp-empty">输入一个科学问题，开始发现相关研究。</div></div></section>'+
       '<section class="skp-section"><div class="skp-section-heading"><div><span class="skp-eyebrow">05 / OPEN DATA & VIRTUAL LABS</span><h3>从数据到实验</h3><p>不是只读知识：连接可下载、可分析、可重复验证的开放科学资源。</p></div></div>'+
       '<div class="skp-source-grid">'+sources.map(source=>'<a class="skp-source" href="'+escapeHtml(source.url)+'" target="_blank" rel="noopener noreferrer"><span>'+escapeHtml(source.kind)+'</span><strong>'+escapeHtml(source.name)+'</strong><p>'+escapeHtml(source.desc)+'</p><small>'+escapeHtml(source.license)+'</small><b>访问资源 ↗</b></a>').join('')+'</div></section>'+
       '<section class="skp-section skp-integrity"><div><span class="skp-eyebrow">06 / EVIDENCE & INTEGRITY</span><h3>科学学习，必须尊重证据。</h3><p>16 个入门主题已登记学习目标、参考来源、内容版本与来源检查日期；当前全部明确标记为“待人工审核”。来源链接不代表本平台正文和练习已经逐条核验。生成式 AI 的建议与已审校知识分开呈现；模型答案不自动成为标准答案。</p></div><ul><li>区分事实、假设、模型与观点</li><li>数据保留原始出处和许可信息</li><li>动态数据标注时间、单位和口径</li><li>实验结论报告误差与可重复性</li></ul></section>'+
       '<footer class="skp-footer">PENNY SCIENCE LAB · 本地学习进度保存在当前浏览器设备 · 外部数据按来源许可使用</footer></div>';
+    const heroFigure = root.querySelector('.studio-hero-exhibit .skp-visual-lesson');
+    if (heroFigure && VISUAL_LESSONS && typeof VISUAL_LESSONS.mount === 'function') VISUAL_LESSONS.mount(heroFigure);
     // Own subject navigation on the button itself. Do not rely on a page-level
     // delegated click handler: the legacy app also has global navigation handlers.
     root.querySelectorAll('[data-skp-subject]').forEach(button => {
@@ -1721,14 +1730,12 @@
     detail.className = 'skp-subject-detail';
     detail.dataset.skpSubjectId = id;
     const availableLessons = subject.topics.filter(topic=>LESSONS&&LESSONS.get(topic.id)).length;
-    const courseUnits = subject.topics.map((topic,index)=>{
-      const lesson=LESSONS&&LESSONS.get(topic.id);
-      return '<article class="skp-course-map-row"><span>'+String(index+1).padStart(2,'0')+'</span><div><strong>'+escapeHtml(topic.name)+'</strong><small>'+(lesson?escapeHtml(lesson.duration)+' · '+lesson.sections.length+' 节讲解 · '+lesson.objectives.length+' 项学习目标':'课程内容尚未建立')+'</small></div><b>'+(lesson?'可学习':'待建设')+'</b></article>';
-    }).join('');
-    detail.innerHTML = '<div class="skp-section-heading"><div><span class="skp-eyebrow">CURRICULUM / '+escapeHtml(subject.group)+'</span><h3>'+subject.icon+' '+escapeHtml(subject.name)+'</h3><p>'+escapeHtml(subject.summary)+'</p></div><button type="button" data-skp-close-subject>收起 ×</button></div>'+
-      '<section class="skp-subject-course-intro"><div><span class="skp-eyebrow">课程结构</span><strong>'+availableLessons+' / '+subject.topics.length+' 个完整课程已配置</strong><p>每个课程都包含学习目标、分节知识讲解、逐步推导例题、动手实践任务和形成性知识检查。点击下方课程进入完整学习内容。</p></div><div class="skp-course-map">'+courseUnits+'</div></section>'+
+    detail.innerHTML = '<div class="skp-section-heading"><div><span class="skp-eyebrow">EXPLORE / '+escapeHtml(subject.group)+'</span><h3>'+subject.icon+' '+escapeHtml(subject.name)+'</h3><span class="skp-open-label">'+availableLessons+' / '+subject.topics.length+' COURSES READY</span></div><button type="button" data-skp-close-subject>收起 ×</button></div>'+
       '<div class="skp-topic-grid">'+subject.topics.map(topic=>topicCard(subject,topic)).join('')+'</div>';
     section.after(detail);
+    if (VISUAL_LESSONS && typeof VISUAL_LESSONS.mount === 'function') {
+      detail.querySelectorAll('.studio-topic-visual .skp-visual-lesson').forEach(figure => VISUAL_LESSONS.mount(figure));
+    }
     window.__pennyScienceSubjectDebug = Object.assign({}, window.__pennyScienceSubjectDebug, {
       stage: 'showSubject-detail-inserted', detailConnected: detail.isConnected,
       rootSame: document.getElementById('view') === root,
@@ -2044,7 +2051,7 @@
         return;
       }
       const scroll = event.target.closest('[data-skp-scroll]');
-      if (scroll) { const id=scroll.dataset.skpScroll==='subjects'?'skp-subjects':'skp-research'; const node=document.getElementById(id); if(node)node.scrollIntoView({behavior:'smooth'}); }
+      if (scroll) { const targets={subjects:'skp-subjects','visual-atlas':'skp-visual-atlas',research:'skp-research'}; const id=targets[scroll.dataset.skpScroll]; const node=id&&document.getElementById(id); if(node)node.scrollIntoView({behavior:'smooth',block:'start'}); }
     });
     document.addEventListener('input', event => {
       if (event.target.matches('[data-skp-portfolio-search]')) applyPortfolioFilters();
