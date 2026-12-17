@@ -35,7 +35,7 @@ test('chapter constellation is grounded in actual lesson sections and real saved
 
 test('visual cockpit keeps each model control local and does not promote progress to mastery', () => {
   assert.ok(platform.includes('仅统计学习者标记完成的章节，不代表知识掌握或课程认证'));
-  assert.ok(platform.includes('data-dv-field'));
+  assert.ok(dynamicEngine.includes('data-dv-field'));
   assert.ok(dynamicEngine.includes("addEventListener('input'"));
   assert.ok(dynamicEngine.includes('LOCAL MODEL'));
   assert.ok(platform.includes('data-skp-lesson-section-toggle'));
