@@ -581,17 +581,22 @@
     if (!root.document || root.document.documentElement.dataset.solarSystem3DBound) return;
     root.document.documentElement.dataset.solarSystem3DBound='true';
     root.document.addEventListener('click',event=>{
-      const openButton=event.target.closest('[data-solar3d-open]');
+      const target=event.target && event.target.closest ? event.target : event.target.parentElement;
+      if (!target || typeof target.closest !== 'function') return;
+      const openButton=target.closest('[data-solar3d-open]');
       if(openButton){
-        const overlay=openButton.closest('.solar3d-launch-card').querySelector('[data-solar3d-overlay]');
+        event.preventDefault();
+        const card=openButton.closest('.solar3d-launch-card');
+        const overlay=card && card.querySelector('[data-solar3d-overlay]');
         open(overlay);
         return;
       }
-      const closeButton=event.target.closest('[data-solar3d-close]');
+      const closeButton=target.closest('[data-solar3d-close]');
       if(closeButton){
+        event.preventDefault();
         close(closeButton.closest('[data-solar3d-overlay]'));
       }
-    });
+    }, true);
     if (typeof MutationObserver !== 'undefined' && root.document.body) {
       const observer=new MutationObserver(()=>{
         if(activeSession && activeSession.placeholder && !activeSession.placeholder.isConnected) {
