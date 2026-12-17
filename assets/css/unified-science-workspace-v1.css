@@ -456,3 +456,255 @@ body[data-workspace="study"] .science-studio-v1 .skp-modal .skp-lesson-section {
     transform: none;
   }
 }
+
+
+/* Astronomy Focus: same spatial visual language, but keeps contest/workbench density. */
+body[data-workspace="study"] .astronomy-classroom {
+  max-width: 1680px;
+  margin: 0 auto;
+  color: #edf7ff;
+}
+body[data-workspace="study"] .astronomy-classroom .classroom-hero {
+  position: relative;
+  isolation: isolate;
+  min-height: 285px;
+  overflow: hidden;
+  padding: clamp(24px,3.5vw,46px);
+  border: 1px solid #3a6a83;
+  border-radius: 23px;
+  background:
+    radial-gradient(ellipse at 83% 28%, #3aa3ba44, transparent 30%),
+    radial-gradient(ellipse at 78% 120%, #4e64bd55, transparent 44%),
+    linear-gradient(120deg, #081a2c, #102e46 55%, #0b1a34);
+  box-shadow: 0 25px 75px #02081799, inset 0 1px #e6ffff18;
+}
+body[data-workspace="study"] .astronomy-classroom .classroom-hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  opacity: .42;
+  background:
+    linear-gradient(#b9eaff11 1px, transparent 1px),
+    linear-gradient(90deg, #b9eaff11 1px, transparent 1px),
+    radial-gradient(circle, #c8fff4 1px, transparent 1.6px);
+  background-size: 36px 36px, 36px 36px, 79px 63px;
+  mask-image: linear-gradient(110deg, transparent 9%, #000 70%);
+}
+body[data-workspace="study"] .astronomy-classroom .classroom-hero__copy {
+  max-width: 760px;
+}
+body[data-workspace="study"] .astronomy-classroom .classroom-hero h2 {
+  color: #f1f9ff;
+  font-size: clamp(35px,4vw,62px);
+  letter-spacing: -.055em;
+  line-height: 1.02;
+  text-shadow: 0 8px 30px #0008;
+}
+body[data-workspace="study"] .astronomy-classroom .classroom-hero p {
+  max-width: 54ch;
+  color: #b7d1e1;
+  font-size: 13px;
+  line-height: 1.8;
+}
+body[data-workspace="study"] .astronomy-classroom .classroom-kicker {
+  color: #84e1d9;
+  letter-spacing: .16em;
+}
+body[data-workspace="study"] .astronomy-classroom .classroom-hero__actions button {
+  min-height: 42px;
+  padding: 9px 14px;
+  border: 1px solid #4b8c98;
+  border-radius: 8px;
+  background: linear-gradient(130deg, #175166, #17405b);
+  color: #e2fff9;
+  font-size: 11px;
+  font-weight: 850;
+  box-shadow: 0 8px 22px #02081777;
+}
+body[data-workspace="study"] .astronomy-classroom .classroom-hero__orb {
+  filter: drop-shadow(0 0 28px #4bbfc566);
+}
+body[data-workspace="study"] .astronomy-classroom .classroom-hero__orb .planet-main {
+  box-shadow: 0 0 0 16px #70dcd20b, 0 0 48px #5cd7d4aa;
+}
+body[data-workspace="study"] .astronomy-classroom .classroom-module-section,
+body[data-workspace="study"] .astronomy-classroom .classroom-progress-panel,
+body[data-workspace="study"] .astronomy-classroom .classroom-topic-map,
+body[data-workspace="study"] .astronomy-classroom .classroom-control {
+  overflow: hidden;
+  border: 1px solid #2d506c;
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse at 85% 0%, #225b7820, transparent 42%),
+    linear-gradient(145deg, #0c2034, #09182a);
+  box-shadow: 0 13px 34px #02081766, inset 0 1px #d9ffff0c;
+}
+body[data-workspace="study"] .astronomy-classroom .classroom-module-section {
+  padding: 20px;
+}
+body[data-workspace="study"] .astronomy-classroom .classroom-section-head h3 {
+  color: #effaff;
+  font-size: clamp(19px,2vw,26px);
+}
+body[data-workspace="study"] .astronomy-classroom .classroom-section-head p {
+  color: #9fb7cc;
+  font-size: 11px;
+  line-height: 1.7;
+}
+body[data-workspace="study"] .astronomy-classroom .classroom-module-grid {
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 12px;
+}
+body[data-workspace="study"] .astronomy-classroom .classroom-module {
+  position: relative;
+  display: grid;
+  grid-template-columns: 42px minmax(0,1fr);
+  grid-template-rows: auto auto auto;
+  align-items: start;
+  min-height: 154px;
+  gap: 7px 12px;
+  padding: 17px;
+  overflow: hidden;
+  border: 1px solid #315872;
+  border-radius: 13px;
+  background:
+    radial-gradient(ellipse at 100% 0%, #296e8a3a, transparent 50%),
+    linear-gradient(145deg, #112b43, #0a1d31);
+  color: #eaf8ff;
+  text-align: left;
+  box-shadow: inset 0 1px #d4ffff0c, 0 10px 26px #02081766;
+  transition: transform .18s,border-color .18s,box-shadow .18s;
+}
+body[data-workspace="study"] .astronomy-classroom .classroom-module:hover {
+  transform: translateY(-3px);
+  border-color: #76dcd5;
+  box-shadow: inset 0 1px #d4ffff22, 0 15px 34px #02081788, 0 0 24px #4ac7c322;
+}
+body[data-workspace="study"] .astronomy-classroom .classroom-module__number {
+  grid-column: 1;
+  grid-row: 1 / span 3;
+  color: #7297b2;
+  font-size: 10px;
+  font-weight: 900;
+}
+body[data-workspace="study"] .astronomy-classroom .classroom-module__icon {
+  grid-column: 2;
+  display: grid;
+  place-items: center;
+  width: 33px;
+  height: 33px;
+  border: 1px solid #3d7182;
+  border-radius: 9px;
+  background: #12394a;
+  color: #8df0e2;
+  font-size: 17px;
+}
+body[data-workspace="study"] .astronomy-classroom .classroom-module strong {
+  grid-column: 2;
+  color: #f0faff;
+  font-size: 16px;
+}
+body[data-workspace="study"] .astronomy-classroom .classroom-module small {
+  grid-column: 2;
+  color: #9bb4c9;
+  font-size: 10px;
+  line-height: 1.65;
+}
+body[data-workspace="study"] .astronomy-classroom .classroom-module > b {
+  grid-column: 2;
+  margin-top: 5px;
+  color: #86e3d9;
+  font-size: 10px;
+}
+body[data-workspace="study"] .astronomy-classroom .classroom-inspector-card {
+  border: 1px solid #2d5069;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #10283c, #0a1a2d);
+  box-shadow: inset 0 1px #e2ffff0a, 0 8px 24px #02081755;
+}
+body[data-workspace="study"] .astronomy-classroom .classroom-inspector-card h3 {
+  color: #eaf8ff;
+}
+body[data-workspace="study"] .astronomy-classroom .classroom-inspector-stat strong {
+  color: #8fe6dd;
+}
+body[data-workspace="study"] .astronomy-classroom .classroom-topic-map {
+  padding: 20px;
+}
+body[data-workspace="study"] .astronomy-classroom .classroom-topic-card {
+  border-color: #31566e;
+  border-radius: 11px;
+  background: linear-gradient(145deg, #112b43, #0a1b2e);
+}
+body[data-workspace="study"] .astronomy-classroom .classroom-topic-card__track {
+  background: #173147;
+}
+body[data-workspace="study"] .astronomy-classroom .classroom-resume {
+  border: 1px solid #39717d;
+  border-radius: 12px;
+  background: linear-gradient(110deg, #103646, #10273d);
+  box-shadow: 0 12px 30px #02081766;
+}
+body[data-workspace="study"] .astronomy-classroom .classroom-control {
+  padding: 15px;
+}
+body[data-workspace="study"] .astronomy-classroom .classroom-metric {
+  border: 1px solid #2c506b;
+  border-radius: 10px;
+  background: #0e263b;
+}
+body[data-workspace="study"] .astronomy-classroom .classroom-metric strong {
+  color: #88e2d9;
+}
+body[data-workspace="study"] .astronomy-classroom .classroom-progress-grid > div {
+  border: 1px solid #2d506a;
+  border-radius: 10px;
+  background: #0d2236;
+}
+body[data-workspace="study"] .astronomy-classroom .classroom-progress-grid strong {
+  color: #8ce8de;
+}
+@media(max-width:900px) {
+  body[data-workspace="study"] .astronomy-classroom .classroom-module-grid {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+}
+@media(max-width:680px) {
+  body[data-workspace="study"] .astronomy-classroom .classroom-hero {
+    min-height: 0;
+    padding: 22px 18px;
+    border-radius: 16px;
+  }
+  body[data-workspace="study"] .astronomy-classroom .classroom-hero__orb {
+    display: none;
+  }
+  body[data-workspace="study"] .astronomy-classroom .classroom-module-section,
+  body[data-workspace="study"] .astronomy-classroom .classroom-progress-panel,
+  body[data-workspace="study"] .astronomy-classroom .classroom-topic-map {
+    padding: 13px;
+    border-radius: 12px;
+  }
+  body[data-workspace="study"] .astronomy-classroom .classroom-module-grid {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 8px;
+  }
+  body[data-workspace="study"] .astronomy-classroom .classroom-module {
+    min-height: 145px;
+    grid-template-columns: 28px minmax(0,1fr);
+    gap: 6px 8px;
+    padding: 11px;
+  }
+  body[data-workspace="study"] .astronomy-classroom .classroom-module__icon {
+    width: 28px;
+    height: 28px;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  body[data-workspace="study"] .astronomy-classroom .classroom-module {
+    transition: none;
+  }
+  body[data-workspace="study"] .astronomy-classroom .classroom-module:hover {
+    transform: none;
+  }
+}
