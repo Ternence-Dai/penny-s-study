@@ -1411,7 +1411,7 @@
     const archive=await ZIP_ARCHIVE.create(archiveEntries);
     const ok=downloadBlobFile('penny-science-learning-backup-'+exportedAt.slice(0,10)+'.zip',archive);
     if(!ok)throw new Error('浏览器未能创建 ZIP 下载文件。');
-    return {recordCount:records.length,attachmentCount,archiveBytes:archive.size};
+    return {recordCount:records.length,recallResponseCount:recallResponses.length,attachmentCount,archiveBytes:archive.size};
   }
 
   function renderTopicLesson(topicId) {
@@ -1993,7 +1993,7 @@
         backupExport.disabled=true;
         if(status)status.textContent='正在读取 24 个主题的本机附件、生成清单并构建 ZIP…';
         exportLearningBackup().then(result=>{
-          if(status)status.textContent='完整备份已生成：'+result.recordCount+' 份学习成果、'+result.attachmentCount+' 个原始附件，ZIP '+formatEvidenceFileSize(result.archiveBytes)+'。文件仅下载到本机，不会上传。';
+          if(status)status.textContent='完整备份已生成：'+result.recordCount+' 份学习成果、'+result.recallResponseCount+' 条主动回忆答案、'+result.attachmentCount+' 个原始附件，ZIP '+formatEvidenceFileSize(result.archiveBytes)+'。文件仅下载到本机，不会上传。';
         }).catch(error=>{
           if(status)status.textContent='完整备份失败：'+error.message;
         }).finally(()=>{if(backupExport.isConnected)backupExport.disabled=false;});
@@ -2004,7 +2004,7 @@
         const status = document.querySelector('.skp-portfolio-disclaimer');
         if (status) status.textContent = '正在整理作品集与附件清单…';
         exportLearningPortfolio().then(ok=>{
-          if(status)status.textContent=ok?'完整作品集 JSON 与附件清单已生成；附件文件需单独下载。':'当前没有可导出的学习成果，或浏览器无法创建下载文件。';
+          if(status)status.textContent=ok?'作品集 JSON（含主动回忆答案）与附件清单已生成；附件文件需单独下载。':'当前没有可导出的学习成果或主动回忆答案，或浏览器无法创建下载文件。';
         }).catch(error=>{if(status)status.textContent='作品集导出失败：'+error.message;});
         return;
       }
