@@ -171,6 +171,13 @@
     return rate;
   }
 
+  function setVolume(value) {
+    const audio = getPlayer();
+    const volume = Math.max(0, Math.min(1, Number(value) || 0));
+    if (audio) audio.volume = volume;
+    return volume;
+  }
+
   function bind() {
     if (!root.document || root.document.documentElement.dataset.scienceNewsBriefBound) return;
     root.document.documentElement.dataset.scienceNewsBriefBound = 'true';
@@ -208,6 +215,7 @@
     playIssue,
     pauseIssue,
     setRate,
+    setVolume,
     bind
   });
 
