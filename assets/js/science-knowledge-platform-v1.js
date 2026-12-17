@@ -1378,6 +1378,8 @@
       '<section class="skp-lesson-section'+(completed.has(index)?' is-complete':'')+'" id="skp-lesson-section-'+index+'" data-skp-lesson-section="'+index+'">'+
       '<div class="skp-lesson-section-heading"><span>'+String(index+1).padStart(2,'0')+'</span><div><h5>'+escapeHtml(section.heading)+'</h5><small>第 '+(index+1)+' 节 / '+lesson.sections.length+'</small></div>'+
       '<label class="skp-lesson-section-check"><input type="checkbox" data-skp-lesson-section-toggle value="'+index+'" '+(completed.has(index)?'checked ':'')+(progress.locked?'disabled ':'')+'><span>已学完</span></label></div>'+
+      (window.PennyScienceHumanAudio && typeof window.PennyScienceHumanAudio.render === 'function'
+        ? window.PennyScienceHumanAudio.render(topicId,index,section.heading) : '')+
       '<details class="skp-lesson-reading"><summary>展开本节文字讲解 · '+section.paragraphs.length+' 段</summary><div class="skp-lesson-reading-copy">'+section.paragraphs.map(paragraph=>'<p>'+escapeHtml(paragraph)+'</p>').join('')+'</div></details></section>'
     ).join('');
     const completedCount = progress.completedSections.length;
@@ -1458,6 +1460,7 @@
     modal.className = 'skp-modal-backdrop';
     modal.innerHTML = '<section class="skp-modal" role="dialog" aria-modal="true" aria-labelledby="skp-modal-title"><button class="skp-modal-close" type="button" data-skp-close aria-label="关闭">×</button><span class="skp-eyebrow">'+escapeHtml(subject.name)+' / '+escapeHtml(topic.level)+'</span><h3 id="skp-modal-title">'+escapeHtml(topic.name)+'</h3><p class="skp-modal-question">'+escapeHtml(topic.question)+'</p><details class="skp-topic-brief"><summary>主题背景 · 展开文字介绍</summary><div class="skp-modal-body">'+escapeHtml(topic.body)+'</div></details>'+lessonUi+quizUi+evidenceUi+relatedHtml+reviewUi+'<div class="skp-modal-actions"><button type="button" class="skp-secondary" data-skp-close>稍后学习</button><button type="button" class="skp-primary" data-skp-complete="'+escapeHtml(id)+'">'+(done?'取消完成标记':'标记已学完')+'</button></div><small>学习完成标记仅表示你主动记录了本主题，不代表通过考试或获得知识认证。</small></section>';
     document.body.appendChild(modal);
+    if (window.PennyScienceHumanAudio && typeof window.PennyScienceHumanAudio.mount === 'function') window.PennyScienceHumanAudio.mount(modal);
     if (VISUAL_LESSONS && typeof VISUAL_LESSONS.mount === 'function') VISUAL_LESSONS.mount(modal);
     if (id === 'mechanics' && MOTION_LAB) MOTION_LAB.mount(modal);
     if (id === 'reactions' && STOICH_LAB) STOICH_LAB.mount(modal);
