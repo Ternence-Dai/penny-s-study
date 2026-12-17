@@ -1,0 +1,309 @@
+/* Human-recorded narration for Penny Science Lab.
+ * Audio is captured or supplied by the learner, stored in IndexedDB, and never
+ * replaced with speechSynthesis. No audio is uploaded to a remote service.
+ */
+(function (root) {
+  'use strict';
+
+  const DB_NAME = 'penny-science-human-audio-v1';
+  const STORE_NAME = 'recordings';
+  const MAX_FILE_BYTES = 80 * 1024 * 1024;
+  const mounted = new WeakSet();
+  const mediaStates = new WeakMap();
+  const objectUrls = new WeakMap();
+
+  function escapeHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
+  }
+
+  function recordingId(topicId, sectionIndex) {
+    return String(topicId) + ':' + String(sectionIndex);
+  }
+
+  function render(topicId, sectionIndex, heading) {
+    const id = recordingId(topicId, sectionIndex);
+    const safeId = escapeHtml(id);
+    return '<section class="skp-human-audio" data-human-audio-id="' + safeId + '" aria-label="第 ' +
+      (Number(sectionIndex) + 1) + ' 节真人讲解音频">' +
+      '<div class="skp-human-audio__heading"><div><span class="skp-human-audio__eyebrow">HUMAN VOICE / 真人讲解</span>' +
+      '<strong>' + escapeHtml(heading || '本节讲解') + '</strong></div>' +
+      '<span class="skp-human-audio__status" data-human-audio-status aria-live="polite">正在检查录音…</span></div>' +
+      '<audio controls preload="none" hidden data-human-audio-player aria-label="真人讲解音频播放器"></audio>' +
+      '<div class="skp-human-audio__empty" data-human-audio-empty>暂无真人录音。录制或上传授权真人讲解后，即可在这里播放。</div>' +
+      '<div class="skp-human-audio__fields"><label>讲解者<input type="text" maxlength="60" autocomplete="name" placeholder="填写真人讲解者姓名" data-human-audio-speaker></label>' +
+      '<label class="skp-human-audio__rights"><input type="checkbox" data-human-audio-rights><span>确认这是本人录制或已获授权的真人讲解录音，并拥有在本学习平台使用的权利。</span></label></div>' +
+      '<div class="skp-human-audio__actions"><button type="button" data-human-audio-start>● 开始真人录制</button>' +
+      '<button type="button" data-human-audio-stop hidden disabled>■ 停止并保存</button>' +
+      '<label class="skp-human-audio__upload">上传真人录音<input type="file" accept="audio/*" data-human-audio-upload></label>' +
+      '<button type="button" class="skp-human-audio__delete" data-human-audio-delete hidden>删除本机录音</button></div>' +
+      '<small class="skp-human-audio__privacy">音频仅保存在当前浏览器设备的 IndexedDB 中，不会上传。课程不使用 AI 合成音。</small>' +
+      '</section>';
+  }
+
+  function openDb() {
+    return new Promise((resolve, reject) => {
+      if (!root.indexedDB) {
+        reject(new Error('当前浏览器不支持 IndexedDB，无法安全保存课程录音。'));
+        return;
+      }
+      const request = root.indexedDB.open(DB_NAME, 1);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) {
+          db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+        }
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error('无法打开本机录音存储。'));
+      request.onblocked = () => reject(new Error('录音存储正在被其他标签页占用，请关闭重复页面后重试。'));
+    });
+  }
+
+  async function storeRecording(record) {
+    const db = await openDb();
+    try {
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put(record);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error || new Error('录音保存失败。'));
+        tx.onabort = () => reject(tx.error || new Error('录音保存已取消。'));
+      });
+    } finally {
+      db.close();
+    }
+  }
+
+  async function getRecording(id) {
+    const db = await openDb();
+    try {
+      return await new Promise((resolve, reject) => {
+        const request = db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).get(id);
+        request.onsuccess = () => resolve(request.result || null);
+        request.onerror = () => reject(request.error || new Error('读取录音失败。'));
+      });
+    } finally {
+      db.close();
+    }
+  }
+
+  async function deleteRecording(id) {
+    const db = await openDb();
+    try {
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).delete(id);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error || new Error('删除录音失败。'));
+      });
+    } finally {
+      db.close();
+    }
+  }
+
+  function status(control, message, state) {
+    const node = control.querySelector('[data-human-audio-status]');
+    if (node) {
+      node.textContent = message;
+      if (state) node.dataset.state = state;
+      else delete node.dataset.state;
+    }
+  }
+
+  function revokeAudioUrl(control) {
+    const url = objectUrls.get(control);
+    if (url) root.URL.revokeObjectURL(url);
+    objectUrls.delete(control);
+  }
+
+  function showRecording(control, record) {
+    const player = control.querySelector('[data-human-audio-player]');
+    const empty = control.querySelector('[data-human-audio-empty]');
+    const remove = control.querySelector('[data-human-audio-delete]');
+    if (!player || !record || !record.blob) return;
+    revokeAudioUrl(control);
+    const url = root.URL.createObjectURL(record.blob);
+    objectUrls.set(control, url);
+    player.src = url;
+    player.hidden = false;
+    if (empty) empty.hidden = true;
+    if (remove) remove.hidden = false;
+    status(control, '真人录音 · ' + record.speakerName + ' · 本机保存', 'ready');
+    control.dataset.humanAudioLoaded = 'true';
+    control.dataset.humanAudioSource = record.source;
+    const start = control.querySelector('[data-human-audio-start]');
+    if (start) start.textContent = '● 重新录制';
+  }
+
+  async function loadRecording(control) {
+    try {
+      const record = await getRecording(control.dataset.humanAudioId);
+      if (record) showRecording(control, record);
+      else status(control, '真人讲解尚未录制', 'empty');
+    } catch (error) {
+      status(control, error.message, 'error');
+    }
+  }
+
+  function speakerDetails(control) {
+    const speaker = control.querySelector('[data-human-audio-speaker]');
+    const rights = control.querySelector('[data-human-audio-rights]');
+    const speakerName = speaker ? speaker.value.trim() : '';
+    if (!speakerName) throw new Error('请先填写真人讲解者姓名。');
+    if (!rights || !rights.checked) throw new Error('请先确认真人录音及其使用授权。');
+    return { speakerName, rightsConfirmed: true };
+  }
+
+  async function persist(control, blob, source, speakerName) {
+    if (!(blob instanceof Blob) || blob.size === 0) throw new Error('没有录到有效音频，请重新录制。');
+    if (blob.size > MAX_FILE_BYTES) throw new Error('单段录音不能超过 80 MB。');
+    const id = control.dataset.humanAudioId;
+    const separator = id.lastIndexOf(':');
+    const record = {
+      id,
+      topicId: id.slice(0, separator),
+      sectionIndex: Number(id.slice(separator + 1)),
+      blob,
+      mimeType: blob.type || 'application/octet-stream',
+      source,
+      speakerName,
+      rightsConfirmed: true,
+      recordedAt: new Date().toISOString(),
+      storage: 'browser-indexeddb-local'
+    };
+    await storeRecording(record);
+    showRecording(control, record);
+  }
+
+  async function startRecording(control) {
+    const details = speakerDetails(control);
+    if (!root.navigator || !root.navigator.mediaDevices ||
+        typeof root.navigator.mediaDevices.getUserMedia !== 'function' ||
+        typeof root.MediaRecorder !== 'function') {
+      throw new Error('当前浏览器不支持麦克风录制；可上传已有真人录音。');
+    }
+    status(control, '等待麦克风授权…', 'working');
+    const stream = await root.navigator.mediaDevices.getUserMedia({ audio: true });
+    let mimeType = '';
+    if (root.MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) mimeType = 'audio/webm;codecs=opus';
+    else if (root.MediaRecorder.isTypeSupported('audio/mp4')) mimeType = 'audio/mp4';
+    const recorder = mimeType ? new root.MediaRecorder(stream, { mimeType }) : new root.MediaRecorder(stream);
+    const chunks = [];
+    const state = { recorder, stream, chunks, details, stopped: false };
+    mediaStates.set(control, state);
+    recorder.ondataavailable = event => {
+      if (event.data && event.data.size) chunks.push(event.data);
+    };
+    recorder.onerror = event => {
+      status(control, event.error ? event.error.message : '录音过程发生错误。', 'error');
+      stream.getTracks().forEach(track => track.stop());
+      mediaStates.delete(control);
+    };
+    recorder.onstop = async () => {
+      stream.getTracks().forEach(track => track.stop());
+      mediaStates.delete(control);
+      const stop = control.querySelector('[data-human-audio-stop]');
+      if (stop) { stop.hidden = true; stop.disabled = true; }
+      try {
+        const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
+        await persist(control, blob, 'microphone-human-recording', details.speakerName);
+      } catch (error) {
+        status(control, error.message, 'error');
+      }
+    };
+    recorder.start(1000);
+    const start = control.querySelector('[data-human-audio-start]');
+    const stop = control.querySelector('[data-human-audio-stop]');
+    if (start) start.disabled = true;
+    if (stop) { stop.hidden = false; stop.disabled = false; }
+    status(control, '正在录制真人讲解…点击停止后保存', 'recording');
+  }
+
+  function stopRecording(control) {
+    const state = mediaStates.get(control);
+    if (!state || state.recorder.state === 'inactive') return;
+    state.recorder.stop();
+    status(control, '正在保存真人录音…', 'working');
+    const start = control.querySelector('[data-human-audio-start]');
+    if (start) start.disabled = false;
+  }
+
+  async function uploadRecording(control, file) {
+    if (!file) return;
+    const details = speakerDetails(control);
+    if (!file.type || !file.type.startsWith('audio/')) throw new Error('请选择浏览器可识别的音频文件。');
+    if (file.size > MAX_FILE_BYTES) throw new Error('单段录音不能超过 80 MB。');
+    await persist(control, file, 'user-uploaded-human-recording', details.speakerName);
+  }
+
+  function mount(container) {
+    if (!container || !container.querySelectorAll) return;
+    container.querySelectorAll('[data-human-audio-id]').forEach(control => {
+      if (mounted.has(control)) return;
+      mounted.add(control);
+      loadRecording(control);
+    });
+  }
+
+  function onClick(event) {
+    const control = event.target.closest('[data-human-audio-id]');
+    if (!control) return;
+    const start = event.target.closest('[data-human-audio-start]');
+    const stop = event.target.closest('[data-human-audio-stop]');
+    const remove = event.target.closest('[data-human-audio-delete]');
+    if (start && control.contains(start)) {
+      startRecording(control).catch(error => status(control, error.message, 'error'));
+      return;
+    }
+    if (stop && control.contains(stop)) {
+      stopRecording(control);
+      return;
+    }
+    if (remove && control.contains(remove)) {
+      deleteRecording(control.dataset.humanAudioId).then(() => {
+        revokeAudioUrl(control);
+        const player = control.querySelector('[data-human-audio-player]');
+        const empty = control.querySelector('[data-human-audio-empty]');
+        if (player) { player.pause(); player.removeAttribute('src'); player.load(); player.hidden = true; }
+        if (empty) empty.hidden = false;
+        remove.hidden = true;
+        control.dataset.humanAudioLoaded = 'false';
+        status(control, '真人讲解尚未录制', 'empty');
+        const startButton = control.querySelector('[data-human-audio-start]');
+        if (startButton) startButton.textContent = '● 开始真人录制';
+      }).catch(error => status(control, error.message, 'error'));
+    }
+  }
+
+  function onChange(event) {
+    const upload = event.target.closest('[data-human-audio-upload]');
+    if (!upload) return;
+    const control = upload.closest('[data-human-audio-id]');
+    if (!control) return;
+    uploadRecording(control, upload.files && upload.files[0])
+      .then(() => { upload.value = ''; })
+      .catch(error => {
+        status(control, error.message, 'error');
+        upload.value = '';
+      });
+  }
+
+  if (root.document) {
+    root.document.addEventListener('click', onClick);
+    root.document.addEventListener('change', onChange);
+    root.addEventListener('pagehide', () => {
+      if (!root.document) return;
+      root.document.querySelectorAll('[data-human-audio-id]').forEach(revokeAudioUrl);
+    });
+  }
+
+  root.PennyScienceHumanAudio = Object.freeze({
+    version: '1.0.0',
+    render,
+    mount,
+    recordingId,
+    limits: Object.freeze({ maxFileBytes: MAX_FILE_BYTES, storage: 'IndexedDB only' })
+  });
+})(window);
