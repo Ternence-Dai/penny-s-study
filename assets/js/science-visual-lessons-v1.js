@@ -75,26 +75,35 @@
   function escapeHtml(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   }
+  let renderSequence = 0;
   function render(topicId, evidenceRegistry, options) {
     const figure = FIGURES[topicId];
     if (!figure) return '';
     const registry = evidenceRegistry || root.PennyScienceEvidence;
     const evidence = registry && typeof registry.get === 'function' ? registry.get(topicId) : null;
-    const titleId = 'skp-visual-title-' + topicId;
-    const descId = 'skp-visual-desc-' + topicId;
+    // A topic may appear in the home gallery, a subject explorer and a lesson
+    // modal at the same time. Give each instance its own SVG IDs so ARIA
+    // labels and marker-end references never collide in the same document.
+    const instanceId = ++renderSequence;
+    const titleId = 'skp-visual-title-' + topicId + '-' + instanceId;
+    const descId = 'skp-visual-desc-' + topicId + '-' + instanceId;
+    const arrowId = 'skp-vf-arrow-' + instanceId;
+    const electroArrowId = 'skp-ec-arrow-' + instanceId;
     const source = evidence && typeof evidence.sourceUrl === 'string' && /^https:\/\//i.test(evidence.sourceUrl) ? evidence : null;
     const guidedSteps = options && options.interactive === true ? GUIDED_STEPS[topicId] : null;
     const stageAttr = guidedSteps ? ' data-visual-stage="0"' : '';
-    const svgMarkup = guidedSteps ? enhanceInitialSvg(figure.svg, guidedSteps[0].focus) : figure.svg;
+    let svgMarkup = guidedSteps ? enhanceInitialSvg(figure.svg, guidedSteps[0].focus) : figure.svg;
+    svgMarkup = svgMarkup.replace(/url\(#vf-arrow\)/g, 'url(#' + arrowId + ')')
+      .replace(/url\(#ec-arrow\)/g, 'url(#' + electroArrowId + ')');
     const stepperMarkup = guidedSteps ? renderGuidedSteps(topicId, guidedSteps) : '';
     const sourceLink = source
       ? '<a href="' + escapeHtml(source.sourceUrl) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(source.publisher + ' · ' + source.sourceTitle) + ' ↗</a>'
       : '<span>该主题的来源登记暂不可用；请勿将图解视为已审校教材。</span>';
-    return '<figure class="skp-visual-lesson" data-skp-visual-topic="' + topicId + '"' + stageAttr + '>' +
+    return '<figure class="skp-visual-lesson" data-skp-visual-topic="' + topicId + '" data-skp-visual-instance="' + instanceId + '"' + stageAttr + '>' +
       '<div class="skp-visual-lesson__canvas">' +
       '<svg class="skp-visual-lesson__svg" viewBox="0 0 760 340" role="img" aria-labelledby="' + titleId + ' ' + descId + '" xmlns="http://www.w3.org/2000/svg">' +
       '<title id="' + titleId + '">' + escapeHtml(figure.title) + '</title><desc id="' + descId + '">' + escapeHtml(figure.alt) + '</desc>' +
-      '<rect class="skp-v-background" x="0" y="0" width="760" height="340" rx="16"/>' + '<defs><marker id="vf-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="none" stroke="#82d6c5" stroke-width="1.4"/></marker><marker id="ec-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="none" stroke="#f0c16e" stroke-width="1.4"/></marker></defs>' + svgMarkup + '</svg></div>' + stepperMarkup +
+      '<rect class="skp-v-background" x="0" y="0" width="760" height="340" rx="16"/>' + '<defs><marker id="' + arrowId + '" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="none" stroke="#82d6c5" stroke-width="1.4"/></marker><marker id="' + electroArrowId + '" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="none" stroke="#f0c16e" stroke-width="1.4"/></marker></defs>' + svgMarkup + '</svg></div>' + stepperMarkup +
       '<figcaption class="skp-visual-lesson__caption"><div class="skp-visual-lesson__eyebrow">VISUAL EXPLAINER / 图解概念</div>' +
       '<h5>' + escapeHtml(figure.title) + '</h5><p>' + escapeHtml(figure.caption) + '</p>' +
       '<div class="skp-visual-lesson__reading"><strong>如何读图</strong><span>' + escapeHtml(figure.guide) + '</span></div>' +
