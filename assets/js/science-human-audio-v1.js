@@ -10,6 +10,7 @@
   const MAX_FILE_BYTES = 80 * 1024 * 1024;
   const mounted = new WeakSet();
   const mediaStates = new WeakMap();
+  const activeRecorders = new Set();
   const objectUrls = new WeakMap();
 
   function escapeHtml(value) {
@@ -33,7 +34,7 @@
       '<audio controls preload="none" hidden data-human-audio-player aria-label="真人讲解音频播放器"></audio>' +
       '<div class="skp-human-audio__empty" data-human-audio-empty>暂无真人录音。录制或上传授权真人讲解后，即可在这里播放。</div>' +
       '<div class="skp-human-audio__fields"><label>讲解者<input type="text" maxlength="60" autocomplete="name" placeholder="填写真人讲解者姓名" data-human-audio-speaker></label>' +
-      '<label class="skp-human-audio__rights"><input type="checkbox" data-human-audio-rights><span>确认这是本人录制或已获授权的真人讲解录音，并拥有在本学习平台使用的权利。</span></label></div>' +
+      '<label class="skp-human-audio__rights"><input type="checkbox" data-human-audio-rights><span>确认这是非 AI 合成的真人录音；本人录制或已获授权，并拥有在本学习平台使用的权利。</span></label></div>' +
       '<div class="skp-human-audio__actions"><button type="button" data-human-audio-start>● 开始真人录制</button>' +
       '<button type="button" data-human-audio-stop hidden disabled>■ 停止并保存</button>' +
       '<label class="skp-human-audio__upload">上传真人录音<input type="file" accept="audio/*" data-human-audio-upload></label>' +
@@ -191,8 +192,9 @@
     else if (root.MediaRecorder.isTypeSupported('audio/mp4')) mimeType = 'audio/mp4';
     const recorder = mimeType ? new root.MediaRecorder(stream, { mimeType }) : new root.MediaRecorder(stream);
     const chunks = [];
-    const state = { recorder, stream, chunks, details, stopped: false };
+    const state = { recorder, stream, chunks, details, control, stopped: false };
     mediaStates.set(control, state);
+    activeRecorders.add(state);
     recorder.ondataavailable = event => {
       if (event.data && event.data.size) chunks.push(event.data);
     };
@@ -200,10 +202,14 @@
       status(control, event.error ? event.error.message : '录音过程发生错误。', 'error');
       stream.getTracks().forEach(track => track.stop());
       mediaStates.delete(control);
+      activeRecorders.delete(state);
+      const startButton = control.querySelector('[data-human-audio-start]');
+      if (startButton) startButton.disabled = false;
     };
     recorder.onstop = async () => {
       stream.getTracks().forEach(track => track.stop());
       mediaStates.delete(control);
+      activeRecorders.delete(state);
       const stop = control.querySelector('[data-human-audio-stop]');
       if (stop) { stop.hidden = true; stop.disabled = true; }
       try {
@@ -294,7 +300,14 @@
     root.document.addEventListener('click', onClick);
     root.document.addEventListener('change', onChange);
     root.addEventListener('pagehide', () => {
-      if (!root.document) return;
+      activeRecorders.forEach(state => {
+        try {
+          if (state.recorder && state.recorder.state !== 'inactive') state.recorder.stop();
+        } catch (_) {}
+        state.stream.getTracks().forEach(track => track.stop());
+        mediaStates.delete(state.control);
+      });
+      activeRecorders.clear();
       root.document.querySelectorAll('[data-human-audio-id]').forEach(revokeAudioUrl);
     });
   }
