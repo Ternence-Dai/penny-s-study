@@ -6,13 +6,16 @@ import vm from 'node:vm';
 const source = fs.readFileSync(new URL('../assets/js/science-lesson-content-v1.js', import.meta.url), 'utf8');
 const evidenceSource = fs.readFileSync(new URL('../assets/js/science-topic-evidence-v1.js', import.meta.url), 'utf8');
 const practiceSource = fs.readFileSync(new URL('../assets/js/science-practice-bank-v1.js', import.meta.url), 'utf8');
+const attachmentSource = fs.readFileSync(new URL('../assets/js/science-evidence-files-v1.js', import.meta.url), 'utf8');
 const sandbox = { window: {}, URL };
 vm.runInNewContext(evidenceSource, sandbox, { filename:'science-topic-evidence-v1.js' });
 vm.runInNewContext(practiceSource, sandbox, { filename:'science-practice-bank-v1.js' });
+vm.runInNewContext(attachmentSource, sandbox, { filename:'science-evidence-files-v1.js' });
 vm.runInNewContext(source, sandbox, { filename:'science-lesson-content-v1.js' });
 const lessons = sandbox.window.PennyScienceLessons;
 const evidence = sandbox.window.PennyScienceEvidence;
 const practice = sandbox.window.PennySciencePractice;
+const evidenceFiles = sandbox.window.PennyScienceEvidenceFiles;
 const expectedTopics = [
   'functions','statistics','mechanics','energy','reactions','electrochem',
   'cell','ecosystem','algorithms','ml','climate','remote',
@@ -44,6 +47,16 @@ test('every lesson maps to a registered source and a formative check', () => {
     assert.ok(evidence.get(topicId), 'source evidence missing for '+topicId);
     assert.ok(practice.get(topicId), 'formative check missing for '+topicId);
     assert.equal(practice.get(topicId).sourceTopicId, topicId);
+  }
+});
+
+test('local evidence attachment storage recognizes all twenty-four course topics', async () => {
+  for (const topicId of expectedTopics) {
+    await assert.rejects(
+      evidenceFiles.list(topicId),
+      /当前浏览器不支持 IndexedDB/,
+      topicId + ' must reach IndexedDB capability checks instead of being rejected as an unknown topic'
+    );
   }
 });
 
