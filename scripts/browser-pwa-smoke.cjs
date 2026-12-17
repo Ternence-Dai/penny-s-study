@@ -130,9 +130,34 @@ const fs = require('node:fs');
     }
     await page.locator('#tabbar [data-tab="home"]').click();
     await page.waitForSelector('.solar3d-launch-card');
-    await page.locator('[data-solar3d-open]').click();
     await page.waitForFunction(() => {
-      const status = document.querySelector('[data-solar3d-status]')?.innerText || '';
+      const button = document.querySelector('.solar3d-launch-card [data-solar3d-open]');
+      return button && button.dataset.solar3dBound === 'true';
+    }, null, { timeout: 5000 });
+    await page.locator('.solar3d-launch-card [data-solar3d-open]').click();
+    const solarLaunchState = await page.evaluate(() => {
+      const button = document.querySelector('.solar3d-launch-card [data-solar3d-open]');
+      const overlays = Array.from(document.querySelectorAll('[data-solar3d-overlay]'));
+      return {
+        api: typeof window.PennySolarSystem3D?.open,
+        bound: button?.dataset.solar3dBound || null,
+        overlayCount: overlays.length,
+        overlays: overlays.map(node => ({
+          hidden: node.hidden,
+          parent: node.parentElement && node.parentElement.tagName,
+          parentIsBody: node.parentElement === document.body,
+          status: node.querySelector('[data-solar3d-status]')?.textContent
+        }))
+      };
+    });
+    if (solarLaunchState.api !== 'function' || !solarLaunchState.bound ||
+        !solarLaunchState.overlays.some(row => !row.hidden && row.parentIsBody)) {
+      throw new Error('Solar system launch action did not open its body-level modal: ' +
+        JSON.stringify(solarLaunchState));
+    }
+    await page.waitForFunction(() => {
+      const status = Array.from(document.querySelectorAll('[data-solar3d-status]'))
+        .find(node => !node.closest('[hidden]'))?.innerText || '';
       return status.includes('3D 场景已就绪') || status.includes('2D 轨道兼容模式');
     }, null, { timeout: 20000 });
     const solarLab = await page.evaluate(() => ({
