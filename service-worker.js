@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'penny-study-shell-v92';
+const CACHE_NAME = 'penny-study-shell-v93';
 const APP_SHELL = [
   './',
   './index.html',
@@ -18,6 +18,8 @@ const APP_SHELL = [
   './assets/css/science-immersive-studio-v2.css?v=20261217-immersive-studio-v2',
   './assets/css/unified-science-workspace-v1.css?v=20261217-unified-shell-v1',
   './assets/css/science-human-audio-v1.css?v=20261217-human-audio-v1',
+  './assets/css/science-news-brief-v1.css?v=20261217-news-brief-v1',
+  './assets/css/science-solar-system-3d-v1.css?v=20261217-solar-system-3d-v1',
   './assets/css/science-illustrated-lessons-v1.css?v=20261216-guided-visual-v1',
   './assets/css/science-motion-lab-v1.css?v=20261216-motion-lab-v1',
   './assets/css/science-concept-labs-v1.css?v=20261216-concept-labs-v1',
@@ -66,6 +68,8 @@ const APP_SHELL = [
   './assets/js/science-knowledge-platform-v1.js?v=20261217-immersive-studio-v3',
   './assets/js/science-studio-shell-v1.js?v=20261217-immersive-studio-v2',
   './assets/js/science-human-audio-v1.js?v=20261217-human-audio-v1',
+  './assets/js/science-news-brief-v1.js?v=20261217-news-brief-v1',
+  './assets/js/science-solar-system-3d-v1.js?v=20261217-solar-system-3d-v1',
   './assets/js/unified-science-workspace-v1.js?v=20261217-unified-shell-v1',
   './assets/css/science-studio-shell-v1.css?v=20261216-studio-rebuild-v1',
   './assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v6'
