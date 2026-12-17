@@ -48,3 +48,14 @@ test('portfolio and full ZIP exports preserve learner-written active recall resp
   assert.match(backup,/recallResponseCount:recallResponses\.length/);
   assert.match(backup,/recallResponses,/);
 });
+
+test('exports use strict recall reads so corrupted or unavailable answers are not omitted silently',()=>{
+  const portfolioStart=platformJs.indexOf('async function exportLearningPortfolio');
+  const portfolioEnd=platformJs.indexOf('function downloadBlobFile',portfolioStart);
+  const portfolio=platformJs.slice(portfolioStart,portfolioEnd);
+  const backupStart=platformJs.indexOf('async function exportLearningBackup');
+  const backupEnd=platformJs.indexOf('function renderTopicLesson',backupStart);
+  const backup=platformJs.slice(backupStart,backupEnd);
+  assert.match(portfolio,/PennyScienceRecallPractice\.readStrict\(\)/);
+  assert.match(backup,/PennyScienceRecallPractice\.readStrict\(\)/);
+});
