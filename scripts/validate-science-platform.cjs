@@ -23,7 +23,9 @@ const stoichiometryLabSource = fs.readFileSync('assets/js/science-stoichiometry-
 const conceptLabSource = fs.readFileSync('assets/js/science-concept-labs-v1.js','utf8');
 const expandedConceptLabSource = fs.readFileSync('assets/js/science-expanded-concept-labs-v1.js','utf8');
 const expandedConceptLabV2Source = fs.readFileSync('assets/js/science-expanded-concept-labs-v2.js','utf8');
-const expandedConceptLabV2Css = fs.readFileSync('assets/css/science-expanded-concept-labs-v2.css','utf8');\nconst explorationQuestsSource = fs.readFileSync('assets/js/science-exploration-quests-v1.js','utf8');\nconst explorationQuestsCss = fs.readFileSync('assets/css/science-exploration-quests-v1.css','utf8');
+const expandedConceptLabV2Css = fs.readFileSync('assets/css/science-expanded-concept-labs-v2.css','utf8');
+const explorationQuestsSource = fs.readFileSync('assets/js/science-exploration-quests-v1.js','utf8');
+const explorationQuestsCss = fs.readFileSync('assets/css/science-exploration-quests-v1.css','utf8');
 const conceptLabCss = fs.readFileSync('assets/css/science-concept-labs-v1.css','utf8');
 const climateCaseSource = fs.readFileSync('assets/js/science-climate-case-v1.js','utf8');
 const climateCaseCss = fs.readFileSync('assets/css/science-climate-case-v1.css','utf8');
@@ -54,7 +56,8 @@ assert.doesNotThrow(()=>new vm.Script(motionLabSource,{filename:'science-motion-
 assert.doesNotThrow(()=>new vm.Script(stoichiometryLabSource,{filename:'science-stoichiometry-lab-v1.js'}),'interactive stoichiometry lab must parse');
 assert.doesNotThrow(()=>new vm.Script(conceptLabSource,{filename:'science-concept-labs-v1.js'}),'parameter-driven concept labs must parse');
 assert.doesNotThrow(()=>new vm.Script(expandedConceptLabSource,{filename:'science-expanded-concept-labs-v1.js'}),'expanded interactive science labs must parse');
-assert.doesNotThrow(()=>new vm.Script(expandedConceptLabV2Source,{filename:'science-expanded-concept-labs-v2.js'}),'second tranche of interactive science labs must parse');\nassert.doesNotThrow(()=>new vm.Script(explorationQuestsSource,{filename:'science-exploration-quests-v1.js'}),'exploration quest runtime must parse');
+assert.doesNotThrow(()=>new vm.Script(expandedConceptLabV2Source,{filename:'science-expanded-concept-labs-v2.js'}),'second tranche of interactive science labs must parse');
+assert.doesNotThrow(()=>new vm.Script(explorationQuestsSource,{filename:'science-exploration-quests-v1.js'}),'exploration quest runtime must parse');
 assert.doesNotThrow(()=>new vm.Script(climateCaseSource,{filename:'science-climate-case-v1.js'}),'NASA climate data case must parse');
 assert.doesNotThrow(()=>new vm.Script(gistempProxySource.replace('export async function onRequest','async function onRequest'),{filename:'functions/api/gistemp.js'}),'NASA GISTEMP proxy must parse');
 assert.doesNotThrow(()=>new vm.Script(noaaCo2CaseSource,{filename:'science-noaa-co2-case-v1.js'}),'NOAA CO2 learning case must parse');
