@@ -44,7 +44,7 @@
     url.searchParams.set('limit','300');
     url.searchParams.set('monitoring_location_id',siteId);
     url.searchParams.set('parameter_code',parameter.code);
-    url.searchParams.set('datetime',period.value);
+    url.searchParams.set(collection.id==='continuous'?'time':'datetime',period.value);
     if(collection.id==='daily')url.searchParams.set('statistic_id','00003');
     return Object.freeze({
       source:'usgs',
