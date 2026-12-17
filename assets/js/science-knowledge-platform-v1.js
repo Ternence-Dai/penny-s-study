@@ -1310,7 +1310,9 @@
 
   async function exportLearningPortfolio() {
     const records = readLearningArtifacts();
-    if (!records.length) return false;
+    const recallResponses = window.PennyScienceRecallPractice
+      ? window.PennyScienceRecallPractice.read() : [];
+    if (!records.length && !recallResponses.length) return false;
     const topicIndex = new Map(allTopics().map(topic=>[topic.id,topic]));
     const attachmentManifest = await evidenceFileManifest(records.map(record=>record.topicId));
     const payload = {
@@ -1319,7 +1321,11 @@
       exportedAt:new Date().toISOString(),
       scope:'current-browser-device',
       recordCount:records.length,
+      recallResponseCount:recallResponses.length,
       summary:portfolioMetrics(records),
+      recallSummary:window.PennyScienceRecallPractice
+        ? window.PennyScienceRecallPractice.summarize(recallResponses) : null,
+      recallResponses,
       attachmentManifest,
       attachmentNote:'附件二进制文件保存在本机 IndexedDB；JSON 仅包含附件清单。请在作品集页面逐个下载文件进行完整备份。',
       records:records.map(record=>({
@@ -1351,6 +1357,8 @@
     if(!ZIP_ARCHIVE||!EVIDENCE_FILES)throw new Error('本机 ZIP 备份组件尚未加载。');
     const records=readLearningArtifacts();
     if(stateStorageLocked)throw new Error('学习档案校验失败，已停止备份。');
+    const recallResponses=window.PennyScienceRecallPractice
+      ? window.PennyScienceRecallPractice.read() : [];
     const topics=allTopics();
     const topicIndex=new Map(topics.map(topic=>[topic.id,topic]));
     const attachmentManifest=[];
@@ -1381,15 +1389,19 @@
       exportedAt,
       scope:'current-browser-device',
       recordCount:records.length,
+      recallResponseCount:recallResponses.length,
       attachmentCount,
       summary:portfolioMetrics(records),
+      recallSummary:window.PennyScienceRecallPractice
+        ? window.PennyScienceRecallPractice.summarize(recallResponses) : null,
+      recallResponses,
       records:records.map(record=>({
         ...record,
         subjectName:(topicIndex.get(record.topicId)||{}).subjectName||null,
         topicName:(topicIndex.get(record.topicId)||{}).name||null
       })),
       attachmentManifest,
-      restorationNote:'本 ZIP 包含学习成果 JSON 与所有列出的原始附件。附件路径位于 attachments/；导入前请核对文件清单。该文件不包含登录凭据或云端同步状态。'
+      restorationNote:'本 ZIP 包含学习成果 JSON、主动回忆答案与所有列出的原始附件。附件路径位于 attachments/；导入前请核对文件清单。该文件不包含登录凭据或云端同步状态。'
     };
     archiveEntries.unshift({
       name:'backup.json',
