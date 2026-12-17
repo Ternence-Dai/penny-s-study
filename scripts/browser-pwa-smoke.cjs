@@ -1106,6 +1106,9 @@ const fs = require('node:fs');
 
     // A full page reload must preserve the exact question IDs, index, answer and score.
     await page.reload({ waitUntil: 'networkidle' });
+    await page.waitForFunction(() =>
+      window.PennyUnifiedWorkspace && window.PennyScienceHub && window.PennyScienceHub.isActive());
+    await page.locator('#tabbar [data-tab="home"]').click();
     await page.waitForSelector('#view .classroom-resume', { state: 'visible', timeout: 10000 });
     await page.locator('#view .classroom-resume button').click();
     await page.waitForFunction(() => window.state.page === 'practice' && window.state.practice?.index === 1);
