@@ -236,7 +236,10 @@ test('news uses one fixed narrator and solar-system fallback remains interactive
     await page.locator('.solar3d-launch-card [data-solar3d-open]').click();
     await page.waitForFunction(() =>
       Array.from(document.querySelectorAll('[data-solar3d-status]'))
-        .some(node => !node.closest('[hidden]') && node.innerText.includes('2D 轨道兼容模式')));
+        .some(node => !node.closest('[hidden]') &&
+          (node.innerText.includes('2D 轨道兼容模式') || node.innerText.includes('3D 与 2D 画布均不可用'))));
+    const fallbackStatus=await page.locator('[data-solar3d-overlay]:not([hidden]) [data-solar3d-status]').innerText();
+    assert.doesNotMatch(fallbackStatus,/3D 与 2D 画布均不可用/,fallbackStatus);
     const portal = await page.locator('[data-solar3d-overlay]').evaluate(node => ({
       parentIsBody: node.parentElement === document.body,
       visible: !node.hidden && node.getBoundingClientRect().width > 0,
