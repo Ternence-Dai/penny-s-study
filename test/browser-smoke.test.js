@@ -201,7 +201,7 @@ test('astronomy routes are grouped under one destination and remain reachable', 
 test('news uses one fixed narrator and solar-system fallback remains interactive', async (t) => {
   const session = await openWorkbench(t);
   if (!session) return;
-  const { context, page } = session;
+  const { context, page, consoleErrors } = session;
   try {
     await page.locator('#tabbar [data-tab="home"]').click();
     await page.waitForSelector('.astronomy-classroom');
@@ -269,6 +269,14 @@ test('news uses one fixed narrator and solar-system fallback remains interactive
     await page.locator('[data-solar3d-overlay]:not([hidden]) [data-solar3d-close]').click();
     assert.equal(await page.locator('[data-solar3d-overlay]:not([hidden])').count(), 0);
     await page.unroute('https://cdn.jsdelivr.net/npm/three@0.187.0/**');
+    // This test deliberately aborts the Three.js CDN request to exercise the
+    // Canvas2D fallback. Remove only that expected browser-level network error;
+    // all application errors and any additional console errors still fail.
+    const expectedBlockedCdnError = consoleErrors.findIndex(message =>
+      message === 'Failed to load resource: net::ERR_FAILED');
+    assert.notEqual(expectedBlockedCdnError, -1,
+      'the fallback test must confirm the Three.js request was actually blocked');
+    consoleErrors.splice(expectedBlockedCdnError, 1);
     assertClean(session);
   } finally {
     await context.close();
