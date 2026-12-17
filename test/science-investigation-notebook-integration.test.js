@@ -31,7 +31,7 @@ test('portfolio JSON and ZIP backup preserve investigation notebook records',()=
   assert.match(platform,/investigationRecords,?[\s\S]{0,120}records:/);
 });
 
-test('PWA loads and precaches notebook assets exactly at shell revision 105',()=>{
+test('PWA loads and precaches notebook assets exactly at shell revision 106',()=>{
   const assets=[
     './assets/css/science-investigation-notebook-v1.css?v=20261217-investigation-notebook-v1',
     './assets/js/science-investigation-notebook-v1.js?v=20261217-investigation-notebook-v1'
@@ -41,7 +41,7 @@ test('PWA loads and precaches notebook assets exactly at shell revision 105',()=
     assert.ok(worker.includes("'"+asset+"'"),'service worker must precache '+asset);
     assert.ok(validator.includes("'"+asset+"'"),'PWA validator must require '+asset);
   }
-  assert.match(worker,/penny-study-shell-v105/);
+  assert.match(worker,/penny-study-shell-v106/);
   assert.match(validator,/cacheVersion >= 105/);
   assert.match(notebook,/PennyScienceInvestigationNotebook/);
 });
