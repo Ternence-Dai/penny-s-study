@@ -1002,7 +1002,7 @@ test('seven science exploration missions verify experiment targets and persist X
     assert.equal(cellDebug.values.mutationEnabled, true, JSON.stringify(cellDebug));
     assert.equal(cellDebug.mutation.kind, '错义突变', JSON.stringify(cellDebug));
     assert.equal(cellDebug.mutation.originalCodon, 'GAA', JSON.stringify(cellDebug));
-    assert.equal(cellDebug.mutation.mutatedCodon, 'GTA', JSON.stringify(cellDebug));
+    assert.equal(cellDebug.mutation.mutatedCodon, 'GUA', JSON.stringify(cellDebug));
     assert.equal(cellDebug.passesQuest, true, JSON.stringify(cellDebug));
     await lab.locator('[data-quest-verify]').click();
     await page.waitForFunction(() =>
