@@ -850,7 +850,7 @@
     const lessonProgress = lesson && LESSON_PROGRESS ? LESSON_PROGRESS.get(topic.id, lesson.sections.length) : null;
     const completedSections = lessonProgress && !lessonProgress.locked ? lessonProgress.completedSections.length : 0;
     const progressLabel = !lesson ? '课程待建设' : !lessonProgress ? '进度不可用' : lessonProgress.locked
-      ? '进度已保护' : completedSections+' / '+lesson.sections.length+' 节';
+      ? '进度已保护' : completedSections+' / '+lesson.sections.length+' 节已学习';
     const progressPercent = lesson && lesson.sections.length ? Math.round(completedSections / lesson.sections.length * 100) : 0;
     const visual = VISUAL_LESSONS && VISUAL_LESSONS.get(topic.id) && typeof VISUAL_LESSONS.render === 'function'
       ? VISUAL_LESSONS.render(topic.id, undefined, {interactive:true}) : '';
