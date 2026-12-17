@@ -22,6 +22,8 @@ const learningEvidenceRuntime = fs.readFileSync('assets/js/science-learning-evid
 const investigationRuntime = fs.readFileSync('assets/js/science-investigation-notebook-v1.js', 'utf8');
 const usgsRuntime = fs.readFileSync('assets/js/science-usgs-water-data-v1.js', 'utf8');
 const timeSeriesRuntime = fs.readFileSync('assets/js/science-time-series-analysis-v1.js', 'utf8');
+const observatoryStyles = fs.readFileSync('assets/css/science-observatory-visual-system-v1.css', 'utf8');
+const observatoryWorkbench = fs.readFileSync('assets/js/science-data-workbench-v1.js', 'utf8');
 const dataWorkbenchRuntime = fs.readFileSync('assets/js/science-data-workbench-v1.js', 'utf8');
 assert.doesNotThrow(() => new vm.Script(investigationRuntime, { filename: 'science-investigation-notebook-v1.js' }),
   'investigation notebook must parse before first lesson open');
@@ -35,8 +37,16 @@ assert.doesNotThrow(() => new vm.Script(timeSeriesRuntime, { filename: 'science-
   'time-series analysis module must parse before data workbench rendering');
 assert.ok(timeSeriesRuntime.includes('PennyScienceTimeSeriesAnalysis') && timeSeriesRuntime.includes('calculateLagCorrelation'),
   'time-series module must expose trend, anomaly, and lag analysis');
+assert.ok(observatoryWorkbench.includes('pdw-observatory-header') && observatoryWorkbench.includes('科学观测舱'),
+  'local data workbench must mount the science observatory command header');
+assert.ok(observatoryStyles.includes('.pdw-observatory-emblem') && observatoryStyles.includes('.pdw-ts-lag-svg') && observatoryStyles.includes('prefers-reduced-motion'),
+  'observatory visual system must include the technical identity, lag visualization and reduced-motion support');
 assert.ok(dataWorkbenchRuntime.includes('PennyScienceTimeSeriesAnalysis.render(content, dataset.headers, rows)'),
   'time-series lab must be mounted inside the existing public-data workbench');
+const timeSeriesScriptPosition = html.indexOf("./assets/js/science-time-series-analysis-v1.js?v=20261217-time-series-lab-v1");
+const dataWorkbenchScriptPosition = html.indexOf("./assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v6");
+assert.ok(timeSeriesScriptPosition >= 0 && dataWorkbenchScriptPosition > timeSeriesScriptPosition,
+  'time-series renderer must load before the data workbench restores saved browser data');
 assert.doesNotThrow(() => new vm.Script(learningEvidenceRuntime, { filename: 'science-learning-evidence-v1.js' }),
   'course learning evidence renderer must parse before first lesson open');
 assert.ok(learningEvidenceRuntime.includes('PennyScienceLearningEvidence') && learningEvidenceRuntime.includes('nextStep'),
@@ -74,6 +84,7 @@ const requiredAssets = [
   './assets/css/science-investigation-notebook-v1.css?v=20261217-investigation-notebook-v1',
   './assets/css/science-research-workbench-v1.css?v=20261217-usgs-regression-v1',
   './assets/css/science-time-series-analysis-v1.css?v=20261217-time-series-lab-v1',
+  './assets/css/science-observatory-visual-system-v1.css?v=20261217-observatory-visual-v1',
   './assets/js/science-dynamic-visual-engine-v1.js?v=20261217-live-models-v1',
   './assets/js/science-workbench-layout-v3.js?v=20261217-workbench-v3',
   './assets/js/question-bank.js',
@@ -179,8 +190,8 @@ for (const icon of manifest.icons) {
 assert.ok(worker.includes("'.png'"),
   'service worker static-asset allowlist must cover PNG icons so precached icons are served cache-first');
 const cacheVersion = Number((worker.match(/const CACHE_NAME = 'penny-study-shell-v(\d+)'/) || [])[1]);
-assert.ok(Number.isInteger(cacheVersion) && cacheVersion >= 107,
-  'offline shell cache revision must advance with the time-series analysis release');
+assert.ok(Number.isInteger(cacheVersion) && cacheVersion >= 108,
+  'offline shell cache revision must advance with the observatory visual system release');
 assert.ok(worker.includes('request.method !== \'GET\''),
   'service worker must not intercept mutations');
 assert.ok(worker.includes('const isStaticAsset') && worker.includes('if (!isStaticAsset) return;'),

@@ -381,7 +381,21 @@
     svg.setAttribute('role', 'img');
     svg.setAttribute('aria-label', model.valueField + ' 时间序列观测、滚动均值和线性趋势');
     svg.setAttribute('class', 'pdw-ts-chart');
-    svgNode(svg, 'title', {}, '时间序列趋势、滚动均值与异常点');
+    svgNode(svg, 'title', {}, '时间序列趋势、滚动均值与候选异常点');
+    svgNode(svg, 'desc', {}, model.valueField + ' 的真实观测值、滚动均值和线性趋势。菱形表示候选异常，原始数值可在数据预览与导出表中核对。');
+    const defs = svgNode(svg, 'defs');
+    const signalGradient = svgNode(defs, 'linearGradient', { id: 'pdw-ts-signal-gradient', x1: '0', y1: '0', x2: '1', y2: '0' });
+    svgNode(signalGradient, 'stop', { offset: '0%', 'stop-color': '#58e3d6' });
+    svgNode(signalGradient, 'stop', { offset: '55%', 'stop-color': '#68b9ff' });
+    svgNode(signalGradient, 'stop', { offset: '100%', 'stop-color': '#a18aff' });
+    const areaGradient = svgNode(defs, 'linearGradient', { id: 'pdw-ts-area-gradient', x1: '0', y1: '0', x2: '0', y2: '1' });
+    svgNode(areaGradient, 'stop', { offset: '0%', 'stop-color': '#62dcca', 'stop-opacity': '.24' });
+    svgNode(areaGradient, 'stop', { offset: '100%', 'stop-color': '#62dcca', 'stop-opacity': '0' });
+    const glow = svgNode(defs, 'filter', { id: 'pdw-ts-signal-glow', x: '-40%', y: '-40%', width: '180%', height: '180%' });
+    svgNode(glow, 'feGaussianBlur', { stdDeviation: '3.2', result: 'blur' });
+    const merge = svgNode(glow, 'feMerge');
+    svgNode(merge, 'feMergeNode', { in: 'blur' });
+    svgNode(merge, 'feMergeNode', { in: 'SourceGraphic' });
     const margin = { left: 76, right: 28, top: 25, bottom: 56 };
     const width = 900 - margin.left - margin.right;
     const height = 370 - margin.top - margin.bottom;
@@ -398,8 +412,8 @@
     for (let tick = 0; tick <= 4; tick += 1) {
       const gx = margin.left + width * tick / 4;
       const gy = margin.top + height * tick / 4;
-      svgNode(svg, 'line', { x1: gx, y1: margin.top, x2: gx, y2: margin.top + height, stroke: '#263f5c', 'stroke-width': 1 });
-      svgNode(svg, 'line', { x1: margin.left, y1: gy, x2: margin.left + width, y2: gy, stroke: '#263f5c', 'stroke-width': 1 });
+      svgNode(svg, 'line', { x1: gx, y1: margin.top, x2: gx, y2: margin.top + height, stroke: 'rgba(119,164,199,.12)', 'stroke-width': 1, 'stroke-dasharray': '2 7' });
+      svgNode(svg, 'line', { x1: margin.left, y1: gy, x2: margin.left + width, y2: gy, stroke: 'rgba(119,164,199,.2)', 'stroke-width': 1, 'stroke-dasharray': '3 7' });
       const date = new Date(first + xSpan * tick / 4).toISOString().slice(0, 10);
       svgNode(svg, 'text', { x: gx, y: margin.top + height + 21, fill: '#8faac1', 'font-size': 11, 'text-anchor': 'middle' }, date);
       svgNode(svg, 'text', { x: margin.left - 10, y: gy + 4, fill: '#8faac1', 'font-size': 11, 'text-anchor': 'end' }, (high - (high - low) * tick / 4).toPrecision(4));
@@ -420,20 +434,43 @@
         drawing = true;
         previousTimestamp = point.timestamp;
       });
-      if (path.trim()) svgNode(svg, 'path', { d: path.trim(), fill: 'none', stroke, 'stroke-width': widthPx, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', ...(dash ? { 'stroke-dasharray': dash } : {}) });
+      if (!path.trim()) return;
+      const attributes = { d: path.trim(), fill: 'none', stroke, 'stroke-width': widthPx, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', class: 'pdw-ts-series pdw-ts-series--' + key, ...(dash ? { 'stroke-dasharray': dash } : {}) };
+      if (key === 'value') svgNode(svg, 'path', { ...attributes, stroke: 'url(#pdw-ts-signal-gradient)', 'stroke-width': 7, opacity: '.24', filter: 'url(#pdw-ts-signal-glow)' });
+      svgNode(svg, 'path', attributes);
     }
-    addSeries('trend', '#f1b86c', 2.2, '7 5');
-    addSeries('rollingMean', '#7bd7cc', 2.5, '');
-    addSeries('value', '#7ca7fb', 1.8, '');
+    // Fill only contiguous observed segments; gaps are never bridged by the area.
+    const segments = [];
+    let segment = [];
+    let previousTime = null;
+    model.points.forEach(point => {
+      const gap = previousTime !== null && model.typicalIntervalMs && point.timestamp - previousTime > model.typicalIntervalMs * 1.05;
+      if (!Number.isFinite(point.value) || gap) {
+        if (segment.length > 1) segments.push(segment);
+        segment = [];
+      }
+      if (Number.isFinite(point.value)) segment.push(point);
+      previousTime = Number.isFinite(point.value) ? point.timestamp : null;
+    });
+    if (segment.length > 1) segments.push(segment);
+    const baselineY = margin.top + height;
+    const areaPath = segments.map(points => {
+      const line = points.map((point, index) => (index ? 'L' : 'M') + x(point.timestamp).toFixed(2) + ',' + y(point.value).toFixed(2)).join(' ');
+      return line + ' L' + x(points[points.length - 1].timestamp).toFixed(2) + ',' + baselineY + ' L' + x(points[0].timestamp).toFixed(2) + ',' + baselineY + ' Z';
+    }).join(' ');
+    if (areaPath) svgNode(svg, 'path', { d: areaPath, fill: 'url(#pdw-ts-area-gradient)', stroke: 'none', class: 'pdw-ts-area' });
+    addSeries('trend', '#ffc47d', 2, '7 6');
+    addSeries('rollingMean', '#70f0d8', 2.5, '');
+    addSeries('value', 'url(#pdw-ts-signal-gradient)', 2.2, '');
     const stride = Math.max(1, Math.ceil(model.points.length / 250));
     model.points.forEach((point, index) => {
       if (index % stride !== 0 && index !== model.points.length - 1 && !point.anomaly) return;
-      const circle = svgNode(svg, 'circle', {
-        cx: x(point.timestamp), cy: y(point.value), r: point.anomaly ? 5.3 : 2.6,
-        fill: point.anomaly ? '#ff727f' : '#7ca7fb',
-        stroke: point.anomaly ? '#ffe0e3' : '#d8e6ff', 'stroke-width': point.anomaly ? 1.4 : 0.55
-      });
-      svgNode(circle, 'title', {}, new Date(point.timestamp).toISOString() + ' · ' + point.value + (point.anomaly ? ' · 候选异常' : ''));
+      const markerX = x(point.timestamp);
+      const markerY = y(point.value);
+      const marker = point.anomaly
+        ? svgNode(svg, 'rect', { x: markerX - 4.4, y: markerY - 4.4, width: 8.8, height: 8.8, transform: 'rotate(45 ' + markerX + ' ' + markerY + ')', fill: '#ffb2a8', stroke: '#fff0ed', 'stroke-width': 1.5, class: 'pdw-ts-anomaly-marker' })
+        : svgNode(svg, 'circle', { cx: markerX, cy: markerY, r: 2.3, fill: '#b8f8ed', stroke: '#e5fffa', 'stroke-width': .6, class: 'pdw-ts-observation-marker' });
+      svgNode(marker, 'title', {}, new Date(point.timestamp).toISOString() + ' · ' + point.value + (point.anomaly ? ' · 候选异常 / 菱形标记' : ''));
     });
     const legend = el('div', 'pdw-ts-legend');
     [['观测值','#7ca7fb'],['滚动均值','#7bd7cc'],['线性趋势','#f1b86c'],['候选异常','#ff727f']].forEach(item => {
@@ -443,8 +480,84 @@
       entry.append(swatch, document.createTextNode(item[0]));
       legend.appendChild(entry);
     });
-    wrap.append(svg, legend);
+    const chartMeta = el('div', 'pdw-ts-chart-meta');
+    chartMeta.append(
+      el('span', 'pdw-ts-chart-meta__tag', 'SIGNAL TRACE / 01'),
+      el('strong', '', model.valueField),
+      el('small', '', model.n + ' observations · ' + model.startTime.slice(0, 10) + ' — ' + model.endTime.slice(0, 10) + ' · UTC')
+    );
+    wrap.append(chartMeta, svg, legend);
     parent.appendChild(wrap);
+  }
+
+  function renderLagProfile(parent, report) {
+    if (!report || !Array.isArray(report.lags) || !report.lags.length) return;
+    const frame = el('div', 'pdw-ts-lag-visual');
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 900 210');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('class', 'pdw-ts-lag-svg');
+    svg.setAttribute('aria-label', '滞后相关系数图：横轴为滞后步数，纵轴为 Pearson r，正相关向上、负相关向下。');
+    svgNode(svg, 'title', {}, '滞后相关系数谱');
+    svgNode(svg, 'desc', {}, report.convention + ' 每根柱代表一个滞后位置，颜色用于突出最强相关，不代表因果。');
+    const margin = { left: 42, right: 22, top: 22, bottom: 43 };
+    const width = 900 - margin.left - margin.right;
+    const zeroY = 102;
+    const amplitude = 66;
+    const count = report.lags.length;
+    const step = width / count;
+    const barWidth = Math.max(5, Math.min(24, step * .58));
+    [-1, -.5, 0, .5, 1].forEach(level => {
+      const y = zeroY - level * amplitude;
+      svgNode(svg, 'line', {
+        x1: margin.left, y1: y, x2: margin.left + width, y2: y,
+        stroke: level === 0 ? 'rgba(164,203,222,.62)' : 'rgba(119,164,199,.18)',
+        'stroke-width': level === 0 ? 1.5 : 1,
+        'stroke-dasharray': level === 0 ? '' : '3 7'
+      });
+      if (level === -1 || level === 0 || level === 1) {
+        svgNode(svg, 'text', { x: margin.left - 10, y: y + 4, fill: '#7996b0', 'font-size': 10, 'text-anchor': 'end' }, level.toFixed(1));
+      }
+    });
+    report.lags.forEach((item, index) => {
+      const center = margin.left + step * (index + .5);
+      if (item.coefficient === null) {
+        svgNode(svg, 'line', { x1: center, y1: zeroY - 3, x2: center, y2: zeroY + 3, stroke: 'rgba(139,166,190,.3)', 'stroke-width': 2, 'stroke-linecap': 'round' });
+      } else {
+        const height = Math.max(2, Math.abs(item.coefficient) * amplitude);
+        const isBest = report.bestLag && item.lag === report.bestLag.lag;
+        const positive = item.coefficient >= 0;
+        const fill = isBest ? '#ffc47d' : positive ? '#62e8d4' : '#a895ff';
+        const rect = svgNode(svg, 'rect', {
+          x: center - barWidth / 2,
+          y: positive ? zeroY - height : zeroY,
+          width: barWidth,
+          height,
+          rx: Math.min(4, barWidth / 3),
+          fill,
+          opacity: isBest ? 1 : .78,
+          class: isBest ? 'pdw-ts-lag-bar is-best' : 'pdw-ts-lag-bar'
+        });
+        svgNode(rect, 'title', {}, '滞后 ' + item.lag + ' · r=' + item.coefficient.toFixed(4) + ' · n=' + item.count);
+      }
+      const label = item.lag === 0 || item.lag % 3 === 0;
+      if (label) {
+        const text = item.lag > 0 ? '+' + item.lag : String(item.lag);
+        svgNode(svg, 'text', { x: center, y: 190, fill: report.bestLag && item.lag === report.bestLag.lag ? '#ffd49f' : '#8da8bf', 'font-size': 10, 'text-anchor': 'middle' }, text);
+      }
+    });
+    svgNode(svg, 'text', { x: margin.left, y: 13, fill: '#91aec6', 'font-size': 10 }, 'PEARSON r');
+    svgNode(svg, 'text', { x: margin.left + width, y: 205, fill: '#91aec6', 'font-size': 10, 'text-anchor': 'end' }, 'LAG STEPS →');
+    const legend = el('div', 'pdw-ts-legend pdw-ts-lag-legend');
+    [['正相关','#62e8d4'],['负相关','#a895ff'],['最强相关','#ffc47d']].forEach(item => {
+      const entry = el('span', '');
+      const swatch = el('i', '');
+      swatch.style.background = item[1];
+      entry.append(swatch, document.createTextNode(item[0]));
+      legend.appendChild(entry);
+    });
+    frame.append(svg, legend);
+    parent.appendChild(frame);
   }
 
   function renderLag(parent, headers, rows, timeField) {
@@ -483,6 +596,7 @@
       metric('变量关系', selection.xField === selection.yField ? '自相关' : '交叉相关', '不代表因果关系')
     );
     parent.appendChild(summary);
+    renderLagProfile(parent, report);
     const table = el('table', 'pdw-table pdw-ts-lag-table');
     const head = el('tr');
     ['滞后步数 k','时间偏移','配对数 n','Pearson r'].forEach(label => head.appendChild(el('th', '', label)));
@@ -505,7 +619,13 @@
     if (existingPanel) existingPanel.remove();
     const panel = el('section', 'pdw-panel pdw-ts-panel');
     panel.dataset.pdwTsPanel = 'true';
-    panel.append(el('div', 'pdw-ts-heading', '时间序列实验台'), el('p', 'pdw-panel-note', '把传感器、环境监测、设备测试或实验数据放进时间轴。趋势、滚动异常与滞后关系均在本机计算；不更改原始记录、不自动补值。'));
+    const panelHeader = el('div', 'pdw-ts-headline');
+    const panelTitle = el('div', 'pdw-ts-title');
+    panelTitle.append(el('span', 'pdw-ts-overline', 'TEMPORAL SIGNAL / ANALYSIS 01'), el('h4', '', '时间序列分析'));
+    const panelState = el('div', 'pdw-ts-state');
+    panelState.append(el('span', 'pdw-ts-state__dot', ''), el('span', '', 'LOCAL COMPUTE'), el('span', 'pdw-ts-state__utc', 'UTC'));
+    panelHeader.append(panelTitle, panelState);
+    panel.append(panelHeader, el('p', 'pdw-ts-intro', '趋势、异常与变量时序关系。全部计算在本机完成，原始记录保持不变。'));
     const timeFields = detectTimeFields(headers, rows);
     const numericFields = headers.filter((name, index) => rows.filter(row => Number.isFinite(parseNumeric(row[index])) && String(row[index] == null ? '' : row[index]).trim() !== '').length >= 6 && !/(^|\b)(id|key|code|cid|run\s*id|record\s*id)(\b|$)/i.test(name));
     if (!timeFields.length || !numericFields.length) {
@@ -567,7 +687,7 @@
     }
     panel.appendChild(anomalyPanel);
     const lagPanel = el('div', 'pdw-ts-lag');
-    lagPanel.append(el('h5', '', '滞后相关 / 自相关'), el('p', 'pdw-ts-note', '探索一个变量的历史值与另一个变量未来值之间的线性相关；若选择同一变量，则计算自相关。'));
+    lagPanel.append(el('h5', '', '滞后相关 / 自相关'), el('p', 'pdw-ts-note', '观察变量之间的时间偏移结构；选择同一字段可计算自相关。'));
     renderLag(lagPanel, headers, rows, selection.timeField);
     panel.appendChild(lagPanel);
     const actions = el('div', 'pdw-cleaning-row');
