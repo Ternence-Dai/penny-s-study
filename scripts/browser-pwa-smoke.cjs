@@ -158,8 +158,14 @@ const fs = require('node:fs');
     await page.waitForFunction(() => {
       const status = Array.from(document.querySelectorAll('[data-solar3d-status]'))
         .find(node => !node.closest('[hidden]'))?.innerText || '';
-      return status.includes('3D 场景已就绪') || status.includes('2D 轨道兼容模式');
+      return status.includes('3D 场景已就绪') ||
+        status.includes('2D 轨道兼容模式') ||
+        status.includes('3D 与 2D 画布均不可用');
     }, null, { timeout: 20000 });
+    const sceneStatus = await page.locator('[data-solar3d-overlay]:not([hidden]) [data-solar3d-status]').innerText();
+    if (sceneStatus.includes('3D 与 2D 画布均不可用')) {
+      throw new Error('Solar system renderer initialization failed: ' + sceneStatus);
+    }
     const solarLab = await page.evaluate(() => ({
       planets: document.querySelectorAll('[data-solar3d-planet]').length,
       selected: document.querySelector('[data-solar3d-selected-name]')?.textContent,
