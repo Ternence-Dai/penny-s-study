@@ -66,6 +66,7 @@
     ensureSidebarLinks();
     const scienceActive = !!view.querySelector('.science-knowledge-platform');
     nav.classList.toggle('science-nav-active', scienceActive);
+    document.body.classList.toggle('science-workbench-active', scienceActive);
     const links = nav.querySelector('.studio-sidebar-links');
     if (links) links.setAttribute('aria-hidden', String(!scienceActive));
   }
