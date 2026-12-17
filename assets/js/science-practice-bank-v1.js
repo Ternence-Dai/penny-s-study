@@ -4,7 +4,7 @@
  */
 (function (root) {
   'use strict';
-  const BANK_VERSION = '2.0.0';
+  const BANK_VERSION = '2.1.0';
   const SUPPLEMENTAL_QUESTIONS = {
   "functions": [
     {
@@ -1238,9 +1238,57 @@
       "explanation": "大质量恒星的核心温度和压力更高，核反应速率通常更大，尽管燃料更多，消耗速率增长更快。"
     }
   ]
+  "calculus": [
+    {questionId:"calculus-core-02",level:"understand",prompt:"函数在某点的导数在几何上表示什么？",options:[["a","曲线与 x 轴围成的面积"],["b","该点切线的斜率"],["c","函数在所有区间的平均值"],["d","曲线的最大高度"]],answerId:"b",explanation:"导数是差商极限，几何意义为曲线在该点处切线的斜率。"},
+    {questionId:"calculus-core-03",level:"apply",prompt:"位置模型 s(t)=t²+2t（m），t 以秒计。t=2 s 时的瞬时速度是多少？",options:[["a","2 m/s"],["b","4 m/s"],["c","6 m/s"],["d","8 m/s"]],answerId:"c",explanation:"v(t)=s′(t)=2t+2，代入 t=2 得 6 m/s。"},
+    {questionId:"calculus-core-04",level:"analyze",prompt:"用相邻测量点估算导数时，时间间隔缩得很小，估算结果反而波动增大。最合理的解释是什么？",options:[["a","导数一定不存在"],["b","小间隔会放大测量噪声的影响"],["c","切线斜率与单位无关"],["d","函数必须是常数"]],answerId:"b",explanation:"有限差分会把测量误差除以较小间隔，导致噪声放大；需考虑采样与滤波。"}
+  ],
+  "circuits": [
+    {questionId:"circuits-core-02",level:"understand",prompt:"在理想串联电阻回路中，各电阻的哪一个量相同？",options:[["a","电流"],["b","电压降"],["c","电阻值"],["d","耗散功率"]],answerId:"a",explanation:"串联支路只有一条电流路径，因此同一电流流过各元件。"},
+    {questionId:"circuits-core-03",level:"apply",prompt:"12 V 理想电源连接 3 Ω 电阻，电流为多少？",options:[["a","0.25 A"],["b","3 A"],["c","4 A"],["d","36 A"]],answerId:"c",explanation:"由 I=V/R=12/3=4 A。"},
+    {questionId:"circuits-core-04",level:"analyze",prompt:"测量一个负载电压时，电压表应如何接入，才能尽量不改变支路电流？",options:[["a","与负载串联，且内阻很小"],["b","与负载并联，且输入电阻很高"],["c","短接电源两端"],["d","串联接在地线上"]],answerId:"b",explanation:"电压表并联测量，输入电阻应足够高以减小对被测回路的负载效应。"}
+  ],
+  "kinetics": [
+    {questionId:"kinetics-core-02",level:"understand",prompt:"反应物浓度随时间下降时，消耗速率通常怎样定义为正值？",options:[["a","Δ[A]/Δt"],["b","−Δ[A]/Δt"],["c","Δt/Δ[A]"],["d","[A]×t"]],answerId:"b",explanation:"反应物浓度下降导致斜率为负，消耗速率前取负号报告为正值。"},
+    {questionId:"kinetics-core-03",level:"apply",prompt:"反应物浓度在 2 min 内从 0.50 mol/L 降到 0.30 mol/L，平均消耗速率是多少？",options:[["a","0.10 mol·L⁻¹·min⁻¹"],["b","0.20 mol·L⁻¹·min⁻¹"],["c","0.40 mol·L⁻¹·min⁻¹"],["d","0.80 mol·L⁻¹·min⁻¹"]],answerId:"a",explanation:"−Δ[A]/Δt=−(0.30−0.50)/2=0.10 mol·L⁻¹·min⁻¹。"},
+    {questionId:"kinetics-core-04",level:"analyze",prompt:"研究者提高温度后观察到反应速率增加。要判断温度的影响，哪项设计最重要？",options:[["a","同时改变温度、浓度和搅拌速度"],["b","保持其他主要条件一致并重复测量"],["c","只记录最终产物颜色"],["d","删除偏离预期的测量点"]],answerId:"b",explanation:"控制其他变量并重复实验，才能减少混杂因素并评估测量波动。"}
+  ],
+  "evolution": [
+    {questionId:"evolution-core-02",level:"understand",prompt:"生物学演化主要描述哪个层面的遗传变化？",options:[["a","单一个体一生中的学习变化"],["b","种群在世代间的遗传组成变化"],["c","个体主动改变基因以适应环境"],["d","所有个体必然变得更复杂"]],answerId:"b",explanation:"演化是种群遗传特征在世代间变化，不是个体有目的地改变基因。"},
+    {questionId:"evolution-core-03",level:"apply",prompt:"某等位基因频率从 0.25 增至 0.31，频率增加了多少个百分点？",options:[["a","0.06 个百分点"],["b","6 个百分点"],["c","31 个百分点"],["d","56 个百分点"]],answerId:"b",explanation:"频率变化为 0.31−0.25=0.06，即 6 个百分点。"},
+    {questionId:"evolution-core-04",level:"analyze",prompt:"一个很小的种群在没有明显环境差异的情况下，等位基因频率连续数代大幅波动。哪种机制应优先考虑？",options:[["a","遗传漂变"],["b","所有个体都发生定向突变"],["c","自然选择必然是唯一原因"],["d","基因频率不可能随机变化"]],answerId:"a",explanation:"有限种群中的随机抽样效应可能引起显著遗传漂变；仍需结合迁移和选择等机制分析。"}
+  ],
+  "data-structures": [
+    {questionId:"data-structures-core-02",level:"understand",prompt:"队列（queue）的典型操作遵循哪种顺序？",options:[["a","后进先出"],["b","先进先出"],["c","随机访问"],["d","按键排序"]],answerId:"b",explanation:"队列按进入顺序处理元素，典型行为是先进先出。"},
+    {questionId:"data-structures-core-03",level:"apply",prompt:"若需要频繁按整数索引读取第 i 个元素，哪种结构通常更合适？",options:[["a","数组"],["b","单链表"],["c","栈"],["d","优先队列"]],answerId:"a",explanation:"数组支持按索引常数时间访问；链表通常需要从头遍历。"},
+    {questionId:"data-structures-core-04",level:"analyze",prompt:"一个系统需要按优先级快速取出当前最大任务，且不要求对全部任务有序遍历。哪种结构通常更合适？",options:[["a","普通栈"],["b","队列"],["c","最大堆"],["d","无序链表并每次全量排序"]],answerId:"c",explanation:"最大堆可在较低维护成本下快速读取并移除最大优先级元素；具体仍需比较更新频率与实现约束。"}
+  ],
+  "hydrology": [
+    {questionId:"hydrology-core-02",level:"understand",prompt:"水文循环中的“通量”最接近哪种含义？",options:[["a","某储库中静止不变的水量"],["b","水在储库之间迁移的速率"],["c","流域边界的地名"],["d","水的化学元素组成"]],answerId:"b",explanation:"通量描述单位时间内跨越边界或在储库间转移的水量。"},
+    {questionId:"hydrology-core-03",level:"apply",prompt:"简化年水量平衡中，降水 800 mm、蒸散 500 mm、储量增加 50 mm，估算径流深是多少？",options:[["a","250 mm"],["b","300 mm"],["c","350 mm"],["d","450 mm"]],answerId:"a",explanation:"Q=P−ET−ΔS=800−500−50=250 mm。"},
+    {questionId:"hydrology-core-04",level:"analyze",prompt:"比较两个流域的径流深之前，哪项最重要？",options:[["a","确保流量、水深、面积与时间尺度定义一致"],["b","把缺测值全部设为零"],["c","忽略流域边界差异"],["d","只比较单日最大值"]],answerId:"a",explanation:"水文比较需要统一边界、单位、时间范围和缺测处理方式。"}
+  ],
+  "fuelcell": [
+    {questionId:"fuelcell-core-02",level:"understand",prompt:"在 PEM 燃料电池中，质子主要通过哪一部分到达阴极？",options:[["a","外部负载导线"],["b","质子交换膜"],["c","双极板的电子回路"],["d","空气压缩机"]],answerId:"b",explanation:"质子交换膜传导质子并隔离电子，电子经外部电路输出。"},
+    {questionId:"fuelcell-core-03",level:"apply",prompt:"一个电堆工作点电压 60 V、电流 20 A，直流输出功率是多少？",options:[["a","3 W"],["b","80 W"],["c","1200 W"],["d","3000 W"]],answerId:"c",explanation:"P=VI=60×20=1200 W，即 1.2 kW。"},
+    {questionId:"fuelcell-core-04",level:"analyze",prompt:"极化曲线高电流密度区域电压快速下降，最可能需要重点检查哪类因素？",options:[["a","传质受限与反应物供给"],["b","显示器亮度"],["c","电堆外壳颜色"],["d","数据文件名"]],answerId:"a",explanation:"高电流区常更容易受气体传输、液态水管理和局部反应物浓度影响；需结合压差、流量和水热数据验证。"}
+  ],
+  "exoplanets": [
+    {questionId:"exoplanets-core-02",level:"understand",prompt:"凌日法最直接观测到的信号是什么？",options:[["a","恒星亮度随时间的微弱下降"],["b","行星表面照片"],["c","行星内部温度"],["d","恒星化学组成的直接变化"]],answerId:"a",explanation:"行星经过恒星前方会遮挡部分星光，形成周期性亮度下降。"},
+    {questionId:"exoplanets-core-03",level:"apply",prompt:"若理想化凌日深度 δ=0.01，按 δ≈(Rₚ/R★)² 估算半径比约为多少？",options:[["a","0.001"],["b","0.01"],["c","0.1"],["d","1.0"]],answerId:"c",explanation:"Rₚ/R★≈√0.01=0.1；真实分析需纳入轨道几何与恒星活动等因素。"},
+    {questionId:"exoplanets-core-04",level:"analyze",prompt:"目录中一个行星参数字段为空值（null），最严谨的处理方式是什么？",options:[["a","将其改为零"],["b","用同类行星平均值直接替代"],["c","保留缺失状态并检查该字段的发布和测量说明"],["d","删除整个数据库来源"]],answerId:"c",explanation:"空值可能表示未发布、未测量或不适用，不能直接解释为零；应查字段定义和来源文献。"}
+  ]
 };
   const LEVELS = new Set(['recall','understand','apply','analyze']);
   const items = [
+    {topicId:'calculus',questionId:'calculus-core-01',prompt:'导数 f′(a) 在函数图像上表示什么？',options:[['a','函数在全定义域的平均值'],['b','函数在 a 点处切线的斜率'],['c','函数图像与 x 轴围成的面积'],['d','函数在 a 点的纵坐标']],answerId:'b',explanation:'导数在该点存在时，表示函数在该点的瞬时变化率，其几何意义是切线斜率。'},
+    {topicId:'circuits',questionId:'circuits-core-01',prompt:'理想电阻两端电压为 10 V，电阻为 5 Ω，电流是多少？',options:[['a','0.5 A'],['b','2 A'],['c','5 A'],['d','50 A']],answerId:'b',explanation:'由欧姆定律 I=V/R=10/5=2 A。'},
+    {topicId:'kinetics',questionId:'kinetics-core-01',prompt:'化学反应速率通常表示什么？',options:[['a','反应物或产物数量随时间的变化率'],['b','反应容器的颜色'],['c','反应物的总质量必然增加'],['d','反应完成后的最终温度']],answerId:'a',explanation:'反应速率通过反应物消耗或产物生成随时间的变化来定义。'},
+    {topicId:'evolution',questionId:'evolution-core-01',prompt:'自然选择要产生可遗传的演化响应，最关键的前提是什么？',options:[['a','种群中存在可遗传变异且繁殖成功率有差异'],['b','所有个体都想改变自身基因'],['c','环境永远不变化'],['d','每个个体都必须存活到老年']],answerId:'a',explanation:'自然选择依赖可遗传变异与繁殖成功差异，使相关遗传变异在后代中的比例发生变化。'},
+    {topicId:'data-structures',questionId:'data-structures-core-01',prompt:'栈（stack）的典型操作顺序是什么？',options:[['a','先进先出'],['b','后进先出'],['c','随机排序'],['d','按数值自动排序']],answerId:'b',explanation:'栈遵循后进先出，最近压入的元素最先弹出。'},
+    {topicId:'hydrology',questionId:'hydrology-core-01',prompt:'在简化流域水量平衡中，降水量通常需要分配到哪些主要项？',options:[['a','蒸散、径流和储量变化'],['b','只分配到河流长度'],['c','只分配到空气温度'],['d','只能变成地下水']],answerId:'a',explanation:'在明确边界和时间尺度后，简化水量平衡可写为 P=ET+Q+ΔS。'},
+    {topicId:'fuelcell',questionId:'fuelcell-core-01',prompt:'PEM 燃料电池放电时，电子从阳极到阴极主要经过哪里？',options:[['a','质子交换膜'],['b','外部电路和负载'],['c','冷却液通道'],['d','空气入口管道']],answerId:'b',explanation:'质子通过质子交换膜迁移，电子则经外部电路输出电能后到达阴极。'},
+    {topicId:'exoplanets',questionId:'exoplanets-core-01',prompt:'视向速度法主要通过什么信号探测行星对恒星的引力作用？',options:[['a','恒星光谱线的周期性多普勒位移'],['b','行星地表颜色'],['c','太阳风速度'],['d','恒星表面照片中的行星阴影']],answerId:'a',explanation:'行星使恒星围绕共同质心运动，观测到的视向速度变化会反映在光谱多普勒位移中。'},
     {topicId:'functions',questionId:'functions-core-01',prompt:'线性函数 y = 3x + 2 中，x 增加 1 个单位时，y 如何变化？',options:[['a','增加 1'],['b','增加 2'],['c','增加 3'],['d','增加 5']],answerId:'c',explanation:'斜率为 3，表示 x 每增加 1，y 增加 3。常数项 2 决定截距，不改变单位变化率。'},
     {topicId:'statistics',questionId:'statistics-core-01',prompt:'要估计某城市成年居民的平均通勤时间，哪种抽样方式更有助于减少选择偏差？',options:[['a','只调查地铁站出口的乘客'],['b','从完整居民抽样框中随机抽取成年居民'],['c','只调查同一家公司员工'],['d','只调查主动填写网络问卷的人']],answerId:'b',explanation:'从目标总体的抽样框中随机抽样，更有机会覆盖不同通勤方式的人群。仍需报告覆盖不足、无应答和样本量等限制。'},
     {topicId:'mechanics',questionId:'mechanics-core-01',prompt:'在合力保持不变且非零的理想条件下，物体质量变为原来的 2 倍，其加速度如何变化？',options:[['a','变为 2 倍'],['b','变为 4 倍'],['c','保持不变'],['d','变为一半']],answerId:'d',explanation:'由牛顿第二定律 a = F/m，在合力不变时，加速度与质量成反比。'},
