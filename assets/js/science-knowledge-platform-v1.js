@@ -1311,7 +1311,7 @@
   async function exportLearningPortfolio() {
     const records = readLearningArtifacts();
     const recallResponses = window.PennyScienceRecallPractice
-      ? window.PennyScienceRecallPractice.read() : [];
+      ? window.PennyScienceRecallPractice.readStrict() : [];
     if (!records.length && !recallResponses.length) return false;
     const topicIndex = new Map(allTopics().map(topic=>[topic.id,topic]));
     const attachmentManifest = await evidenceFileManifest(records.map(record=>record.topicId));
