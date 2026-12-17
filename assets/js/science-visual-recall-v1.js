@@ -139,7 +139,7 @@
     return panel;
   }
   w.PennyScienceRecallPractice=Object.freeze({
-    version:'2.1.0',key:KEY,qualityValues:QUALITY,ratingForQuality,summarizeRatings,
+    version:'2.2.0',key:KEY,qualityValues:QUALITY,ratingForQuality,summarizeRatings,
     normalizeRecord,read,readStrict,summarize,save,mount
   });
 })(window);
