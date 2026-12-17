@@ -959,8 +959,7 @@ const fs = require('node:fs');
         list: [question], index: 0, userAnswers: [null], evaluated: [false],
         correct: 0, wrong: 0, showAnswer: true, submitting: false
       };
-      window.state.page = 'practice';
-      window.render();
+      window.go('practice');
     });
     await page.waitForSelector('#view .w5-question-evidence');
     const evidenceDisclosure = await page.locator('#view .w5-question-evidence').innerText();
@@ -1355,15 +1354,23 @@ const fs = require('node:fs');
 
     await context.setOffline(true);
     await page.goto('http://127.0.0.1:4173/', { waitUntil: 'domcontentloaded', timeout: 20000 });
-    await page.waitForFunction(() => document.querySelector('#tabbar [data-tab="learn"]'));
+    await page.waitForFunction(() =>
+      window.PennyUnifiedWorkspace && window.PennyScienceHub && window.PennyScienceHub.isActive());
     const offlineRoot = await page.evaluate(() => ({
       title: document.title,
-      heading: document.querySelector('.classroom-hero h2')?.textContent.trim(),
+      heading: document.querySelector('.science-studio-v1 .skp-hero h2')?.textContent.trim(),
+      primaryDestinations: document.querySelectorAll(
+        '#tabbar > button, #tabbar > .unified-astronomy-group > .unified-astronomy-heading > button'
+      ).length,
       preserved: localStorage.getItem('penny-offline-acceptance')
     }));
-    if (!offlineRoot.heading || offlineRoot.preserved !== 'preserved') {
-      throw new Error('Offline root launch or local progress preservation failed: ' + JSON.stringify(offlineRoot));
+    if (!offlineRoot.heading || offlineRoot.primaryDestinations !== 3 ||
+        offlineRoot.preserved !== 'preserved') {
+      throw new Error('Offline science root launch or local progress preservation failed: ' + JSON.stringify(offlineRoot));
     }
+    // The offline evidence panel belongs to the Astronomy Focus route group.
+    await page.locator('#tabbar [data-tab="home"]').click();
+    await page.waitForSelector('#view .astronomy-classroom');
     const refilledAssetOffline = await page.evaluate(async () => {
       const response = await fetch('./assets/js/question-grading.js');
       return { ok: response.ok, status: response.status };
@@ -1409,17 +1416,21 @@ const fs = require('node:fs');
 
     const deepUrl = 'http://127.0.0.1:4173/learning/astronomy/contest?source=offline-smoke';
     await page.goto(deepUrl, { waitUntil: 'domcontentloaded', timeout: 20000 });
-    await page.waitForFunction(() => document.querySelector('#tabbar [data-tab="learn"]'));
+    await page.waitForFunction(() =>
+      window.PennyUnifiedWorkspace && window.PennyScienceHub && window.PennyScienceHub.isActive());
     await page.reload({ waitUntil: 'domcontentloaded', timeout: 20000 });
+    await page.waitForFunction(() =>
+      window.PennyUnifiedWorkspace && window.PennyScienceHub && window.PennyScienceHub.isActive());
     const deepRecovery = await page.evaluate(() => ({
       url: location.pathname + location.search,
       title: document.title,
-      appVisible: !!document.querySelector('.classroom-hero h2'),
-      learnTabVisible: !!document.querySelector('#tabbar [data-tab="learn"]'),
+      appVisible: !!document.querySelector('.science-studio-v1 .skp-hero h2'),
+      astronomyFocusVisible: !!document.querySelector('#tabbar [data-tab="home"]'),
+      learnTabVisible: !!document.querySelector('#tabbar [data-unified-astronomy-route="learn"]'),
       preserved: localStorage.getItem('penny-offline-acceptance')
     }));
-    if (!deepRecovery.appVisible || !deepRecovery.learnTabVisible ||
-        deepRecovery.preserved !== 'preserved' ||
+    if (!deepRecovery.appVisible || !deepRecovery.astronomyFocusVisible ||
+        !deepRecovery.learnTabVisible || deepRecovery.preserved !== 'preserved' ||
         !deepRecovery.url.includes('/learning/astronomy/contest')) {
       throw new Error('Offline deep-link recovery failed: ' + JSON.stringify(deepRecovery));
     }
