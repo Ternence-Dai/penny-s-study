@@ -33,5 +33,5 @@ test('PWA page references and service worker precaches the evidence and investig
     assert.ok(validator.includes("'"+asset+"'"),'offline validator must require '+asset);
   }
   assert.match(worker,/penny-study-shell-v106/);
-  assert.match(validator,/cacheVersion >= 105/);
+  assert.match(validator,/cacheVersion >= 106/);
 });
