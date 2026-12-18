@@ -1950,7 +1950,8 @@ const fs = require('node:fs');
     if(inquiryDesktopGeometry.width<700||inquiryDesktopGeometry.scrollWidth>inquiryDesktopGeometry.clientWidth+2||inquiryDesktopGeometry.columns!==2){
       throw new Error('Inquiry studio desktop layout did not use the paired control/visual workbench: '+JSON.stringify(inquiryDesktopGeometry));
     }
-    await inquiryLab.screenshot({path:'artifacts/penny-inquiry-studio-energy-desktop.png'});
+    await inquiryLab.evaluate(node=>node.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'}));
+    await page.screenshot({path:'artifacts/penny-inquiry-studio-energy-desktop.png',fullPage:false});
     await page.setViewportSize({width:390,height:844});
     const inquiryMobile=await inquiryLab.evaluate(node=>{
       const r=node.getBoundingClientRect();
@@ -1964,7 +1965,8 @@ const fs = require('node:fs');
     if(inquiryMobile.width>391||inquiryMobile.scrollWidth>inquiryMobile.clientWidth+2||inquiryMobile.columns!==1){
       throw new Error('Inquiry studio must reflow into a single-column mobile experiment: '+JSON.stringify(inquiryMobile));
     }
-    await inquiryLab.screenshot({path:'artifacts/penny-inquiry-studio-energy-mobile.png'});
+    await inquiryLab.evaluate(node=>node.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'}));
+    await page.screenshot({path:'artifacts/penny-inquiry-studio-energy-mobile.png',fullPage:false});
     await page.locator('.skp-modal .skp-modal-close').click();
 
     // Evict one precached asset and force the network-to-cache path.
