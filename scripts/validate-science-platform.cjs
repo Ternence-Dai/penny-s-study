@@ -20,6 +20,8 @@ const artifactSource = fs.readFileSync('assets/js/science-learning-artifacts-v1.
 const attachmentSource = fs.readFileSync('assets/js/science-evidence-files-v1.js','utf8');
 const zipSource = fs.readFileSync('assets/js/science-zip-archive-v1.js','utf8');
 const motionLabSource = fs.readFileSync('assets/js/science-motion-lab-v1.js','utf8');
+const calculusTangentSource = fs.readFileSync('assets/js/science-calculus-tangent-lab-v1.js','utf8');
+const calculusTangentCss = fs.readFileSync('assets/css/science-calculus-tangent-lab-v1.css','utf8');
 const statisticsSamplingSource = fs.readFileSync('assets/js/science-statistics-sampling-lab-v1.js','utf8');
 const statisticsSamplingCss = fs.readFileSync('assets/css/science-statistics-sampling-lab-v1.css','utf8');
 const stoichiometryLabSource = fs.readFileSync('assets/js/science-stoichiometry-lab-v1.js','utf8');
@@ -277,6 +279,25 @@ assert.equal(motionLab.version,'1.0.0','motion lab module version must be explic
 const motionResult = motionLab.analyze([{time:0,position:0},{time:1,position:1.5},{time:2,position:6},{time:3,position:13.5}]);
 assert.ok(Math.abs(motionResult.acceleration-3)<1e-9,'motion lab must recover a known constant acceleration');
 assert.ok(motionLab.render().includes('data-motion-lab'),'mechanics lesson must expose the live local data-entry interface');
+
+assert.doesNotThrow(()=>new vm.Script(calculusTangentSource,{filename:'science-calculus-tangent-lab-v1.js'}),'calculus tangent lab must parse');
+const calculusSandbox={window:{}};
+vm.runInNewContext(calculusTangentSource,calculusSandbox,{filename:'science-calculus-tangent-lab-v1.js'});
+const calculusLab=calculusSandbox.window.PennyScienceCalculusLab;
+assert.equal(calculusLab.version,'1.0.0','calculus lab version must be explicit');
+const calculusDefault=calculusLab.compute({a:.8,b:.4,c:0,x0:.5,h:1});
+assert.ok(Math.abs(calculusDefault.derivative-1.2)<1e-10,'analytic derivative must be 2ax+b');
+assert.ok(Math.abs(calculusDefault.secant-2)<1e-10,'forward secant slope must follow the difference quotient');
+assert.ok(Math.abs(calculusDefault.signedError-.8)<1e-10,'quadratic forward-difference error must equal a*h');
+const calculusSmallStep=calculusLab.compute({a:.8,b:.4,c:0,x0:.5,h:.1});
+assert.ok(Math.abs(calculusSmallStep.secant-1.28)<1e-10,'smaller h must approach the tangent slope');
+assert.ok(calculusSmallStep.absoluteError<calculusDefault.absoluteError/9,'reducing h by ten must reduce this quadratic difference error by ten');
+const calculusLinear=calculusLab.compute({a:0,b:-2,c:4,x0:1.2,h:.7});
+assert.ok(Math.abs(calculusLinear.secant-calculusLinear.derivative)<1e-10,'linear functions have equal secant and tangent slopes');
+assert.ok(calculusLab.render().includes('data-calculus-lab'),'calculus course must expose the live secant-to-tangent experiment');
+assert.ok(calculusTangentCss.includes('.pcl-chart') && calculusTangentCss.includes('@media(max-width:760px)'),'calculus lab must include chart and mobile styles');
+assert.ok(js.includes('CALCULUS_LAB.render()') && js.includes('CALCULUS_LAB.mount(modal)'),'calculus lab must mount in its actual lesson');
+
 
 assert.doesNotThrow(()=>new vm.Script(statisticsSamplingSource,{filename:'science-statistics-sampling-lab-v1.js'}),'statistics sampling lab must parse');
 const samplingSandbox={window:{}};
