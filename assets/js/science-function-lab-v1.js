@@ -145,5 +145,5 @@
     return true;
   }
 
-  window.PennyScienceFunctionLab = Object.freeze({ version: '1.0.0', render, mount });
+  window.PennyScienceFunctionLab = Object.freeze({ version: '1.0.0', render, mount, evaluate: valueAt });
 })();
