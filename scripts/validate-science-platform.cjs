@@ -238,8 +238,8 @@ assert.ok(js.includes('openDataHostPolicy(result.source)'),'live API and documen
 assert.ok(js.includes('https://techdocs.gbif.org/en/openapi/v1/occurrence') && js.includes('https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest'),'failed live queries must expose official source documentation');
 assert.ok(js.includes('浏览器跨源限制或数据源限流'),'failed live queries must explain browser/network/rate-limit failure modes');
 assert.ok(js.includes('maxAgeMs=6*60*60*1000'),'research searches must be cached for six hours');
-assert.ok(js.includes("const title=document.createElement('h4');title.textContent=item.title||'未提供标题';") && js.includes("meta.textContent=[item.publication_year") && js.includes("card.append(title,meta,link)"),'untrusted research metadata must be inserted as text nodes');
-assert.ok(js.includes("parsedUrl.protocol==='https:'"),'external research result links must reject non-HTTPS protocols');
+assert.ok(js.includes("title.textContent=item.title||'未提供标题'") && js.includes("meta.textContent=[") && js.includes("card.append(sourceLine,title,meta,link)"),'untrusted research metadata must be inserted as text nodes');
+assert.ok(researchFederationSource.includes("url.protocol==='https:'"),'external research result links must reject non-HTTPS protocols');
 assert.ok(js.includes('localStorage.setItem(STORE_KEY'),'learning progress must persist locally');
 assert.ok(js.includes('validIds.has(id)'),'local mastery records must reject unknown topic identifiers');
 assert.ok(js.includes('data-skp-complete'),'learner can record topic completion');
