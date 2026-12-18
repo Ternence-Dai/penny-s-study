@@ -29,6 +29,7 @@ test('chart labels log-scaled axes and includes only supplied observations',()=>
  const svg=a.chartMarkup(rows,[]);
  assert.match(svg,/对数尺度/);assert.match(svg,/Kepler-22 b/);assert.match(svg,/TRAPPIST-1 e/);
  assert.doesNotMatch(svg,/synthetic|sample data/i);
+ assert.match(source,/同一行星的不同字段可能来自不同文献/);
 });
 test('lesson integration mounts the explorer and offline shell includes its assets',()=>{
  const html=fs.readFileSync('index.html','utf8'),platform=fs.readFileSync('assets/js/science-knowledge-platform-v1.js','utf8'),worker=fs.readFileSync('service-worker.js','utf8');
