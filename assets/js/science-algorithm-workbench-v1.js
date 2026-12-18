@@ -105,8 +105,8 @@
   function complexityRows(){
     return SIZES.map(size=>Object.assign({size},worstCaseCounts(size)));
   }
-  function calculate(input){
-    const values=input&&typeof input==='object'?input:{};
+  function calculate(input,externalValues){
+    const values=input==='algorithms'?(externalValues&&typeof externalValues==='object'?externalValues:{}):(input&&typeof input==='object'?input:{});
     const mode=Math.round(clamp(number(values.mode,1),0,2));
     const size=normalizedSize(values.size);
     const target=Math.round(clamp(number(values.target,Math.min(17,size)),0,size+1));
@@ -150,7 +150,7 @@
     }
     return Object.freeze({
       mode,size,target,initialValues:initial,values:visibleValues,trace,
-      step,maxSteps:trace.length,current,foundIndex,found:foundIndex>=0,
+      step,currentStep:step,maxSteps:trace.length,current,foundIndex,found:foundIndex>=0,
       comparisons,swaps,writes,totalSwaps,finalValues,
       complexity:MODES[mode].complexity,
       status,
