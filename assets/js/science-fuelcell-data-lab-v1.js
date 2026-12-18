@@ -87,7 +87,7 @@
     const voltage = normalized.findIndex(value =>
       value.includes('cellvoltage') || value.includes('voltage') ||
       value.includes('单电池电压') || value.includes('电池电压') ||
-      value === 'v' || value === '电压'
+      value === 'v' || value === '电压' || value === 'vcellv' || value === 'ucellv' || value === 'cellv'
     );
     const temperature = normalized.findIndex(value =>
       value.includes('temperature') || value.includes('temp') ||
