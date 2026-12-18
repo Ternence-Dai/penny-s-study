@@ -29,6 +29,8 @@ const statisticsSamplingCss = fs.readFileSync('assets/css/science-statistics-sam
 const stoichiometryLabSource = fs.readFileSync('assets/js/science-stoichiometry-lab-v1.js','utf8');
 const conceptLabSource = fs.readFileSync('assets/js/science-concept-labs-v1.js','utf8');
 const mlDecisionLabSource = fs.readFileSync('assets/js/science-ml-decision-lab-v1.js','utf8');
+const algorithmWorkbenchSource = fs.readFileSync('assets/js/science-algorithm-workbench-v1.js','utf8');
+const algorithmWorkbenchCss = fs.readFileSync('assets/css/science-algorithm-workbench-v1.css','utf8');
 const expandedConceptLabSource = fs.readFileSync('assets/js/science-expanded-concept-labs-v1.js','utf8');
 const expandedConceptLabV2Source = fs.readFileSync('assets/js/science-expanded-concept-labs-v2.js','utf8');
 const expandedConceptLabV2Css = fs.readFileSync('assets/css/science-expanded-concept-labs-v2.css','utf8');
@@ -60,6 +62,26 @@ const dataWorkbenchSource = fs.readFileSync('assets/js/science-data-workbench-v1
 const dataWorkbenchCss = fs.readFileSync('assets/css/science-data-workbench-v1.css','utf8');
 const referenceShellSource = fs.readFileSync('assets/js/reference-shell-v4-boot.js','utf8');
 const manifest = JSON.parse(fs.readFileSync('manifest.webmanifest','utf8'));
+const algorithmSandbox = { window: {} };
+vm.runInNewContext(algorithmWorkbenchSource, algorithmSandbox, { filename: 'science-algorithm-workbench-v1.js' });
+const algorithmApi = algorithmSandbox.window.PennyScienceAlgorithmWorkbench;
+assert.deepEqual(Array.from(algorithmApi.modes, mode=>mode.id),['linear','binary','bubble'],'algorithm workbench must expose linear, binary and bubble modes');
+assert.equal(algorithmApi.calculate({mode:1,size:24,target:17,step:99}).comparisons,5,'binary search should find the default target in five comparisons');
+const sortedAlgorithm = algorithmApi.calculate({mode:2,size:8,step:999});
+assert.deepEqual(Array.from(sortedAlgorithm.finalValues),[1,2,3,4,5,6,7,8],'bubble sort must produce a sorted array');
+assert.equal(sortedAlgorithm.comparisons,28,'eight-item bubble sort must record 28 adjacent comparisons');
+assert.equal(algorithmApi.worstCaseCounts(48).bubble,1128,'complexity benchmark must include quadratic growth at N=48');
+assert.ok(html.includes('./assets/js/science-algorithm-workbench-v1.js?v=20261218-algorithm-workbench-v1') &&
+  html.includes('./assets/css/science-algorithm-workbench-v1.css?v=20261218-algorithm-workbench-v1') &&
+  worker.includes("'./assets/js/science-algorithm-workbench-v1.js?v=20261218-algorithm-workbench-v1'") &&
+  worker.includes("'./assets/css/science-algorithm-workbench-v1.css?v=20261218-algorithm-workbench-v1'"),
+  'algorithm workbench runtime and styles must load online and be precached offline');
+assert.ok(js.includes("topicId !== 'algorithms'") && js.includes('ALGORITHM_WORKBENCH.render()') && js.includes('ALGORITHM_WORKBENCH.mount(modal)'),
+  'algorithm course must replace the old static-array lab with the dedicated workbench');
+assert.ok(algorithmWorkbenchCss.includes('.algowb-array-chart') && algorithmWorkbenchCss.includes('.algowb-growth-chart') && algorithmWorkbenchCss.includes('@media(max-width:680px)'),
+  'algorithm workbench must include visual traces, complexity growth and responsive layout');
+assert.doesNotMatch(algorithmWorkbenchSource,/localStorage|indexedDB|fetch\s*\(|XMLHttpRequest/,
+  'algorithm workbench must be local-only and must not persist or upload learner data');
 const mlDecisionSandbox = { window: {} };
 vm.runInNewContext(mlDecisionLabSource, mlDecisionSandbox, { filename: 'science-ml-decision-lab-v1.js' });
 const mlDecisionApi = mlDecisionSandbox.window.PennyScienceMlDecisionLab;
@@ -93,6 +115,8 @@ assert.doesNotThrow(()=>new vm.Script(motionLabSource,{filename:'science-motion-
 assert.doesNotThrow(()=>new vm.Script(stoichiometryLabSource,{filename:'science-stoichiometry-lab-v1.js'}),'interactive stoichiometry lab must parse');
 assert.doesNotThrow(()=>new vm.Script(conceptLabSource,{filename:'science-concept-labs-v1.js'}),'parameter-driven concept labs must parse');
 assert.doesNotThrow(()=>new vm.Script(mlDecisionLabSource,{filename:'science-ml-decision-lab-v1.js'}),'machine-learning decision lab must parse');
+assert.doesNotThrow(()=>new vm.Script(algorithmWorkbenchSource,{filename:'science-algorithm-workbench-v1.js'}),'algorithm workbench must parse');
+assert.doesNotThrow(()=>new vm.Script(algorithmWorkbenchSource,{filename:'science-algorithm-workbench-v1.js'}),'algorithm workbench must parse');
 assert.doesNotThrow(()=>new vm.Script(expandedConceptLabSource,{filename:'science-expanded-concept-labs-v1.js'}),'expanded interactive science labs must parse');
 assert.doesNotThrow(()=>new vm.Script(expandedConceptLabV2Source,{filename:'science-expanded-concept-labs-v2.js'}),'second tranche of interactive science labs must parse');
 assert.doesNotThrow(()=>new vm.Script(explorationQuestsSource,{filename:'science-exploration-quests-v1.js'}),'exploration quest runtime must parse');
