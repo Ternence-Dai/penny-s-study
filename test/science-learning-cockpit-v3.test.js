@@ -56,6 +56,7 @@ test('lesson sequence is generated from the actual sections and reuses the exist
   assert.match(platform, /event\.target\.closest\('\[data-skp-lesson-jump\]'\)/);
   assert.match(platform, /const navigationItems = Array\.from\(modal\.querySelectorAll\('\[data-skp-lesson-jump=/);
   assert.match(platform, /navigationItems\.forEach\(navigationItem/);
+  assert.match(platform, /const navigationStateNode=navigationItem\.closest\('li'\)\|\|navigationItem/);
 });
 
 test('the course modal is a large visual learning workbench with a mobile full-screen fallback', () => {
