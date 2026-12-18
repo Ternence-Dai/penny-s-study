@@ -75,7 +75,7 @@ test('calculus lab is mounted only in the real calculus course and loads before 
 });
 
 test('calculus lab is offline-preloaded and stays local, responsive and reduced-motion aware', () => {
-  assert.match(worker, /penny-study-shell-v137/);
+  assert.match(worker, /penny-study-shell-v138/);
   assert.ok(worker.includes('science-calculus-tangent-lab-v1.js?v=20261218-calculus-tangent-lab-v1'));
   assert.ok(worker.includes('science-calculus-tangent-lab-v1.css?v=20261218-calculus-tangent-lab-v1'));
   assert.match(css, /@media\(max-width:760px\)/);
