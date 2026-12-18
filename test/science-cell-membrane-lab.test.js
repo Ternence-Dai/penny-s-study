@@ -97,7 +97,7 @@ test('cell transport interface exposes two mechanisms, live SVG, controls and ho
     'data-pcl-vi', 'data-pcl-vo', 'data-pcl-p', 'data-pcl-time',
     'data-pcl-solute-arrow', 'data-pcl-water-arrow', 'data-pcl-curve-in',
     'data-pcl-curve-out', 'data-pcl-curve-volume', 'data-pcl-mass-error',
-    'data-pcl-volume-eq', 'data-pcl-pressure', 'aria-live="polite"',
+    'data-pcl-volume-eq', 'data-pcl-pressure', '25°C 理想范特霍夫关系', 'aria-live="polite"',
     'SIMULATED', '可重复的教学模拟'
   ]) assert.ok(markup.includes(token), 'missing cell transport surface: ' + token);
 });
