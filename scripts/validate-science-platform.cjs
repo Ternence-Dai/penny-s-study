@@ -74,7 +74,7 @@ assert.ok(html.includes('./assets/js/science-ml-decision-lab-v1.js?v=20261218-ml
   'ML decision lab assets must be loaded online and precached offline');
 assert.ok(js.includes('mlDecisionLabUi') && js.includes('ML_DECISION_LAB.mount(modal)'),
   'ML decision lab must mount inside the real machine-learning course modal');
-assert.doesNotMatch(mlDecisionLabSource,/localStorage|indexedDB|fetch\\s*\\(|XMLHttpRequest/,
+assert.doesNotMatch(mlDecisionLabSource,/localStorage|indexedDB|fetch\s*\(|XMLHttpRequest/,
   'ML decision lab must not persist or upload learner data');
 
 assert.doesNotThrow(()=>new vm.Script(js,{filename:'science-knowledge-platform-v1.js'}),'science platform module must parse');
