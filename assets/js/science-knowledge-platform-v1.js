@@ -810,6 +810,7 @@
   }
 
   function renderWrongAnswerReview(root) {
+    if(!root||!root.querySelector('.science-knowledge-platform'))return;
     const previous=root.querySelector('#skp-wrong-answer-review');
     if(previous)previous.remove();
     const summary=collectWrongAnswerReviewItems();
@@ -1744,6 +1745,7 @@
     const closeTopicModal = () => {
       if (!modal.isConnected) return;
       modal.remove();
+      renderWrongAnswerReview(document.getElementById('view'));
       const fallbackFocus = document.querySelector('.skp-subject-detail [data-skp-topic], #skp-subjects [data-skp-subject]');
       const returnTarget = focusReturnTarget && focusReturnTarget.isConnected ? focusReturnTarget : fallbackFocus;
       if (returnTarget && typeof returnTarget.focus === 'function') returnTarget.focus();
@@ -1761,6 +1763,7 @@
         event.preventDefault();
         event.stopPropagation();
         activeModal.remove();
+        renderWrongAnswerReview(document.getElementById('view'));
         const returnTarget = window.__pennyScienceModalFocusReturn;
         window.__pennyScienceModalFocusReturn = null;
         const fallbackFocus = document.querySelector('.skp-subject-detail [data-skp-topic], #skp-subjects [data-skp-subject]');
@@ -1875,6 +1878,7 @@
             const progress=section.querySelector('.skp-quiz-progress>span');
             if(progress)progress.textContent='已完成 '+completedIds.size+' / '+(PRACTICE.get(quizTopicId).questions||[]).length+' 个不同题目';
           }
+          renderWrongAnswerReview(document.getElementById('view'));
           if(filter){
             const wrongCount=section.querySelectorAll('[data-skp-question-wrong="true"]').length;
             filter.disabled=wrongCount===0;

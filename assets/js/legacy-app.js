@@ -451,7 +451,7 @@ function loadPennyBackupDomain(){
   if(window.PennyDomain && typeof window.PennyDomain.buildUnifiedBackupEnvelope === 'function'){
     return Promise.resolve(window.PennyDomain);
   }
-  return import('../../src/domain/index.js?v=20261130-fsrs6-v1').then(function(domain){
+  return import('../../src/domain/index.js?v=20261215-science-review-v1').then(function(domain){
     window.PennyDomain = domain;
     return domain;
   });
@@ -752,7 +752,7 @@ function refreshFsrsShadowCalibration(){
   // rendered structure must stay stable for the DOM snapshot, whose
   // harness cannot load the module and must always see the
   // placeholder.
-  import('../../src/domain/index.js?v=20261130-fsrs6-v1').then(function(domain){
+  import('../../src/domain/index.js?v=20261215-science-review-v1').then(function(domain){
     window.PennyDomain=domain;done(domain);
   }).catch(function(){});
 }
@@ -3820,7 +3820,7 @@ function pFinish(){
 
 var reviewSchedulerPromise = null;
 function loadReviewScheduler(){
-  if(!reviewSchedulerPromise) reviewSchedulerPromise = import('../../src/domain/index.js?v=20261130-fsrs6-v1').then(function(domain){ window.PennyDomain = domain; return domain; });
+  if(!reviewSchedulerPromise) reviewSchedulerPromise = import('../../src/domain/index.js?v=20261215-science-review-v1').then(function(domain){ window.PennyDomain = domain; return domain; });
   return reviewSchedulerPromise;
 }
 async function recordQuestionOutcome(id, correct){
@@ -4098,6 +4098,14 @@ function renderResult(){
    ========================================== */
 function graduatedRecheckSection(){
   var rows=Store.getGraduated();
+  // 孩子模式硬隔离：毕业抽检只展示孩子安全题（小学组 + verified），
+  // 与练习/竞赛/出题同一口径，未核验与非小学题干不进孩子模式 DOM。
+  if(state.childMode){
+    rows=rows.filter(function(row){
+      for(var i=0;i<Q.length;i++) if(Q[i].id===row.id) return isChildSafeQuestion(Q[i]);
+      return false;
+    });
+  }
   if(!rows.length)return '';
   var now=Date.now();
   var items=rows.map(function(row){
@@ -4117,6 +4125,14 @@ function graduatedRecheckSection(){
 }
 function renderWrong(){
   var wid = Store.getWrong();
+  // 孩子模式硬隔离：错题归纳只展示孩子安全题（小学组 + verified）的
+  // 题干/答案/解析与计数；通用模式下积累的未核验或非小学错题不进孩子模式。
+  if(state.childMode){
+    wid = wid.filter(function(w){
+      for(var i=0;i<Q.length;i++) if(Q[i].id===w.id) return isChildSafeQuestion(Q[i]);
+      return false;
+    });
+  }
   if (!wid.length){
     var recheckOnly = graduatedRecheckSection();
     if (!recheckOnly){
