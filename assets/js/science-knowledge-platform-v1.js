@@ -1561,6 +1561,7 @@
       climateCaseUi+
       noaaCo2CaseUi+
       artifactUi+
+      '<details class="skp-lesson-summary skp-lesson-extra"><summary><span class="skp-eyebrow">RECALL LOOP / 复习核对</span><strong>文字版知识回顾</strong><small>先自己复述，再展开核对关键结论</small></summary><div class="skp-lesson-extra-content"><ol class="skp-lesson-recall-list">'+lesson.summary.map((item,index)=>'<li><b>CHECK / '+String(index+1).padStart(2,'0')+'</b><p>'+escapeHtml(item)+'</p></li>').join('')+'</ol></div></details>'+
       '</div></div>'+
       '</article>';
   }
