@@ -1,5 +1,18 @@
 /* Penny Science algorithm workbench — light, visual-first learning surface. */
 .skp-algorithm-workbench{margin:24px 0;padding:clamp(15px,2.4vw,25px);border:1px solid #cfe0ed;border-radius:22px;background:linear-gradient(145deg,#fff 0%,#f4f9fd 62%,#f0faf8 100%);box-shadow:0 16px 42px rgba(35,83,119,.09);color:#16354d}
+/* Grid children must be allowed to shrink inside the course dialog. The wide
+   complexity table scrolls inside its own frame instead of widening the modal. */
+.skp-modal .skp-full-lesson{min-width:0;width:100%;max-width:100%}
+.skp-modal .skp-course-cockpit{min-width:0}
+.skp-modal .skp-lesson-main,.skp-modal .skp-lesson-body{min-width:0;max-width:100%}
+.skp-algorithm-workbench{width:100%;min-width:0;max-width:100%;overflow:hidden}
+.skp-algorithm-workbench .algowb-live-grid,
+.skp-algorithm-workbench .algowb-panel,
+.skp-algorithm-workbench .algowb-scale-panel,
+.skp-algorithm-workbench .algowb-table-wrap{width:100%;min-width:0;max-width:100%}
+.skp-algorithm-workbench .algowb-array-chart,
+.skp-algorithm-workbench .algowb-growth-chart{max-width:100%;min-width:0}
+
 .skp-algorithm-workbench *{box-sizing:border-box}
 .algowb-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
 .algowb-head>div{min-width:0}
@@ -50,7 +63,7 @@
 .algowb-verdict{margin:8px 0;padding:9px 10px;border-radius:9px;background:#eff7f4;color:#387363;font-size:11px;line-height:1.55}
 .algowb-model-note{margin:7px 0 0;color:#728897;font-size:9px;line-height:1.55}
 .algowb-scale-panel{margin-top:11px}
-.algowb-table-wrap{width:100%;overflow-x:auto}
+.algowb-table-wrap{width:100%;min-width:0;max-width:100%;overflow-x:auto}
 .algowb-complexity-table{width:100%;min-width:430px;border-collapse:separate;border-spacing:0 4px;font-size:10px;font-variant-numeric:tabular-nums}
 .algowb-complexity-table caption{padding:5px 0;color:#6b8394;text-align:left;font-size:9px}
 .algowb-complexity-table th,.algowb-complexity-table td{padding:7px 9px;background:#f4f8fb;text-align:right;color:#45647a}
