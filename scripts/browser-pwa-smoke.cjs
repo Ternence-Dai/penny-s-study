@@ -659,13 +659,14 @@ const fs = require('node:fs');
       return {
         width: node.getBoundingClientRect().width,
         bodyFont: paragraph ? parseFloat(getComputedStyle(paragraph).fontSize) : 0,
-        chapterLinks: node.querySelectorAll('[data-skp-lesson-jump]').length,
+        chapterLinks: toc?.querySelectorAll('[data-skp-lesson-jump]').length || 0,
+        visualRouteLinks: node.querySelectorAll('.skp-course-sequence [data-skp-lesson-jump]').length,
         tocVisible: !!toc && getComputedStyle(toc).display !== 'none',
         mainVisible: !!main && main.getBoundingClientRect().width > 300
       };
     });
     if (courseReaderLayout.width < 1100 || courseReaderLayout.bodyFont < 15 ||
-        courseReaderLayout.chapterLinks !== 3 || !courseReaderLayout.tocVisible ||
+        courseReaderLayout.chapterLinks !== 3 || courseReaderLayout.visualRouteLinks !== 3 || !courseReaderLayout.tocVisible ||
         !courseReaderLayout.mainVisible) {
       throw new Error('Course reader workspace is not readable or navigable on desktop: ' + JSON.stringify(courseReaderLayout));
     }
