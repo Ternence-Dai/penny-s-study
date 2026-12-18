@@ -8,6 +8,7 @@ const platform = read('assets/js/science-knowledge-platform-v1.js');
 const visualLessons = read('assets/js/science-visual-lessons-v1.js');
 const dynamicEngine = read('assets/js/science-dynamic-visual-engine-v1.js');
 const css = read('assets/css/science-course-cockpit-v1.css');
+const lightTheme = read('assets/css/penny-luminous-tech-v3.css');
 const html = read('index.html');
 const worker = read('service-worker.js');
 const validator = read('scripts/validate-pwa.cjs');
@@ -49,6 +50,12 @@ test('visual cockpit keeps each model control local and does not promote progres
   assert.ok(dynamicEngine.includes("addEventListener('input'"));
   assert.ok(dynamicEngine.includes('LOCAL MODEL'));
   assert.ok(platform.includes('data-skp-lesson-section-toggle'));
+});
+
+test('course reader inner panels use the bright theme rather than dark legacy surfaces', () => {
+  for (const token of ['.skp-modal .skp-lesson-toc', '.skp-modal .skp-lesson-progress', '.skp-modal .skp-lesson-section', '.skp-modal .skp-lesson-extra', 'linear-gradient(150deg,#fff,#f2f8fb)']) {
+    assert.ok(lightTheme.includes(token), 'course reader must override dark legacy panel: ' + token);
+  }
 });
 
 test('course cockpit is responsive, touch friendly and respects reduced motion', () => {
