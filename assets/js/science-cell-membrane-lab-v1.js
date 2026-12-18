@@ -62,7 +62,7 @@
           '<g data-pcl-particles aria-hidden="true"></g><g data-pcl-water-particles aria-hidden="true"></g>'+
           '<g class="pcl-channel"><rect x="362" y="105" width="36" height="86" rx="15" fill="#c6e6ec" stroke="#4a98a8" stroke-width="2"/><rect x="373" y="115" width="14" height="66" rx="7" fill="#fff" stroke="#78bac6"/><text x="380" y="202" text-anchor="middle" class="pcl-channel-label">通道蛋白</text></g>'+
           '<text x="30" y="262" class="pcl-svg-foot" data-pcl-inside-readout>细胞内：500 μmol/L</text><text x="730" y="262" text-anchor="end" class="pcl-svg-foot" data-pcl-outside-readout>细胞外：100 μmol/L</text>'+
-        '</svg><div class="pcl-legend"><span><i class="pcl-dot pcl-dot-solute"></i>溶质粒子</span><span><i class="pcl-dot pcl-dot-water"></i>水分子（示意）</span><span><i class="pcl-legend-line"></i>净迁移方向</span><small>粒子点为按模型比例抽样的示意，不代表真实分子数量或随机碰撞轨迹。</small></div>'+
+        '</svg><div class="pcl-legend"><span><i class="pcl-dot pcl-dot-solute"></i>溶质粒子</span><span><i class="pcl-legend-line"></i><span data-pcl-transport-legend>净溶质扩散方向</span></span><small>粒子点为按模型比例抽样的示意，不代表真实分子数量或随机碰撞轨迹。</small></div>'+
       '</div>'+
       '<div class="pcl-lower-grid"><div class="pcl-controls"><div class="pcl-panel-heading"><span>01 / PARAMETER CONTROL</span><b>实验条件</b></div>'+
         '<div data-pcl-diff-controls><div class="pcl-control-row"><label>细胞内初始浓度 <output data-pcl-di-label>500 μmol/L</output><input data-pcl-di type="range" min="50" max="900" step="10" value="500"/></label><label>细胞外初始浓度 <output data-pcl-do-label>100 μmol/L</output><input data-pcl-do type="range" min="50" max="900" step="10" value="100"/></label></div>'+
@@ -71,7 +71,7 @@
         '<div data-pcl-osm-controls hidden><div class="pcl-control-row"><label>细胞内渗透浓度 <output data-pcl-oi-label>300 mOsm/L</output><input data-pcl-oi type="range" min="100" max="600" step="10" value="300"/></label><label>细胞外渗透浓度 <output data-pcl-oo-label>150 mOsm/L</output><input data-pcl-oo type="range" min="100" max="600" step="10" value="150"/></label></div><div class="pcl-presets"><button type="button" data-pcl-osm-preset="hypo">低渗环境</button><button type="button" data-pcl-osm-preset="iso">等渗环境</button><button type="button" data-pcl-osm-preset="hyper">高渗环境</button></div></div>'+
         '<label class="pcl-wide-control"><span data-pcl-perm-label>溶质膜通透性（相对值）</span><output data-pcl-p-label>1.0 ×</output><input data-pcl-p type="range" min="0" max="2" step="0.1" value="1"/></label>'+
         '<label class="pcl-wide-control">观察时间 <output data-pcl-time-label>20 min</output><input data-pcl-time type="range" min="0" max="40" step="1" value="20"/></label>'+
-        '<div class="pcl-assumption">模型边界：理想稀溶液、单一溶质或非通透性溶质；外液视作充分混合的有限区室。忽略主动运输、离子调节、膜弹性和细胞器效应。</div>'+
+        '<div class="pcl-assumption">模型边界：理想稀溶液；扩散模式将两侧视为有限且充分混合的区室，渗透模式将外液视为浓度恒定的充分混合储库。忽略主动运输、离子调节、膜弹性和细胞器效应。</div>'+
       '</div>'+
       '<div class="pcl-results"><div class="pcl-panel-heading"><span>02 / LIVE RESPONSE</span><b data-pcl-results-title>扩散响应</b></div>'+
         '<div data-pcl-diff-results class="pcl-metrics"><article><span>细胞内当前浓度</span><b data-pcl-ci-now>—</b><small>μmol/L</small></article><article><span>细胞外当前浓度</span><b data-pcl-co-now>—</b><small>μmol/L</small></article><article><span>平衡浓度</span><b data-pcl-equilibrium>—</b><small>μmol/L</small></article><article><span>物质的量守恒误差</span><b data-pcl-mass-error>—</b><small>相对误差</small></article></div>'+
@@ -106,17 +106,18 @@
           const left=i<leftCount,index=left?i:i-leftCount;
           const x=left?48+(index%5)*54:438+(index%5)*54;
           const y=left?78+Math.floor(index/5)*34:78+Math.floor(index/5)*34;
-          const color=water?'#4b96d4':'#18a2a2';
+          const color='#18a2a2';
           dots.push('<circle class="pcl-particle '+(water?'is-water':'')+'" cx="'+x+'" cy="'+y+'" r="'+(water?4.2:6.1)+'" fill="'+color+'" style="--pcl-delay:'+(i%7)*.08+'s"/>');
         }
-        particleGroup.innerHTML=water?'':dots.join('');
-        waterGroup.innerHTML=water?dots.join(''):'';
+        particleGroup.innerHTML=dots.join('');
+        waterGroup.innerHTML='';
       };
       const setMode=()=>{
         const isOsm=mode.value==='osmosis';
         const dc=q('[data-pcl-diff-controls]'),oc=q('[data-pcl-osm-controls]'),dr=q('[data-pcl-diff-results]'),orr=q('[data-pcl-osm-results]');
         if(dc)dc.hidden=isOsm;if(oc)oc.hidden=!isOsm;if(dr)dr.hidden=isOsm;if(orr)orr.hidden=!isOsm;
         const permLabel=q('[data-pcl-perm-label]');if(permLabel)permLabel.textContent=isOsm?'水通透性（相对值）':'溶质膜通透性（相对值）';
+        setText('[data-pcl-transport-legend]',isOsm?'水跨膜净流方向':'净溶质扩散方向');
         setText('[data-pcl-diagram-title]',isOsm?'水分子沿渗透梯度迁移':'溶质沿浓度梯度扩散');
         setText('[data-pcl-results-title]',isOsm?'渗透响应':'扩散响应');
         setText('[data-pcl-chart-title]',isOsm?'细胞体积趋近平衡':'浓度趋近平衡');
@@ -161,13 +162,14 @@
           setText('[data-pcl-oi-label]',ci.toFixed(0)+' mOsm/L');setText('[data-pcl-oo-label]',co.toFixed(0)+' mOsm/L');
           setText('[data-pcl-volume]',fmt(state.volumeRatio,2)+' ×');setText('[data-pcl-volume-eq]',fmt(state.equilibriumVolumeRatio,2)+' ×');
           setText('[data-pcl-water-direction]',state.waterDirection==='into-cell'?'水进入细胞':(state.waterDirection==='out-of-cell'?'水离开细胞':'净水流为零'));
+          setText('[data-pcl-arrow-label]',state.waterDirection==='into-cell'?'水进入细胞':(state.waterDirection==='out-of-cell'?'水离开细胞':'净水流为零'));
           setText('[data-pcl-tonicity]',state.tonicity==='hypotonic'?'外液低渗':(state.tonicity==='hypertonic'?'外液高渗':'等渗'));
           setText('[data-pcl-pressure]',fmt(state.osmoticPressureDifferenceKPa,1));
           setText('[data-pcl-inside-readout]','细胞内：'+fmt(state.insideNow,0)+' mOsm/L');
           setText('[data-pcl-outside-readout]','细胞外：'+fmt(state.outsideNow,0)+' mOsm/L');
           const arrow=q('[data-pcl-water-arrow]');
           if(arrow){const d=state.waterDirection==='into-cell'?'M455 178 H307':(state.waterDirection==='out-of-cell'?'M305 178 H452':'M330 178 H430');arrow.setAttribute('d',d);}
-          drawParticles(ci,co,true);
+          drawParticles(ci,co*1.5,false);
           const max=Math.max(2.2,state.equilibriumVolumeRatio,1.2)+.1;
           setPath('[data-pcl-curve-volume]',chartPath(x=>osmosis({insideOsm:ci,outsideOsm:co,permeability:p,time:x}).volumeRatio,max,.35));
           const inPath=q('[data-pcl-curve-in]'),outPath=q('[data-pcl-curve-out]'),volPath=q('[data-pcl-curve-volume]');
