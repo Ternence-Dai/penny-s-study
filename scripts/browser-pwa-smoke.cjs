@@ -88,9 +88,20 @@ const fs = require('node:fs');
         columns: getComputedStyle(app).gridTemplateColumns
       };
     });
+    const desktopShellSkin = await page.evaluate(() => ({
+      viewBackground: getComputedStyle(document.querySelector('#view')).backgroundImage,
+      navBackground: getComputedStyle(document.querySelector('#tabbar')).backgroundImage,
+      brandBackground: getComputedStyle(document.querySelector('.navbar')).backgroundColor
+    }));
+    if (!desktopShellSkin.viewBackground.includes('rgb(251, 253, 255)') ||
+        desktopShellSkin.viewBackground.includes('rgb(8, 19, 35)') ||
+        !desktopShellSkin.navBackground.includes('rgb(251, 253, 255)') ||
+        desktopShellSkin.brandBackground.includes('rgb(7, 21, 37)')) {
+      throw new Error('Desktop workbench shell is still using dark legacy surfaces: ' + JSON.stringify(desktopShellSkin));
+    }
     if (wideStudy.app.width < wideStudy.viewport * 0.94 ||
         Math.abs(wideStudy.tabs.left - wideStudy.app.left) > 2 ||
-        wideStudy.tabs.width < 220 ||
+        wideStudy.tabs.width < 240 ||
         wideStudy.tabs.right > wideStudy.view.left + 2 ||
         wideStudy.tabs.left < wideStudy.app.left - 1) {
       throw new Error('Study navigation is not in its dedicated left grid column or overlaps the learning view: ' + JSON.stringify(wideStudy));
