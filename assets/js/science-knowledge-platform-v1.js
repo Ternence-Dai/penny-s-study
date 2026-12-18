@@ -1490,12 +1490,13 @@
       ? LESSON_PROGRESS.get(topicId, lesson.sections.length)
       : {completedSections:[], complete:false, locked:true, reason:'章节进度模块未加载。'};
     const completed = new Set(progress.completedSections);
+    const humanAudioCourseUi = window.PennyScienceHumanAudio && typeof window.PennyScienceHumanAudio.renderCourse === 'function'
+      ? window.PennyScienceHumanAudio.renderCourse(topicId, lesson.sections) : '';
     const sections = lesson.sections.map((section,index) =>
       '<section class="skp-lesson-section'+(completed.has(index)?' is-complete':'')+'" id="skp-lesson-section-'+index+'" data-skp-lesson-section="'+index+'">'+
       '<div class="skp-lesson-section-heading"><span>'+String(index+1).padStart(2,'0')+'</span><div><h5>'+escapeHtml(section.heading)+'</h5><small>第 '+(index+1)+' 节 / '+lesson.sections.length+'</small></div>'+
       '<label class="skp-lesson-section-check"><input type="checkbox" data-skp-lesson-section-toggle value="'+index+'" '+(completed.has(index)?'checked ':'')+(progress.locked?'disabled ':'')+'><span>已学完</span></label></div>'+
-      (window.PennyScienceHumanAudio && typeof window.PennyScienceHumanAudio.render === 'function'
-        ? window.PennyScienceHumanAudio.render(topicId,index,section.heading) : '')+
+      '<button type="button" class="skp-human-audio-jump" data-human-audio-jump="'+index+'" aria-label="在课程语音工作区打开第 '+(index+1)+' 节">♫ 本节语音</button>'+
       '<details class="skp-lesson-reading"><summary>展开本节文字讲解 · '+section.paragraphs.length+' 段</summary><div class="skp-lesson-reading-copy">'+section.paragraphs.map(paragraph=>'<p>'+escapeHtml(paragraph)+'</p>').join('')+'</div></details></section>'
     ).join('');
     const completedCount = progress.completedSections.length;
@@ -1540,6 +1541,7 @@
       '<div class="skp-lesson-objectives"><strong>本课学习目标</strong><ul>'+objectives+'</ul>'+
       '<small>难度：'+escapeHtml(lesson.level)+' · 学习内容版本：'+escapeHtml(LESSONS.version)+' · 状态：待学科审校</small></div>'+
       progressUi+
+      humanAudioCourseUi+
       '<div class="skp-lesson-reading-toolbar"><div><strong>图解优先</strong><small>先观察、再操作；文字推导与实践说明按需展开</small></div><button type="button" data-skp-lesson-text-toggle>展开全部文字</button></div>'+
       '<div class="skp-lesson-layout">'+lessonNavigation+
       '<div class="skp-lesson-main"><div class="skp-lesson-body">'+sections+'</div>'+
