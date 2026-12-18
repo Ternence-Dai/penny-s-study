@@ -12,7 +12,7 @@
   });
   const RANGES=Object.freeze({
     temperature:[40,90],pH2:[0.5,3],pO2:[0.1,1.5],
-    currentDensity:[0.05,1.5],exchangeCurrent:[0.0002,0.005],
+    currentDensity:[0,1.5],exchangeCurrent:[0.0002,0.005],
     asr:[0.05,0.25],limitingCurrent:[1.7,3],
     cells:[10,400],area:[50,500]
   });
@@ -67,7 +67,7 @@
     const maxCurrent=Math.min(1.5,p.limitingCurrent*0.94);
     for(let i=0;i<=90;i++){
       const currentDensity=maxCurrent*i/90;
-      const c=calculate({...p,currentDensity:Math.max(0.000001,currentDensity)});
+      const c=calculate({...p,currentDensity});
       points.push(Object.freeze({
         currentDensity,cellVoltage:c.cellVoltage,powerDensity:c.powerDensity
       }));
@@ -84,7 +84,7 @@
           '<label>氢气分压 <output data-pemp-value="pH2">1.50 bar</output><input type="range" min="0.5" max="3" step="0.05" value="1.5" data-pemp-field="pH2"/></label>'+
           '<label>氧气分压 <output data-pemp-value="pO2">0.21 bar</output><input type="range" min="0.1" max="1.5" step="0.01" value="0.21" data-pemp-field="pO2"/></label>'+
         '</div><div class="pemp-group"><b>电化学与传质参数 <small>ELECTROCHEMISTRY</small></b>'+
-          '<label>电流密度 <output data-pemp-value="currentDensity">0.800 A/cm²</output><input type="range" min="0.05" max="1.5" step="0.01" value="0.8" data-pemp-field="currentDensity"/></label>'+
+          '<label>电流密度 <output data-pemp-value="currentDensity">0.800 A/cm²</output><input type="range" min="0" max="1.5" step="0.01" value="0.8" data-pemp-field="currentDensity"/></label>'+
           '<label>交换电流密度 i₀ <output data-pemp-value="exchangeCurrent">0.0010 A/cm²</output><input type="range" min="0.0002" max="0.005" step="0.0001" value="0.001" data-pemp-field="exchangeCurrent"/></label>'+
           '<label>面积比电阻 ASR <output data-pemp-value="asr">0.120 Ω·cm²</output><input type="range" min="0.05" max="0.25" step="0.005" value="0.12" data-pemp-field="asr"/></label>'+
           '<label>极限电流密度 <output data-pemp-value="limitingCurrent">1.80 A/cm²</output><input type="range" min="1.7" max="3" step="0.05" value="1.8" data-pemp-field="limitingCurrent"/></label>'+
