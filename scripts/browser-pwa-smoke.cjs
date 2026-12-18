@@ -38,6 +38,8 @@ const fs = require('node:fs');
         !workerSource.includes("science-human-audio-v1.js?v=20261217-human-audio-v1") ||
         !workerSource.includes("science-human-audio-v1.css?v=20261217-human-audio-v1") ||
         !workerSource.includes("science-light-tech-v1.css?v=20261218-light-tech-v1") ||
+        !workerSource.includes("science-function-lab-v1.css?v=20261218-function-lab-v1") ||
+        !workerSource.includes("science-function-lab-v1.js?v=20261218-function-lab-v1") ||
         !workerSource.includes("science-news-brief-v1.js?v=20261217-news-brief-v1") ||
         !workerSource.includes("science-news-brief-v1.css?v=20261217-news-brief-v1") ||
         !workerSource.includes("science-solar-system-3d-v1.js?v=20261217-solar-system-3d-v1") ||
@@ -131,6 +133,55 @@ const fs = require('node:fs');
     }
     fs.mkdirSync('artifacts', { recursive: true });
     await page.screenshot({ path: 'artifacts/penny-unified-science-desktop.png', fullPage: true });
+
+    // Exercise the mathematics/functions lesson's browser-native parameter lab.
+    await page.locator('#view [data-skp-subject="math"]').click();
+    await page.waitForSelector('#view .skp-subject-detail[data-skp-subject-id="math"]');
+    await page.locator('#view .skp-subject-detail .skp-topic-grid [data-skp-topic="functions"]').click();
+    await page.waitForSelector('.skp-modal [data-penny-function-lab]');
+    const functionLab = page.locator('.skp-modal [data-penny-function-lab]');
+    await functionLab.locator('[data-function-a]').evaluate(node => {
+      node.value = '2';
+      node.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await functionLab.locator('[data-function-b]').evaluate(node => {
+      node.value = '1';
+      node.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const linearState = await functionLab.evaluate(node => ({
+      equation: node.querySelector('[data-function-equation]')?.textContent || '',
+      sampleAtTwo: node.querySelector('[data-function-sample="2"]')?.textContent || '',
+      slope: node.querySelector('[data-function-slope]')?.textContent || '',
+      path: node.querySelector('[data-function-curve]')?.getAttribute('d') || ''
+    }));
+    if (linearState.equation !== 'y = 2.0x + 1.0' || linearState.sampleAtTwo !== '5.0' ||
+        linearState.slope !== '2.0' || !linearState.path) {
+      throw new Error('Linear function lab did not recompute equation, table and graph: ' + JSON.stringify(linearState));
+    }
+    await functionLab.locator('[data-function-model]').selectOption('quadratic');
+    const quadraticState = await functionLab.evaluate(node => ({
+      equation: node.querySelector('[data-function-equation]')?.textContent || '',
+      sampleAtTwo: node.querySelector('[data-function-sample="2"]')?.textContent || '',
+      slope: node.querySelector('[data-function-slope]')?.textContent || '',
+      path: node.querySelector('[data-function-curve]')?.getAttribute('d') || ''
+    }));
+    if (quadraticState.equation !== 'y = 2.0x² + 1.0' || quadraticState.sampleAtTwo !== '9.0' ||
+        quadraticState.slope !== '0.0' || quadraticState.path === linearState.path) {
+      throw new Error('Quadratic function lab did not update its curve and derived values: ' + JSON.stringify(quadraticState));
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    const functionMobile = await functionLab.evaluate(node => ({
+      width: node.getBoundingClientRect().width,
+      clientWidth: node.clientWidth,
+      scrollWidth: node.scrollWidth,
+      graphWidth: node.querySelector('.penny-function-lab__graph')?.getBoundingClientRect().width || 0
+    }));
+    if (!functionMobile.width || functionMobile.scrollWidth > functionMobile.clientWidth + 2 ||
+        functionMobile.graphWidth > functionMobile.width + 1) {
+      throw new Error('Mathematics function lab overflows the mobile viewport: ' + JSON.stringify(functionMobile));
+    }
+    await page.locator('.skp-modal [data-skp-close]').first().click();
+    await page.locator('#view .skp-subject-detail [data-skp-close-subject]').click();
     await page.setViewportSize({ width: 390, height: 844 });
     const scienceMobileShell = await page.evaluate(() => ({
       viewport: innerWidth,
