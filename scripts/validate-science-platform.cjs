@@ -21,6 +21,8 @@ const attachmentSource = fs.readFileSync('assets/js/science-evidence-files-v1.js
 const zipSource = fs.readFileSync('assets/js/science-zip-archive-v1.js','utf8');
 const motionLabSource = fs.readFileSync('assets/js/science-motion-lab-v1.js','utf8');
 const calculusTangentSource = fs.readFileSync('assets/js/science-calculus-tangent-lab-v1.js','utf8');
+const evolutionSelectionSource = fs.readFileSync('assets/js/science-evolution-selection-lab-v1.js','utf8');
+const evolutionSelectionCss = fs.readFileSync('assets/css/science-evolution-selection-lab-v1.css','utf8');
 const calculusTangentCss = fs.readFileSync('assets/css/science-calculus-tangent-lab-v1.css','utf8');
 const statisticsSamplingSource = fs.readFileSync('assets/js/science-statistics-sampling-lab-v1.js','utf8');
 const statisticsSamplingCss = fs.readFileSync('assets/css/science-statistics-sampling-lab-v1.css','utf8');
@@ -297,6 +299,24 @@ assert.ok(Math.abs(calculusLinear.secant-calculusLinear.derivative)<1e-10,'linea
 assert.ok(calculusLab.render().includes('data-calculus-lab'),'calculus course must expose the live secant-to-tangent experiment');
 assert.ok(calculusTangentCss.includes('.pcl-chart') && calculusTangentCss.includes('@media(max-width:760px)'),'calculus lab must include chart and mobile styles');
 assert.ok(js.includes('CALCULUS_LAB.render()') && js.includes('CALCULUS_LAB.mount(modal)'),'calculus lab must mount in its actual lesson');
+
+assert.doesNotThrow(()=>new vm.Script(evolutionSelectionSource,{filename:'science-evolution-selection-lab-v1.js'}),'evolution selection lab must parse');
+const evolutionSandbox={window:{}};
+vm.runInNewContext(evolutionSelectionSource,evolutionSandbox,{filename:'science-evolution-selection-lab-v1.js'});
+const evolutionLab=evolutionSandbox.window.PennyScienceEvolutionLab;
+assert.equal(evolutionLab.version,'1.0.0','evolution lab version must be explicit');
+const noForces=evolutionLab.simulate({initialA:.31,selection:0,mutation:0,shiftGeneration:40,generations:80});
+assert.ok(Math.abs(noForces.final.pA-.31)<1e-12,'without selection or mutation, allele frequency remains stable');
+const environmentalShift=evolutionLab.simulate({initialA:.35,selection:.2,mutation:.001,shiftGeneration:35,generations:80});
+assert.ok(environmentalShift.rows[34].pA>.9,'A frequency rises while A is favored');
+assert.ok(environmentalShift.rows[80].pA<environmentalShift.rows[34].pA,'A frequency falls after environment starts favoring a');
+assert.equal(environmentalShift.rows[34].favorsA,true);
+assert.equal(environmentalShift.rows[35].favorsA,false);
+assert.ok(environmentalShift.final.heterozygosity>0,'mutation maintains non-zero genetic variation');
+assert.ok(evolutionLab.render().includes('data-evolution-lab'),'evolution course must expose the population genetics simulator');
+assert.ok(evolutionSelectionCss.includes('.pel-chart') && evolutionSelectionCss.includes('@media(max-width:760px)'),'evolution lab must include responsive chart styles');
+assert.ok(js.includes('EVOLUTION_LAB.render()') && js.includes('EVOLUTION_LAB.mount(modal)'),'evolution lab must mount in its actual course');
+
 
 
 assert.doesNotThrow(()=>new vm.Script(statisticsSamplingSource,{filename:'science-statistics-sampling-lab-v1.js'}),'statistics sampling lab must parse');
