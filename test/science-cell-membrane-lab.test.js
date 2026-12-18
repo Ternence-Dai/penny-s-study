@@ -115,7 +115,7 @@ test('cell lab mounts only in the cell and genetics curriculum and loads before 
 });
 
 test('cell lab is precached offline, responsive, keyboard-visible and isolated from network/storage', () => {
-  assert.match(worker, /penny-study-shell-v137/);
+  assert.match(worker, /penny-study-shell-v138/);
   assert.match(worker, /science-cell-membrane-lab-v1\.js\?v=20261218-cell-membrane-lab-v1/);
   assert.match(worker, /science-cell-membrane-lab-v1\.css\?v=20261218-cell-membrane-lab-v1/);
   assert.doesNotMatch(source, /localStorage|indexedDB|fetch\s*\(|XMLHttpRequest/);
