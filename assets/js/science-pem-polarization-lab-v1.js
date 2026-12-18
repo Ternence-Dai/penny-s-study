@@ -45,7 +45,7 @@
     const reversibleVoltage=standardVoltage+nernstTerm;
     const activationLoss=ACT_COEFFICIENT*Math.log(1+p.currentDensity/p.exchangeCurrent);
     const ohmicLoss=p.currentDensity*p.asr;
-    const concentrationLoss=-CONC_COEFFICIENT*Math.log(1-p.currentDensity/p.limitingCurrent);
+    const concentrationLoss=p.currentDensity===0?0:-CONC_COEFFICIENT*Math.log(1-p.currentDensity/p.limitingCurrent);
     const cellVoltage=reversibleVoltage-activationLoss-ohmicLoss-concentrationLoss;
     const powerDensity=cellVoltage*p.currentDensity;
     const voltageFraction=cellVoltage/1.48*100;
