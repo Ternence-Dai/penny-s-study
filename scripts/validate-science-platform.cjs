@@ -8,6 +8,7 @@ const path = require('node:path');
 const html = fs.readFileSync('index.html','utf8');
 const worker = fs.readFileSync('service-worker.js','utf8');
 const js = fs.readFileSync('assets/js/science-knowledge-platform-v1.js','utf8');
+const researchFederationSource = fs.readFileSync('assets/js/science-research-federation-v1.js','utf8');
 const wrongReviewSource = fs.readFileSync('assets/js/science-wrong-answer-review-v1.js','utf8');
 const visualSource = fs.readFileSync('assets/js/science-visual-lessons-v1.js','utf8');
 const domainSource = fs.readFileSync('assets/js/science-domain-v1.js','utf8');
@@ -198,7 +199,10 @@ for(const id of ['math','physics','chemistry','biology','computer','earth','engi
 for(const source of ['OpenStax','Jupyter Book','PhET Interactive Simulations','OpenAlex','NASA Exoplanet Archive','PubChem','GBIF','Our World in Data','UCI Machine Learning Repository','NASA Earthdata Search','NOAA Climate Data Online','Materials Project','JupyterLite']){
   assert.ok(js.includes(source),'missing open science source '+source);
 }
-assert.ok(js.includes('https://api.openalex.org/works?search='),'research discovery must query the public OpenAlex works API');
+assert.ok(researchFederationSource.includes('https://api.openalex.org/works?'),'research discovery must query the public OpenAlex works API');
+assert.ok(researchFederationSource.includes('https://api.crossref.org/works?'),'research discovery must query Crossref Works');
+assert.ok(researchFederationSource.includes('https://www.ebi.ac.uk/europepmc/webservices/rest/search?'),'research discovery must query Europe PMC');
+assert.ok(js.includes('PennyScienceResearchFederation') || fs.readFileSync('index.html','utf8').includes('science-research-federation-v1.js'),'science platform must load the federated research module');
 assert.ok(js.includes('https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/'),'PubChem PUG REST must be integrated as a live public API');
 assert.ok(js.includes('https://api.gbif.org/v1/occurrence/search'),'GBIF occurrence search must be integrated as a live public API');
 assert.ok(js.includes('https://exoplanetarchive.ipac.caltech.edu/TAP/sync'),'NASA TAP query must be generated from the official service');
