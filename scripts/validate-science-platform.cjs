@@ -292,7 +292,7 @@ assert.ok(Math.abs(calculusDefault.signedError-.8)<1e-10,'quadratic forward-diff
 const calculusSmallStep=calculusLab.compute({a:.8,b:.4,c:0,x0:.5,h:.1});
 assert.ok(Math.abs(calculusSmallStep.secant-1.28)<1e-10,'smaller h must approach the tangent slope');
 assert.ok(calculusSmallStep.absoluteError<calculusDefault.absoluteError/9,'reducing h by ten must reduce this quadratic difference error by ten');
-const calculusLinear=calculusLab.compute({a:0,b:-2,c:4,x0:1.2,h:.7});
+const calculusLinear=calculusLab.compute({a:0,b:-2,c:2,x0:1.2,h:.7});
 assert.ok(Math.abs(calculusLinear.secant-calculusLinear.derivative)<1e-10,'linear functions have equal secant and tangent slopes');
 assert.ok(calculusLab.render().includes('data-calculus-lab'),'calculus course must expose the live secant-to-tangent experiment');
 assert.ok(calculusTangentCss.includes('.pcl-chart') && calculusTangentCss.includes('@media(max-width:760px)'),'calculus lab must include chart and mobile styles');
