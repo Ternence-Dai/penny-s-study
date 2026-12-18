@@ -33,13 +33,13 @@
       }
     },
     {
-      topicId: 'algorithms', id: 'algorithms-binary-search', title: '在 4 次比较内找到 17',
-      goal: '把目标值设为 17，逐步推进二分查找，直到中间位置命中目标。',
-      hint: '先确认数组是升序，再观察 low、mid、high 每一步如何缩小候选区间。',
-      feedback: '目标值设为 17，然后把“手动推进比较步骤”滑块推到命中那一步。',
+      topicId: 'algorithms', id: 'algorithms-binary-search', title: '在 5 次比较内找到 17',
+      goal: '使用升序数组，把目标值设为 17，逐步推进二分查找，并在不超过 5 次比较内命中。',
+      hint: '观察 low、mid、high 每一步如何缩小候选区间；N=24 时本组目标的实际路径最多需要 5 次比较。',
+      feedback: '保持二分搜索模式，把目标值设为 17，再运行到命中步骤。',
       evaluate: function (result) {
-        return Boolean(result) && result.target === 17 && result.found === true &&
-          result.current && result.current.found === true && result.currentStep <= 4;
+        return Boolean(result) && result.mode === 1 && result.target === 17 && result.found === true &&
+          result.current && result.current.found === true && result.currentStep <= 5;
       }
     },
     {
@@ -437,11 +437,11 @@
       '<p class="skp-quest-instrument-note" data-quest-instrument-note>参数变化时，读数会同步刷新。</p></section>';
   }
 
-  function updateInstrument(rootElement, topicId, labs, stoichLab, isStoich, mission) {
+  function updateInstrument(rootElement, topicId, labs, stoichLab, isStoich, mission, isAlgorithm) {
     const panel = rootElement.querySelector('[data-quest-instrument]');
     if (!panel) return null;
     try {
-      const values = readValues(rootElement);
+      const values = readValues(rootElement, isAlgorithm);
       const result = isStoich ? stoichLab.analyze(values) : labs.calculate(topicId, values);
       const reading = instrumentReading(topicId, result);
       const passed = Boolean(mission.evaluate(result, values));
@@ -527,8 +527,14 @@
       '</section>';
   }
 
-  function readValues(rootElement) {
+  function readValues(rootElement, isAlgorithm) {
     const values = Object.create(null);
+    if (isAlgorithm) {
+      rootElement.querySelectorAll('[data-algo-field]').forEach(function (field) {
+        values[field.dataset.algoField] = Number(field.value);
+      });
+      return values;
+    }
     const stoichForm = rootElement.querySelector('[data-stoich-form]');
     if (stoichForm) {
       Array.from(stoichForm.elements).forEach(function (field) {
@@ -545,15 +551,17 @@
   function mount(container, labs, stoichLab) {
     const conceptRoot = container && container.querySelector ? container.querySelector('[data-concept-lab]') : null;
     const stoichRoot = !conceptRoot && container && container.querySelector ? container.querySelector('[data-stoich-lab]') : null;
-    const rootElement = conceptRoot || stoichRoot;
+    const algorithmRoot = !conceptRoot && !stoichRoot && container && container.querySelector ? container.querySelector('[data-algorithm-workbench]') : null;
+    const rootElement = conceptRoot || stoichRoot || algorithmRoot;
     const isStoich = Boolean(stoichRoot);
+    const isAlgorithm = Boolean(algorithmRoot);
     if (!rootElement || (isStoich ? !stoichLab || typeof stoichLab.analyze !== 'function' : !labs || typeof labs.calculate !== 'function') || rootElement.dataset.questMounted === 'true') return false;
-    const topicId = isStoich ? 'reactions' : rootElement.dataset.conceptTopic;
+    const topicId = isStoich ? 'reactions' : isAlgorithm ? 'algorithms' : rootElement.dataset.conceptTopic;
     const mission = MISSION_BY_TOPIC[topicId];
     if (!mission) return false;
     rootElement.dataset.questMounted = 'true';
     rootElement.insertAdjacentHTML('beforeend', render(topicId, getProgress()));
-    updateInstrument(rootElement, topicId, labs, stoichLab, isStoich, mission);
+    updateInstrument(rootElement, topicId, labs, stoichLab, isStoich, mission, isAlgorithm);
     const refreshInstrument = function (event) {
       const target = event && event.target;
       if (!target || !target.matches) return;
@@ -564,6 +572,10 @@
     rootElement.addEventListener('input', refreshInstrument);
     rootElement.addEventListener('change', refreshInstrument);
     rootElement.addEventListener('click', function (event) {
+      if (isAlgorithm && event.target && event.target.closest && event.target.closest('[data-algo-step], [data-algo-jump], [data-algo-reset]')) {
+        updateInstrument(rootElement, topicId, labs, stoichLab, isStoich, mission, isAlgorithm);
+        return;
+      }
       const button = event.target && event.target.closest ? event.target.closest('[data-quest-verify]') : null;
       if (!button || !rootElement.contains(button) || button.disabled) return;
       const live = updateInstrument(rootElement, topicId, labs, stoichLab, isStoich, mission);
