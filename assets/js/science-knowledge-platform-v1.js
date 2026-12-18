@@ -34,6 +34,7 @@
   const FUNCTION_LAB = window.PennyScienceFunctionLab;
   const CALCULUS_LAB = window.PennyScienceCalculusLab;
   const CONCEPT_LABS = window.PennyScienceConceptLabs;
+  const ML_DECISION_LAB = window.PennyScienceMlDecisionLab;
   const EXPLORATION_QUESTS = window.PennyScienceExplorationQuests;
   const CLIMATE_CASE = window.PennyClimateCase;
   const NOAA_CO2_CASE = window.PennyScienceNoaaCo2Case;
@@ -1567,6 +1568,7 @@
     const evolutionLabUi = topicId === 'evolution' && EVOLUTION_LAB ? EVOLUTION_LAB.render() : '';
     const pidControlLabUi = topicId === 'systems' && PID_CONTROL_LAB ? PID_CONTROL_LAB.render() : '';
     const conceptLabUi = CONCEPT_LABS && typeof CONCEPT_LABS.render === 'function' ? CONCEPT_LABS.render(topicId) : '';
+    const mlDecisionLabUi = topicId === 'ml' && ML_DECISION_LAB && typeof ML_DECISION_LAB.render === 'function' ? ML_DECISION_LAB.render() : '';
     const fuelCellDataLabUi = topicId === 'fuelcell' && window.PennyFuelCellDataLab && typeof window.PennyFuelCellDataLab.render === 'function'
       ? window.PennyFuelCellDataLab.render() : '';
     const functionLabUi = topicId === 'functions' && FUNCTION_LAB && typeof FUNCTION_LAB.render === 'function'
@@ -1613,6 +1615,7 @@
       cellMembraneLabUi+
       stoichLabUi+
       conceptLabUi+
+      mlDecisionLabUi+
       pidControlLabUi+
       fuelCellDataLabUi+
       climateCaseUi+
@@ -1741,6 +1744,7 @@
     }
     if (id === 'functions' && FUNCTION_LAB && typeof FUNCTION_LAB.mount === 'function') FUNCTION_LAB.mount(modal);
     if (id === 'calculus' && CALCULUS_LAB && typeof CALCULUS_LAB.mount === 'function') CALCULUS_LAB.mount(modal);
+    if (id === 'ml' && ML_DECISION_LAB && typeof ML_DECISION_LAB.mount === 'function') ML_DECISION_LAB.mount(modal);
     if (window.PennyScienceInvestigationNotebook && typeof window.PennyScienceInvestigationNotebook.mount === 'function') {
       window.PennyScienceInvestigationNotebook.mount(modal);
     }
