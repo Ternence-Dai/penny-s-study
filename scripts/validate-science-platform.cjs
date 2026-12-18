@@ -28,6 +28,7 @@ const statisticsSamplingSource = fs.readFileSync('assets/js/science-statistics-s
 const statisticsSamplingCss = fs.readFileSync('assets/css/science-statistics-sampling-lab-v1.css','utf8');
 const stoichiometryLabSource = fs.readFileSync('assets/js/science-stoichiometry-lab-v1.js','utf8');
 const conceptLabSource = fs.readFileSync('assets/js/science-concept-labs-v1.js','utf8');
+const mlDecisionLabSource = fs.readFileSync('assets/js/science-ml-decision-lab-v1.js','utf8');
 const expandedConceptLabSource = fs.readFileSync('assets/js/science-expanded-concept-labs-v1.js','utf8');
 const expandedConceptLabV2Source = fs.readFileSync('assets/js/science-expanded-concept-labs-v2.js','utf8');
 const expandedConceptLabV2Css = fs.readFileSync('assets/css/science-expanded-concept-labs-v2.css','utf8');
@@ -59,6 +60,22 @@ const dataWorkbenchSource = fs.readFileSync('assets/js/science-data-workbench-v1
 const dataWorkbenchCss = fs.readFileSync('assets/css/science-data-workbench-v1.css','utf8');
 const referenceShellSource = fs.readFileSync('assets/js/reference-shell-v4-boot.js','utf8');
 const manifest = JSON.parse(fs.readFileSync('manifest.webmanifest','utf8'));
+const mlDecisionSandbox = { window: {} };
+vm.runInNewContext(mlDecisionLabSource, mlDecisionSandbox, { filename: 'science-ml-decision-lab-v1.js' });
+const mlDecisionApi = mlDecisionSandbox.window.PennyScienceMlDecisionLab;
+assert.equal(mlDecisionApi.totalSamples,100,'ML threshold exercise must use a fixed 100-row synthetic teaching set');
+const mlDecisionDefault = mlDecisionApi.calculate({threshold:0.5,fpCost:1,fnCost:5}).current;
+assert.deepEqual({tp:mlDecisionDefault.tp,fn:mlDecisionDefault.fn,fp:mlDecisionDefault.fp,tn:mlDecisionDefault.tn},
+  {tp:25,fn:5,fp:15,tn:55},'default ML confusion matrix must be deterministic and internally consistent');
+assert.ok(html.includes('./assets/js/science-ml-decision-lab-v1.js?v=20261218-ml-decision-lab-v1') &&
+  html.includes('./assets/css/science-ml-decision-lab-v1.css?v=20261218-ml-decision-lab-v1') &&
+  worker.includes("'./assets/js/science-ml-decision-lab-v1.js?v=20261218-ml-decision-lab-v1'") &&
+  worker.includes("'./assets/css/science-ml-decision-lab-v1.css?v=20261218-ml-decision-lab-v1'"),
+  'ML decision lab assets must be loaded online and precached offline');
+assert.ok(js.includes('mlDecisionLabUi') && js.includes('ML_DECISION_LAB.mount(modal)'),
+  'ML decision lab must mount inside the real machine-learning course modal');
+assert.doesNotMatch(mlDecisionLabSource,/localStorage|indexedDB|fetch\\s*\\(|XMLHttpRequest/,
+  'ML decision lab must not persist or upload learner data');
 
 assert.doesNotThrow(()=>new vm.Script(js,{filename:'science-knowledge-platform-v1.js'}),'science platform module must parse');
 assert.doesNotThrow(()=>new vm.Script(wrongReviewSource,{filename:'science-wrong-answer-review-v1.js'}),'wrong-answer review module must parse');
@@ -75,6 +92,7 @@ assert.doesNotThrow(()=>new vm.Script(zipSource,{filename:'science-zip-archive-v
 assert.doesNotThrow(()=>new vm.Script(motionLabSource,{filename:'science-motion-lab-v1.js'}),'interactive motion lab must parse');
 assert.doesNotThrow(()=>new vm.Script(stoichiometryLabSource,{filename:'science-stoichiometry-lab-v1.js'}),'interactive stoichiometry lab must parse');
 assert.doesNotThrow(()=>new vm.Script(conceptLabSource,{filename:'science-concept-labs-v1.js'}),'parameter-driven concept labs must parse');
+assert.doesNotThrow(()=>new vm.Script(mlDecisionLabSource,{filename:'science-ml-decision-lab-v1.js'}),'machine-learning decision lab must parse');
 assert.doesNotThrow(()=>new vm.Script(expandedConceptLabSource,{filename:'science-expanded-concept-labs-v1.js'}),'expanded interactive science labs must parse');
 assert.doesNotThrow(()=>new vm.Script(expandedConceptLabV2Source,{filename:'science-expanded-concept-labs-v2.js'}),'second tranche of interactive science labs must parse');
 assert.doesNotThrow(()=>new vm.Script(explorationQuestsSource,{filename:'science-exploration-quests-v1.js'}),'exploration quest runtime must parse');
