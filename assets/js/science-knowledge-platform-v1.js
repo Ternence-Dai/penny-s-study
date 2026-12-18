@@ -1590,9 +1590,9 @@
       missionHeader+
       visualDeck+
       functionLabUi+
-      calculusLabUi+
       knowledgeSignalsUi+
       investigationUi+
+      calculusLabUi+
       inquiryUi+
       lessonSequenceUi+
       '<section class="skp-lesson-objectives" aria-label="本课学习目标"><div class="skp-lesson-objectives__heading"><span>MISSION OBJECTIVES / '+String(lesson.objectives.length).padStart(2,'0')+'</span><strong>学习目标</strong></div><div class="skp-lesson-objectives__grid">'+objectives+'</div>'+
