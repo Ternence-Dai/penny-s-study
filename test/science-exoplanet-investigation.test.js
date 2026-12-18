@@ -21,7 +21,7 @@ test('method filter returns an isolated subset and median handles odd/even input
  assert.equal(a.filterRows(rows,'Transit').length,2);assert.equal(a.filterRows(rows,'all').length,3);
  assert.match(a.toCsv(rows),/^"planet","host","discovery_method"/);
  assert.match(a.toCsv([{name:'A "quoted"',host:'Host',method:'Transit',year:null,radius:1,mass:null,period:2,distance:null}]),/"A ""quoted"""/);
- assert.match(a.toCsv(rows),/\\r\\n/);
+ assert.match(a.toCsv(rows),/\r\n/);
  assert.equal(a.median([1,3,2]),2);assert.equal(a.median([1,3,2,4]),2.5);assert.equal(a.median([]),null);
 });
 test('chart labels log-scaled axes and includes only supplied observations',()=>{
