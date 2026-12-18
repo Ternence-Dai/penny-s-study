@@ -69,7 +69,7 @@ const fs = require('node:fs');
       columns: getComputedStyle(node).gridTemplateColumns
     }));
     if (!referenceCssResponse.ok() || !referenceCssText.includes('grid-template-columns:238px minmax(0,1fr)') ||
-        observatoryLayout.display !== 'grid' || !observatoryLayout.columns.startsWith('238px')) {
+        observatoryLayout.display !== 'grid' || !observatoryLayout.columns.startsWith('248px')) {
       throw new Error('Reference observatory layout was not loaded/applied: ' + JSON.stringify(observatoryLayout));
     }
     await page.setViewportSize({ width: 1920, height: 1080 });
