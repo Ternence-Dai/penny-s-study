@@ -167,7 +167,7 @@
     const secondary=mode===2?'交换次数':'目标命中';
     return '<div class="algowb-metrics">'+
       '<article><span>'+primary+'</span><strong data-algo-metric="comparisons">'+fmt(result.comparisons)+'</strong><small>当前已执行</small></article>'+
-      '<article><span>'+secondary+'</span><strong data-algo-metric="secondary">'+(mode===2?fmt(result.swaps):(result.found?'已命中':'—'))+'</strong><small>'+(mode===2?'每次交换记 2 次数组写入':'未命中时检查全部候选位置')+'</small></article>'+
+      '<article><span>'+secondary+'</span><strong data-algo-metric="secondary">'+(mode===2?fmt(result.swaps):(result.current&&result.current.found?'已命中':result.step===result.maxSteps?'未命中':result.step===0?'待执行':'搜索中'))+'</strong><small>'+(mode===2?'每次交换记 2 次数组写入':'未命中时检查全部候选位置')+'</small></article>'+
       '<article><span>额外数组写入</span><strong data-algo-metric="writes">'+fmt(result.writes)+'</strong><small>本实验一次交换按 2 次赋值计</small></article>'+
       '<article><span>理论复杂度</span><strong data-algo-metric="complexity">'+result.complexity+'</strong><small>最坏情况渐近增长阶</small></article>'+
       '</div>';
@@ -184,7 +184,7 @@
         else if(current&&index===current.index)state+=' algowb-bar--active';
         else if(current&&index===current.index2)state+=' algowb-bar--partner';
       }else if(result.mode===0){
-        if(result.found&&index===result.foundIndex)state+=' algowb-bar--found';
+        if(current&&current.found&&index===result.foundIndex)state+=' algowb-bar--found';
         else if(current&&index===current.index)state+=' algowb-bar--active';
         else if(index<result.step)state+=' algowb-bar--visited';
       }else{
@@ -251,7 +251,7 @@
     }).join('');
     const verdict=result.mode===2
       ? (result.step===result.maxSteps?'已完成升序排列。':'继续比较相邻元素，观察较大值逐步向右移动。')
-      : (result.found?'目标位于索引 '+result.foundIndex+'。':result.step===result.maxSteps?'本次搜索未找到目标。':'逐步执行，观察候选区间或检查位置变化。');
+      : (current&&current.found?'目标位于索引 '+result.foundIndex+'。':result.step===result.maxSteps?'本次搜索未找到目标。':'逐步执行，观察候选区间或检查位置变化。');
     return metrics(result)+
       '<div class="algowb-live-grid"><section class="algowb-panel"><header><span>01 / ARRAY TRACE</span><strong>'+mode.name+' · '+result.step+' / '+result.maxSteps+' 步</strong></header>'+
       arrayChart(result)+'<p class="algowb-status" data-algo-status aria-live="polite">'+result.status+'</p>'+
