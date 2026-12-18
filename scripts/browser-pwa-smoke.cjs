@@ -1104,7 +1104,7 @@ const fs = require('node:fs');
     await enterScienceHome();
 
     await page.locator('#view [data-skp-subject="biology"]').click({ force: true });
-    await page.waitForSelector('.skp-subject-detail .skp-topic-grid [data-skp-topic="ecosystem"]);
+    await page.waitForSelector('.skp-subject-detail .skp-topic-grid [data-skp-topic="ecosystem"]');
     await page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="ecosystem"]').click({ force: true });
     const ecosystemLab = page.locator('.skp-modal [data-concept-topic="ecosystem"]');
     await ecosystemLab.waitFor({ state: 'visible' });
