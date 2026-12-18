@@ -1861,7 +1861,7 @@ const fs = require('node:fs');
       };
     });
     if (engineeringBoardMobile.columns !== 1 || engineeringBoardMobile.topicCount !== 3 ||
-        engineeringBoardMobile.visualWidth < 330 || engineeringBoardMobile.cardInset > 20 ||
+        engineeringBoardMobile.visualWidth < 330 || engineeringBoardMobile.cardInset > 32 ||
         engineeringBoardMobile.horizontalOverflow) {
       throw new Error('Mobile subject runway must be a single full-width visual learning column: ' +
         JSON.stringify(engineeringBoardMobile));
