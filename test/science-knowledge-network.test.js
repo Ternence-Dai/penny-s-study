@@ -28,7 +28,7 @@ const edges=[
 ];
 
 test('network module declares the same 24 curriculum topics',()=>{
-  assert.equal(api.version,'1.0.0');
+  assert.equal(api.version,'1.0.1');
   assert.equal(api.topicIds.length,24);
   assert.deepEqual(Array.from(api.topicIds),nodeIds);
 });
@@ -83,6 +83,13 @@ test('relationship filters and search visually de-emphasize unrelated nodes and 
   assert.match(searched,/data-skn-node="fuelcell"/);
   assert.match(searched,/data-skn-node="functions"[^>]*tabindex="-1"/);
   assert.match(searched,/viewBox="0 0 360 /);
+});
+
+test('mounted network reflows from measured stage width and observes embedded viewport changes',()=>{
+  assert.match(source,/function currentStageWidth\(\)/);
+  assert.match(source,/stage\.clientWidth/);
+  assert.match(source,/new root\.ResizeObserver\(resize\)/);
+  assert.match(source,/mobileMode\(currentStageWidth\(\)\)/);
 });
 
 test('all SVG labels escape markup and node identities remain data-bound',()=>{
