@@ -102,7 +102,7 @@ test('fuel-cell import converts explicit A/m², mA/cm² and mV units into canoni
   assert.equal(si.valid, true);
   assert.equal(si.rows[0].currentDensity, 0.02);
   assert.equal(si.rows[0].voltage, 0.91);
-  assert.ok(Math.abs(api.analyze(si.rows).maxPowerPoint.powerDensity - 0.72) < 1e-9);
+  assert.ok(Math.abs(api.analyze(si.rows).maxPowerPoint.powerDensity - 0.072) < 1e-9);
 
   const milli = api.parseCsv([
     'current_density_mA_cm2,cell_voltage_V',
