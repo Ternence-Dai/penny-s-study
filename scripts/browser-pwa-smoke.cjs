@@ -1940,7 +1940,17 @@ const fs = require('node:fs');
     await inquiryLab.locator('[data-inquiry-explain-check]').click();
     const explanationStatus=await inquiryLab.locator('[data-inquiry-explain-feedback]').textContent();
     if(!explanationStatus.includes('完整性门槛'))throw new Error('Inquiry explanation checkpoint did not accept a substantive explanation');
-    await page.screenshot({path:'artifacts/penny-inquiry-studio-energy-desktop.png',fullPage:true});
+    await page.setViewportSize({width:1365,height:900});
+    const inquiryDesktopGeometry=await inquiryLab.evaluate(node=>({
+      width:node.getBoundingClientRect().width,
+      scrollWidth:node.scrollWidth,
+      clientWidth:node.clientWidth,
+      columns:getComputedStyle(node.querySelector('.pi-experiment-grid')).gridTemplateColumns.split(' ').length
+    }));
+    if(inquiryDesktopGeometry.width<700||inquiryDesktopGeometry.scrollWidth>inquiryDesktopGeometry.clientWidth+2||inquiryDesktopGeometry.columns!==2){
+      throw new Error('Inquiry studio desktop layout did not use the paired control/visual workbench: '+JSON.stringify(inquiryDesktopGeometry));
+    }
+    await inquiryLab.screenshot({path:'artifacts/penny-inquiry-studio-energy-desktop.png'});
     await page.setViewportSize({width:390,height:844});
     const inquiryMobile=await inquiryLab.evaluate(node=>{
       const r=node.getBoundingClientRect();
@@ -1954,7 +1964,7 @@ const fs = require('node:fs');
     if(inquiryMobile.width>391||inquiryMobile.scrollWidth>inquiryMobile.clientWidth+2||inquiryMobile.columns!==1){
       throw new Error('Inquiry studio must reflow into a single-column mobile experiment: '+JSON.stringify(inquiryMobile));
     }
-    await page.screenshot({path:'artifacts/penny-inquiry-studio-energy-mobile.png',fullPage:true});
+    await inquiryLab.screenshot({path:'artifacts/penny-inquiry-studio-energy-mobile.png'});
     await page.locator('.skp-modal .skp-modal-close').click();
 
     // Evict one precached asset and force the network-to-cache path.
@@ -2090,7 +2100,7 @@ const fs = require('node:fs');
       throw new Error('Mobile study navigation is not a full-width bottom tab bar: ' + JSON.stringify(mobileGeometry));
     }
     if (pageErrors.length) throw new Error('Browser runtime errors: ' + pageErrors.join(' | ') + '; console: ' + consoleMessages.join(' | '));
-    console.log('PWA browser acceptance passed: animated star map rendered changing frames, pause/resume, reset and speed controls passed; question provenance disclosure, service worker/app-shell precache, offline root and deep-link recovery, local progress preservation and mobile navigation passed.');
+    console.log('PWA browser acceptance passed: animated star map controls, course cockpit, inquiry prediction lock/unlock, live formula/metric/SVG recalculation, desktop two-column and mobile single-column inquiry layouts, question provenance, PWA precache/offline launch and mobile navigation passed.');
   } finally {
     await context.setOffline(false);
     await browser.close();
