@@ -43,8 +43,16 @@ assert.ok(html.includes('science-statistics-sampling-lab-v1.css?v=20261218-stati
   'statistics sampling lab CSS and runtime must be loaded by the learning app');
 assert.ok(worker.includes("science-statistics-sampling-lab-v1.css?v=20261218-statistics-sampling-lab-v1") &&
           worker.includes("science-statistics-sampling-lab-v1.js?v=20261218-statistics-sampling-lab-v1") &&
-          worker.includes("penny-study-shell-v134"),
-  'statistics sampling lab must be available in the offline app shell v134');
+          worker.includes("penny-study-shell-v135"),
+  'statistics sampling lab must be available in the offline app shell v135');
+
+assert.ok(html.includes('science-calculus-tangent-lab-v1.css?v=20261218-calculus-tangent-lab-v1') &&
+          html.includes('science-calculus-tangent-lab-v1.js?v=20261218-calculus-tangent-lab-v1'),
+  'calculus tangent lab must load in the learning app');
+assert.ok(worker.includes("science-calculus-tangent-lab-v1.css?v=20261218-calculus-tangent-lab-v1") &&
+          worker.includes("science-calculus-tangent-lab-v1.js?v=20261218-calculus-tangent-lab-v1") &&
+          worker.includes("penny-study-shell-v135"),
+  'calculus tangent lab assets must be precached in offline shell v135');
 assert.ok(worker.includes("'./src/domain/index.js?v=20261215-science-review-v1'"),
   'domain module must stay precached under the token legacy imports');
 assert.doesNotThrow(() => new vm.Script(investigationRuntime, { filename: 'science-investigation-notebook-v1.js' }),
@@ -111,6 +119,7 @@ const requiredAssets = [
   './assets/css/penny-luminous-tech-v3.css?v=20261218-luminous-v4',
   './assets/css/penny-course-reader-v4.css?v=20261218-course-reader-v4',
   './assets/css/science-function-lab-v1.css?v=20261218-function-lab-v1',
+  './assets/css/science-calculus-tangent-lab-v1.css?v=20261218-calculus-tangent-lab-v1',
   './assets/css/reference-platform-v4.css?v=20261022-reference-v8',
   './assets/css/product-system.css?v=20261019-v8',
   './assets/css/workspace-v5.css?v=20261019-v5',
@@ -180,6 +189,7 @@ const requiredAssets = [
   './assets/js/science-usgs-water-data-v1.js?v=20261217-usgs-regression-v1',
   './assets/js/science-time-series-analysis-v1.js?v=20261217-time-series-lab-v1',
   './assets/js/science-function-lab-v1.js?v=20261218-function-lab-v1',
+  './assets/js/science-calculus-tangent-lab-v1.js?v=20261218-calculus-tangent-lab-v1',
   './assets/js/science-source-atlas-v1.js?v=20261218-source-atlas-v1',
   './assets/js/science-research-federation-v1.js?v=20261218-federated-research-v1',
   './assets/js/science-pid-control-lab-v1.js?v=20261218-pid-control-lab-v1',

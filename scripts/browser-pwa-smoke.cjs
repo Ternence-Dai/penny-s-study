@@ -61,6 +61,8 @@ const fs = require('node:fs');
         !workerSource.includes("science-light-tech-v1.css?v=20261218-light-tech-v1") ||
         !workerSource.includes("science-function-lab-v1.css?v=20261218-function-lab-v1") ||
         !workerSource.includes("science-function-lab-v1.js?v=20261218-function-lab-v1") ||
+        !workerSource.includes("science-calculus-tangent-lab-v1.css?v=20261218-calculus-tangent-lab-v1") ||
+        !workerSource.includes("science-calculus-tangent-lab-v1.js?v=20261218-calculus-tangent-lab-v1") ||
         !workerSource.includes("science-kinetics-lab-v1.css?v=20261218-kinetics-lab-v1") ||
         !workerSource.includes("science-kinetics-lab-v1.js?v=20261218-kinetics-lab-v1") ||
         !workerSource.includes("science-news-brief-v1.js?v=20261217-news-brief-v1") ||
@@ -2024,6 +2026,60 @@ const fs = require('node:fs');
     }
     await samplingLab.evaluate(node=>node.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'}));
     await page.screenshot({path:'artifacts/penny-statistics-sampling-lab-mobile.png',fullPage:false});
+    await page.setViewportSize({width:1365,height:900});
+    await page.locator('.skp-modal .skp-modal-close').click();
+
+
+    // Exercise the secant-to-tangent calculus investigation in its actual lesson modal.
+    await page.locator('#view .skp-domain-board [data-course-unit="calculus"] [data-skp-topic="calculus"]').click();
+    await page.waitForSelector('.skp-modal [data-calculus-lab]');
+    const calculusLab = page.locator('.skp-modal [data-calculus-lab]');
+    const defaultCalculus = await calculusLab.evaluate(node => ({
+      secant:node.querySelector('[data-calculus-secant]')?.textContent || '',
+      derivative:node.querySelector('[data-calculus-derivative]')?.textContent || '',
+      error:node.querySelector('[data-calculus-error]')?.textContent || '',
+      chart:!!node.querySelector('[data-calculus-chart] svg'),
+      equation:node.querySelector('[data-calculus-derivative-equation]')?.textContent || ''
+    }));
+    if (Math.abs(Number(defaultCalculus.secant)-2)>0.002 ||
+        Math.abs(Number(defaultCalculus.derivative)-1.2)>0.002 ||
+        Math.abs(Number(defaultCalculus.error)-0.8)>0.002 ||
+        !defaultCalculus.chart || !defaultCalculus.equation.includes('f′')) {
+      throw new Error('Calculus lab default secant/tangent model mismatch: '+JSON.stringify(defaultCalculus));
+    }
+    await calculusLab.locator('[data-calculus-field="h"]').evaluate(node => {
+      node.value='0.1';
+      node.dispatchEvent(new Event('input',{bubbles:true}));
+    });
+    const smallStep = await calculusLab.evaluate(node => ({
+      h:node.querySelector('[data-calculus-label="h"]')?.textContent || '',
+      secant:node.querySelector('[data-calculus-secant]')?.textContent || '',
+      derivative:node.querySelector('[data-calculus-derivative]')?.textContent || '',
+      error:node.querySelector('[data-calculus-error]')?.textContent || '',
+      chart:!!node.querySelector('[data-calculus-chart] svg')
+    }));
+    if (smallStep.h !== '0.10' || Math.abs(Number(smallStep.secant)-1.28)>0.002 ||
+        Math.abs(Number(smallStep.derivative)-1.2)>0.002 || Math.abs(Number(smallStep.error)-0.08)>0.002 ||
+        !smallStep.chart) {
+      throw new Error('Reducing h did not move the secant toward the tangent: '+JSON.stringify(smallStep));
+    }
+    await page.setViewportSize({width:390,height:844});
+    const calculusMobile = await calculusLab.evaluate(node => ({
+      width:node.getBoundingClientRect().width,
+      scrollWidth:node.scrollWidth,
+      clientWidth:node.clientWidth,
+      columns:getComputedStyle(node.querySelector('.pcl-layout')).gridTemplateColumns.split(' ').length,
+      metrics:getComputedStyle(node.querySelector('.pcl-metrics')).gridTemplateColumns.split(' ').length
+    }));
+    if(calculusMobile.width>391 || calculusMobile.scrollWidth>calculusMobile.clientWidth+2 ||
+       calculusMobile.columns!==1 || calculusMobile.metrics!==2) {
+      throw new Error('Calculus tangent lab mobile layout overflowed or failed to reflow: '+JSON.stringify(calculusMobile));
+    }
+    await calculusLab.locator('[data-calculus-reset]').click();
+    const resetH = await calculusLab.locator('[data-calculus-label="h"]').textContent();
+    if(resetH.trim()!=='1.00') throw new Error('Calculus lab reset did not restore the default h');
+    await calculusLab.evaluate(node=>node.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'}));
+    await page.screenshot({path:'artifacts/penny-calculus-tangent-lab-mobile.png',fullPage:false});
     await page.setViewportSize({width:1365,height:900});
     await page.locator('.skp-modal .skp-modal-close').click();
 
