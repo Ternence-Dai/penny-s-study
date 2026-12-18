@@ -147,7 +147,11 @@
     if(!stage||!inspector||!status)return false;
     section.dataset.sknMounted='true';
     const state={filter:'all',query:'',selected:nodes.some(n=>n.id==='mechanics')?'mechanics':nodes[0]?.id||'',pathIds:new Set(),path:null};
-    let lastMobile=mobileMode(root.innerWidth||1024);
+    function currentStageWidth(){
+      const measured=Number(stage.clientWidth)||Number(stage.getBoundingClientRect?.().width)||0;
+      return measured>0?measured:(root.innerWidth||1024);
+    }
+    let lastMobile=mobileMode(currentStageWidth());
     const nodeById=new Map(nodes.map(node=>[node.id,node]));
     function progressFor(id){
       const progress=root.PennyScienceLessonProgress?.get(id,3);
@@ -177,7 +181,7 @@
         '<div class="skn-related-list">'+(related||'<p class="skn-empty-path">该节点尚无登记的连接关系。</p>')+'</div>';
     }
     function render(){
-      const mobile=mobileMode(root.innerWidth||1024);
+      const mobile=mobileMode(currentStageWidth());
       stage.innerHTML=svgMarkup(nodes,edges,state,mobile);
       renderInspector();
       section.querySelectorAll('[data-skn-filter]').forEach(button=>{
@@ -239,17 +243,27 @@
     const pathSelect=section.querySelector('#skp-path-target');
     if(pathSelect)pathSelect.addEventListener('change',()=>selectNode(pathSelect.value));
     const resize=()=>{
-      if(!section.isConnected){root.removeEventListener('resize',resize);return;}
-      const mobile=mobileMode(root.innerWidth||1024);
+      if(!section.isConnected){
+        root.removeEventListener('resize',resize);
+        stageObserver?.disconnect();
+        return;
+      }
+      const mobile=mobileMode(currentStageWidth());
       if(mobile!==lastMobile){lastMobile=mobile;render();}
     };
+    // Observe the real graph viewport as well as window resize. The viewport can
+    // shrink inside the app shell without a corresponding breakpoint change on
+    // window (e.g. a mobile bottom-navigation layout or an embedded panel).
+    const stageObserver=typeof root.ResizeObserver==='function'
+      ? new root.ResizeObserver(resize) : null;
+    if(stageObserver)stageObserver.observe(stage);
     root.addEventListener('resize',resize);
     render();
     return true;
   }
 
   root.PennyScienceKnowledgeNetwork=Object.freeze({
-    version:'1.0.0',
+    version:'1.0.1',
     topicIds:Object.freeze(['functions','statistics','calculus','mechanics','energy','circuits','reactions','electrochem','kinetics','cell','ecosystem','evolution','algorithms','ml','data-structures','climate','remote','hydrology','materials','systems','fuelcell','solar','stars','exoplanets']),
     createLayout,
     svgMarkup,
