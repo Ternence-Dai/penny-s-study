@@ -28,6 +28,7 @@
   const STOICH_LAB = window.PennyStoichiometryLab;
   const KINETICS_LAB = window.PennyKineticsLab;
   const CELL_MEMBRANE_LAB = window.PennyCellMembraneLab;
+  const PID_CONTROL_LAB = window.PennyPIDControlLab;
   const FUNCTION_LAB = window.PennyScienceFunctionLab;
   const CONCEPT_LABS = window.PennyScienceConceptLabs;
   const EXPLORATION_QUESTS = window.PennyScienceExplorationQuests;
@@ -1534,6 +1535,7 @@
     const stoichLabUi = topicId === 'reactions' && STOICH_LAB ? STOICH_LAB.render() : '';
     const kineticsLabUi = topicId === 'kinetics' && KINETICS_LAB ? KINETICS_LAB.render() : '';
     const cellMembraneLabUi = topicId === 'cell' && CELL_MEMBRANE_LAB ? CELL_MEMBRANE_LAB.render() : '';
+    const pidControlLabUi = topicId === 'systems' && PID_CONTROL_LAB ? PID_CONTROL_LAB.render() : '';
     const conceptLabUi = CONCEPT_LABS && typeof CONCEPT_LABS.render === 'function' ? CONCEPT_LABS.render(topicId) : '';
     const fuelCellDataLabUi = topicId === 'fuelcell' && window.PennyFuelCellDataLab && typeof window.PennyFuelCellDataLab.render === 'function'
       ? window.PennyFuelCellDataLab.render() : '';
@@ -1568,6 +1570,7 @@
       cellMembraneLabUi+
       stoichLabUi+
       conceptLabUi+
+      pidControlLabUi+
       fuelCellDataLabUi+
       climateCaseUi+
       noaaCo2CaseUi+
@@ -1701,6 +1704,7 @@
     if (id === 'reactions' && STOICH_LAB) STOICH_LAB.mount(modal);
     if (id === 'kinetics' && KINETICS_LAB) KINETICS_LAB.mount(modal);
     if (id === 'cell' && CELL_MEMBRANE_LAB) CELL_MEMBRANE_LAB.mount(modal);
+    if (id === 'systems' && PID_CONTROL_LAB) PID_CONTROL_LAB.mount(modal);
     if (CONCEPT_LABS) CONCEPT_LABS.mount(modal);
     if (EXPLORATION_QUESTS && CONCEPT_LABS) EXPLORATION_QUESTS.mount(modal, CONCEPT_LABS, STOICH_LAB);
     if (id === 'climate' && CLIMATE_CASE) CLIMATE_CASE.mount(modal);

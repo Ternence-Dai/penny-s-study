@@ -1372,3 +1372,46 @@ test('cell membrane transport lesson simulates diffusion conservation and osmosi
     await context.close();
   }
 });
+
+
+test('engineering PID control lab compares P, PI and PID under a thermal disturbance', async (t) => {
+  const session = await openWorkbench(t);
+  if (!session) return;
+  const { context, page } = session;
+  try {
+    await page.locator('#tabbar button[data-tab="science"]').click();
+    await page.waitForSelector('.science-knowledge-platform');
+    await page.locator('[data-skp-subject="engineering"]').click();
+    const subject = page.locator('.skp-subject-detail');
+    await subject.waitFor();
+    await subject.locator('.skp-topic-grid [data-skp-topic="systems"]').click();
+
+    const lab = page.locator('.skp-modal [data-penny-pid-lab]');
+    await lab.waitFor();
+    assert.equal(await lab.count(), 1, 'systems lesson must expose one PID control lab');
+    assert.match(await lab.locator('[data-cpid-metric="recovery"]').innerText(), /\d+ s/,
+      'default PID should recover from the simulated cooling load');
+    assert.match(await lab.locator('[data-cpid-metric="rise"]').innerText(), /\d+ s/);
+    assert.ok((await lab.locator('[data-cpid-temperature-line]').getAttribute('d')).startsWith('M'));
+    assert.ok((await lab.locator('[data-cpid-output-line]').getAttribute('d')).startsWith('M'));
+
+    await lab.locator('[data-cpid-preset="p"]').click();
+    const pOnlyError = Number.parseFloat(await lab.locator('[data-cpid-metric="error"]').innerText());
+    assert.ok(pOnlyError > 8, 'P-only control should retain a steady-state offset under sustained load');
+    assert.equal(await lab.locator('[data-cpid-metric="recovery"]').innerText(), '未恢复',
+      'P-only setting should not eliminate the sustained disturbance offset');
+
+    await lab.locator('[data-cpid-preset="pi"]').click();
+    assert.match(await lab.locator('[data-cpid-metric="recovery"]').innerText(), /\d+ s/,
+      'integral action should bring the response back into the target band');
+    assert.ok(Math.abs(Number.parseFloat(await lab.locator('[data-cpid-metric="error"]').innerText())) < 1);
+
+    await lab.locator('[data-cpid-preset="pid"]').click();
+    assert.match(await lab.locator('[data-cpid-insight]').innerText(), /最终温度/);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.skp-modal-backdrop', { state: 'detached' });
+    assertClean(session);
+  } finally {
+    await context.close();
+  }
+});
