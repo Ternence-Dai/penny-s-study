@@ -216,3 +216,17 @@ body[data-workspace="study"] .skp-modal .skp-lesson-toc li.is-complete button{bo
   .skp-domain-board .skp-topic-card--mission:hover{transform:none!important}
   body[data-workspace="study"] .skp-modal *{scroll-behavior:auto!important;transition:none!important}
 }
+
+
+/* Keep the fixed developer attribution above the bottom navigation hit area. */
+@media(max-width:680px){
+  body[data-workspace="study"] #developerAttribution{
+    right:10px!important;
+    bottom:calc(82px + env(safe-area-inset-bottom))!important;
+    z-index:29!important;
+    max-width:calc(100vw - 20px);
+    font-size:10px!important;
+    line-height:1.35!important;
+    padding:5px 9px!important;
+  }
+}
