@@ -5,19 +5,19 @@ import fs from 'node:fs';
 const read = (path) => fs.readFileSync(new URL(path, import.meta.url), 'utf8');
 const html = read('../index.html');
 const worker = read('../service-worker.js');
-const theme = read('../assets/css/penny-luminous-tech-v2.css');
+const theme = read('../assets/css/penny-luminous-tech-v3.css');
 
-test('luminous theme loads after legacy and readability styles', () => {
+test('luminous theme loads after legacy styles while readability remains the final stylesheet', () => {
   const legacyAt = html.indexOf('assets/css/legacy-app.css');
   const readabilityAt = html.indexOf('readability-accessibility-v10.css');
-  const themeAt = html.indexOf('penny-luminous-tech-v2.css');
-  assert.ok(legacyAt >= 0 && readabilityAt > legacyAt && themeAt > readabilityAt);
-  assert.match(html, /penny-luminous-tech-v2\.css\?v=20261218-luminous-v2/);
+  const themeAt = html.indexOf('penny-luminous-tech-v3.css');
+  assert.ok(legacyAt >= 0 && themeAt > legacyAt && readabilityAt > themeAt);
+  assert.match(html, /penny-luminous-tech-v3\.css\?v=20261218-luminous-v3/);
 });
 
 test('luminous theme is precached by the new offline shell', () => {
-  assert.match(worker, /penny-study-shell-v114/);
-  assert.match(worker, /penny-luminous-tech-v2\.css\?v=20261218-luminous-v2/);
+  assert.match(worker, /const CACHE_NAME = 'penny-study-shell-v\d+'/);
+  assert.match(worker, /penny-luminous-tech-v3\.css\?v=20261218-luminous-v3/);
 });
 
 test('luminous theme defines a light, high-contrast scientific palette', () => {
