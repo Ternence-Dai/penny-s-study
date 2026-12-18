@@ -116,7 +116,6 @@ assert.doesNotThrow(()=>new vm.Script(stoichiometryLabSource,{filename:'science-
 assert.doesNotThrow(()=>new vm.Script(conceptLabSource,{filename:'science-concept-labs-v1.js'}),'parameter-driven concept labs must parse');
 assert.doesNotThrow(()=>new vm.Script(mlDecisionLabSource,{filename:'science-ml-decision-lab-v1.js'}),'machine-learning decision lab must parse');
 assert.doesNotThrow(()=>new vm.Script(algorithmWorkbenchSource,{filename:'science-algorithm-workbench-v1.js'}),'algorithm workbench must parse');
-assert.doesNotThrow(()=>new vm.Script(algorithmWorkbenchSource,{filename:'science-algorithm-workbench-v1.js'}),'algorithm workbench must parse');
 assert.doesNotThrow(()=>new vm.Script(expandedConceptLabSource,{filename:'science-expanded-concept-labs-v1.js'}),'expanded interactive science labs must parse');
 assert.doesNotThrow(()=>new vm.Script(expandedConceptLabV2Source,{filename:'science-expanded-concept-labs-v2.js'}),'second tranche of interactive science labs must parse');
 assert.doesNotThrow(()=>new vm.Script(explorationQuestsSource,{filename:'science-exploration-quests-v1.js'}),'exploration quest runtime must parse');
