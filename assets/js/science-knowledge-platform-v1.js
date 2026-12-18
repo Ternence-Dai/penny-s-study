@@ -31,6 +31,7 @@
   const CELL_MEMBRANE_LAB = window.PennyCellMembraneLab;
   const PID_CONTROL_LAB = window.PennyPIDControlLab;
   const FUNCTION_LAB = window.PennyScienceFunctionLab;
+  const CALCULUS_LAB = window.PennyScienceCalculusLab;
   const CONCEPT_LABS = window.PennyScienceConceptLabs;
   const EXPLORATION_QUESTS = window.PennyScienceExplorationQuests;
   const CLIMATE_CASE = window.PennyClimateCase;
@@ -1568,6 +1569,8 @@
       ? window.PennyFuelCellDataLab.render() : '';
     const functionLabUi = topicId === 'functions' && FUNCTION_LAB && typeof FUNCTION_LAB.render === 'function'
       ? FUNCTION_LAB.render() : '';
+    const calculusLabUi = topicId === 'calculus' && CALCULUS_LAB && typeof CALCULUS_LAB.render === 'function'
+      ? CALCULUS_LAB.render() : '';
     const climateCaseUi = topicId === 'climate' && CLIMATE_CASE ? CLIMATE_CASE.render() : '';
     const noaaCo2CaseUi = topicId === 'climate' && NOAA_CO2_CASE ? NOAA_CO2_CASE.render() : '';
     const lessonSequenceUi = '<section class="skp-course-sequence" aria-label="本课可视化章节路线"><div class="skp-course-sequence__heading"><div><span>LEARNING SEQUENCE / '+String(lesson.sections.length).padStart(2,'0')+' STEPS</span><strong>这门课如何逐步展开</strong><small>点击节点跳到对应章节。节点顺序来自当前课程大纲。</small></div><b data-skp-route-progress>'+progressPercent+'% COMPLETE</b></div><ol class="skp-course-sequence__track">'+
@@ -1587,6 +1590,7 @@
       missionHeader+
       visualDeck+
       functionLabUi+
+      calculusLabUi+
       knowledgeSignalsUi+
       investigationUi+
       inquiryUi+
@@ -1733,6 +1737,7 @@
       window.PennyFuelCellDataLab.mount(modal);
     }
     if (id === 'functions' && FUNCTION_LAB && typeof FUNCTION_LAB.mount === 'function') FUNCTION_LAB.mount(modal);
+    if (id === 'calculus' && CALCULUS_LAB && typeof CALCULUS_LAB.mount === 'function') CALCULUS_LAB.mount(modal);
     if (window.PennyScienceInvestigationNotebook && typeof window.PennyScienceInvestigationNotebook.mount === 'function') {
       window.PennyScienceInvestigationNotebook.mount(modal);
     }
