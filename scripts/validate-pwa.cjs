@@ -79,6 +79,7 @@ const requiredAssets = [
   './manifest.webmanifest',
   './assets/icons/app-icon.svg',
   './assets/css/legacy-app.css',
+  './assets/css/science-light-tech-v1.css?v=20261218-light-tech-v1',
   './assets/css/reference-platform-v4.css?v=20261022-reference-v8',
   './assets/css/product-system.css?v=20261019-v8',
   './assets/css/workspace-v5.css?v=20261019-v5',
@@ -269,9 +270,10 @@ assert.ok(!/speechSynthesis|SpeechSynthesisUtterance/.test(humanAudioRuntime),
   'lesson narration must not silently fall back to AI/browser TTS');
 assert.ok(humanAudioRuntime.includes('indexedDB') && humanAudioRuntime.includes('rightsConfirmed'),
   'human recordings must be stored locally with speaker-rights confirmation');
-assert.ok(scienceRuntime.includes('PennyScienceHumanAudio.render(topicId,index,section.heading)') &&
-          scienceRuntime.includes('PennyScienceHumanAudio.mount(modal)'),
-  'each lesson section must mount the human narration recorder/player');
+assert.ok(scienceRuntime.includes('PennyScienceHumanAudio.renderCourse(topicId, lesson.sections)') &&
+          scienceRuntime.includes('PennyScienceHumanAudio.mount(modal)') &&
+          scienceRuntime.includes('data-human-audio-jump'),
+  'each lesson must expose one shared course voice workspace and chapter shortcuts');
 assert.ok(unifiedWorkspaceRuntime.includes("Science Exploration") === false &&
           unifiedWorkspaceRuntime.includes("'science'") &&
           unifiedWorkspaceRuntime.includes("'profile'") &&
