@@ -121,7 +121,7 @@ test('fuel-cell import converts explicit A/m², mA/cm² and mV units into canoni
     '1.0,0.72'
   ].join('\n'));
   assert.equal(kilo.valid, true);
-  assert.equal(kilo.rows[0].currentDensity, 0.02);
+  assert.ok(Math.abs(kilo.rows[0].currentDensity - 0.02) < 1e-12);
 
   const milliPerSquareMetre = api.parseCsv([
     'current_density_mA_m2,cell_voltage_V',
