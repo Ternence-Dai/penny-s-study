@@ -1512,7 +1512,7 @@
       ).join('')+'</div></section>' : '';
     const visualUi = VISUAL_LESSONS && typeof VISUAL_LESSONS.render === 'function'
       ? VISUAL_LESSONS.render(topicId,undefined,{interactive:true}) : '';
-    const dynamicVisualUi = window.PennyScienceDynamicVisuals && typeof window.PennyScienceDynamicVisuals.render === 'function'
+    const dynamicVisualUi = topicId !== 'algorithms' && window.PennyScienceDynamicVisuals && typeof window.PennyScienceDynamicVisuals.render === 'function'
       ? window.PennyScienceDynamicVisuals.render(topicId) : '';
     const courseTopic = allTopics().find(item => item.id === topicId);
     const courseSubjectName = courseTopic ? courseTopic.subjectName : '科学探索';
