@@ -1820,6 +1820,14 @@ const fs = require('node:fs');
         JSON.stringify(systemsLessonDesktop));
     }
     await page.locator('.skp-modal .skp-course-sequence [data-skp-lesson-jump="1"]').click();
+    await page.waitForFunction(() => {
+      const modal=document.querySelector('.skp-modal');
+      const section=modal?.querySelector('[data-skp-lesson-section="1"]');
+      if(!modal||!section)return false;
+      const modalRect=modal.getBoundingClientRect();
+      const sectionRect=section.getBoundingClientRect();
+      return sectionRect.top < modalRect.bottom-8 && sectionRect.bottom > modalRect.top+8;
+    }, undefined, {timeout:8000});
     const cockpitChapterJump = await page.evaluate(() => {
       const modal = document.querySelector('.skp-modal');
       const section = modal?.querySelector('[data-skp-lesson-section="1"]');
