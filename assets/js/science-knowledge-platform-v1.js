@@ -924,26 +924,48 @@
     const integrity=root.querySelector('.skp-integrity');
     if(integrity)integrity.before(section);else root.querySelector('.science-knowledge-platform').appendChild(section);
   }
-  function topicCard(subject, topic) {
+  function topicCard(subject, topic, order) {
     const done = progress().completed.includes(topic.id);
     const lesson = LESSONS && LESSONS.get(topic.id);
     const duration = lesson ? lesson.duration : topic.time;
-    const preview = lesson ? lesson.objectives[0] : topic.question;
+    const objective = lesson && lesson.objectives && lesson.objectives[0] ? lesson.objectives[0] : topic.question;
     const lessonProgress = lesson && LESSON_PROGRESS ? LESSON_PROGRESS.get(topic.id, lesson.sections.length) : null;
     const completedSections = lessonProgress && !lessonProgress.locked ? lessonProgress.completedSections.length : 0;
     const progressLabel = !lesson ? '课程待建设' : !lessonProgress ? '进度不可用' : lessonProgress.locked
       ? '进度已保护' : completedSections+' / '+lesson.sections.length+' 节已学习';
     const progressPercent = lesson && lesson.sections.length ? Math.round(completedSections / lesson.sections.length * 100) : 0;
-    const visual = VISUAL_LESSONS && VISUAL_LESSONS.get(topic.id) && typeof VISUAL_LESSONS.render === 'function'
+    const visualAvailable = !!(VISUAL_LESSONS && VISUAL_LESSONS.has(topic.id));
+    const visual = visualAvailable && typeof VISUAL_LESSONS.render === 'function'
       ? VISUAL_LESSONS.render(topic.id, undefined, {interactive:true}) : '';
-    return '<article class="skp-topic-card" data-course-unit="'+escapeHtml(topic.id)+'">'+
-      '<div class="studio-topic-visual" aria-label="'+escapeHtml(topic.name)+'知识图解">'+
-      (visual || '<div class="skp-topic-visual-fallback">SCIENCE / '+escapeHtml(subject.name)+'</div>')+'</div>'+
-      '<div class="skp-topic-meta"><span>'+escapeHtml(subject.name)+'</span><span>'+escapeHtml(duration)+'</span></div>'+
-      '<h4>'+escapeHtml(topic.name)+'</h4><p>'+escapeHtml(preview)+'</p>'+
-      '<div class="studio-topic-progress"><div class="studio-topic-progress__meta"><span data-skp-course-progress>'+escapeHtml(progressLabel)+'</span><span>'+escapeHtml(topic.level)+'</span></div>'+
-      '<div class="studio-topic-progress__track" role="progressbar" aria-label="'+escapeHtml(topic.name)+'课程章节进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+progressPercent+'"><span style="width:'+progressPercent+'%"></span></div></div>'+
-      '<div class="skp-topic-foot"><span>'+escapeHtml(topic.level)+'</span><button type="button" data-skp-topic="'+escapeHtml(topic.id)+'">'+(done?'继续复习':'进入图解课程')+' ↗</button></div></article>';
+    const dynamicAvailable = !!(window.PennyScienceDynamicVisuals && typeof window.PennyScienceDynamicVisuals.has === 'function' && window.PennyScienceDynamicVisuals.has(topic.id));
+    const practiceEntry = PRACTICE && typeof PRACTICE.get === 'function' ? PRACTICE.get(topic.id) : null;
+    const practiceCount = practiceEntry && Array.isArray(practiceEntry.questions) ? practiceEntry.questions.length : 0;
+    const sectionCount = lesson && Array.isArray(lesson.sections) ? lesson.sections.length : 0;
+    const objectiveCount = lesson && Array.isArray(lesson.objectives) ? lesson.objectives.length : 0;
+    const sequence = String((Number.isInteger(order) ? order : 0) + 1).padStart(2,'0');
+    return '<article class="skp-topic-card skp-topic-card--mission" data-course-unit="'+escapeHtml(topic.id)+'" data-course-order="'+sequence+'">'+
+      '<div class="skp-topic-card__visual-column">'+
+        '<div class="skp-topic-card__visual-heading"><span>COURSE NODE / '+sequence+'</span><b>'+(dynamicAvailable?'LIVE MODEL':'VISUAL EXPLAINER')+'</b></div>'+
+        '<div class="studio-topic-visual" aria-label="'+escapeHtml(topic.name)+'知识图解">'+
+          (visual || '<div class="skp-topic-visual-fallback">SCIENCE / '+escapeHtml(subject.name)+'</div>')+
+        '</div>'+
+        '<div class="skp-topic-card__visual-foot"><span>'+(visualAvailable?'交互式概念图':'课程图解')+'</span><span>'+(dynamicAvailable?'可调参数模型':'模型说明')+'</span></div>'+
+      '</div>'+
+      '<div class="skp-topic-card__content">'+
+        '<div class="skp-topic-meta"><span>'+escapeHtml(subject.name)+'</span><span>'+escapeHtml(duration)+'</span></div>'+
+        '<h4>'+escapeHtml(topic.name)+'</h4>'+
+        '<p class="skp-topic-card__question">'+escapeHtml(topic.question)+'</p>'+
+        '<div class="skp-topic-card__objective"><span>本课学习任务</span><p>'+escapeHtml(objective)+'</p></div>'+
+        '<div class="skp-topic-card__metrics" aria-label="课程内容统计">'+
+          '<div><strong>'+sectionCount+'</strong><span>学习单元</span></div>'+
+          '<div><strong>'+objectiveCount+'</strong><span>学习目标</span></div>'+
+          '<div><strong>'+practiceCount+'</strong><span>练习题</span></div>'+
+          '<div><strong>'+(dynamicAvailable?'01':'—')+'</strong><span>动态模型</span></div>'+
+        '</div>'+
+        '<div class="studio-topic-progress"><div class="studio-topic-progress__meta"><span data-skp-course-progress>'+escapeHtml(progressLabel)+'</span><span>'+escapeHtml(topic.level)+'</span></div>'+
+          '<div class="studio-topic-progress__track" role="progressbar" aria-label="'+escapeHtml(topic.name)+'课程章节进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+progressPercent+'"><span style="width:'+progressPercent+'%"></span></div></div>'+
+        '<div class="skp-topic-foot"><span>'+(done?'主题已标记完成':'真实课程 · 本机进度')+'</span><button type="button" data-skp-topic="'+escapeHtml(topic.id)+'">'+(done?'继续复习':'进入学习工作台')+' ↗</button></div>'+
+      '</div></article>';
   }
   function render() {
     const root = document.getElementById('view');
@@ -1543,6 +1565,12 @@
       ? FUNCTION_LAB.render() : '';
     const climateCaseUi = topicId === 'climate' && CLIMATE_CASE ? CLIMATE_CASE.render() : '';
     const noaaCo2CaseUi = topicId === 'climate' && NOAA_CO2_CASE ? NOAA_CO2_CASE.render() : '';
+    const lessonSequenceUi = '<section class="skp-course-sequence" aria-label="本课可视化章节路线"><div class="skp-course-sequence__heading"><div><span>LEARNING SEQUENCE / '+String(lesson.sections.length).padStart(2,'0')+' STEPS</span><strong>这门课如何逐步展开</strong><small>点击节点跳到对应章节。节点顺序来自当前课程大纲。</small></div><b data-skp-route-progress>'+progressPercent+'% COMPLETE</b></div><ol class="skp-course-sequence__track">'+
+      lesson.sections.map((section,index)=>{
+        const isComplete=completed.has(index);
+        const isCurrent=index===nextSection;
+        return '<li class="'+(isComplete?'is-complete':'')+(isCurrent?' is-current':'')+'"><button type="button" data-skp-lesson-jump="'+index+'" data-skp-route-node><span class="skp-course-sequence__index">'+String(index+1).padStart(2,'0')+'</span><strong>'+escapeHtml(section.heading)+'</strong><small data-skp-lesson-status>'+(isComplete?'已标记完成':isCurrent?'下一步学习':section.paragraphs.length+' 段知识内容')+'</small></button></li>';
+      }).join('')+'</ol></section>';
     const lessonNavigation = '<nav class="skp-lesson-toc" aria-label="本课章节导航"><div class="skp-lesson-toc-heading"><span>CURRICULUM MAP / 02</span><strong>本课学习路线</strong><small>'+lesson.sections.length+' 个学习单元 · '+completedCount+' 个已标记</small></div>' +
       '<div class="skp-course-route-progress"><span>CHAPTER TRACKER</span><b data-skp-route-progress>'+progressPercent+'%</b></div><ol>' +
       lesson.sections.map((section,index)=>{
@@ -1556,6 +1584,7 @@
       functionLabUi+
       knowledgeSignalsUi+
       investigationUi+
+      lessonSequenceUi+
       '<section class="skp-lesson-objectives" aria-label="本课学习目标"><div class="skp-lesson-objectives__heading"><span>MISSION OBJECTIVES / '+String(lesson.objectives.length).padStart(2,'0')+'</span><strong>学习目标</strong></div><div class="skp-lesson-objectives__grid">'+objectives+'</div>'+
       '<small>难度：'+escapeHtml(lesson.level)+' · 学习内容版本：'+escapeHtml(LESSONS.version)+' · 状态：待学科审校</small></section>'+
       progressUi+
@@ -1929,13 +1958,14 @@
         if (progressRingValue) progressRingValue.textContent = percent+'%';
         if (progressRingCount) progressRingCount.innerHTML = count+'<i> / '+lesson.sections.length+'</i>';
         if (routeProgress) routeProgress.textContent = percent+'%';
-        const navigationItem = modal.querySelector('[data-skp-lesson-jump="'+index+'"]');
-        if (navigationItem) {
-          navigationItem.classList.toggle('is-complete',toggle.checked);
-          navigationItem.classList.toggle('is-current',false);
-          const status = navigationItem.querySelector('small');
-          if (status) status.textContent = toggle.checked ? '已标记完成' : '待学习';
-        }
+        const navigationItems = Array.from(modal.querySelectorAll('[data-skp-lesson-jump="'+index+'"]'));
+        navigationItems.forEach(navigationItem=>{
+          const navigationStateNode=navigationItem.closest('li')||navigationItem;
+          navigationStateNode.classList.toggle('is-complete',toggle.checked);
+          navigationStateNode.classList.toggle('is-current',false);
+          const status=navigationItem.querySelector('[data-skp-lesson-status]')||navigationItem.querySelector('small');
+          if(status)status.textContent=toggle.checked?'已标记完成':'待学习';
+        });
         if (progressText) progressText.textContent = count+' / '+lesson.sections.length+' 节';
         if (progressFill) progressFill.style.width = percent+'%';
         if (progressBar) progressBar.setAttribute('aria-valuenow', String(count));
@@ -2014,25 +2044,52 @@
     }
     if (old) old.remove();
     const detail = document.createElement('section');
-    detail.className = 'skp-subject-detail';
+    detail.className = 'skp-subject-detail skp-domain-board';
     detail.dataset.skpSubjectId = id;
     const availableLessons = subject.topics.filter(topic=>LESSONS&&LESSONS.get(topic.id)).length;
     const subjectProgress = progress();
     const completedTopics = subject.topics.filter(topic=>subjectProgress.completed.includes(topic.id)).length;
     const spotlightTopic = subject.topics.find(topic=>VISUAL_LESSONS&&VISUAL_LESSONS.get(topic.id)) || subject.topics[0];
     const spotlightVisual = spotlightTopic && VISUAL_LESSONS && typeof VISUAL_LESSONS.render === 'function'
-      ? VISUAL_LESSONS.render(spotlightTopic.id) : '';
+      ? VISUAL_LESSONS.render(spotlightTopic.id,undefined,{interactive:true}) : '';
     const spotlightLesson = spotlightTopic && LESSONS ? LESSONS.get(spotlightTopic.id) : null;
-    detail.innerHTML = '<header class="skp-subject-command">' +
-      '<div class="skp-subject-command__identity"><span class="skp-subject-command__eyebrow">SCIENCE DOMAIN / '+escapeHtml(subject.group.toUpperCase())+'</span>' +
-      '<h3>'+subject.icon+' '+escapeHtml(subject.name)+'</h3><p>'+escapeHtml(subject.summary)+'</p>' +
-      '<div class="skp-subject-command__chips"><span>'+subject.topics.length+' 个主题</span><span>'+availableLessons+' 门结构化课程</span><span>'+completedTopics+' 个已标记完成</span></div>' +
-      '<div class="skp-subject-command__actions"><button type="button" data-skp-topic="'+escapeHtml(spotlightTopic?spotlightTopic.id:'')+'">进入学科精选课程 ↗</button><button type="button" class="skp-subject-command__close" data-skp-close-subject>返回学科地图</button></div></div>' +
-      '<div class="skp-subject-command__visual"><div class="skp-subject-command__visual-top"><span>DOMAIN SPOTLIGHT / 01</span><strong>'+escapeHtml(spotlightTopic?spotlightTopic.name:subject.name)+'</strong></div>' +
-      (spotlightVisual || '<div class="skp-subject-command__fallback">'+escapeHtml(subject.name)+'</div>') +
-      '<div class="skp-subject-command__visual-foot"><span>'+escapeHtml(spotlightLesson?spotlightLesson.duration:'探索课程')+'</span><span>'+escapeHtml(spotlightLesson?spotlightLesson.level:'学科主题')+'</span></div></div></header>' +
-      '<div class="skp-subject-course-deck"><div class="skp-subject-course-deck__heading"><div><span>COURSE CONSTELLATION / 02</span><h4>课程星图</h4><p>每个节点都进入一门可学习、可操作并可留下学习记录的课程。</p></div><span>'+availableLessons+' / '+subject.topics.length+' READY</span></div>' +
-      '<div class="skp-topic-grid">'+subject.topics.map(topic=>topicCard(subject,topic)).join('')+'</div></div>';
+    const visualCount = subject.topics.filter(topic=>VISUAL_LESSONS&&VISUAL_LESSONS.has(topic.id)).length;
+    const dynamicCount = subject.topics.filter(topic=>window.PennyScienceDynamicVisuals&&typeof window.PennyScienceDynamicVisuals.has==='function'&&window.PennyScienceDynamicVisuals.has(topic.id)).length;
+    const practiceCount = subject.topics.reduce((total,topic)=>{
+      const item=PRACTICE&&typeof PRACTICE.get==='function'?PRACTICE.get(topic.id):null;
+      return total+(item&&Array.isArray(item.questions)?item.questions.length:0);
+    },0);
+    const sectionCount = subject.topics.reduce((total,topic)=>{
+      const item=LESSONS&&LESSONS.get(topic.id);
+      return total+(item&&Array.isArray(item.sections)?item.sections.length:0);
+    },0);
+    const totalPercent = subject.topics.length ? Math.round(completedTopics/subject.topics.length*100) : 0;
+    detail.innerHTML = '<div class="skp-domain-overview">'+
+      '<header class="skp-subject-command">'+
+        '<div class="skp-subject-command__identity">'+
+          '<span class="skp-subject-command__eyebrow">SCIENCE DOMAIN / '+escapeHtml(subject.group.toUpperCase())+' / '+subject.topics.length+' NODES</span>'+
+          '<h3>'+subject.icon+' '+escapeHtml(subject.name)+'</h3>'+
+          '<p>'+escapeHtml(subject.summary)+'</p>'+
+          '<div class="skp-domain-stat-grid" aria-label="本学科真实课程内容统计">'+
+            '<article><strong>'+availableLessons+'</strong><span>结构化课程</span></article>'+
+            '<article><strong>'+visualCount+'</strong><span>交互图解</span></article>'+
+            '<article><strong>'+dynamicCount+'</strong><span>动态模型</span></article>'+
+            '<article><strong>'+practiceCount+'</strong><span>练习题</span></article>'+
+          '</div>'+
+          '<div class="skp-domain-progress"><div><span>本机课程标记进度</span><strong>'+completedTopics+' / '+subject.topics.length+'</strong></div>'+
+            '<div class="skp-domain-progress__track" role="progressbar" aria-label="本学科课程标记进度" aria-valuemin="0" aria-valuemax="'+subject.topics.length+'" aria-valuenow="'+completedTopics+'"><span style="width:'+totalPercent+'%"></span></div></div>'+
+          '<div class="skp-subject-command__actions"><button type="button" data-skp-topic="'+escapeHtml(spotlightTopic?spotlightTopic.id:'')+'">开始精选课程 ↗</button><button type="button" class="skp-subject-command__close" data-skp-close-subject>返回学科地图</button></div>'+
+        '</div>'+
+        '<div class="skp-subject-command__visual"><div class="skp-subject-command__visual-top"><span>DOMAIN SPOTLIGHT / 01</span><strong>'+escapeHtml(spotlightTopic?spotlightTopic.name:subject.name)+'</strong></div>'+
+          (spotlightVisual || '<div class="skp-subject-command__fallback">'+escapeHtml(subject.name)+'</div>')+
+          '<div class="skp-subject-command__visual-foot"><span>'+(spotlightLesson?escapeHtml(spotlightLesson.duration):'探索课程')+'</span><span>'+(spotlightLesson?escapeHtml(spotlightLesson.level):'学科主题')+'</span></div></div>'+
+      '</header></div>'+
+      '<section class="skp-domain-route" aria-label="学科课程探索路线">'+
+        '<div class="skp-domain-route__heading"><div><span>LEARNING ROUTE / '+subject.topics.length+' COURSE NODES</span><h4>沿课程节点展开学习</h4><p>每个节点都有实际课程、图解、练习和本机章节进度。这里的排列仅用于浏览，不替代知识网络中的先修关系。</p></div>'+
+          '<div class="skp-domain-route__legend"><span><i class="is-visual"></i>图解课程</span><span><i class="is-model"></i>动态模型</span><span><i class="is-progress"></i>章节进度</span></div></div>'+
+        '<div class="skp-subject-course-deck__heading"><div><span>COURSE CONSTELLATION / 02</span><strong>'+availableLessons+' / '+subject.topics.length+' 门课程已建立</strong></div><span>'+sectionCount+' 个学习单元 · '+practiceCount+' 道练习题</span></div>'+
+        '<div class="skp-topic-grid skp-topic-grid--mission">'+subject.topics.map((topic,index)=>topicCard(subject,topic,index)).join('')+'</div>'+
+      '</section>';
     section.after(detail);
     if (VISUAL_LESSONS && typeof VISUAL_LESSONS.mount === 'function') {
       detail.querySelectorAll('.skp-subject-command__visual .skp-visual-lesson, .studio-topic-visual .skp-visual-lesson').forEach(figure => VISUAL_LESSONS.mount(figure));
@@ -2043,7 +2100,6 @@
       detailParentClass: detail.parentElement?.className || null,
       detailSubject: detail.dataset.skpSubjectId
     });
-    // Bind course and close actions to the newly-created subject detail itself.
     detail.querySelectorAll('[data-skp-topic]').forEach(button => {
       button.onclick = event => {
         event.preventDefault();
