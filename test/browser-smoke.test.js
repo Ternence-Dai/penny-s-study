@@ -457,8 +457,38 @@ test('all eight science categories open three substantial local lessons', async 
         await lesson.locator('.skp-lesson-reading').first().locator('summary').click();
         assert.equal(await lesson.locator('.skp-lesson-reading[open]').count(), 1,
           topicId+' learner must be able to expand an individual section explanation');
+        await page.evaluate(() => {
+          window.__pennyEscapeDiagnostics = [];
+          window.addEventListener('keydown', event => {
+            if (event.key === 'Escape' || event.code === 'Escape' || event.key === 'Esc') {
+              const active = document.querySelector('.skp-modal-backdrop');
+              window.__pennyEscapeDiagnostics.push({
+                key: event.key,
+                code: event.code,
+                modalPresent: !!active,
+                closeHandler: typeof (active && active.__pennyScienceEscapeClose),
+                installed: window.__pennyScienceEscapeCloseInstalled === true,
+                target: event.target && event.target.tagName
+              });
+            }
+          }, true);
+        });
         await page.keyboard.press('Escape');
-        await page.waitForSelector('.skp-modal-backdrop', { state:'detached' });
+        const dismissed = await page.waitForFunction(
+          () => !document.querySelector('.skp-modal-backdrop'),
+          null,
+          { timeout: 5000 }
+        ).then(() => true).catch(() => false);
+        if (!dismissed) {
+          const diagnostic = await page.evaluate(() => ({
+            events: window.__pennyEscapeDiagnostics || [],
+            title: document.querySelector('.skp-modal h3')?.textContent || null,
+            closeHandler: typeof document.querySelector('.skp-modal-backdrop')?.__pennyScienceEscapeClose,
+            installed: window.__pennyScienceEscapeCloseInstalled === true,
+            activeElement: document.activeElement?.outerHTML?.slice(0, 220) || null
+          }));
+          throw new Error(subjectId + '/' + topicId + ' Escape dismissal failed: ' + JSON.stringify(diagnostic));
+        }
       }
       await page.locator('.skp-subject-detail [data-skp-close-subject]').click();
       await page.waitForSelector('.skp-subject-detail', { state:'detached' });
