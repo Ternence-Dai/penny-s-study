@@ -1768,6 +1768,119 @@ const fs = require('node:fs');
       throw new Error('Incomplete offline app shell: ' + JSON.stringify(cacheReport));
     }
 
+    // Exercise the actual learning journey: subject -> visual course node -> wide lesson -> chapter route.
+    await page.locator('#view #skp-subjects [data-skp-subject="engineering"]').click();
+    await page.waitForSelector('#view .skp-domain-board[data-skp-subject-id="engineering"]');
+    const engineeringBoard = await page.evaluate(() => {
+      const board = document.querySelector('#view .skp-domain-board[data-skp-subject-id="engineering"]');
+      const cards = Array.from(board?.querySelectorAll('.skp-topic-card--mission') || []);
+      return {
+        visible: !!board && !!board.getClientRects().length,
+        topicCount: cards.length,
+        visualCount: cards.filter(card => card.querySelector('.studio-topic-visual .skp-visual-lesson__svg')).length,
+        metricsCount: cards.filter(card => card.querySelectorAll('.skp-topic-card__metrics > div').length === 4).length,
+        practiceMetrics: cards.map(card => Number(card.querySelector('.skp-topic-card__metrics > div:nth-child(3) strong')?.textContent || 0)),
+        sectionMetrics: cards.map(card => Number(card.querySelector('.skp-topic-card__metrics > div:first-child strong')?.textContent || 0)),
+        horizontalOverflow: document.documentElement.scrollWidth > innerWidth + 1
+      };
+    });
+    if (!engineeringBoard.visible || engineeringBoard.topicCount !== 3 ||
+        engineeringBoard.visualCount !== 3 || engineeringBoard.metricsCount !== 3 ||
+        engineeringBoard.practiceMetrics.some(value => !Number.isFinite(value)) ||
+        engineeringBoard.sectionMetrics.some(value => value < 3) ||
+        engineeringBoard.horizontalOverflow) {
+      throw new Error('Engineering subject runway is missing real visual lessons, curriculum metrics or responsive layout: ' +
+        JSON.stringify(engineeringBoard));
+    }
+    await page.screenshot({ path: 'artifacts/penny-learning-cockpit-subject-desktop.png', fullPage: true });
+    await page.locator('#view .skp-domain-board [data-course-unit="systems"] [data-skp-topic="systems"]').click();
+    await page.waitForSelector('.skp-modal .skp-course-sequence__track');
+    const systemsLessonDesktop = await page.evaluate(() => {
+      const modal = document.querySelector('.skp-modal');
+      const routeNodes = modal?.querySelectorAll('.skp-course-sequence__track [data-skp-lesson-jump]') || [];
+      const sectionNodes = modal?.querySelectorAll('.skp-lesson-section[data-skp-lesson-section]') || [];
+      const visualDeck = modal?.querySelector('.skp-course-visual-deck');
+      return {
+        width: modal?.getBoundingClientRect().width || 0,
+        viewport: innerWidth,
+        routeCount: routeNodes.length,
+        sectionCount: sectionNodes.length,
+        hasDiagram: !!visualDeck?.querySelector('.skp-course-visual-deck__diagram .skp-visual-lesson__svg'),
+        hasLiveModel: !!visualDeck?.querySelector('.skp-course-visual-deck__model [data-dynamic-lab]'),
+        modelControls: visualDeck?.querySelectorAll('.skp-course-visual-deck__model [data-dv-field]').length || 0
+      };
+    });
+    if (systemsLessonDesktop.width < 1200 || systemsLessonDesktop.routeCount !== systemsLessonDesktop.sectionCount ||
+        systemsLessonDesktop.sectionCount < 3 || !systemsLessonDesktop.hasDiagram ||
+        !systemsLessonDesktop.hasLiveModel || systemsLessonDesktop.modelControls < 3) {
+      throw new Error('Systems lesson did not open as the wide diagram + live-model workbench: ' +
+        JSON.stringify(systemsLessonDesktop));
+    }
+    await page.locator('.skp-modal .skp-course-sequence [data-skp-lesson-jump="1"]').click();
+    const chapterJump = await page.evaluate(() => {
+      const modal = document.querySelector('.skp-modal');
+      const section = modal?.querySelector('[data-skp-lesson-section="1"]');
+      if (!modal || !section) return { visible: false };
+      const modalRect = modal.getBoundingClientRect();
+      const sectionRect = section.getBoundingClientRect();
+      return { visible: sectionRect.top < modalRect.bottom && sectionRect.bottom > modalRect.top };
+    });
+    if (!chapterJump.visible) throw new Error('Visual chapter route did not jump to its real lesson section');
+    const firstSectionCheckbox = page.locator('.skp-modal [data-skp-lesson-section="0"] [data-skp-lesson-section-toggle]');
+    await firstSectionCheckbox.check();
+    await page.waitForFunction(() => !!document.querySelector('.skp-modal .skp-course-sequence__track li:first-child.is-complete'));
+    await firstSectionCheckbox.uncheck();
+    await page.waitForFunction(() => !document.querySelector('.skp-modal .skp-course-sequence__track li:first-child.is-complete'));
+    await page.screenshot({ path: 'artifacts/penny-learning-cockpit-course-desktop.png', fullPage: true });
+    await page.locator('.skp-modal .skp-modal-close').click();
+    await page.waitForSelector('#view .skp-domain-board[data-skp-subject-id="engineering"]');
+    await page.setViewportSize({ width: 390, height: 844 });
+    const engineeringBoardMobile = await page.evaluate(() => {
+      const board = document.querySelector('#view .skp-domain-board');
+      const grid = board?.querySelector('.skp-topic-grid--mission');
+      const cards = Array.from(grid?.querySelectorAll('.skp-topic-card--mission') || []);
+      const rects = cards.map(card => card.getBoundingClientRect());
+      return {
+        viewport: innerWidth,
+        columns: grid ? getComputedStyle(grid).gridTemplateColumns.split(' ').length : 0,
+        topicCount: cards.length,
+        visualWidth: rects[0]?.width || 0,
+        cardInset: rects[0]?.left || 0,
+        horizontalOverflow: document.documentElement.scrollWidth > innerWidth + 1
+      };
+    });
+    if (engineeringBoardMobile.columns !== 1 || engineeringBoardMobile.topicCount !== 3 ||
+        engineeringBoardMobile.visualWidth < 330 || engineeringBoardMobile.cardInset > 20 ||
+        engineeringBoardMobile.horizontalOverflow) {
+      throw new Error('Mobile subject runway must be a single full-width visual learning column: ' +
+        JSON.stringify(engineeringBoardMobile));
+    }
+    await page.screenshot({ path: 'artifacts/penny-learning-cockpit-subject-mobile.png', fullPage: true });
+    await page.locator('#view .skp-domain-board [data-course-unit="systems"] [data-skp-topic="systems"]').click();
+    await page.waitForSelector('.skp-modal .skp-course-sequence__track');
+    const systemsLessonMobile = await page.evaluate(() => {
+      const modal = document.querySelector('.skp-modal');
+      const rect = modal?.getBoundingClientRect();
+      return {
+        width: rect?.width || 0,
+        viewport: innerWidth,
+        height: rect?.height || 0,
+        sequenceNodes: modal?.querySelectorAll('.skp-course-sequence__track li').length || 0,
+        hasDiagram: !!modal?.querySelector('.skp-course-visual-deck__diagram .skp-visual-lesson__svg'),
+        hasModel: !!modal?.querySelector('.skp-course-visual-deck__model [data-dynamic-lab]'),
+        horizontalOverflow: document.documentElement.scrollWidth > innerWidth + 1
+      };
+    });
+    if (systemsLessonMobile.width > systemsLessonMobile.viewport + 1 ||
+        systemsLessonMobile.width < systemsLessonMobile.viewport - 1 ||
+        systemsLessonMobile.height < 800 || systemsLessonMobile.sequenceNodes < 3 ||
+        !systemsLessonMobile.hasDiagram || !systemsLessonMobile.hasModel || systemsLessonMobile.horizontalOverflow) {
+      throw new Error('Mobile lesson cockpit did not become a full-screen, single-column learning workspace: ' +
+        JSON.stringify(systemsLessonMobile));
+    }
+    await page.screenshot({ path: 'artifacts/penny-learning-cockpit-course-mobile.png', fullPage: true });
+    await page.locator('.skp-modal .skp-modal-close').click();
+
     // Evict one precached asset and force the network-to-cache path.
     // The cache entry must exist as soon as the fetch response resolves.
     const runtimeCacheRefill = await page.evaluate(async () => {
