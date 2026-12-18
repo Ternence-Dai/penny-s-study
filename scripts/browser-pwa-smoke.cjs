@@ -1857,11 +1857,19 @@ const fs = require('node:fs');
         topicCount: cards.length,
         visualWidth: rects[0]?.width || 0,
         cardInset: rects[0]?.left || 0,
+        attributionRect: (() => {
+          const node=document.querySelector('#developerAttribution');
+          const r=node?.getBoundingClientRect();
+          return r?{top:r.top,bottom:r.bottom,left:r.left,right:r.right}:null;
+        })(),
+        navigationTop: board?.getBoundingClientRect().bottom || 0,
+        tabbarTop: document.querySelector('#tabbar')?.getBoundingClientRect().top || innerHeight,
         horizontalOverflow: document.documentElement.scrollWidth > innerWidth + 1
       };
     });
     if (engineeringBoardMobile.columns !== 1 || engineeringBoardMobile.topicCount !== 3 ||
         engineeringBoardMobile.visualWidth < 330 || engineeringBoardMobile.cardInset > 32 ||
+        (engineeringBoardMobile.attributionRect && engineeringBoardMobile.attributionRect.bottom > engineeringBoardMobile.tabbarTop + 1) ||
         engineeringBoardMobile.horizontalOverflow) {
       throw new Error('Mobile subject runway must be a single full-width visual learning column: ' +
         JSON.stringify(engineeringBoardMobile));
