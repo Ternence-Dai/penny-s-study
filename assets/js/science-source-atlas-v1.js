@@ -14,7 +14,7 @@
   ];
   const SOURCES=[
     {id:'openstax',name:'OpenStax',category:'learn',scope:'数学 · 物理 · 化学 · 生物',kind:'开放教材',description:'大学与基础科学教材，适合建立系统课程、章节阅读和练习路径。',url:'https://openstax.org/',api:'https://openstax.org/apps/archive',access:'教材网页 / 下载',license:'逐本核对教材许可与署名要求。'},
-    {id:' oercommons',name:'OER Commons',category:'learn',scope:'跨学科',kind:'开放教育资源',description:'发现、筛选和组织全球开放课程、教学活动与学习材料。',url:'https://www.oercommons.org/',api:'https://www.oercommons.org/',access:'资源检索',license:'每项资源独立标注许可，不能将平台收录等同于统一授权。'},
+    {id:'oercommons',name:'OER Commons',category:'learn',scope:'跨学科',kind:'开放教育资源',description:'发现、筛选和组织全球开放课程、教学活动与学习材料。',url:'https://www.oercommons.org/',api:'https://www.oercommons.org/',access:'资源检索',license:'每项资源独立标注许可，不能将平台收录等同于统一授权。'},
     {id:'ck12',name:'CK-12',category:'learn',scope:'K–12 STEM',kind:'自适应教材',description:'模块化 STEM 学习材料、概念解释和交互练习。',url:'https://www.ck12.org/',api:'https://www.ck12.org/',access:'网页学习',license:'遵循 CK-12 当前内容使用条款。'},
     {id:'phet',name:'PhET',category:'simulate',scope:'物理 · 化学 · 数学 · 生物',kind:'交互式仿真',description:'通过操纵变量、观察现象和提出假设学习科学概念。',url:'https://phet.colorado.edu/',api:'https://phet.colorado.edu/en/simulations',access:'HTML5 仿真 / 离线应用',license:'当前模拟内容多采用 CC BY-NC；商业用途须核对授权。'},
     {id:'geogebra',name:'GeoGebra',category:'simulate',scope:'数学 · 几何 · 统计',kind:'动态数学工具',description:'几何构造、函数图像、统计探索与动态数学模型。',url:'https://www.geogebra.org/',api:'https://www.geogebra.org/materials',access:'交互工具 / 资源库',license:'遵循 GeoGebra 平台与具体资源许可。'},
