@@ -1710,6 +1710,22 @@
       const returnTarget = focusReturnTarget && focusReturnTarget.isConnected ? focusReturnTarget : fallbackFocus;
       if (returnTarget && typeof returnTarget.focus === 'function') returnTarget.focus();
     };
+    // Capture Escape at document level so nested lesson widgets and native
+    // disclosure controls cannot prevent the active dialog from closing.
+    modal.__pennyScienceEscapeClose = closeTopicModal;
+    if (!window.__pennyScienceEscapeCloseInstalled) {
+      document.addEventListener('keydown', event => {
+        if (event.key !== 'Escape') return;
+        const stack = document.querySelectorAll('.skp-modal-backdrop');
+        const activeModal = stack[stack.length - 1];
+        const close = activeModal && activeModal.__pennyScienceEscapeClose;
+        if (typeof close !== 'function') return;
+        event.preventDefault();
+        event.stopPropagation();
+        close();
+      }, true);
+      window.__pennyScienceEscapeCloseInstalled = true;
+    }
     modal.addEventListener('click', event => {
       const textToggle = event.target.closest('[data-skp-lesson-text-toggle]');
       if (textToggle) {
