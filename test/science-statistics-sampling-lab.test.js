@@ -77,7 +77,7 @@ test('statistics course, responsive styles and offline shell are wired without n
   assert.ok(html.includes('science-statistics-sampling-lab-v1.css?v=20261218-statistics-sampling-lab-v1'));
   assert.ok(worker.includes('science-statistics-sampling-lab-v1.js?v=20261218-statistics-sampling-lab-v1'));
   assert.ok(worker.includes('science-statistics-sampling-lab-v1.css?v=20261218-statistics-sampling-lab-v1'));
-  assert.match(worker, /penny-study-shell-v135/);
+  assert.match(worker, /penny-study-shell-v136/);
   assert.ok(css.includes('@media(max-width:720px)'));
   assert.ok(css.includes('prefers-reduced-motion'));
   assert.doesNotMatch(source, /fetch\s*\(|XMLHttpRequest|localStorage|indexedDB|navigator\./);
