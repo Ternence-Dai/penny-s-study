@@ -65,5 +65,5 @@ test('research federation module is loaded before the platform and covered by st
   const worker=fs.readFileSync(new URL('../service-worker.js',import.meta.url),'utf8');
   assert.ok(html.indexOf('science-research-federation-v1.js')<html.indexOf('science-knowledge-platform-v1.js'));
   assert.match(worker,/science-research-federation-v1\.js/);
-  assert.match(platform,/PennyScienceResearchFederation\.search/);
+  assert.match(platform,/federation\.search/);
 });
