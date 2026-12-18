@@ -33,5 +33,5 @@ test('lesson integration mounts the explorer and offline shell includes its asse
  assert.ok(platform.includes('PennyScienceExoplanetInvestigation.mount(modal)'));
  assert.ok(worker.includes('./assets/js/science-exoplanet-investigation-v1.js?v=20261218-exoplanet-investigation-v1'));
  assert.ok(worker.includes('./assets/css/science-exoplanet-investigation-v1.css?v=20261218-exoplanet-investigation-v1'));
- assert.match(worker,/penny-study-shell-v112/);
+ assert.match(worker,/penny-study-shell-v113/);
 });
