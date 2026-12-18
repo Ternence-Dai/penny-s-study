@@ -323,7 +323,7 @@
       '<table class="fcdl-table"><thead><tr><th>电流密度<br>(A/cm²)</th><th>单电池电压<br>(V)</th><th>温度<br>(°C)</th><th>派生功率密度<br>(W/cm²)</th><th>源文件行号</th></tr></thead>' +
       '<tbody data-fuelcell-table-body><tr><td colspan="5">导入数据后显示测量记录</td></tr></tbody></table></div>' +
       '<footer class="fcdl-footer"><span>DATA BOUNDARY / 数据边界</span><p>文件只在当前浏览器页面内存中处理，不会上传、保存到账号或写入本地存储；刷新页面后数据清空。图表仅反映你导入的记录。</p>' +
-      '<small>CSV 限制：最大 5 MiB、最多 20,000 行、至少 3 个有效测量点。支持英文/中文字段名与 °C/K 温度列。</small></footer>' +
+      '<small>CSV 限制：最大 5 MiB、最多 20,000 行、至少 3 个有效测量点。支持英文/中文字段名；电流密度自动归一到 A/cm²（A/m²、kA/m²、mA/m²、mA/cm²），电压自动归一到 V（mV）；温度支持 °C/K。堆电压列不会冒充单电池电压。</small></footer>' +
       '</section>';
   }
 
@@ -455,7 +455,7 @@
             const warning = parsed.skippedRows
               ? ' 跳过 ' + parsed.skippedRows + ' 行无效记录：' + parsed.errors.slice(0, 3).join('；')
               : '';
-            updateStatus('已导入 ' + parsed.rows.length + ' 个有效点（文件共 ' + parsed.totalRows + ' 行）。功率密度由 j × V 计算。' + warning, false);
+            updateStatus('已导入 ' + parsed.rows.length + ' 个有效点（文件共 ' + parsed.totalRows + ' 行）。单位已归一到 A/cm² 与 V；功率密度由 j × V 计算。' + warning, false);
           } catch (error) {
             updateStatus('读取文件失败：' + (error && error.message ? error.message : '未知错误') + '。原数据保持不变。', true);
           } finally {
