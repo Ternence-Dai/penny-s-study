@@ -791,7 +791,9 @@ const fs = require('node:fs');
     if ((await page.locator('[data-skp-lesson-progress-text]').innerText()) !== '1 / 3 节') {
       throw new Error('Chapter progress did not update immediately after marking a section complete');
     }
-    if (!(await page.locator('.skp-lesson-toc [data-skp-lesson-jump="0"]').getAttribute('class') || '').includes('is-complete')) {
+    const completedTocState = await page.locator('.skp-lesson-toc [data-skp-lesson-jump="0"]').evaluate(node =>
+      !!node.closest('li')?.classList.contains('is-complete'));
+    if (!completedTocState) {
       throw new Error('Chapter navigation did not reflect the newly completed lesson section');
     }
     const nextSectionButton = page.locator('[data-skp-lesson-next]');
