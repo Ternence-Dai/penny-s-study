@@ -1748,7 +1748,12 @@ const fs = require('node:fs');
         './assets/js/science-climate-case-v1.js?v=20261216-gistemp-case-v1',
         './assets/js/science-noaa-co2-case-v1.js?v=20261216-noaa-co2-v1',
         './assets/js/science-wrong-answer-review-v1.js?v=20261216-wrong-answer-center-v1',
-        './assets/js/science-knowledge-platform-v1.js?v=20261217-curriculum-24-v1',
+        './assets/css/science-research-workbench-v1.css?v=20261218-federated-research-ui-v2',
+        './assets/css/science-pid-control-lab-v1.css?v=20261218-pid-control-lab-v1',
+        './assets/js/science-pid-control-lab-v1.js?v=20261218-pid-control-lab-v1',
+        './assets/js/science-source-atlas-v1.js?v=20261218-source-atlas-v1',
+        './assets/js/science-research-federation-v1.js?v=20261218-federated-research-v1',
+        './assets/js/science-knowledge-platform-v1.js?v=20261218-federated-research-v1',
         './assets/js/science-studio-shell-v1.js?v=20261217-immersive-studio-v2',
         './assets/css/science-studio-shell-v1.css?v=20261216-studio-rebuild-v1'
       ];
