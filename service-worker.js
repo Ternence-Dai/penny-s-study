@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'penny-study-shell-v129';
+const CACHE_NAME = 'penny-study-shell-v130';
 const APP_SHELL = [
   './',
   './index.html',
@@ -18,6 +18,7 @@ const APP_SHELL = [
   './assets/css/science-kinetics-lab-v1.css?v=20261218-kinetics-lab-v1',
   './assets/css/science-cell-membrane-lab-v1.css?v=20261218-cell-membrane-lab-v1',
   './assets/css/science-pid-control-lab-v1.css?v=20261218-pid-control-lab-v1',
+  './assets/css/science-pem-polarization-lab-v1.css?v=20261218-pem-polarization-lab-v1',
   './assets/css/reference-platform-v4.css?v=20261022-reference-v8',
   './assets/css/nasa-exoplanet-explorer-v1.css?v=20261022-nasa-tap-v1',
   './assets/css/science-exoplanet-investigation-v1.css?v=20261218-exoplanet-investigation-v1',
@@ -98,6 +99,7 @@ const APP_SHELL = [
   './assets/js/science-kinetics-lab-v1.js?v=20261218-kinetics-lab-v1',
   './assets/js/science-cell-membrane-lab-v1.js?v=20261218-cell-membrane-lab-v1',
   './assets/js/science-pid-control-lab-v1.js?v=20261218-pid-control-lab-v1',
+  './assets/js/science-pem-polarization-lab-v1.js?v=20261218-pem-polarization-lab-v1',
   './assets/js/science-source-atlas-v1.js?v=20261218-source-atlas-v1',
   './assets/css/science-source-atlas-v1.css?v=20261218-source-atlas-v1',
   './assets/js/science-knowledge-platform-v1.js?v=20261217-curriculum-24-v1',
