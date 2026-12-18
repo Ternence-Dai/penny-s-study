@@ -1538,7 +1538,8 @@
     const pidControlLabUi = topicId === 'systems' && PID_CONTROL_LAB ? PID_CONTROL_LAB.render() : '';
     const conceptLabUi = CONCEPT_LABS && typeof CONCEPT_LABS.render === 'function' ? CONCEPT_LABS.render(topicId) : '';
     const fuelCellDataLabUi = topicId === 'fuelcell' && window.PennyFuelCellDataLab && typeof window.PennyFuelCellDataLab.render === 'function'
-      ? window.PennyFuelCellDataLab.render() : '';
+      ? window.PennyFuelCellDataLab.render() : ''; 
+    const fuelCellPolarizationLabUi = topicId === 'fuelcell' && window.PennyPemPolarizationLab ? window.PennyPemPolarizationLab.render() : '';
     const functionLabUi = topicId === 'functions' && FUNCTION_LAB && typeof FUNCTION_LAB.render === 'function'
       ? FUNCTION_LAB.render() : '';
     const climateCaseUi = topicId === 'climate' && CLIMATE_CASE ? CLIMATE_CASE.render() : '';
@@ -1571,6 +1572,7 @@
       stoichLabUi+
       conceptLabUi+
       pidControlLabUi+
+      fuelCellPolarizationLabUi+
       fuelCellDataLabUi+
       climateCaseUi+
       noaaCo2CaseUi+
@@ -1705,6 +1707,7 @@
     if (id === 'kinetics' && KINETICS_LAB) KINETICS_LAB.mount(modal);
     if (id === 'cell' && CELL_MEMBRANE_LAB) CELL_MEMBRANE_LAB.mount(modal);
     if (id === 'systems' && PID_CONTROL_LAB) PID_CONTROL_LAB.mount(modal);
+    if (id === 'fuelcell' && window.PennyPemPolarizationLab) window.PennyPemPolarizationLab.mount(modal);
     if (CONCEPT_LABS) CONCEPT_LABS.mount(modal);
     if (EXPLORATION_QUESTS && CONCEPT_LABS) EXPLORATION_QUESTS.mount(modal, CONCEPT_LABS, STOICH_LAB);
     if (id === 'climate' && CLIMATE_CASE) CLIMATE_CASE.mount(modal);
