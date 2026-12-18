@@ -1714,7 +1714,9 @@
     // disclosure controls cannot prevent the active dialog from closing.
     modal.__pennyScienceEscapeClose = closeTopicModal;
     if (!window.__pennyScienceEscapeCloseInstalled) {
-      document.addEventListener('keydown', event => {
+      // Window capture runs before document/widget handlers; this is important
+      // because some embedded learning controls own their own keyboard routes.
+      window.addEventListener('keydown', event => {
         if (event.key !== 'Escape') return;
         const stack = document.querySelectorAll('.skp-modal-backdrop');
         const activeModal = stack[stack.length - 1];
