@@ -15,6 +15,16 @@
   --penny-teal:#159b8c;
   --penny-glow:rgba(42,151,192,.12);
 }
+body[data-workspace="study"]{
+  --bg:#edf4f8;--bg2:#ffffff;--bg3:#f5f9fc;
+  --line:#d7e5ed;--text:#19384e;--sub:#637e91;
+  --blue:#287fc6;--blue-d:#1e71b2;--green:#20a58d;
+  --red:#d95c61;--purple:#8b78c8;--amber:#b77d2d;
+  --cyan:#269fae;--pink:#c56d9c;
+  --u-bg:#edf4f8;--u-panel:#ffffff;--u-panel-2:#f4f9fc;
+  --u-line:#d8e6ee;--u-ink:#19384e;--u-muted:#637e91;
+  --u-cyan:#1da6b6;--u-blue:#377fce;
+}
 html,body{background:var(--penny-bg)!important;color:var(--penny-ink)!important}
 html body[data-workspace="study"]{margin:0!important;padding:0!important;display:block!important;min-height:100vh!important}
 body[data-workspace="study"]{
@@ -46,6 +56,23 @@ body[data-workspace="study"] .navbar h1:before{
   color:#168f9b!important;text-shadow:0 0 14px rgba(26,158,174,.22)!important
 }
 body[data-workspace="study"] .back-btn{color:var(--penny-blue)!important}
+body[data-workspace="study"] :is(.card,.panel,.stat-card,.metric-card,.list-card,.section-card):not(.skp-modal):not(.skp-human-audio){
+  border-color:var(--penny-line)!important;background:var(--penny-surface)!important;color:var(--penny-ink)!important;
+  box-shadow:0 7px 22px rgba(34,80,108,.05)!important;
+}
+body[data-workspace="study"] :is(.card,.panel,.stat-card,.metric-card,.list-card,.section-card) :is(h1,h2,h3,h4,strong){
+  color:#1e4863!important;
+}
+body[data-workspace="study"] :is(.card,.panel,.stat-card,.metric-card,.list-card,.section-card) :is(p,small,.muted,.sub){
+  color:#637d90!important;
+}
+body[data-workspace="study"] :is(input,select,textarea){
+  border-color:#c8dce8!important;background:#fff!important;color:#193c54!important;
+}
+body[data-workspace="study"] :is(input,select,textarea)::placeholder{color:#8aa0af!important;opacity:1}
+body[data-workspace="study"] :is(.btn,.button,.primary-btn){
+  border-color:#a6d9dc!important;background:linear-gradient(110deg,#e3f6f4,#e8f4fc)!important;color:#195d72!important;
+}
 body[data-workspace="study"] #view,
 body[data-workspace="study"] .view{
   background:
@@ -402,6 +429,19 @@ body[data-workspace="study"] :is(button,a,input,select,textarea):focus-visible{
   outline:3px solid rgba(31,139,190,.42)!important;outline-offset:3px!important;
 }
 body[data-workspace="study"] .science-studio-v1 :is(h1,h2,h3,h4,h5,strong){text-shadow:none!important}
+body[data-workspace="study"] .science-studio-v1 :is(.studio-subject-card>p,.studio-visual-card>p,.studio-learning-card>p,.studio-hero p,.studio-panel p){
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
+}
+body[data-workspace="study"] .skp-modal .skp-lesson-section{
+  position:relative;border-left:3px solid #78c8c9!important;
+}
+body[data-workspace="study"] .skp-modal .skp-lesson-section:nth-child(3n+2){border-left-color:#8bbce5!important}
+body[data-workspace="study"] .skp-modal .skp-lesson-section:nth-child(3n){border-left-color:#8bcbb0!important}
+body[data-workspace="study"] .skp-modal .skp-course-visual-deck{padding:16px!important}
+body[data-workspace="study"] .skp-modal .skp-course-visual-deck__diagram,
+body[data-workspace="study"] .skp-modal .skp-course-visual-deck__model{min-height:260px!important}
+body[data-workspace="study"] .skp-modal .skp-course-visual-deck__diagram .skp-visual-lesson__canvas{min-height:260px!important}
+body[data-workspace="study"] .skp-modal .skp-lesson-command{min-height:160px!important}
 @media(max-width:980px){
   body[data-workspace="study"] .science-studio-v1 .studio-hero,
   body[data-workspace="study"] .skp-hero{min-height:260px!important}
