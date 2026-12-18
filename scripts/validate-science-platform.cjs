@@ -167,7 +167,13 @@ for (const [topicId,values] of Object.entries(expandedMissionFixtures)) {
   assert.equal(questApi.evaluate(topicId,result,values),true,topicId+' mission must be achievable using the published lab model');
 }
 assert.equal(questApi.getProgress({getItem:()=>null}).totalCount,16,'learner progress denominator must cover all 16 science missions');
-assert.ok(js.includes('EXPLORATION_QUESTS.mount(modal, CONCEPT_LABS, STOICH_LAB)'),'chemistry stoichiometry mission must mount alongside the dedicated chemistry lab');
+assert.ok(js.includes("EXPLORATION_QUESTS.mount(modal, id === 'algorithms' ? ALGORITHM_WORKBENCH : CONCEPT_LABS, STOICH_LAB)"),
+  'exploration missions must use the dedicated algorithm engine for the algorithm course while preserving concept labs elsewhere');
+assert.ok(explorationQuestsSource.includes("container.querySelector('[data-algorithm-workbench]')") &&
+          explorationQuestsSource.includes("target.matches('[data-concept-field], [data-stoich-form] input, [data-algo-field]')") &&
+          explorationQuestsSource.includes('result.currentStep <= 5') &&
+          algorithmWorkbenchSource.includes('currentStep:step'),
+  'the algorithm exploration quest must read the new workbench trace, refresh live on step changes and verify the actual five-step mission');
 
 assert.ok(explorationQuestsCss.includes('.skp-exploration-quest') && explorationQuestsCss.includes('@media(max-width:600px)'),'mission panels must be visually distinct and mobile responsive');
 assert.ok(html.includes('./assets/js/science-exploration-quests-v1.js?v=20261217-exploration-quests-v4') && worker.includes("'./assets/js/science-exploration-quests-v1.js?v=20261217-exploration-quests-v4'"),'exploration quest runtime must load online and be available offline');
