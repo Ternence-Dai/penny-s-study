@@ -119,7 +119,7 @@ test('fuel-cell import converts explicit A/m², mA/cm² and mV units into canoni
     '0.2,0.91',
     '0.6,0.82',
     '1.0,0.72'
-  ].join('\\n'));
+  ].join('\n'));
   assert.equal(kilo.valid, true);
   assert.equal(kilo.rows[0].currentDensity, 0.02);
 
@@ -128,7 +128,7 @@ test('fuel-cell import converts explicit A/m², mA/cm² and mV units into canoni
     '2000000,0.91',
     '6000000,0.82',
     '10000000,0.72'
-  ].join('\\n'));
+  ].join('\n'));
   assert.equal(milliPerSquareMetre.valid, true);
   assert.ok(Math.abs(milliPerSquareMetre.rows[0].currentDensity - 0.2) < 1e-12);
 });
