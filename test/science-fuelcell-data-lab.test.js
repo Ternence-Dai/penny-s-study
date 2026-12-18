@@ -85,7 +85,7 @@ test('fuel-cell lab stays empty until real CSV is selected and explains local-on
   const html = load().render();
   assert.match(html, /data-fuelcell-import/);
   assert.match(html, /data-fuelcell-export/);
-  assert.match(html, /本地处理/);
+  assert.match(html, /本地浏览器处理/);
   assert.match(html, /不会上传/);
   assert.match(html, /current_density_A_cm2/);
   assert.doesNotMatch(html, /0\.91|0\.82|0\.72/);
