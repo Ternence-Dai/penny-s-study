@@ -15,6 +15,25 @@ const fs = require('node:fs');
 
   try {
     await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle', timeout: 30000 });
+    const kineticsModel = await page.evaluate(() => {
+      const lab = window.PennyKineticsLab;
+      if (!lab) return { available: false };
+      return {
+        available: true,
+        zeroOrder: lab.concentration(0, 1, 0.2, 2),
+        firstOrder: lab.concentration(1, 1, 0.2, 2),
+        secondOrder: lab.concentration(2, 1, 0.2, 2),
+        halfLives: [lab.halfLife(0, 1, 0.2), lab.halfLife(1, 1, 0.2), lab.halfLife(2, 1, 0.2)],
+        hasRender: lab.render().includes('data-penny-kinetics')
+      };
+    });
+    if (!kineticsModel.available || Math.abs(kineticsModel.zeroOrder - 0.6) > 1e-9 ||
+        Math.abs(kineticsModel.firstOrder - Math.exp(-0.4)) > 1e-9 ||
+        Math.abs(kineticsModel.secondOrder - (1 / 1.4)) > 1e-9 ||
+        Math.abs(kineticsModel.halfLives[1] - Math.log(2) / 0.2) > 1e-9 ||
+        !kineticsModel.hasRender) {
+      throw new Error('Reaction kinetics models or curriculum renderer failed: ' + JSON.stringify(kineticsModel));
+    }
     const workerResponse = await page.request.get('http://127.0.0.1:4173/service-worker.js');
     const workerSource = await workerResponse.text();
     if (!workerResponse.ok() || !/const CACHE_NAME = 'penny-study-shell-v\d+'/.test(workerSource) ||
@@ -40,6 +59,8 @@ const fs = require('node:fs');
         !workerSource.includes("science-light-tech-v1.css?v=20261218-light-tech-v1") ||
         !workerSource.includes("science-function-lab-v1.css?v=20261218-function-lab-v1") ||
         !workerSource.includes("science-function-lab-v1.js?v=20261218-function-lab-v1") ||
+        !workerSource.includes("science-kinetics-lab-v1.css?v=20261218-kinetics-lab-v1") ||
+        !workerSource.includes("science-kinetics-lab-v1.js?v=20261218-kinetics-lab-v1") ||
         !workerSource.includes("science-news-brief-v1.js?v=20261217-news-brief-v1") ||
         !workerSource.includes("science-news-brief-v1.css?v=20261217-news-brief-v1") ||
         !workerSource.includes("science-solar-system-3d-v1.js?v=20261217-solar-system-3d-v1") ||
