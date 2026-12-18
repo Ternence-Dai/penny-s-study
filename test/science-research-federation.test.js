@@ -55,8 +55,7 @@ test('parallel search tolerates one provider outage and reports source-specific 
 });
 test('unknown providers are ignored and an empty provider selection falls back to all sources',async()=>{
   const fetcher=async url=>response(url.includes('openalex')?{results:[]} : url.includes('crossref')?{message:{items:[]}}:{resultList:{result:[]}});
-  const result=await api.search('machine learning',['not-real'],fetcher).catch(error=>error);
-  assert.ok(result instanceof Error);
+  await assert.rejects(api.search('machine learning',['not-real'],fetcher),/至少选择一个有效的科研文献来源/);
   const all=await api.search('machine learning',[],fetcher);
   assert.equal(all.providers.length,3);assert.equal(all.total,0);
 });
