@@ -23,6 +23,6 @@ test('luminous theme is precached by the new offline shell', () => {
 test('luminous theme defines a light, high-contrast scientific palette', () => {
   assert.match(theme, /color-scheme:\s*light/);
   assert.match(theme, /#edf4f8/i);
-  assert.match(theme, /#183b52/i);
+  assert.match(theme, /#17394f/i);
   assert.match(theme, /prefers-reduced-motion/);
 });
