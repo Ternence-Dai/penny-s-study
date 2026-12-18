@@ -27,7 +27,7 @@ test('lesson workspace provides working chapter navigation and progress states',
   assert.match(ui, /data-skp-lesson-jump/);
   assert.match(ui, /targetSection\.scrollIntoView\(\{behavior:'smooth',block:'start'\}\)/);
   assert.match(ui, /navigationStateNode\.classList\.toggle\('is-complete',toggle\.checked\)
-  assert.match(ui, /navigationItem\\.closest\\('li'\\)\\|\\|navigationItem/)/);
+  assert.match(ui, /navigationItem\.closest\('li'\)\|\|navigationItem/);
   assert.match(reader, /\.skp-lesson-layout\s*\{[^}]*grid-template-columns:minmax\(190px,230px\)/s);
   assert.match(reader, /@media\(max-width:900px\)/);
 });
