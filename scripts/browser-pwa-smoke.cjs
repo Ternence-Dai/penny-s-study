@@ -37,12 +37,27 @@ const fs = require('node:fs');
         !workerSource.includes("science-workbench-layout-v3.js?v=20261217-workbench-v3") ||
         !workerSource.includes("science-human-audio-v1.js?v=20261217-human-audio-v1") ||
         !workerSource.includes("science-human-audio-v1.css?v=20261217-human-audio-v1") ||
+        !workerSource.includes("science-light-tech-v1.css?v=20261218-light-tech-v1") ||
         !workerSource.includes("science-news-brief-v1.js?v=20261217-news-brief-v1") ||
         !workerSource.includes("science-news-brief-v1.css?v=20261217-news-brief-v1") ||
         !workerSource.includes("science-solar-system-3d-v1.js?v=20261217-solar-system-3d-v1") ||
         !workerSource.includes("science-solar-system-3d-v1.css?v=20261217-solar-system-3d-v1") ||
         workerSource.includes("product-system-v9.css")) {
       throw new Error('PWA shell does not version and precache the new astronomy classroom interface');
+    }
+
+    const lightThemeStylesheet = page.locator('link[rel="stylesheet"][href*="science-light-tech-v1.css"]');
+    if (await lightThemeStylesheet.count() !== 1) throw new Error('Light scientific theme is not linked');
+    const lightThemeResponse = await page.request.get(await lightThemeStylesheet.evaluate(node => node.href));
+    const lightThemeText = await lightThemeResponse.text();
+    const lightThemeApplied = await page.evaluate(() => ({
+      body: getComputedStyle(document.body).backgroundColor,
+      nav: getComputedStyle(document.querySelector('.navbar')).backgroundColor,
+      rail: getComputedStyle(document.querySelector('#tabbar')).backgroundColor
+    }));
+    if (!lightThemeResponse.ok() || !lightThemeText.includes('--penny-bg') ||
+        !lightThemeText.includes('f8fbfe') || lightThemeApplied.nav.includes('rgb(10, 20, 48)')) {
+      throw new Error('Light tech theme was not loaded/applied: ' + JSON.stringify(lightThemeApplied));
     }
 
     const referenceStylesheet = page.locator('link[rel="stylesheet"][href*="reference-platform-v4.css"]');
