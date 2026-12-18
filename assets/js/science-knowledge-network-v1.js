@@ -147,11 +147,13 @@
     if(!stage||!inspector||!status)return false;
     section.dataset.sknMounted='true';
     const state={filter:'all',query:'',selected:nodes.some(n=>n.id==='mechanics')?'mechanics':nodes[0]?.id||'',pathIds:new Set(),path:null};
+    const layoutViewport=section.querySelector('.skn-workspace')||stage;
     function currentStageWidth(){
-      const measured=Number(stage.clientWidth)||Number(stage.getBoundingClientRect?.().width)||0;
+      const measured=Number(layoutViewport.clientWidth)||Number(layoutViewport.getBoundingClientRect?.().width)||0;
       return measured>0?measured:(root.innerWidth||1024);
     }
     let lastMobile=mobileMode(currentStageWidth());
+    let resizeFrame=0;
     const nodeById=new Map(nodes.map(node=>[node.id,node]));
     function progressFor(id){
       const progress=root.PennyScienceLessonProgress?.get(id,3);
@@ -245,18 +247,31 @@
     const resize=()=>{
       if(!section.isConnected){
         root.removeEventListener('resize',resize);
-        stageObserver?.disconnect();
+        layoutObserver?.disconnect();
         return;
       }
-      const mobile=mobileMode(currentStageWidth());
-      if(mobile!==lastMobile){lastMobile=mobile;render();}
+      if(resizeFrame)return;
+      // Defer DOM writes until after ResizeObserver delivery. Replacing the SVG
+      // changes stage height; doing that synchronously inside the observer causes
+      // Chromium's "ResizeObserver loop completed" console warning.
+      const requestFrame=typeof root.requestAnimationFrame==='function'
+        ? root.requestAnimationFrame.bind(root) : callback=>root.setTimeout(callback,16);
+      resizeFrame=requestFrame(()=>{
+        resizeFrame=0;
+        if(!section.isConnected){
+          root.removeEventListener('resize',resize);
+          layoutObserver?.disconnect();
+          return;
+        }
+        const mobile=mobileMode(currentStageWidth());
+        if(mobile!==lastMobile){lastMobile=mobile;render();}
+      });
     };
-    // Observe the real graph viewport as well as window resize. The viewport can
-    // shrink inside the app shell without a corresponding breakpoint change on
-    // window (e.g. a mobile bottom-navigation layout or an embedded panel).
-    const stageObserver=typeof root.ResizeObserver==='function'
+    // Observe the full-width layout container, not the SVG stage whose height
+    // changes when the graph switches between landscape and portrait layouts.
+    const layoutObserver=typeof root.ResizeObserver==='function'
       ? new root.ResizeObserver(resize) : null;
-    if(stageObserver)stageObserver.observe(stage);
+    if(layoutObserver)layoutObserver.observe(layoutViewport);
     root.addEventListener('resize',resize);
     render();
     return true;
