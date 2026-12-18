@@ -95,7 +95,6 @@
       rows: Object.freeze(rows.map(row => Object.freeze(row))),
       final: Object.freeze({
         pA: final.pA,
-        pA: final.pA,
         pFavored: final.pFavored,
         heterozygosity: final.heterozygosity,
         meanFitness: final.meanFitness,
