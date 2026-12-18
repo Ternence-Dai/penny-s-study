@@ -1960,8 +1960,9 @@
         if (routeProgress) routeProgress.textContent = percent+'%';
         const navigationItems = Array.from(modal.querySelectorAll('[data-skp-lesson-jump="'+index+'"]'));
         navigationItems.forEach(navigationItem=>{
-          navigationItem.classList.toggle('is-complete',toggle.checked);
-          navigationItem.classList.toggle('is-current',false);
+          const navigationStateNode=navigationItem.closest('li')||navigationItem;
+          navigationStateNode.classList.toggle('is-complete',toggle.checked);
+          navigationStateNode.classList.toggle('is-current',false);
           const status=navigationItem.querySelector('[data-skp-lesson-status]')||navigationItem.querySelector('small');
           if(status)status.textContent=toggle.checked?'已标记完成':'待学习';
         });
