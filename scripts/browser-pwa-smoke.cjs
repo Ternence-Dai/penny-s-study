@@ -1817,7 +1817,7 @@ const fs = require('node:fs');
         JSON.stringify(systemsLessonDesktop));
     }
     await page.locator('.skp-modal .skp-course-sequence [data-skp-lesson-jump="1"]').click();
-    const chapterJump = await page.evaluate(() => {
+    const cockpitChapterJump = await page.evaluate(() => {
       const modal = document.querySelector('.skp-modal');
       const section = modal?.querySelector('[data-skp-lesson-section="1"]');
       if (!modal || !section) return { visible: false };
@@ -1825,7 +1825,7 @@ const fs = require('node:fs');
       const sectionRect = section.getBoundingClientRect();
       return { visible: sectionRect.top < modalRect.bottom && sectionRect.bottom > modalRect.top };
     });
-    if (!chapterJump.visible) throw new Error('Visual chapter route did not jump to its real lesson section');
+    if (!cockpitChapterJump.visible) throw new Error('Visual chapter route did not jump to its real lesson section');
     const firstSectionCheckbox = page.locator('.skp-modal [data-skp-lesson-section="0"] [data-skp-lesson-section-toggle]');
     await firstSectionCheckbox.check();
     await page.waitForFunction(() => !!document.querySelector('.skp-modal .skp-course-sequence__track li:first-child.is-complete'));
