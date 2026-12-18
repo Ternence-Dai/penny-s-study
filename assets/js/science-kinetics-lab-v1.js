@@ -40,7 +40,9 @@
         for(let i=0;i<=100;i++){const t=duration*i/100,c=concentration(n,a0,rate,t);pts.push((i?'L':'M')+(48+i*4.52).toFixed(1)+' '+(232-(c/a0)*200).toFixed(1));}
         const path=pts.join(' ');lab.querySelector('[data-pk-curve]').setAttribute('d',path);
         lab.querySelector('[data-pk-area]').setAttribute('d',path+' L500 232 L48 232 Z');
-        lab.querySelector('[data-pk-half-line]').setAttribute('y1',132).setAttribute('y2',132);
+        const halfLine=lab.querySelector('[data-pk-half-line]');
+        halfLine.setAttribute('y1',132);
+        halfLine.setAttribute('y2',132);
         const end=concentration(n,a0,rate,duration),half=halfLife(n,a0,rate),used=(1-end/a0)*100;
         lab.querySelector('[data-pk-a0-label]').textContent=a0.toFixed(2)+' mol/L';
         lab.querySelector('[data-pk-k-label]').textContent=rate.toFixed(2);
