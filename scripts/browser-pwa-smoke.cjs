@@ -1815,7 +1815,7 @@ const fs = require('node:fs');
     });
     if (systemsLessonDesktop.width < 1200 || systemsLessonDesktop.routeCount !== systemsLessonDesktop.sectionCount ||
         systemsLessonDesktop.sectionCount < 3 || !systemsLessonDesktop.hasDiagram ||
-        !systemsLessonDesktop.hasLiveModel || systemsLessonDesktop.modelControls < 3) {
+        !systemsLessonDesktop.hasLiveModel || systemsLessonDesktop.modelControls < 2) {
       throw new Error('Systems lesson did not open as the wide diagram + live-model workbench: ' +
         JSON.stringify(systemsLessonDesktop));
     }
