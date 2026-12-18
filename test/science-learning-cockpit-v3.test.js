@@ -69,7 +69,7 @@ test('the course modal is a large visual learning workbench with a mobile full-s
   assert.match(css, /width:100vw!important;max-width:none!important;height:100dvh!important/);
   assert.match(css, /@media\(prefers-reduced-motion:reduce\)/);
   assert.match(css, /:focus-visible/);
-  assert.match(css, /skp-lesson-reading-copy p\\{color:#4f6e82!important;font-size:16px!important/);
+  assert.ok(css.includes('.skp-modal .skp-lesson-reading-copy p{color:#4f6e82!important;font-size:16px!important;line-height:1.85!important}'));
 });
 
 test('the new cockpit stylesheet loads after the legacy theme and is available in the offline shell', () => {
