@@ -1763,7 +1763,7 @@
     if (id === 'systems' && PID_CONTROL_LAB) PID_CONTROL_LAB.mount(modal);
     if (CONCEPT_LABS) CONCEPT_LABS.mount(modal);
     if (id === 'algorithms' && ALGORITHM_WORKBENCH) ALGORITHM_WORKBENCH.mount(modal);
-    if (EXPLORATION_QUESTS && CONCEPT_LABS) EXPLORATION_QUESTS.mount(modal, CONCEPT_LABS, STOICH_LAB);
+    if (EXPLORATION_QUESTS) EXPLORATION_QUESTS.mount(modal, id === 'algorithms' ? ALGORITHM_WORKBENCH : CONCEPT_LABS, STOICH_LAB);
     if (id === 'climate' && CLIMATE_CASE) CLIMATE_CASE.mount(modal);
     if (id === 'climate' && NOAA_CO2_CASE) NOAA_CO2_CASE.mount(modal);
     if (id === 'exoplanets' && window.PennyScienceExoplanetInvestigation) window.PennyScienceExoplanetInvestigation.mount(modal);
