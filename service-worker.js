@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'penny-study-shell-v137';
+const CACHE_NAME = 'penny-study-shell-v138';
 const APP_SHELL = [
   './',
   './index.html',
@@ -40,6 +40,7 @@ const APP_SHELL = [
   './assets/css/science-statistics-sampling-lab-v1.css?v=20261218-statistics-sampling-lab-v1',
   './assets/css/science-concept-labs-v1.css?v=20261216-concept-labs-v1',
   './assets/css/science-ml-decision-lab-v1.css?v=20261218-ml-decision-lab-v1',
+  './assets/css/science-algorithm-workbench-v1.css?v=20261218-algorithm-workbench-v1',
   './assets/css/science-expanded-concept-labs-v2.css?v=20261216-exploration-stations-v3',
   './assets/css/science-exploration-quests-v1.css?v=20261217-exploration-quests-v2',
   './assets/css/science-climate-case-v1.css?v=20261216-gistemp-case-v1',
@@ -92,6 +93,7 @@ const APP_SHELL = [
   './assets/js/science-stoichiometry-lab-v1.js?v=20261216-stoichiometry-lab-v1',
   './assets/js/science-concept-labs-v1.js?v=20261216-concept-labs-v1',
   './assets/js/science-ml-decision-lab-v1.js?v=20261218-ml-decision-lab-v1',
+  './assets/js/science-algorithm-workbench-v1.js?v=20261218-algorithm-workbench-v1',
   './assets/js/science-expanded-concept-labs-v1.js?v=20261216-expanded-labs-v1',
   './assets/js/science-expanded-concept-labs-v2.js?v=20261216-exploration-stations-v3',
   './assets/js/science-exploration-quests-v1.js?v=20261217-exploration-quests-v4',
