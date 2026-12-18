@@ -69,7 +69,7 @@ assert.doesNotMatch(fuelCellDataLabRuntime, /localStorage|indexedDB|fetch\s*\(|X
 assert.ok(coursePlatformRuntime.includes('fuelCellDataLabUi') && coursePlatformRuntime.includes('PennyFuelCellDataLab.mount'),
   'the PEM fuel-cell course must render and mount its local bench data workbench');
 const fuelCellLabScriptPosition = html.indexOf('./assets/js/science-fuelcell-data-lab-v1.js?v=20261218-fuelcell-data-lab-v1-1');
-const fuelCellCoursePosition = html.indexOf('./assets/js/science-knowledge-platform-v1.js?v=20261217-curriculum-24-v1');
+const fuelCellCoursePosition = html.indexOf('./assets/js/science-knowledge-platform-v1.js?v=20261218-federated-research-v1');
 assert.ok(fuelCellLabScriptPosition >= 0 && fuelCellCoursePosition > fuelCellLabScriptPosition,
   'fuel-cell data lab must load before the course renderer mounts it');
 assert.doesNotThrow(() => new vm.Script(worker, { filename: 'service-worker.js' }),
@@ -149,7 +149,7 @@ const requiredAssets = [
   './assets/js/science-usgs-water-data-v1.js?v=20261217-usgs-regression-v1',
   './assets/js/science-time-series-analysis-v1.js?v=20261217-time-series-lab-v1',
   './assets/js/science-function-lab-v1.js?v=20261218-function-lab-v1',
-  './assets/js/science-knowledge-platform-v1.js?v=20261217-curriculum-24-v1',
+  './assets/js/science-knowledge-platform-v1.js?v=20261218-federated-research-v1',
   './assets/css/science-immersive-studio-v2.css?v=20261217-immersive-studio-v2',
   './assets/css/unified-science-workspace-v1.css?v=20261217-unified-shell-v1',
   './assets/css/science-human-audio-v1.css?v=20261217-human-audio-v1',
