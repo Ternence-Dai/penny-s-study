@@ -36,7 +36,7 @@
     const columns = ['planet','host','discovery_method','discovery_year','radius_earth','mass_earth','orbital_period_days','distance_parsec'];
     const cell = value => '"' + String(value == null ? '' : value).replace(/"/g, '""') + '"';
     return [columns, ...rows.map(row => [row.name,row.host,row.method,row.year,row.radius,row.mass,row.period,row.distance])]
-      .map(row => row.map(cell).join(',')).join('\\r\\n');
+      .map(row => row.map(cell).join(',')).join('\r\n');
   }
   function median(values) {
     const sorted = values.filter(Number.isFinite).slice().sort((a,b)=>a-b);
@@ -97,7 +97,7 @@
     exportButton.addEventListener('click',()=>{
       const filtered=filterRows(records,method.value);
       if(!filtered.length)return;
-      const blob=new root.Blob(['\\uFEFF',toCsv(filtered)],{type:'text/csv;charset=utf-8'});
+      const blob=new root.Blob(['\uFEFF',toCsv(filtered)],{type:'text/csv;charset=utf-8'});
       const objectUrl=root.URL.createObjectURL(blob);
       const link=root.document.createElement('a');
       link.href=objectUrl;
