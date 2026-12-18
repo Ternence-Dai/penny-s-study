@@ -32,6 +32,12 @@
   function filterRows(rows, method) {
     return method === 'all' ? rows.slice() : rows.filter(row => row.method === method);
   }
+  function toCsv(rows) {
+    const columns = ['planet','host','discovery_method','discovery_year','radius_earth','mass_earth','orbital_period_days','distance_parsec'];
+    const cell = value => '"' + String(value == null ? '' : value).replace(/"/g, '""') + '"';
+    return [columns, ...rows.map(row => [row.name,row.host,row.method,row.year,row.radius,row.mass,row.period,row.distance])]
+      .map(row => row.map(cell).join(',')).join('\\r\\n');
+  }
   function median(values) {
     const sorted = values.filter(Number.isFinite).slice().sort((a,b)=>a-b);
     if (!sorted.length) return null;
@@ -81,12 +87,25 @@
     const panel=document.createElement('section');
     panel.className='pex-investigation';
     panel.dataset.pexInvestigation='';
-    panel.innerHTML='<header class="pex-head"><div><span class="pex-kicker">NASA EXOPLANET ARCHIVE / DATA EXPLORER</span><h4>系外行星参数空间探索</h4><p>把真实档案记录放进同一张参数图：寻找短周期与长周期行星、比较半径尺度，并检查不同探测方法的样本分布。</p></div><span class="pex-source-mark">LIVE DATA</span></header><div class="pex-controls"><button type="button" data-pex-load>读取 NASA 最新档案</button><label>发现方法<select data-pex-method disabled><option value="all">全部方法</option></select></label><span data-pex-count>尚未读取数据</span></div><p class="pex-status" data-pex-status role="status" aria-live="polite">点击读取后直接查询 NASA Exoplanet Archive；未成功获取时不会展示模拟数据。</p><div class="pex-chart-wrap"><div class="pex-chart-title"><b>行星半径 × 轨道周期</b><span>圆点大小仅用于辅助区分已发布质量，不代表误差范围</span></div><div data-pex-chart><div class="pex-empty">等待真实 NASA 数据载入</div></div></div><div class="pex-compare"><div class="pex-compare-title"><b>双行星对照</b><span>最多选择两颗 · 点击已选圆点可取消</span></div><div data-pex-selected><div class="pex-empty">读取数据后选择图中圆点</div></div></div><footer class="pex-foot"><b>科学阅读提示</b><p>两轴均为对数尺度；图中样本来自 NASA Exoplanet Archive 的综合参数表。探测方法、观测窗口和发布选择会影响样本分布，图形相关性不能直接解释为物理因果。</p><a href="https://exoplanetarchive.ipac.caltech.edu/" target="_blank" rel="noopener noreferrer">NASA Exoplanet Archive 官方数据与引用说明 ↗</a></footer>';
+    panel.innerHTML='<header class="pex-head"><div><span class="pex-kicker">NASA EXOPLANET ARCHIVE / DATA EXPLORER</span><h4>系外行星参数空间探索</h4><p>把真实档案记录放进同一张参数图：寻找短周期与长周期行星、比较半径尺度，并检查不同探测方法的样本分布。</p></div><span class="pex-source-mark">LIVE DATA</span></header><div class="pex-controls"><button type="button" data-pex-load>读取 NASA 最新档案</button><button type="button" data-pex-export disabled>导出当前筛选 CSV</button><label>发现方法<select data-pex-method disabled><option value="all">全部方法</option></select></label><span data-pex-count>尚未读取数据</span></div><p class="pex-status" data-pex-status role="status" aria-live="polite">点击读取后直接查询 NASA Exoplanet Archive；未成功获取时不会展示模拟数据。</p><div class="pex-chart-wrap"><div class="pex-chart-title"><b>行星半径 × 轨道周期</b><span>圆点大小仅用于辅助区分已发布质量，不代表误差范围</span></div><div data-pex-chart><div class="pex-empty">等待真实 NASA 数据载入</div></div></div><div class="pex-compare"><div class="pex-compare-title"><b>双行星对照</b><span>最多选择两颗 · 点击已选圆点可取消</span></div><div data-pex-selected><div class="pex-empty">读取数据后选择图中圆点</div></div></div><footer class="pex-foot"><b>科学阅读提示</b><p>两轴均为对数尺度；图中样本来自 NASA Exoplanet Archive 的综合参数表。探测方法、观测窗口和发布选择会影响样本分布，图形相关性不能直接解释为物理因果。</p><a href="https://exoplanetarchive.ipac.caltech.edu/" target="_blank" rel="noopener noreferrer">NASA Exoplanet Archive 官方数据与引用说明 ↗</a></footer>';
     const anchor=modal.querySelector('.skp-visual-lesson')||modal.querySelector('.skp-modal-body')||modal.firstElementChild;
     if(anchor && anchor.insertAdjacentElement)anchor.insertAdjacentElement('afterend',panel);else modal.appendChild(panel);
     let records=[];
     const load=panel.querySelector('[data-pex-load]');
     const method=panel.querySelector('[data-pex-method]');
+    const exportButton=panel.querySelector('[data-pex-export]');
+    exportButton.addEventListener('click',()=>{
+      const filtered=filterRows(records,method.value);
+      if(!filtered.length)return;
+      const blob=new root.Blob(['\\uFEFF',toCsv(filtered)],{type:'text/csv;charset=utf-8'});
+      const objectUrl=root.URL.createObjectURL(blob);
+      const link=root.document.createElement('a');
+      link.href=objectUrl;
+      link.download='nasa-exoplanet-archive-'+new Date().toISOString().slice(0,10)+'.csv';
+      link.click();
+      root.URL.revokeObjectURL(objectUrl);
+      panel.querySelector('[data-pex-status]').textContent='已导出 '+filtered.length+' 条当前筛选记录。数据来源：NASA Exoplanet Archive PSCompPars / TAP。';
+    });
     load.addEventListener('click',async()=>{
       if(load.disabled)return;
       load.disabled=true;load.textContent='正在查询…';
@@ -100,7 +119,7 @@
         if(!records.length)throw new Error('查询成功，但没有满足绘图条件的记录。');
         const methods=Array.from(new Set(records.map(r=>r.method))).sort();
         method.innerHTML='<option value="all">全部方法</option>'+methods.map(m=>'<option value="'+escapeHtml(m)+'">'+escapeHtml(m)+'</option>').join('');
-        method.disabled=false;panel.dataset.selected='';
+        method.disabled=false;exportButton.disabled=false;panel.dataset.selected='';
         render(panel,records,'all');
         panel.querySelector('[data-pex-status]').textContent='读取成功 · '+records.length+' 条可绘制记录 · '+new Date().toLocaleString()+' · 来源 NASA TAP';
       }catch(error){
@@ -123,5 +142,5 @@
       if(point&&(event.key==='Enter'||event.key===' ')){event.preventDefault();point.click();}
     });
   }
-  root.PennyScienceExoplanetInvestigation=Object.freeze({endpoint:ENDPOINT,query:ADQL,rowsFrom,normalizeRows,filterRows,median,chartMarkup,mount});
+  root.PennyScienceExoplanetInvestigation=Object.freeze({endpoint:ENDPOINT,query:ADQL,rowsFrom,normalizeRows,filterRows,toCsv,median,chartMarkup,mount});
 })(window);
