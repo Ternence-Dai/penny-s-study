@@ -136,7 +136,7 @@ assert.ok(js.includes("VISUAL_LESSONS.render('mechanics', undefined, {interactiv
 assert.ok(js.includes("'visual-atlas':'skp-visual-atlas'") && js.includes("data-skp-scroll=\"visual-atlas\""), 'the primary explore CTA must scroll to the visual atlas, not the research section');
 assert.ok(immersiveCss.includes('.studio-hero-exhibit') && immersiveCss.includes('.studio-topic-visual') && immersiveCss.includes('@media(max-width:700px)'), 'immersive visual surfaces must have dedicated responsive styles');
 assert.ok(html.includes('./assets/css/science-immersive-studio-v2.css?v=20261217-immersive-studio-v2') && worker.includes("'./assets/css/science-immersive-studio-v2.css?v=20261217-immersive-studio-v2'"), 'immersive science styles must load online and be precached offline');
-assert.ok(js.includes('EXPLORATION_QUESTS.mount(modal, CONCEPT_LABS, STOICH_LAB)'),'measurable exploration missions must mount inside interactive lab lessons');
+assert.ok(js.includes('if (EXPLORATION_QUESTS) EXPLORATION_QUESTS.mount('),'measurable exploration missions must mount inside real interactive course lessons');
 assert.ok(explorationQuestsSource.includes('POINTS_PER_QUEST = 50') && explorationQuestsSource.includes('data-quest-verify') && explorationQuestsSource.includes('getProgress'),'exploration missions must verify learner results and maintain local progress');
 
 const questSandbox = { window: {} };
