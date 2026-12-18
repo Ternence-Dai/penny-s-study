@@ -19,6 +19,9 @@ test('method filter returns an isolated subset and median handles odd/even input
   {pl_name:'C',pl_rade:3,pl_orbper:8,discoverymethod:'Transit'}
  ]);
  assert.equal(a.filterRows(rows,'Transit').length,2);assert.equal(a.filterRows(rows,'all').length,3);
+ assert.match(a.toCsv(rows),/^"planet","host","discovery_method"/);
+ assert.match(a.toCsv([{name:'A "quoted"',host:'Host',method:'Transit',year:null,radius:1,mass:null,period:2,distance:null}]),/"A ""quoted"""/);
+ assert.match(a.toCsv(rows),/\\r\\n/);
  assert.equal(a.median([1,3,2]),2);assert.equal(a.median([1,3,2,4]),2.5);assert.equal(a.median([]),null);
 });
 test('chart labels log-scaled axes and includes only supplied observations',()=>{
@@ -30,8 +33,9 @@ test('chart labels log-scaled axes and includes only supplied observations',()=>
 test('lesson integration mounts the explorer and offline shell includes its assets',()=>{
  const html=fs.readFileSync('index.html','utf8'),platform=fs.readFileSync('assets/js/science-knowledge-platform-v1.js','utf8'),worker=fs.readFileSync('service-worker.js','utf8');
  assert.ok(html.includes('science-exoplanet-investigation-v1.js'));assert.ok(html.includes('science-exoplanet-investigation-v1.css'));
+ assert.ok(source.includes('data-pex-export'));assert.ok(source.includes('toCsv(filtered)'));
  assert.ok(platform.includes('PennyScienceExoplanetInvestigation.mount(modal)'));
- assert.ok(worker.includes('./assets/js/science-exoplanet-investigation-v1.js?v=20261218-exoplanet-investigation-v1'));
- assert.ok(worker.includes('./assets/css/science-exoplanet-investigation-v1.css?v=20261218-exoplanet-investigation-v1'));
+ assert.ok(worker.includes('./assets/js/science-exoplanet-investigation-v1.js?v=20261218-exoplanet-investigation-v2'));
+ assert.ok(worker.includes('./assets/css/science-exoplanet-investigation-v1.css?v=20261218-exoplanet-investigation-v2'));
  assert.match(worker,/const CACHE_NAME = 'penny-study-shell-v\d+'/);
 });
