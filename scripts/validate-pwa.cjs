@@ -43,8 +43,8 @@ assert.ok(html.includes('science-statistics-sampling-lab-v1.css?v=20261218-stati
   'statistics sampling lab CSS and runtime must be loaded by the learning app');
 assert.ok(worker.includes("science-statistics-sampling-lab-v1.css?v=20261218-statistics-sampling-lab-v1") &&
           worker.includes("science-statistics-sampling-lab-v1.js?v=20261218-statistics-sampling-lab-v1") &&
-          worker.includes("penny-study-shell-v134"),
-  'statistics sampling lab must be available in the offline app shell v134');
+          worker.includes("penny-study-shell-v135"),
+  'statistics sampling lab must be available in the offline app shell v135');
 
 assert.ok(html.includes('science-calculus-tangent-lab-v1.css?v=20261218-calculus-tangent-lab-v1') &&
           html.includes('science-calculus-tangent-lab-v1.js?v=20261218-calculus-tangent-lab-v1'),
