@@ -1,0 +1,105 @@
+/* PEM fuel-cell bench lab: dedicated instrumentation layout, not the shared lesson card shell. */
+.fcdl-lab{
+  display:grid;gap:16px;margin:22px 0;padding:20px;min-width:0;overflow:hidden;
+  border:1px solid rgba(89,196,207,.3);border-radius:20px;
+  background:
+    radial-gradient(circle at 90% 0,rgba(41,153,168,.17),transparent 32%),
+    linear-gradient(145deg,#071b28 0%,#0a2533 56%,#0d1e2b 100%);
+  color:#e3f2f4;box-shadow:0 22px 50px rgba(2,14,25,.2)
+}
+.fcdl-header{display:flex;justify-content:space-between;align-items:flex-start;gap:18px}
+.fcdl-header>div{min-width:0}
+.fcdl-eyebrow,.fcdl-chart-heading>span,.fcdl-table-heading>div>span,.fcdl-micro-label,.fcdl-footer>span{
+  display:block;color:#78d8d0;font-size:9px;font-weight:900;letter-spacing:.16em;text-transform:uppercase
+}
+.fcdl-header h5{margin:7px 0 5px;color:#f0fbfa;font-size:22px;line-height:1.25;letter-spacing:-.025em}
+.fcdl-header p{max-width:720px;margin:0;color:#a9c2cb;font-size:12px;line-height:1.7}
+.fcdl-local-badge{display:inline-flex;align-items:center;gap:8px;flex:none;padding:8px 11px;border:1px solid rgba(91,218,190,.35);border-radius:999px;background:rgba(44,163,134,.1);color:#a1ebd7;font-size:9px;font-weight:900;letter-spacing:.08em}
+.fcdl-local-badge i{width:7px;height:7px;border-radius:50%;background:#67e7b9;box-shadow:0 0 12px #67e7b9}
+.fcdl-import-strip{display:flex;align-items:center;flex-wrap:wrap;gap:9px;padding:12px;border:1px solid rgba(123,178,195,.2);border-radius:13px;background:rgba(2,15,25,.48)}
+.fcdl-file-picker{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 14px;border:1px solid rgba(97,224,206,.58);border-radius:9px;background:linear-gradient(135deg,#1c8e8e,#176f78);color:#f1ffff;font-size:11px;font-weight:900;cursor:pointer}
+.fcdl-file-picker:hover{filter:brightness(1.12)}
+.fcdl-file-picker:focus-within{outline:3px solid rgba(106,231,213,.5);outline-offset:3px}
+.fcdl-file-picker input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.fcdl-action{min-height:36px;padding:0 12px;border:1px solid rgba(130,180,196,.25);border-radius:9px;background:rgba(19,47,62,.9);color:#cde3e9;font-size:10px;font-weight:800;cursor:pointer}
+.fcdl-action:hover:not(:disabled){border-color:#79d8d0;background:rgba(30,83,94,.8);color:#fff}
+.fcdl-action:disabled{opacity:.38;cursor:not-allowed}
+.fcdl-action--quiet{margin-left:auto;background:transparent}
+.fcdl-status{padding:10px 12px;border-left:3px solid #64cfc2;border-radius:4px 9px 9px 4px;background:rgba(16,66,68,.28);color:#b9d6d9;font-size:10px;line-height:1.6;overflow-wrap:anywhere}
+.fcdl-status.is-error{border-left-color:#f0a46f;background:rgba(111,48,38,.2);color:#ffd0b5}
+.fcdl-status.is-success{border-left-color:#64cfc2}
+.fcdl-filter-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:7px 2px}
+.fcdl-filter-row>div{display:grid;gap:4px;min-width:200px;flex:1}
+.fcdl-filter-row strong{color:#e9f6f7;font-size:12px;overflow-wrap:anywhere}
+.fcdl-filter-row label{display:flex;align-items:center;gap:9px;color:#a9c4cb;font-size:10px;font-weight:800}
+.fcdl-filter-row select{min-width:122px;min-height:34px;padding:0 10px;border:1px solid rgba(121,193,203,.28);border-radius:8px;background:#0b2b3b;color:#eafafa;font-size:11px}
+.fcdl-filter-row select:disabled{opacity:.45}
+.fcdl-filter-note{color:#83a9b4;font-size:9px;white-space:nowrap}
+.fcdl-chart-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fcdl-chart-card{min-width:0;padding:13px;border:1px solid rgba(117,180,197,.2);border-radius:14px;background:linear-gradient(155deg,rgba(12,43,58,.88),rgba(6,26,39,.78))}
+.fcdl-chart-heading{display:grid;gap:4px;margin:0 0 8px}
+.fcdl-chart-heading>span{font-size:8px;color:#77cbc9}
+.fcdl-chart-heading strong{color:#e8f5f6;font-size:13px}
+.fcdl-chart-heading small{color:#8cabb5;font-size:9px;line-height:1.45}
+.fcdl-chart{display:block;width:100%;height:auto;min-width:0}
+.fcdl-chart-bg{fill:#061925;stroke:rgba(120,185,197,.15)}
+.fcdl-chart-grid path{stroke:rgba(113,159,177,.16);stroke-width:1;fill:none}
+.fcdl-chart-grid text{fill:#6f939f;font-size:10px}
+.fcdl-chart-axis{fill:none;stroke:#608b9a;stroke-width:1.2}
+.fcdl-chart-line{fill:none;stroke:#69d7cb;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 5px rgba(67,220,201,.25))}
+.fcdl-chart-line--power{stroke:#f2bd73;filter:drop-shadow(0 0 5px rgba(242,189,115,.2))}
+.fcdl-chart-point{fill:#c0fff2;stroke:#176e74;stroke-width:1.5}
+.fcdl-chart-line--power~.fcdl-chart-point{fill:#ffe2ad;stroke:#97652f}
+.fcdl-chart-label{fill:#99bdc5;font-size:10px}
+.fcdl-chart-empty{fill:#537784;font-size:13px;font-weight:700;letter-spacing:.03em}
+.fcdl-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.fcdl-metrics article{display:grid;gap:7px;min-width:0;padding:12px;border:1px solid rgba(112,177,192,.2);border-radius:11px;background:rgba(4,22,34,.72)}
+.fcdl-metrics article span{color:#89aab4;font-size:9px}
+.fcdl-metrics article strong{color:#f2f8f3;font-size:clamp(14px,1.6vw,20px);font-weight:900;letter-spacing:-.025em;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.fcdl-table-wrap{min-width:0;border:1px solid rgba(116,178,194,.2);border-radius:13px;overflow:hidden;background:rgba(3,18,29,.52)}
+.fcdl-table-heading{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:13px 14px;border-bottom:1px solid rgba(116,178,194,.18);background:rgba(18,52,66,.7)}
+.fcdl-table-heading>div{display:grid;gap:4px}
+.fcdl-table-heading>div>span{font-size:8px}
+.fcdl-table-heading strong{color:#e8f5f6;font-size:12px}
+.fcdl-table-heading small{color:#89aab4;font-size:9px;line-height:1.5}
+.fcdl-table{width:100%;border-collapse:collapse;table-layout:fixed}
+.fcdl-table th,.fcdl-table td{padding:10px 9px;border-bottom:1px solid rgba(114,163,176,.12);text-align:right;font-size:10px;font-variant-numeric:tabular-nums}
+.fcdl-table th{background:rgba(12,37,51,.75);color:#8fb5bd;font-size:9px;line-height:1.45;font-weight:800}
+.fcdl-table th:first-child,.fcdl-table td:first-child{text-align:left}
+.fcdl-table td{color:#d6e9e9}
+.fcdl-table tr:last-child td{border-bottom:0}
+.fcdl-table td[colspan]{padding:20px;text-align:center;color:#779ca8}
+.fcdl-table .fcdl-derived{color:#f4c77f;font-weight:900}
+.fcdl-footer{display:grid;gap:5px;padding:11px 13px;border:1px dashed rgba(113,184,188,.26);border-radius:11px;background:rgba(4,24,35,.45)}
+.fcdl-footer>span{font-size:8px}
+.fcdl-footer p{margin:0;color:#a5c2c9;font-size:10px;line-height:1.65}
+.fcdl-footer small{color:#7396a3;font-size:9px;line-height:1.5}
+.fcdl-lab button:focus-visible,.fcdl-lab select:focus-visible{outline:3px solid #83e2d7;outline-offset:3px}
+@media(max-width:820px){
+  .fcdl-chart-grid{grid-template-columns:minmax(0,1fr)}
+  .fcdl-chart-card{padding:10px}
+}
+@media(max-width:560px){
+  .fcdl-lab{gap:11px;margin:15px 0;padding:12px;border-radius:14px}
+  .fcdl-header{display:grid;gap:10px}
+  .fcdl-header h5{font-size:18px}
+  .fcdl-header p{font-size:11px}
+  .fcdl-local-badge{justify-self:start}
+  .fcdl-import-strip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .fcdl-file-picker{grid-column:1/-1}
+  .fcdl-action{padding:0 7px;font-size:9px}
+  .fcdl-action--quiet{margin:0}
+  .fcdl-filter-row{align-items:flex-start}
+  .fcdl-filter-row>div{flex-basis:100%}
+  .fcdl-filter-row label{justify-content:space-between;width:100%}
+  .fcdl-filter-row select{flex:1;max-width:55%}
+  .fcdl-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fcdl-metrics article{padding:9px}
+  .fcdl-table-heading{display:grid;gap:5px}
+  .fcdl-table{min-width:570px}
+  .fcdl-table-wrap{overflow-x:auto}
+  .fcdl-table th,.fcdl-table td{padding:9px 7px;font-size:9px}
+}
+@media(prefers-reduced-motion:reduce){
+  .fcdl-lab *{scroll-behavior:auto!important;animation:none!important;transition:none!important}
+}

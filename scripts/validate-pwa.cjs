@@ -14,6 +14,7 @@ const unifiedWorkspaceRuntime = fs.readFileSync('assets/js/unified-science-works
 const workbenchRuntime = fs.readFileSync('assets/js/science-workbench-layout-v3.js', 'utf8');
 const knowledgeNetworkRuntime = fs.readFileSync('assets/js/science-knowledge-network-v1.js', 'utf8');
 const dynamicVisualRuntime = fs.readFileSync('assets/js/science-dynamic-visual-engine-v1.js', 'utf8');
+const fuelCellDataLabRuntime = fs.readFileSync('assets/js/science-fuelcell-data-lab-v1.js', 'utf8');
 const scienceNewsRuntime = fs.readFileSync('assets/js/science-news-brief-v1.js', 'utf8');
 const solarSystemRuntime = fs.readFileSync('assets/js/science-solar-system-3d-v1.js', 'utf8');
 const astronomyRuntime = fs.readFileSync('assets/js/astronomy-classroom-v3.js', 'utf8');
@@ -59,6 +60,18 @@ assert.doesNotThrow(() => new vm.Script(learningEvidenceRuntime, { filename: 'sc
   'course learning evidence renderer must parse before first lesson open');
 assert.ok(learningEvidenceRuntime.includes('PennyScienceLearningEvidence') && learningEvidenceRuntime.includes('nextStep'),
   'course learning evidence renderer must expose an evidence trace and deterministic next step');
+assert.doesNotThrow(() => new vm.Script(fuelCellDataLabRuntime, { filename: 'science-fuelcell-data-lab-v1.js' }),
+  'fuel-cell bench data lab must parse before the PEM lesson opens');
+assert.ok(fuelCellDataLabRuntime.includes('PennyFuelCellDataLab') && fuelCellDataLabRuntime.includes('parseCsv') && fuelCellDataLabRuntime.includes('powerDensity'),
+  'fuel-cell data lab must expose CSV validation and measured-data power calculations');
+assert.doesNotMatch(fuelCellDataLabRuntime, /localStorage|indexedDB|fetch\s*\(|XMLHttpRequest/,
+  'fuel-cell test files must remain in page memory without persistence or network upload');
+assert.ok(coursePlatformRuntime.includes('fuelCellDataLabUi') && coursePlatformRuntime.includes('PennyFuelCellDataLab.mount'),
+  'the PEM fuel-cell course must render and mount its local bench data workbench');
+const fuelCellLabScriptPosition = html.indexOf('./assets/js/science-fuelcell-data-lab-v1.js?v=20261218-fuelcell-data-lab-v1-1');
+const fuelCellCoursePosition = html.indexOf('./assets/js/science-knowledge-platform-v1.js?v=20261217-curriculum-24-v1');
+assert.ok(fuelCellLabScriptPosition >= 0 && fuelCellCoursePosition > fuelCellLabScriptPosition,
+  'fuel-cell data lab must load before the course renderer mounts it');
 assert.doesNotThrow(() => new vm.Script(worker, { filename: 'service-worker.js' }),
   'service worker must parse before the browser attempts registration');
 const requiredAssets = [
@@ -94,7 +107,9 @@ const requiredAssets = [
   './assets/css/science-time-series-analysis-v1.css?v=20261217-time-series-lab-v1',
   './assets/css/science-observatory-visual-system-v1.css?v=20261217-observatory-visual-v1',
   './assets/css/science-course-cockpit-v1.css?v=20261217-course-cockpit-v1',
+  './assets/css/science-fuelcell-data-lab-v1.css?v=20261218-fuelcell-data-lab-v1-1',
   './assets/js/science-dynamic-visual-engine-v1.js?v=20261217-live-models-v1',
+  './assets/js/science-fuelcell-data-lab-v1.js?v=20261218-fuelcell-data-lab-v1-1',
   './assets/js/science-workbench-layout-v3.js?v=20261217-workbench-v3',
   './assets/js/question-bank.js',
   './src/domain/index.js?v=20261215-science-review-v1',
@@ -199,8 +214,8 @@ for (const icon of manifest.icons) {
 assert.ok(worker.includes("'.png'"),
   'service worker static-asset allowlist must cover PNG icons so precached icons are served cache-first');
 const cacheVersion = Number((worker.match(/const CACHE_NAME = 'penny-study-shell-v(\d+)'/) || [])[1]);
-assert.ok(Number.isInteger(cacheVersion) && cacheVersion >= 109,
-  'offline shell cache revision must advance with the course cockpit visual experience release');
+assert.ok(Number.isInteger(cacheVersion) && cacheVersion >= 111,
+  'offline shell cache revision must advance with the fuel-cell bench data unit-normalization release');
 assert.ok(worker.includes('request.method !== \'GET\''),
   'service worker must not intercept mutations');
 assert.ok(worker.includes('const isStaticAsset') && worker.includes('if (!isStaticAsset) return;'),
