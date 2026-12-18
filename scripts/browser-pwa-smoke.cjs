@@ -46,6 +46,8 @@ const fs = require('node:fs');
         !workerSource.includes("science-zip-archive-v1.js?v=20261215-zip-archive-v1") ||
         !workerSource.includes("science-motion-lab-v1.js?v=20261216-motion-lab-v1") ||
         !workerSource.includes("science-motion-lab-v1.css?v=20261216-motion-lab-v1") ||
+        !workerSource.includes("science-statistics-sampling-lab-v1.css?v=20261218-statistics-sampling-lab-v1") ||
+        !workerSource.includes("science-statistics-sampling-lab-v1.js?v=20261218-statistics-sampling-lab-v1") ||
         !workerSource.includes("science-stoichiometry-lab-v1.js?v=20261216-stoichiometry-lab-v1") ||
         !workerSource.includes("science-stoichiometry-lab-v1.css?v=20261216-stoichiometry-lab-v1") ||
         !workerSource.includes("science-lesson-progress-v1.js?v=20261216-lesson-progress-v1") ||
@@ -1967,6 +1969,62 @@ const fs = require('node:fs');
     }
     await inquiryLab.evaluate(node=>node.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'}));
     await page.screenshot({path:'artifacts/penny-inquiry-studio-energy-mobile.png',fullPage:false});
+    await page.locator('.skp-modal .skp-modal-close').click();
+
+
+    // Exercise the statistics sampling-bias experiment in its real course modal.
+    await page.locator('#view .skp-domain-board [data-skp-close-subject]').click();
+    await page.locator('#view [data-skp-subject="math"]').click();
+    await page.waitForSelector('#view .skp-domain-board[data-skp-subject-id="math"]');
+    await page.locator('#view .skp-domain-board [data-course-unit="statistics"] [data-skp-topic="statistics"]').click();
+    await page.waitForSelector('.skp-modal [data-sampling-lab]');
+    const samplingLab = page.locator('.skp-modal [data-sampling-lab]');
+    const defaultSampling = await samplingLab.evaluate(node => ({
+      mean:node.querySelector('[data-sampling-mean]')?.textContent || '',
+      bias:node.querySelector('[data-sampling-bias]')?.textContent || '',
+      chart:!!node.querySelector('[data-sampling-chart] svg'),
+      status:node.querySelector('[data-sampling-status]')?.textContent || ''
+    }));
+    if (!defaultSampling.chart || !defaultSampling.status.includes('简单随机抽样')) {
+      throw new Error('Statistics sampling lab did not initialize in the actual course modal: '+JSON.stringify(defaultSampling));
+    }
+    await samplingLab.locator('[data-sampling-strategy="convenience"]').click();
+    const convenienceSampling = await samplingLab.evaluate(node => ({
+      bias:node.querySelector('[data-sampling-bias]')?.textContent || '',
+      coverage:node.querySelector('[data-sampling-coverage]')?.textContent || '',
+      insight:node.querySelector('[data-sampling-insight]')?.textContent || '',
+      pressed:node.querySelector('[data-sampling-strategy="convenience"]')?.getAttribute('aria-pressed')
+    }));
+    if (Number(convenienceSampling.bias.replace('+','')) < 14.5 ||
+        Number(convenienceSampling.bias.replace('+','')) > 15.5 ||
+        !convenienceSampling.insight.includes('不能消除') || convenienceSampling.pressed !== 'true') {
+      throw new Error('Convenience sampling failed to expose systematic selection bias: '+JSON.stringify(convenienceSampling));
+    }
+    await samplingLab.locator('[data-sampling-size]').evaluate(node => {
+      node.value='80';
+      node.dispatchEvent(new Event('input',{bubbles:true}));
+      node.dispatchEvent(new Event('change',{bubbles:true}));
+    });
+    const adjustedSampling = await samplingLab.evaluate(node => ({
+      size:node.querySelector('[data-sampling-size-label]')?.textContent || '',
+      status:node.querySelector('[data-sampling-status]')?.textContent || ''
+    }));
+    if (adjustedSampling.size !== '80' || !adjustedSampling.status.includes('每次 n=80')) {
+      throw new Error('Sampling size control did not recalculate the live experiment: '+JSON.stringify(adjustedSampling));
+    }
+    await page.setViewportSize({width:390,height:844});
+    const samplingMobile = await samplingLab.evaluate(node => ({
+      width:node.getBoundingClientRect().width,
+      scrollWidth:node.scrollWidth,
+      clientWidth:node.clientWidth,
+      columns:getComputedStyle(node.querySelector('.psl-metrics')).gridTemplateColumns.split(' ').length
+    }));
+    if (samplingMobile.width>391 || samplingMobile.scrollWidth>samplingMobile.clientWidth+2 || samplingMobile.columns!==2) {
+      throw new Error('Sampling lab must reflow to a readable mobile two-column metric grid: '+JSON.stringify(samplingMobile));
+    }
+    await samplingLab.evaluate(node=>node.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'}));
+    await page.screenshot({path:'artifacts/penny-statistics-sampling-lab-mobile.png',fullPage:false});
+    await page.setViewportSize({width:1365,height:900});
     await page.locator('.skp-modal .skp-modal-close').click();
 
     // Evict one precached asset and force the network-to-cache path.

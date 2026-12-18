@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'penny-study-shell-v133';
+const CACHE_NAME = 'penny-study-shell-v134';
 const APP_SHELL = [
   './',
   './index.html',
@@ -35,6 +35,7 @@ const APP_SHELL = [
   './assets/css/science-solar-system-3d-v1.css?v=20261217-solar-system-3d-v1',
   './assets/css/science-illustrated-lessons-v1.css?v=20261216-guided-visual-v1',
   './assets/css/science-motion-lab-v1.css?v=20261216-motion-lab-v1',
+  './assets/css/science-statistics-sampling-lab-v1.css?v=20261218-statistics-sampling-lab-v1',
   './assets/css/science-concept-labs-v1.css?v=20261216-concept-labs-v1',
   './assets/css/science-expanded-concept-labs-v2.css?v=20261216-exploration-stations-v3',
   './assets/css/science-exploration-quests-v1.css?v=20261217-exploration-quests-v2',
@@ -84,6 +85,7 @@ const APP_SHELL = [
   './assets/js/science-evidence-files-v1.js?v=20261217-evidence-files-24-v1',
   './assets/js/science-zip-archive-v1.js?v=20261215-zip-archive-v1',
   './assets/js/science-motion-lab-v1.js?v=20261216-motion-lab-v1',
+  './assets/js/science-statistics-sampling-lab-v1.js?v=20261218-statistics-sampling-lab-v1',
   './assets/js/science-stoichiometry-lab-v1.js?v=20261216-stoichiometry-lab-v1',
   './assets/js/science-concept-labs-v1.js?v=20261216-concept-labs-v1',
   './assets/js/science-expanded-concept-labs-v1.js?v=20261216-expanded-labs-v1',

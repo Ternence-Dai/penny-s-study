@@ -37,6 +37,14 @@ assert.ok(!runtime.includes('20261130-fsrs6-v1'),
   'legacy domain imports must not use the non-precached fsrs6 token');
 assert.equal((runtime.match(/src\/domain\/index\.js\?v=20261215-science-review-v1/g) || []).length, 3,
   'all three legacy domain imports must use the precached science-review token');
+
+assert.ok(html.includes('science-statistics-sampling-lab-v1.css?v=20261218-statistics-sampling-lab-v1') &&
+          html.includes('science-statistics-sampling-lab-v1.js?v=20261218-statistics-sampling-lab-v1'),
+  'statistics sampling lab CSS and runtime must be loaded by the learning app');
+assert.ok(worker.includes("science-statistics-sampling-lab-v1.css?v=20261218-statistics-sampling-lab-v1") &&
+          worker.includes("science-statistics-sampling-lab-v1.js?v=20261218-statistics-sampling-lab-v1") &&
+          worker.includes("penny-study-shell-v134"),
+  'statistics sampling lab must be available in the offline app shell v134');
 assert.ok(worker.includes("'./src/domain/index.js?v=20261215-science-review-v1'"),
   'domain module must stay precached under the token legacy imports');
 assert.doesNotThrow(() => new vm.Script(investigationRuntime, { filename: 'science-investigation-notebook-v1.js' }),
@@ -115,6 +123,7 @@ const requiredAssets = [
   './assets/css/science-knowledge-platform-v1.css?v=20261216-visual-first-v1',
   './assets/css/science-illustrated-lessons-v1.css?v=20261216-guided-visual-v1',
   './assets/css/science-motion-lab-v1.css?v=20261216-motion-lab-v1',
+  './assets/css/science-statistics-sampling-lab-v1.css?v=20261218-statistics-sampling-lab-v1',
   './assets/css/science-concept-labs-v1.css?v=20261216-concept-labs-v1',
   './assets/css/science-climate-case-v1.css?v=20261216-gistemp-case-v1',
   './assets/css/science-noaa-co2-case-v1.css?v=20261216-noaa-co2-v1',
@@ -154,6 +163,7 @@ const requiredAssets = [
   './assets/js/legacy-app.js?v=20261218-child-wrong-isolation-v1',
   './assets/js/reference-shell-v4-boot.js?v=20261216-science-workspace-guard-v1',
   './assets/js/science-motion-lab-v1.js?v=20261216-motion-lab-v1',
+  './assets/js/science-statistics-sampling-lab-v1.js?v=20261218-statistics-sampling-lab-v1',
   './assets/js/science-stoichiometry-lab-v1.js?v=20261216-stoichiometry-lab-v1',
   './assets/js/science-concept-labs-v1.js?v=20261216-concept-labs-v1',
   './assets/js/science-expanded-concept-labs-v1.js?v=20261216-expanded-labs-v1',
