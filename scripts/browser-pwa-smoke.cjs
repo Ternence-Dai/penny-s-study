@@ -63,6 +63,8 @@ const fs = require('node:fs');
         !workerSource.includes("science-function-lab-v1.js?v=20261218-function-lab-v1") ||
         !workerSource.includes("science-calculus-tangent-lab-v1.css?v=20261218-calculus-tangent-lab-v1") ||
         !workerSource.includes("science-calculus-tangent-lab-v1.js?v=20261218-calculus-tangent-lab-v1") ||
+        !workerSource.includes("science-evolution-selection-lab-v1.css?v=20261218-evolution-selection-lab-v1") ||
+        !workerSource.includes("science-evolution-selection-lab-v1.js?v=20261218-evolution-selection-lab-v1") ||
         !workerSource.includes("science-kinetics-lab-v1.css?v=20261218-kinetics-lab-v1") ||
         !workerSource.includes("science-kinetics-lab-v1.js?v=20261218-kinetics-lab-v1") ||
         !workerSource.includes("science-news-brief-v1.js?v=20261217-news-brief-v1") ||
@@ -1054,8 +1056,55 @@ const fs = require('node:fs');
     await page.locator('.skp-modal [data-skp-close]').first().click();
     await enterScienceHome();
 
+
+    // Exercise the natural-selection model inside the real evolution lesson modal.
     await page.locator('#view [data-skp-subject="biology"]').click({ force: true });
-    await page.waitForSelector('.skp-subject-detail .skp-topic-grid [data-skp-topic="ecosystem"]');
+    await page.waitForSelector('.skp-subject-detail .skp-topic-grid [data-skp-topic="evolution"]');
+    await page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="evolution"]').click({ force: true });
+    const evolutionLab=page.locator('.skp-modal [data-evolution-lab]');
+    await evolutionLab.waitFor({state:'visible'});
+    const defaultEvolution=await evolutionLab.evaluate(node=>({
+      chart:!!node.querySelector('[data-evolution-chart] svg'),
+      finalA:node.querySelector('[data-evolution-pA]')?.textContent||'',
+      heterozygosity:node.querySelector('[data-evolution-heterozygosity]')?.textContent||'',
+      insight:node.querySelector('[data-evolution-insight]')?.textContent||''
+    }));
+    if(!defaultEvolution.chart || Number(defaultEvolution.finalA)>=0.5 ||
+       !defaultEvolution.insight.includes('环境变化后')) {
+      throw new Error('Natural selection model did not respond to environmental change: '+JSON.stringify(defaultEvolution));
+    }
+    await evolutionLab.locator('[data-evolution-field="shiftGeneration"]').evaluate(node=>{
+      node.value='120';node.dispatchEvent(new Event('input',{bubbles:true}));
+    });
+    const stableEnvironment=await evolutionLab.evaluate(node=>({
+      finalA:node.querySelector('[data-evolution-pA]')?.textContent||'',
+      shiftLabel:node.querySelector('.pel-shift-label')?.textContent||''
+    }));
+    if(Number(stableEnvironment.finalA)<0.9 || !stableEnvironment.shiftLabel.includes('尚未达到')) {
+      throw new Error('Maintaining the initial environment should favor A through the final generation: '+JSON.stringify(stableEnvironment));
+    }
+    await page.setViewportSize({width:390,height:844});
+    const evolutionMobile=await evolutionLab.evaluate(node=>({
+      width:node.clientWidth,scrollWidth:node.scrollWidth,
+      columns:getComputedStyle(node.querySelector('.pel-layout')).gridTemplateColumns.split(' ').length,
+      metricColumns:getComputedStyle(node.querySelector('.pel-metrics')).gridTemplateColumns.split(' ').length
+    }));
+    if(!evolutionMobile.width || evolutionMobile.scrollWidth>evolutionMobile.width+2 ||
+       evolutionMobile.columns!==1 || evolutionMobile.metricColumns!==2) {
+      throw new Error('Evolution lab mobile layout failed: '+JSON.stringify(evolutionMobile));
+    }
+    await evolutionLab.locator('[data-evolution-reset]').click();
+    if((await evolutionLab.locator('[data-evolution-label="shiftGeneration"]').textContent()).trim()!=='35') {
+      throw new Error('Evolution lab reset did not restore environmental shift generation');
+    }
+    await evolutionLab.evaluate(node=>node.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'}));
+    await page.screenshot({path:'artifacts/penny-evolution-selection-lab-mobile.png',fullPage:false});
+    await page.setViewportSize({width:1365,height:900});
+    await page.locator('.skp-modal [data-skp-close]').first().click();
+    await enterScienceHome();
+
+    await page.locator('#view [data-skp-subject="biology"]').click({ force: true });
+    await page.waitForSelector('.skp-subject-detail .skp-topic-grid [data-skp-topic="ecosystem"]);
     await page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="ecosystem"]').click({ force: true });
     const ecosystemLab = page.locator('.skp-modal [data-concept-topic="ecosystem"]');
     await ecosystemLab.waitFor({ state: 'visible' });
