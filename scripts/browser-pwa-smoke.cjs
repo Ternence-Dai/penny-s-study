@@ -356,7 +356,7 @@ const fs = require('node:fs');
         desktopShell.workflow.left < desktopShell.tabs.right - 1) {
       throw new Error('Observatory desktop shell grid places navigation over learning content: ' + JSON.stringify(desktopShell));
     }
-    if (desktopShell.tabs.top > 2 || desktopShell.tabs.height < 900 ||
+    if (Math.abs(desktopShell.tabs.top - desktopShell.app.top) > 2 || desktopShell.tabs.height < 900 ||
         desktopShell.view.width < desktopShell.viewport * .72 ||
         desktopShell.scrollWidth > desktopShell.viewport + 2) {
       throw new Error('Observatory left rail or learning canvas is constrained by a mobile/centered navigation rule: ' +
