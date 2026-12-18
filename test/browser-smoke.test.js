@@ -448,7 +448,7 @@ test('all eight science categories open three substantial local lessons', async 
           topicId+' shared human voice workspace must support authorized audio upload');
         assert.equal(await lesson.locator('.skp-lesson-reading').count(), 3, topicId+' must keep all three section explanations available');
         assert.equal(await lesson.locator('.skp-lesson-reading[open]').count(), 0, topicId+' should open in visual-first mode');
-        assert.ok(await lesson.locator('.skp-lesson-objectives li').count() >= 3);
+        assert.ok(await lesson.locator('.skp-lesson-objective').count() >= 3);
         assert.equal(await lesson.locator('.skp-lesson-example li').count() >= 3, true);
         assert.ok(await lesson.locator('.skp-lesson-activity li').count() >= 4);
         const fullLessonText = (await lesson.textContent()) || '';
