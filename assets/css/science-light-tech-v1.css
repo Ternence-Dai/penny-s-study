@@ -16,6 +16,7 @@
   --penny-glow:rgba(42,151,192,.12);
 }
 html,body{background:var(--penny-bg)!important;color:var(--penny-ink)!important}
+html body[data-workspace="study"]{margin:0!important;padding:0!important;display:block!important;min-height:100vh!important}
 body[data-workspace="study"]{
   color-scheme:light;
   background:
@@ -26,9 +27,10 @@ body[data-workspace="study"]{
 }
 body[data-workspace="study"] #starsBg{opacity:.13;filter:brightness(1.7) saturate(.65)}
 body[data-workspace="study"] .app{
+  position:relative!important;top:0!important;transform:none!important;
   background:transparent!important;
   color:var(--penny-ink)!important;
-  margin-top:0!important;
+  margin:0!important;padding-top:0!important;
 }
 body[data-workspace="study"] .navbar{
   background:rgba(255,255,255,.9)!important;
