@@ -1470,7 +1470,13 @@
     if (!lesson) {
       return '<section class="skp-full-lesson skp-full-lesson--missing" role="alert"><h4>课程内容尚未建立</h4><p>该主题当前没有结构化课程，不能用简介或完成标记代替教学内容。</p></section>';
     }
-    const objectives = lesson.objectives.map(item => '<li>'+escapeHtml(item)+'</li>').join('');
+    const objectives = lesson.objectives.map((item,index) =>
+      '<article class="skp-lesson-objective"><b>'+String(index+1).padStart(2,'0')+'</b><span>'+escapeHtml(item)+'</span></article>'
+    ).join('');
+    const knowledgeSignalsUi = Array.isArray(lesson.summary) && lesson.summary.length
+      ? '<section class="skp-lesson-signals" aria-label="本课核心知识结论"><div class="skp-lesson-signals__heading"><span>KNOWLEDGE SIGNAL / '+String(Math.min(lesson.summary.length,4)).padStart(2,'0')+'</span><strong>本课核心结论</strong><small>由本课程审定中的结构化总结提炼 · '+lesson.summary.length+' 条</small></div><div class="skp-lesson-signals__grid">'+lesson.summary.slice(0,4).map((item,index)=>
+        '<article class="skp-lesson-signal"><b>'+String(index+1).padStart(2,'0')+'</b><p>'+escapeHtml(item)+'</p><span class="skp-lesson-signal__trace" aria-hidden="true"></span></article>'
+      ).join('')+'</div></section>' : '';
     const visualUi = VISUAL_LESSONS && typeof VISUAL_LESSONS.render === 'function'
       ? VISUAL_LESSONS.render(topicId,undefined,{interactive:true}) : '';
     const dynamicVisualUi = window.PennyScienceDynamicVisuals && typeof window.PennyScienceDynamicVisuals.render === 'function'
@@ -1537,9 +1543,10 @@
     return '<article class="skp-full-lesson skp-course-cockpit" data-skp-lesson="'+escapeHtml(lesson.topicId)+'" data-lesson-version="'+escapeHtml(LESSONS.version)+'">'+
       missionHeader+
       visualDeck+
+      knowledgeSignalsUi+
       investigationUi+
-      '<div class="skp-lesson-objectives"><strong>本课学习目标</strong><ul>'+objectives+'</ul>'+
-      '<small>难度：'+escapeHtml(lesson.level)+' · 学习内容版本：'+escapeHtml(LESSONS.version)+' · 状态：待学科审校</small></div>'+
+      '<section class="skp-lesson-objectives" aria-label="本课学习目标"><div class="skp-lesson-objectives__heading"><span>MISSION OBJECTIVES / '+String(lesson.objectives.length).padStart(2,'0')+'</span><strong>学习目标</strong></div><div class="skp-lesson-objectives__grid">'+objectives+'</div>'+
+      '<small>难度：'+escapeHtml(lesson.level)+' · 学习内容版本：'+escapeHtml(LESSONS.version)+' · 状态：待学科审校</small></section>'+
       progressUi+
       humanAudioCourseUi+
       '<div class="skp-lesson-reading-toolbar"><div><strong>图解优先</strong><small>先观察、再操作；文字推导与实践说明按需展开</small></div><button type="button" data-skp-lesson-text-toggle>展开全部文字</button></div>'+
@@ -1554,7 +1561,7 @@
       climateCaseUi+
       noaaCo2CaseUi+
       artifactUi+
-      '<details class="skp-lesson-summary"><summary>展开本课知识总结</summary><ul>'+lesson.summary.map(item=>'<li>'+escapeHtml(item)+'</li>').join('')+'</ul></details></div></div>'+
+      '</div></div>'+
       '</article>';
   }
 
