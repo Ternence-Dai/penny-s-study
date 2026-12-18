@@ -310,14 +310,14 @@
       '<div class="fcdl-filter-row"><div><span class="fcdl-micro-label">OPERATING CONDITION / 工况筛选</span>' +
       '<strong data-fuelcell-source>尚未载入测量文件</strong></div><label>测试温度<select data-fuelcell-temperature disabled><option value="all">全部工况</option></select></label>' +
       '<span class="fcdl-filter-note" data-fuelcell-row-count>0 条有效记录</span></div>' +
-      '<div class="fcdl-chart-grid"><article class="fcdl-chart-card"><div class="fcdl-chart-heading"><span>01 / POLARIZATION</span><strong>极化曲线 · 电压—电流密度</strong><small>实测单电池电压 V vs 电流密度 A/cm²</small></div>' +
+      '<div class="fcdl-chart-grid"><article class="fcdl-chart-card"><div class="fcdl-chart-heading"><span>01 / POLARIZATION</span><strong>极化曲线 · 电压—电流密度</strong><small>实测测量点；横轴已统一为 A/cm²</small></div>' +
       '<div data-fuelcell-voltage-chart>' + emptyChart('极化曲线','电流密度 (A/cm²)','单电池电压 (V)') + '</div></article>' +
-      '<article class="fcdl-chart-card"><div class="fcdl-chart-heading"><span>02 / POWER DENSITY</span><strong>功率密度曲线 · P = j × V</strong><small>由导入测量值计算，不是仪器直接读数</small></div>' +
+      '<article class="fcdl-chart-card"><div class="fcdl-chart-heading"><span>02 / POWER DENSITY</span><strong>功率密度曲线 · P = j × V</strong><small>离散测量点计算；连线仅作视觉引导，不作拟合或插值</small></div>' +
       '<div data-fuelcell-power-chart>' + emptyChart('功率密度曲线','电流密度 (A/cm²)','功率密度 (W/cm²)') + '</div></article></div>' +
       '<div class="fcdl-metrics"><article><span>有效测量点</span><strong data-fuelcell-metric="count">—</strong></article>' +
-      '<article><span>最大功率密度</span><strong data-fuelcell-metric="peak-power">—</strong></article>' +
+      '<article><span>采样点最大功率密度</span><strong data-fuelcell-metric="peak-power">—</strong></article>' +
       '<article><span>峰值对应电流密度</span><strong data-fuelcell-metric="peak-current">—</strong></article>' +
-      '<article><span>扫描区间电压降</span><strong data-fuelcell-metric="voltage-drop">—</strong></article></div>' +
+      '<article><span>扫描首末点电压差</span><strong data-fuelcell-metric="voltage-drop">—</strong></article></div>' +
       '<div class="fcdl-table-wrap"><div class="fcdl-table-heading"><div><span>MEASUREMENT TRACE / 03</span><strong>原始测量点与派生功率</strong></div>' +
       '<small>最多预览 8 行；导出文件包含当前筛选下的全部有效记录。</small></div>' +
       '<table class="fcdl-table"><thead><tr><th>电流密度<br>(A/cm²)</th><th>单电池电压<br>(V)</th><th>温度<br>(°C)</th><th>派生功率密度<br>(W/cm²)</th><th>源文件行号</th></tr></thead>' +
