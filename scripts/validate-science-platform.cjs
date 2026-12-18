@@ -144,6 +144,16 @@ vm.runInNewContext(conceptLabSource, questSandbox, { filename: 'science-concept-
 vm.runInNewContext(expandedConceptLabSource, questSandbox, { filename: 'science-expanded-concept-labs-v1.js' });
 vm.runInNewContext(expandedConceptLabV2Source, questSandbox, { filename: 'science-expanded-concept-labs-v2.js' });
 vm.runInNewContext(explorationQuestsSource, questSandbox, { filename: 'science-exploration-quests-v1.js' });
+vm.runInNewContext(algorithmWorkbenchSource, questSandbox, { filename: 'science-algorithm-workbench-v1.js' });
+const questAlgorithm = questSandbox.window.PennyScienceAlgorithmWorkbench;
+const questAlgorithmInput = {mode:1,size:24,target:17,step:5};
+assert.equal(questApi.evaluate('algorithms',questAlgorithm.calculate('algorithms',questAlgorithmInput),questAlgorithmInput),true,
+  'the algorithms exploration quest must pass from the real five-step workbench result');
+const incompleteAlgorithmInput = Object.assign({},questAlgorithmInput,{step:4});
+assert.equal(questApi.evaluate('algorithms',questAlgorithm.calculate('algorithms',incompleteAlgorithmInput),incompleteAlgorithmInput),false,
+  'the algorithms exploration quest must not pass before the target is actually reached');
+assert.ok(explorationQuestsSource.includes("target: '≤ 5 次命中 17'") && explorationQuestsSource.includes("(result.currentStep || 0) + ' / 5'"),
+  'the exploration instrument must display the same five-comparison limit as its verification rule');
 vm.runInNewContext(stoichiometryLabSource, questSandbox, { filename: 'science-stoichiometry-lab-v1.js' });
 const questApi = questSandbox.window.PennyScienceExplorationQuests;
 const questStoich = questSandbox.window.PennyStoichiometryLab;
