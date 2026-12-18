@@ -7,7 +7,7 @@
 
   const STORE_KEY = 'penny-science-hub-v1';
   const EXPERIMENT_KEY = 'penny-science-experiments-v1';
-  const SEARCH_CACHE_KEY = 'penny-science-openalex-cache-v1';
+  const SEARCH_CACHE_KEY = 'penny-science-federated-research-cache-v1';
   const DATA_CACHE_KEY = 'penny-science-open-data-cache-v2';
   const DATA_CACHE_TTL = 6 * 60 * 60 * 1000;
   let lastOpenDataResult = null;
@@ -973,8 +973,8 @@
       '<section class="skp-section studio-visual-atlas" id="skp-visual-atlas"><div class="skp-section-heading"><div><span class="skp-eyebrow">01 / VISUAL SCIENCE WORLDS</span><h3>先探索图像，再进入课程</h3><p>八大学科的原创互动图解直接呈现在首页。选择一幅图，进入对应课程、实验与练习。</p></div><span class="skp-section-index">8 VISUAL LESSONS</span></div><div class="studio-visual-grid">'+visualHighlights+'</div></section>'+
       '<section class="skp-section" id="skp-subjects"><div class="skp-section-heading"><div><span class="skp-eyebrow">01 / KNOWLEDGE ATLAS</span><h3>跨学科知识地图</h3><p>从基础概念出发，连接数学方法、自然规律、工程应用和前沿研究。</p></div><span class="skp-section-index">8 DOMAINS</span></div>'+
       '<div class="skp-subject-grid">'+subjects.map(subject=>'<article class="skp-subject skp-'+subject.color+'"><div class="skp-subject-top"><span class="skp-subject-icon">'+subject.icon+'</span><span>'+escapeHtml(subject.group)+'</span></div><h4>'+escapeHtml(subject.name)+'</h4><p>'+escapeHtml(subject.summary)+'</p><div class="skp-subject-bottom"><span>'+subject.topics.length+' 个入门主题</span><button type="button" data-skp-subject="'+subject.id+'">打开知识路径 →</button></div></article>').join('')+'</div></section>'+
-      '<section class="skp-section" id="skp-research"><div class="skp-section-heading"><div><span class="skp-eyebrow">04 / RESEARCH DISCOVERY</span><h3>连接全球科研知识</h3><p>通过 OpenAlex 检索真实学术作品元数据；文献摘要与结论需回到原文核查。</p></div><span class="skp-open-label">OPENALEX · CC0 METADATA</span></div>'+
-      '<form class="skp-research-form" id="skp-research-form"><label for="skp-research-query">搜索研究主题、论文关键词或科学问题</label><div><input id="skp-research-query" type="search" maxlength="160" placeholder="例如：solid state batteries / climate change / cell biology" required><button type="submit">检索科研文献 ↗</button></div><small>直接访问 OpenAlex 公共 API；无登录密钥。网络不可用时，仍可使用下方开放资源目录。</small></form><div id="skp-research-results" class="skp-research-results" aria-live="polite"><div class="skp-empty">输入一个科学问题，开始发现相关研究。</div></div></section>'+
+      '<section class="skp-section" id="skp-research"><div class="skp-section-heading"><div><span class="skp-eyebrow">04 / RESEARCH DISCOVERY</span><h3>连接全球科研知识</h3><p>一次检索 OpenAlex、Crossref、Europe PMC；自动合并重复 DOI，保留来源和原始记录链接。</p></div><span class="skp-open-label">3 SCHOLARLY SOURCES · METADATA ONLY</span></div>'+
+      '<form class="skp-research-form" id="skp-research-form"><label for="skp-research-query">搜索研究主题、论文关键词或科学问题</label><div><input id="skp-research-query" type="search" maxlength="160" placeholder="例如：solid state batteries / climate change / cell biology" required><button type="submit">三库联合检索 ↗</button></div><fieldset class="skp-research-sources"><legend>参与检索的数据库（默认全部选择）</legend><label><input type="checkbox" data-skp-research-provider="openalex" checked> OpenAlex</label><label><input type="checkbox" data-skp-research-provider="crossref" checked> Crossref</label><label><input type="checkbox" data-skp-research-provider="europepmc" checked> Europe PMC</label></fieldset><small>并行检索公开书目元数据，无需 API 密钥；不会下载全文或上传学习者数据。各来源独立显示成功状态。</small></form><div id="skp-research-results" class="skp-research-results" aria-live="polite"><div class="skp-empty">输入一个科学问题，开始发现相关研究。</div></div></section>'+
       '<section class="skp-section"><div class="skp-section-heading"><div><span class="skp-eyebrow">05 / OPEN DATA & VIRTUAL LABS</span><h3>从数据到实验</h3><p>不是只读知识：连接可下载、可分析、可重复验证的开放科学资源。</p></div></div>'+
       '<div class="skp-source-grid">'+sources.map(source=>'<a class="skp-source" href="'+escapeHtml(source.url)+'" target="_blank" rel="noopener noreferrer"><span>'+escapeHtml(source.kind)+'</span><strong>'+escapeHtml(source.name)+'</strong><p>'+escapeHtml(source.desc)+'</p><small>'+escapeHtml(source.license)+'</small><b>访问资源 ↗</b></a>').join('')+'</div></section>'+
       '<section class="skp-section skp-integrity"><div><span class="skp-eyebrow">06 / EVIDENCE & INTEGRITY</span><h3>科学学习，必须尊重证据。</h3><p>16 个入门主题已登记学习目标、参考来源、内容版本与来源检查日期；当前全部明确标记为“待人工审核”。来源链接不代表本平台正文和练习已经逐条核验。生成式 AI 的建议与已审校知识分开呈现；模型答案不自动成为标准答案。</p></div><ul><li>区分事实、假设、模型与观点</li><li>数据保留原始出处和许可信息</li><li>动态数据标注时间、单位和口径</li><li>实验结论报告误差与可重复性</li></ul></section>'+
@@ -2061,95 +2061,148 @@
     });
     detail.scrollIntoView({behavior:'auto',block:'start'});
   }
-  async function searchResearch(query) {
+  let researchRequestId = 0;
+  async function searchResearch(query, selectedProviders) {
     const target=document.getElementById('skp-research-results');
     if(!target)return;
     const cleanQuery=String(query||'').trim().slice(0,160);
     if(!cleanQuery)return;
-    const cacheKey=cleanQuery.toLowerCase();
+    const providerIds=Array.isArray(selectedProviders)&&selectedProviders.length
+      ? [...new Set(selectedProviders)].sort()
+      : ['openalex','crossref','europepmc'];
+    const requestId=++researchRequestId;
+    const cacheKey=providerIds.join(',')+'|'+cleanQuery.toLowerCase();
     const maxAgeMs=6*60*60*1000;
     const now=Date.now();
     let cached=null;
     try{
       const cache=JSON.parse(localStorage.getItem(SEARCH_CACHE_KEY)||'{}');
-      if(cache&&cache[cacheKey]&&Array.isArray(cache[cacheKey].results)&&now-cache[cacheKey].fetchedAt<maxAgeMs)cached=cache[cacheKey];
+      const entry=cache&&cache[cacheKey];
+      if(entry&&entry.payload&&Array.isArray(entry.payload.results)&&now-entry.fetchedAt<maxAgeMs)cached=entry;
     }catch(_){}
-    let results=[];
+    target.replaceChildren();
+    const status=document.createElement('div');
+    status.className='skp-research-status';
+    status.setAttribute('role','status');
+    status.setAttribute('aria-live','polite');
+    status.textContent=cached?'正在读取本机科研文献缓存…':'正在并行连接已选科研数据库…';
+    target.appendChild(status);
+    let payload;
     let fetchedAt=now;
+    let usedCache=false;
     if(cached){
-      results=cached.results;
+      payload=cached.payload;
       fetchedAt=cached.fetchedAt;
-      target.textContent='正在读取 6 小时内的 OpenAlex 检索缓存…';
+      usedCache=true;
     }else{
-      target.textContent='正在连接 OpenAlex 检索学术作品…';
-      const url='https://api.openalex.org/works?search='+encodeURIComponent(cleanQuery)+'&per-page=6&sort=relevance_score:desc&select=id,doi,title,publication_year,type,authorships,primary_location,open_access';
+      const federation=window.PennyScienceResearchFederation;
+      if(!federation||typeof federation.search!=='function'){
+        status.textContent='科研联合检索模块未能加载，请刷新页面后重试。';
+        return;
+      }
       try{
-        const response=await fetch(url,{headers:{Accept:'application/json'}});
-        if(!response.ok)throw new Error('OpenAlex 返回 HTTP '+response.status);
-        const data=await response.json();
-        results=Array.isArray(data.results)?data.results:[];
+        payload=await federation.search(cleanQuery,providerIds);
         fetchedAt=Date.now();
         try{
           const cache=JSON.parse(localStorage.getItem(SEARCH_CACHE_KEY)||'{}');
-          cache[cacheKey]={fetchedAt,results};
+          cache[cacheKey]={fetchedAt,payload};
           const entries=Object.entries(cache).sort((a,b)=>b[1].fetchedAt-a[1].fetchedAt).slice(0,12);
           localStorage.setItem(SEARCH_CACHE_KEY,JSON.stringify(Object.fromEntries(entries)));
         }catch(_){}
       }catch(error){
-        target.textContent='暂时无法连接科研文献接口：'+error.message+'。请稍后重试，或直接访问 OpenAlex。';
+        if(requestId!==researchRequestId)return;
+        status.textContent='科研文献检索失败：'+String(error&&error.message||error)+'。请检查网络后重试。';
         return;
       }
     }
+    if(requestId!==researchRequestId||!target.isConnected)return;
     target.replaceChildren();
-    if(!results.length){target.textContent='没有找到匹配结果。可尝试更短的英文关键词或同义词。';return;}
-    results.forEach(item=>{
-      const card=document.createElement('article');card.className='skp-paper';
-      const title=document.createElement('h4');title.textContent=item.title||'未提供标题';
-      const authors=Array.isArray(item.authorships)?item.authorships.slice(0,3).map(author=>author.author&&author.author.display_name).filter(Boolean).join(', '):'';
-      const isOpen=!!(item.open_access&&item.open_access.is_oa);
-      const meta=document.createElement('p');
-      meta.textContent=[item.publication_year||'年份未知',item.type||'类型未知',authors,isOpen?'开放获取标记':'未标记开放获取'].filter(Boolean).join(' · ');
-      const link=document.createElement('a');
-      const candidateUrl=item.doi||item.id||'https://openalex.org/';
-      try{const parsedUrl=new URL(candidateUrl);link.href=parsedUrl.protocol==='https:'?parsedUrl.href:'https://openalex.org/';}
-      catch(_){link.href='https://openalex.org/';}
-      link.target='_blank';link.rel='noopener noreferrer';
-      link.textContent=item.doi?'查看 DOI 原文 ↗':'查看 OpenAlex 记录 ↗';
-      card.append(title,meta,link);target.appendChild(card);
+    const providerBar=document.createElement('div');
+    providerBar.className='skp-provider-status';
+    (payload.providers||[]).forEach(provider=>{
+      const chip=document.createElement('span');
+      chip.className='skp-provider-chip '+(provider.ok?'is-ready':'is-error');
+      chip.textContent=provider.name+' · '+(provider.ok?provider.count+' 条':'暂不可用');
+      if(!provider.ok)chip.title=provider.error||'来源暂不可用';
+      providerBar.appendChild(chip);
     });
-    const note=document.createElement('small');note.className='skp-result-note';
+    target.appendChild(providerBar);
+    const results=Array.isArray(payload.results)?payload.results:[];
+    if(!results.length){
+      const empty=document.createElement('div');
+      empty.className='skp-empty';
+      empty.textContent=(payload.failed===providerIds.length)
+        ?'所有已选来源暂时无法访问。可稍后重试，或打开各数据库官方页面。'
+        :'没有找到匹配的文献元数据。试试更精确的关键词、英文术语或学科同义词。';
+      target.appendChild(empty);
+    }
+    results.forEach(item=>{
+      const card=document.createElement('article');
+      card.className='skp-paper';
+      const sourceLine=document.createElement('div');
+      sourceLine.className='skp-paper-sources';
+      (item.sources||[item.sourceName||item.source]).forEach(name=>{
+        const badge=document.createElement('span');
+        badge.textContent=name;
+        sourceLine.appendChild(badge);
+      });
+      const title=document.createElement('h4');
+      title.textContent=item.title||'未提供标题';
+      const meta=document.createElement('p');
+      meta.textContent=[
+        item.year||'年份未知',
+        item.type||'类型未知',
+        item.journal||'未提供期刊',
+        (item.authors||[]).slice(0,3).join(', '),
+        Number(item.citedBy)>0?'被引 '+item.citedBy+' 次':'',
+        item.accessLabel||'开放获取状态未知'
+      ].filter(Boolean).join(' · ');
+      const link=document.createElement('a');
+      link.href=item.url;
+      link.target='_blank';
+      link.rel='noopener noreferrer';
+      link.textContent=item.doi?'打开 DOI / 出版记录 ↗':'打开来源记录 ↗';
+      card.append(sourceLine,title,meta,link);
+      target.appendChild(card);
+    });
+    const note=document.createElement('small');
+    note.className='skp-result-note';
     const ageMinutes=Math.max(0,Math.round((Date.now()-fetchedAt)/60000));
-    note.textContent='元数据来自 OpenAlex；'+(cached?'使用本地缓存，约 '+ageMinutes+' 分钟前更新。':'刚刚查询。')+'开放获取标记不等于所有全文均可自由再分发。';
+    note.textContent='共收到 '+(payload.total||0)+' 条来源记录，合并为 '+results.length+' 条去重结果。'+
+      (payload.failed?' 有 '+payload.failed+' 个来源未能响应。':'')+
+      (usedCache?' 使用本机缓存，约 '+ageMinutes+' 分钟前更新。':' 刚刚查询。')+
+      ' 仅展示书目元数据；开放获取标记不代表允许自由转载或再分发全文。';
     target.appendChild(note);
-    lastResearchResult = {
-      source: 'openalex',
-      sourceName: 'OpenAlex Works API',
-      query: cleanQuery,
-      endpoint: 'https://api.openalex.org/works?search=' + encodeURIComponent(cleanQuery) + '&per-page=6',
-      docs: 'https://openalex.org/',
-      fetchedAt: new Date(fetchedAt).toISOString(),
-      cached: !!cached,
-      recordCount: results.length,
-      rows: results.map(item => ({
-        'OpenAlex ID': item.id || '',
-        'Title': item.title || '',
-        'Publication year': item.publication_year || '',
-        'Work type': item.type || '',
-        'DOI': item.doi || '',
-        'Authors (first 5)': Array.isArray(item.authorships)
-          ? item.authorships.slice(0, 5).map(author => author.author && author.author.display_name).filter(Boolean).join('; ')
-          : '',
-        'Open access flag': item.open_access && item.open_access.is_oa ? 'Yes' : 'No / not flagged',
-        'OA status': item.open_access && item.open_access.oa_status || '',
-        'OA landing page': item.open_access && item.open_access.oa_url || ''
+    lastResearchResult={
+      source:'federated-research',
+      sourceName:'OpenAlex + Crossref + Europe PMC',
+      query:cleanQuery,
+      endpoint:(payload.providers||[]).map(p=>p.endpoint).join(' | '),
+      docs:(payload.providers||[]).map(p=>p.docs).join(' | '),
+      fetchedAt:new Date(fetchedAt).toISOString(),
+      cached:usedCache,
+      recordCount:results.length,
+      rows:results.map(item=>({
+        'Sources':(item.sources||[item.sourceName||item.source]).join('; '),
+        'Title':item.title||'',
+        'Publication year':item.year||'',
+        'Work type':item.type||'',
+        'Journal':item.journal||'',
+        'Authors':(item.authors||[]).join('; '),
+        'DOI':item.doi||'',
+        'Cited by (maximum reported)':item.citedBy||0,
+        'Access signal':item.accessLabel||'Unknown',
+        'Record URL':item.url||''
       }))
     };
-    const importButton=document.createElement('button');
-    importButton.type='button';
-    importButton.className='skp-secondary';
-    importButton.dataset.skpImportResearch='true';
-    importButton.textContent='导入这组文献元数据到数据工作台 ↗';
-    target.appendChild(importButton);
+    if(results.length){
+      const importButton=document.createElement('button');
+      importButton.type='button';
+      importButton.className='skp-secondary';
+      importButton.dataset.skpImportResearch='true';
+      importButton.textContent='导入 '+results.length+' 条去重文献元数据到数据工作台 ↗';
+      target.appendChild(importButton);
+    }
   }
   function updateActiveTab(activeButton) {
     document.querySelectorAll('#tabbar button[data-tab]').forEach(button => {
@@ -2377,7 +2430,9 @@
       if(event.target.id==='skp-research-form'){
         event.preventDefault();
         const input=document.getElementById('skp-research-query');
-        if(input&&input.value.trim())searchResearch(input.value.trim());
+        const providers=[...document.querySelectorAll('[data-skp-research-provider]:checked')].map(node=>node.dataset.skpResearchProvider);
+        if(!providers.length){const target=document.getElementById('skp-research-results');if(target)target.textContent='请至少选择一个科研文献数据库。';return;}
+        if(input&&input.value.trim())searchResearch(input.value.trim(),providers);
         return;
       }
       if(event.target.id==='skp-data-query-form'){
