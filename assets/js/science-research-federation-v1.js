@@ -25,7 +25,8 @@
     const doi=String(value||'').trim().replace(/^https?:\/\/(dx\.)?doi\.org\//i,'').replace(/^doi:\s*/i,'').replace(/[\s.,;]+$/,'').toLowerCase();
     return /^10\.\d{4,9}\/.+/.test(doi)?doi:'';
   }
-  function doiUrl(value){return 'https://doi.org/'+String(value||'').split('/').map(part=>encodeURIComponent(part)).join('/');}\n  function yearFromDate(value){
+  function doiUrl(value){return 'https://doi.org/'+String(value||'').split('/').map(part=>encodeURIComponent(part)).join('/');}
+  function yearFromDate(value){
     if(Array.isArray(value)&&Array.isArray(value[0]))return Number(value[0][0])||null;
     if(Array.isArray(value)&&value.length)return Number(value[0])||null;
     if(typeof value==='string'){
