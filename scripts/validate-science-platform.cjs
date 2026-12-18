@@ -343,7 +343,7 @@ assert.ok(dataWorkbenchSource.includes('const formulaLike =') && dataWorkbenchSo
 assert.ok(dataWorkbenchSource.includes('安全导出当前视图 CSV'), 'CSV export action must identify the filtered working view without claiming automatic data cleaning');
 assert.ok(dataWorkbenchSource.includes('penny-science:import-dataset') && dataWorkbenchSource.includes('function importExternalDataset'), 'local workbench must receive supported public API records via the dataset import event');
 assert.ok(dataWorkbenchSource.includes("['openalex', 'pubchem', 'gbif', 'exoplanet', 'usgs']"), 'NASA Exoplanet Archive and USGS must be allowed sources for local workbench import');
-assert.ok(js.includes('data-skp-import-open-data') && js.includes('data-skp-import-research') && js.includes("source: 'openalex'"), 'OpenAlex, PubChem and GBIF results must expose a workbench import action');
+assert.ok(js.includes('data-skp-import-open-data') && js.includes('data-skp-import-research') && js.includes("source:'federated-research'") && researchFederationSource.includes("source:'openalex'"), 'federated research, PubChem and GBIF results must expose a workbench import action');
 assert.ok(dataWorkbenchSource.includes('function filterRows') && dataWorkbenchSource.includes('function removeDuplicateRows') && dataWorkbenchSource.includes('function trimRows'), 'workbench must filter data and provide reversible cleaning primitives');
 assert.ok(dataWorkbenchSource.includes('function correlationMatrix') && dataWorkbenchSource.includes('Pearson r'), 'workbench must provide pairwise multivariate correlation analysis');
 assert.ok(dataWorkbenchSource.includes('Record licence') || js.includes('Record licence'), 'GBIF record licence metadata must be preserved on import');
