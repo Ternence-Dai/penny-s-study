@@ -1326,3 +1326,49 @@ test('seven science exploration missions verify experiment targets and persist X
     await context.close();
   }
 });
+
+
+test('cell membrane transport lesson simulates diffusion conservation and osmosis direction', async (t) => {
+  const session = await openWorkbench(t);
+  if (!session) return;
+  const { context, page } = session;
+  try {
+    await page.locator('#tabbar button[data-tab="science"]').click();
+    await page.waitForSelector('.science-knowledge-platform');
+    await page.locator('[data-skp-subject="biology"]').click();
+    const subject = page.locator('.skp-subject-detail');
+    await subject.waitFor();
+    await subject.locator('.skp-topic-grid [data-skp-topic="cell"]').click();
+
+    const lab = page.locator('.skp-modal [data-penny-cell-lab]');
+    await lab.waitFor();
+    assert.equal(await lab.count(), 1, 'cell lesson must expose one membrane transport lab');
+    assert.match(await lab.locator('[data-pcl-mass-error]').innerText(), /0\.00000%/,
+      'two-compartment diffusion must conserve solute amount');
+    assert.match(await lab.locator('[data-pcl-inside-readout]').evaluate(node => node.textContent), /μmol\/L/);
+
+    await lab.locator('[data-pcl-diff-preset="equal"]').click();
+    assert.match(await lab.locator('[data-pcl-arrow-label]').evaluate(node => node.textContent), /净迁移为零/);
+    assert.match(await lab.locator('[data-pcl-mass-error]').innerText(), /0\.00000%/);
+
+    await lab.locator('[data-pcl-mode]').selectOption('osmosis');
+    await lab.locator('[data-pcl-osm-preset="hypo"]').click();
+    assert.equal(await lab.locator('[data-pcl-water-direction]').innerText(), '水进入细胞');
+    assert.ok(Number.parseFloat(await lab.locator('[data-pcl-volume]').innerText()) > 1);
+
+    await lab.locator('[data-pcl-osm-preset="hyper"]').click();
+    assert.equal(await lab.locator('[data-pcl-water-direction]').innerText(), '水离开细胞');
+    assert.ok(Number.parseFloat(await lab.locator('[data-pcl-volume]').innerText()) < 1);
+
+    await lab.locator('[data-pcl-osm-preset="iso"]').click();
+    assert.equal(await lab.locator('[data-pcl-water-direction]').innerText(), '净水流为零');
+    assert.match(await lab.locator('[data-pcl-volume]').innerText(), /^1\.00/);
+    assert.match(await lab.locator('[data-pcl-tonicity]').innerText(), /等渗/);
+
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.skp-modal-backdrop', { state: 'detached' });
+    assertClean(session);
+  } finally {
+    await context.close();
+  }
+});
