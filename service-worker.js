@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'penny-study-shell-v134';
+const CACHE_NAME = 'penny-study-shell-v135';
 const APP_SHELL = [
   './',
   './index.html',
@@ -17,6 +17,7 @@ const APP_SHELL = [
   './assets/css/penny-luminous-tech-v3.css?v=20261218-luminous-v4',
   './assets/css/penny-course-reader-v4.css?v=20261218-course-reader-v4',
   './assets/css/science-function-lab-v1.css?v=20261218-function-lab-v1',
+  './assets/css/science-calculus-tangent-lab-v1.css?v=20261218-calculus-tangent-lab-v1',
   './assets/css/science-kinetics-lab-v1.css?v=20261218-kinetics-lab-v1',
   './assets/css/science-cell-membrane-lab-v1.css?v=20261218-cell-membrane-lab-v1',
   './assets/css/science-pid-control-lab-v1.css?v=20261218-pid-control-lab-v1',
@@ -99,6 +100,7 @@ const APP_SHELL = [
   './assets/js/science-investigation-notebook-v1.js?v=20261217-investigation-notebook-v1',
   './assets/js/science-usgs-water-data-v1.js?v=20261217-usgs-regression-v1',
   './assets/js/science-function-lab-v1.js?v=20261218-function-lab-v1',
+  './assets/js/science-calculus-tangent-lab-v1.js?v=20261218-calculus-tangent-lab-v1',
   './assets/js/science-kinetics-lab-v1.js?v=20261218-kinetics-lab-v1',
   './assets/js/science-cell-membrane-lab-v1.js?v=20261218-cell-membrane-lab-v1',
   './assets/js/science-pid-control-lab-v1.js?v=20261218-pid-control-lab-v1',
