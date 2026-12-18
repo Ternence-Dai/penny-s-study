@@ -43,6 +43,19 @@
       '</section>';
   }
 
+  function renderCourse(topicId, sections) {
+    const items = Array.isArray(sections) ? sections : [];
+    if (!items.length) return '';
+    const options = items.map((section, index) =>
+      '<option value="' + index + '">' + escapeHtml('第 ' + (index + 1) + ' 节 · ' + section.heading) + '</option>'
+    ).join('');
+    return '<section class="skp-human-audio-course" data-human-audio-course data-human-audio-topic="' + escapeHtml(topicId) + '" aria-label="本课统一真人语音工作区">' +
+      '<div class="skp-human-audio-course__toolbar"><div><span>COURSE AUDIO / 本课语音工作区</span><strong>一次录制入口，按章节分别保存</strong></div>' +
+      '<label>当前学习单元<select data-human-audio-section-select aria-label="选择要录制或播放的章节">' + options + '</select></label></div>' +
+      render(topicId, 0, items[0].heading) +
+      '<p class="skp-human-audio-course__note">章节录音仍独立保存在本机；切换学习单元即可录制、上传或播放对应章节。</p></section>';
+  }
+
   function openDb() {
     return new Promise((resolve, reject) => {
       if (!root.indexedDB) {
@@ -131,6 +144,10 @@
     player.hidden = false;
     if (empty) empty.hidden = true;
     if (remove) remove.hidden = false;
+    const speaker = control.querySelector('[data-human-audio-speaker]');
+    const rights = control.querySelector('[data-human-audio-rights]');
+    if (speaker) speaker.value = record.speakerName || '';
+    if (rights) rights.checked = record.rightsConfirmed === true;
     status(control, '真人录音 · ' + record.speakerName + ' · 本机保存', 'ready');
     control.dataset.humanAudioLoaded = 'true';
     control.dataset.humanAudioSource = record.source;
@@ -142,7 +159,21 @@
     try {
       const record = await getRecording(control.dataset.humanAudioId);
       if (record) showRecording(control, record);
-      else status(control, '真人讲解尚未录制', 'empty');
+      else {
+        const speaker = control.querySelector('[data-human-audio-speaker]');
+        const rights = control.querySelector('[data-human-audio-rights]');
+        const empty = control.querySelector('[data-human-audio-empty]');
+        const player = control.querySelector('[data-human-audio-player]');
+        const remove = control.querySelector('[data-human-audio-delete]');
+        const start = control.querySelector('[data-human-audio-start]');
+        if (speaker) speaker.value = '';
+        if (rights) rights.checked = false;
+        if (player) { player.hidden = true; player.removeAttribute('src'); player.load(); }
+        if (empty) empty.hidden = false;
+        if (remove) remove.hidden = true;
+        if (start) { start.disabled = false; start.textContent = '● 开始真人录制'; }
+        status(control, '真人讲解尚未录制', 'empty');
+      }
     } catch (error) {
       status(control, error.message, 'error');
     }
@@ -254,6 +285,19 @@
   }
 
   function onClick(event) {
+    const jump = event.target.closest('[data-human-audio-jump]');
+    if (jump) {
+      const lesson = jump.closest('[data-skp-lesson]');
+      const course = lesson && lesson.querySelector('[data-human-audio-course]');
+      const selector = course && course.querySelector('[data-human-audio-section-select]');
+      if (selector) {
+        selector.value = jump.dataset.humanAudioJump;
+        onChange({ target: selector });
+        course.scrollIntoView({ behavior: root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+        selector.focus();
+      }
+      return;
+    }
     const control = event.target.closest('[data-human-audio-id]');
     if (!control) return;
     const start = event.target.closest('[data-human-audio-start]');
@@ -284,6 +328,37 @@
   }
 
   function onChange(event) {
+    const selector = event.target.closest('[data-human-audio-section-select]');
+    if (selector) {
+      const course = selector.closest('[data-human-audio-course]');
+      const control = course && course.querySelector('[data-human-audio-id]');
+      if (!course || !control) return;
+      const active = mediaStates.get(control);
+      if (active && active.recorder && active.recorder.state !== 'inactive') {
+        const currentIndex = Number(control.dataset.humanAudioId.split(':').pop());
+        selector.value = String(currentIndex);
+        status(control, '请先停止当前章节录音，再切换学习单元。', 'error');
+        return;
+      }
+      const sectionIndex = Number(selector.value);
+      if (!Number.isInteger(sectionIndex) || sectionIndex < 0 || sectionIndex >= selector.options.length) return;
+      revokeAudioUrl(control);
+      const player = control.querySelector('[data-human-audio-player]');
+      const empty = control.querySelector('[data-human-audio-empty]');
+      const remove = control.querySelector('[data-human-audio-delete]');
+      const start = control.querySelector('[data-human-audio-start]');
+      const heading = control.querySelector('.skp-human-audio__heading strong');
+      if (player) { player.pause(); player.removeAttribute('src'); player.load(); player.hidden = true; }
+      if (empty) empty.hidden = false;
+      if (remove) remove.hidden = true;
+      if (start) { start.disabled = false; start.textContent = '● 开始真人录制'; }
+      if (heading) heading.textContent = selector.options[selector.selectedIndex].textContent;
+      control.dataset.humanAudioId = recordingId(course.dataset.humanAudioTopic, sectionIndex);
+      control.dataset.humanAudioLoaded = 'false';
+      control.setAttribute('aria-label', '第 ' + (sectionIndex + 1) + ' 节真人讲解音频');
+      loadRecording(control);
+      return;
+    }
     const upload = event.target.closest('[data-human-audio-upload]');
     if (!upload) return;
     const control = upload.closest('[data-human-audio-id]');
@@ -315,6 +390,7 @@
   root.PennyScienceHumanAudio = Object.freeze({
     version: '1.0.0',
     render,
+    renderCourse,
     mount,
     recordingId,
     limits: Object.freeze({ maxFileBytes: MAX_FILE_BYTES, storage: 'IndexedDB only' })
