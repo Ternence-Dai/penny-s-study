@@ -2132,7 +2132,63 @@ const fs = require('node:fs');
     await page.setViewportSize({width:1365,height:900});
     await page.locator('.skp-modal .skp-modal-close').click();
 
-    // Evict one precached asset and force the network-to-cache path.
+    // Navigate through the actual subject map before opening the ML course.
+    await page.locator('#view #skp-subjects [data-skp-subject="computer"]').click();
+    await page.waitForSelector('#view .skp-domain-board[data-skp-subject-id="computer"]');
+    const mlTopic = page.locator('#view .skp-domain-board[data-skp-subject-id="computer"] [data-skp-topic="ml"]').first();
+    if (!(await mlTopic.count())) throw new Error('Machine-learning topic entry is missing from the computer-science course board');
+    await mlTopic.click();
+    await page.waitForSelector('.skp-modal [data-ml-decision-lab]');
+    const mlLab = page.locator('.skp-modal [data-ml-decision-lab]');
+    const mlDefault = await mlLab.evaluate(node => ({
+      tp:Number(node.querySelector('[data-ml-tp]')?.textContent),
+      fn:Number(node.querySelector('[data-ml-fn]')?.textContent),
+      fp:Number(node.querySelector('[data-ml-fp]')?.textContent),
+      tn:Number(node.querySelector('[data-ml-tn]')?.textContent),
+      threshold:node.querySelector('[data-ml-value="threshold"]')?.textContent || '',
+      chart:!!node.querySelector('[data-ml-score-chart]'),
+      matrix:!!node.querySelector('.skmld-matrix')
+    }));
+    if (mlDefault.tp!==25 || mlDefault.fn!==5 || mlDefault.fp!==15 || mlDefault.tn!==55 ||
+        mlDefault.threshold!=='0.50' || !mlDefault.chart || !mlDefault.matrix) {
+      throw new Error('ML decision lab default confusion matrix mismatch: '+JSON.stringify(mlDefault));
+    }
+    await mlLab.locator('[data-ml-field="threshold"]').evaluate(node => {
+      node.value='0.80';
+      node.dispatchEvent(new Event('input',{bubbles:true}));
+    });
+    const mlHighThreshold = await mlLab.evaluate(node => ({
+      tp:Number(node.querySelector('[data-ml-tp]')?.textContent),
+      fn:Number(node.querySelector('[data-ml-fn]')?.textContent),
+      fp:Number(node.querySelector('[data-ml-fp]')?.textContent),
+      recall:node.querySelector('[data-ml-metric="recall"]')?.textContent || '',
+      chart:!!node.querySelector('[data-ml-score-chart]')
+    }));
+    if (mlHighThreshold.tp!==10 || mlHighThreshold.fn!==20 || mlHighThreshold.fp!==6 ||
+        mlHighThreshold.recall!=='33.3%' || !mlHighThreshold.chart) {
+      throw new Error('Raising the ML threshold did not update recall and false positives: '+JSON.stringify(mlHighThreshold));
+    }
+    await page.setViewportSize({width:390,height:844});
+    const mlMobile = await mlLab.evaluate(node => ({
+      width:node.getBoundingClientRect().width,
+      scrollWidth:node.scrollWidth,
+      clientWidth:node.clientWidth,
+      columns:getComputedStyle(node.querySelector('.skmld-analysis-grid')).gridTemplateColumns.split(' ').filter(Boolean).length,
+      metricColumns:getComputedStyle(node.querySelector('.skmld-metrics')).gridTemplateColumns.split(' ').filter(Boolean).length
+    }));
+    if (mlMobile.width>391 || mlMobile.scrollWidth>mlMobile.clientWidth+2 ||
+        mlMobile.columns!==1 || mlMobile.metricColumns!==2) {
+      throw new Error('ML decision lab mobile view must stack analysis panels and retain a two-column metric grid: '+JSON.stringify(mlMobile));
+    }
+    await mlLab.locator('[data-ml-reset]').click();
+    const mlReset = await mlLab.locator('[data-ml-value="threshold"]').textContent();
+    if (mlReset.trim()!=='0.50') throw new Error('ML decision lab reset did not restore threshold defaults');
+    await mlLab.evaluate(node=>node.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'}));
+    await page.screenshot({path:'artifacts/penny-ml-decision-lab-mobile.png',fullPage:false});
+    await page.setViewportSize({width:1365,height:900});
+    await page.locator('.skp-modal .skp-modal-close').click();
+
+// Evict one precached asset and force the network-to-cache path.
     // The cache entry must exist as soon as the fetch response resolves.
     const runtimeCacheRefill = await page.evaluate(async () => {
       const keys = await caches.keys();
