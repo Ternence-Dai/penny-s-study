@@ -312,3 +312,32 @@ body[data-workspace="study"] .skn-inspector-actions button+button{
 body[data-workspace="study"] .skn-path-chips li{border-color:#cddfe7!important;background:#f1f8fa!important}
 body[data-workspace="study"] .skn-path-chips li.is-target{border-color:#a7d9d2!important;background:#e9f7f2!important}
 body[data-workspace="study"] .skn-path-chips li>button{color:#315a70!important}
+
+/* A text fallback for deliberate recall: keep it closed by default, but make
+   the learner's full explanation path available in the expand-all control. */
+body[data-workspace="study"] .skp-modal .skp-lesson-summary{
+  color:#315a70!important;border:1px solid #d3e4eb!important;border-radius:15px!important;
+  background:linear-gradient(145deg,#fff,#f2f8fb)!important;
+  box-shadow:0 7px 20px rgba(34,80,108,.045)!important;
+}
+body[data-workspace="study"] .skp-modal .skp-lesson-summary>summary{
+  display:grid;grid-template-columns:1fr;gap:5px;padding:14px 15px!important;
+  color:#315a70!important;
+}
+body[data-workspace="study"] .skp-modal .skp-lesson-summary>summary strong{color:#194760!important;font-size:13px}
+body[data-workspace="study"] .skp-modal .skp-lesson-summary>summary small{color:#718b9b!important}
+body[data-workspace="study"] .skp-modal .skp-lesson-recall-list{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0;padding:0;list-style:none;
+}
+body[data-workspace="study"] .skp-modal .skp-lesson-recall-list li{
+  padding:12px;border:1px solid #dce9ee;border-radius:11px;background:#f8fbfd;
+}
+body[data-workspace="study"] .skp-modal .skp-lesson-recall-list li>b{
+  color:#178d94;font:900 9px/1.2 ui-monospace,monospace;letter-spacing:.1em;
+}
+body[data-workspace="study"] .skp-modal .skp-lesson-recall-list li>p{
+  margin:7px 0 0;color:#4c6b7e;font-size:11px;line-height:1.65;
+}
+@media(max-width:680px){
+  body[data-workspace="study"] .skp-modal .skp-lesson-recall-list{grid-template-columns:1fr}
+}
