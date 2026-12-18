@@ -35,6 +35,22 @@ test('each lesson section exposes recording, authorized upload, playback and loc
   assert.match(html, /当前浏览器设备/);
 });
 
+test('one course voice workspace switches across all chapters without duplicating record forms', () => {
+  const chapters = [
+    { heading: '第一章：观察现象' },
+    { heading: '第二章：建立模型' },
+    { heading: '第三章：检验结论' }
+  ];
+  const html = api.renderCourse('mechanics', chapters);
+  assert.match(html, /data-human-audio-course/);
+  assert.match(html, /data-human-audio-section-select/);
+  assert.match(html, /data-human-audio-id="mechanics:0"/);
+  assert.equal((html.match(/<option /g) || []).length, 3);
+  assert.match(html, /一次录制入口，按章节分别保存/);
+  assert.match(source, /data-human-audio-jump/);
+  assert.match(source, /请先停止当前章节录音，再切换学习单元/);
+});
+
 test('human narration is not implemented with browser speech synthesis or generated voices', () => {
   assert.doesNotMatch(source, /speechSynthesis|SpeechSynthesisUtterance/);
   assert.match(source, /microphone-human-recording/);
