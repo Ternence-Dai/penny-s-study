@@ -49,7 +49,7 @@
 .fcdl-chart-line{fill:none;stroke:#69d7cb;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 5px rgba(67,220,201,.25))}
 .fcdl-chart-line--power{stroke:#f2bd73;filter:drop-shadow(0 0 5px rgba(242,189,115,.2))}
 .fcdl-chart-point{fill:#c0fff2;stroke:#176e74;stroke-width:1.5}
-.fcdl-chart-line--power+.fcdl-chart-point{fill:#ffe2ad;stroke:#97652f}
+.fcdl-chart-line--power~.fcdl-chart-point{fill:#ffe2ad;stroke:#97652f}
 .fcdl-chart-label{fill:#99bdc5;font-size:10px}
 .fcdl-chart-empty{fill:#537784;font-size:13px;font-weight:700;letter-spacing:.03em}
 .fcdl-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
