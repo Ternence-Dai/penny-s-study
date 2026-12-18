@@ -82,7 +82,7 @@
     const normalized = headers.map(normalizeHeader);
     const currentDensity = normalized.findIndex(value =>
       value.includes('currentdensity') || value.includes('电流密度') ||
-      value === 'j' || value === 'ja/cm2' || value === 'ja/cm²'
+      value === 'j' || value === 'ja/cm2' || value === 'ja/cm²' || value === 'jacm2' || value === 'jacm²'
     );
     const voltage = normalized.findIndex(value =>
       value.includes('cellvoltage') || value.includes('voltage') ||
