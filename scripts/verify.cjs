@@ -75,7 +75,8 @@ const VALIDATE_SCRIPTS = [
   'validate-readability.cjs',
   'validate-review-recheck.cjs',
   'validate-science-platform.cjs',
-  'validate-storage-recovery.cjs'
+  'validate-storage-recovery.cjs',
+  'validate-visual-home-v2.cjs'
 ];
 
 function runStep(name, command, args) {

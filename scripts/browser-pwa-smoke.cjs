@@ -1720,7 +1720,7 @@ const fs = require('node:fs');
         './assets/css/nasa-exoplanet-explorer-v1.css?v=20261022-nasa-tap-v1',
         './assets/js/nasa-exoplanet-explorer-v1.js?v=20261022-nasa-tap-v1',
         './assets/js/question-bank.js',
-        './assets/js/legacy-app.js?v=20261217-unified-route-nav-v1',
+        './assets/js/legacy-app.js?v=20261218-child-wrong-isolation-v1',
         './assets/js/workspace-v5.js?v=20261019-v52',
         './assets/css/science-knowledge-platform-v1.css?v=20261216-visual-first-v1',
         './assets/css/science-learning-cockpit-v3.css?v=20261218-learning-cockpit-v3',
@@ -1757,7 +1757,7 @@ const fs = require('node:fs');
         './assets/js/science-pid-control-lab-v1.js?v=20261218-pid-control-lab-v1',
         './assets/js/science-source-atlas-v1.js?v=20261218-source-atlas-v1',
         './assets/js/science-research-federation-v1.js?v=20261218-federated-research-v1',
-        './assets/js/science-knowledge-platform-v1.js?v=20261218-federated-research-v1',
+        './assets/js/science-knowledge-platform-v1.js?v=20261218-wrong-review-refresh-v1',
         './assets/js/science-studio-shell-v1.js?v=20261217-immersive-studio-v2',
         './assets/css/science-studio-shell-v1.css?v=20261216-studio-rebuild-v1'
       ];

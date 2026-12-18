@@ -28,6 +28,16 @@ const courseCockpitStyles = fs.readFileSync('assets/css/science-course-cockpit-v
 const coursePlatformRuntime = fs.readFileSync('assets/js/science-knowledge-platform-v1.js', 'utf8');
 const observatoryWorkbench = fs.readFileSync('assets/js/science-data-workbench-v1.js', 'utf8');
 const dataWorkbenchRuntime = fs.readFileSync('assets/js/science-data-workbench-v1.js', 'utf8');
+// Legacy dynamic domain imports must use the exact precached query token:
+// the service worker bypasses non-precached query variants, so a divergent
+// token (the old 20261130-fsrs6-v1) makes the review scheduler / FSRS shadow
+// unavailable on a first offline install.
+assert.ok(!runtime.includes('20261130-fsrs6-v1'),
+  'legacy domain imports must not use the non-precached fsrs6 token');
+assert.equal((runtime.match(/src\/domain\/index\.js\?v=20261215-science-review-v1/g) || []).length, 3,
+  'all three legacy domain imports must use the precached science-review token');
+assert.ok(worker.includes("'./src/domain/index.js?v=20261215-science-review-v1'"),
+  'domain module must stay precached under the token legacy imports');
 assert.doesNotThrow(() => new vm.Script(investigationRuntime, { filename: 'science-investigation-notebook-v1.js' }),
   'investigation notebook must parse before first lesson open');
 assert.ok(investigationRuntime.includes('PennyScienceInvestigationNotebook') && investigationRuntime.includes('readStrict'),
@@ -69,7 +79,7 @@ assert.doesNotMatch(fuelCellDataLabRuntime, /localStorage|indexedDB|fetch\s*\(|X
 assert.ok(coursePlatformRuntime.includes('fuelCellDataLabUi') && coursePlatformRuntime.includes('PennyFuelCellDataLab.mount'),
   'the PEM fuel-cell course must render and mount its local bench data workbench');
 const fuelCellLabScriptPosition = html.indexOf('./assets/js/science-fuelcell-data-lab-v1.js?v=20261218-fuelcell-data-lab-v1-1');
-const fuelCellCoursePosition = html.indexOf('./assets/js/science-knowledge-platform-v1.js?v=20261218-federated-research-v1');
+const fuelCellCoursePosition = html.indexOf('./assets/js/science-knowledge-platform-v1.js?v=20261218-wrong-review-refresh-v1');
 assert.ok(fuelCellLabScriptPosition >= 0 && fuelCellCoursePosition > fuelCellLabScriptPosition,
   'fuel-cell data lab must load before the course renderer mounts it');
 assert.doesNotThrow(() => new vm.Script(worker, { filename: 'service-worker.js' }),
@@ -132,7 +142,7 @@ const requiredAssets = [
   './assets/js/question-grading.js',
   './assets/js/pwa-install-prompt.js',
   './assets/data/question-evidence.json?v=20261106-evidence-index-v5',
-  './assets/js/legacy-app.js?v=20261217-unified-route-nav-v1',
+  './assets/js/legacy-app.js?v=20261218-child-wrong-isolation-v1',
   './assets/js/reference-shell-v4-boot.js?v=20261216-science-workspace-guard-v1',
   './assets/js/science-motion-lab-v1.js?v=20261216-motion-lab-v1',
   './assets/js/science-stoichiometry-lab-v1.js?v=20261216-stoichiometry-lab-v1',
@@ -154,7 +164,7 @@ const requiredAssets = [
   './assets/js/science-source-atlas-v1.js?v=20261218-source-atlas-v1',
   './assets/js/science-research-federation-v1.js?v=20261218-federated-research-v1',
   './assets/js/science-pid-control-lab-v1.js?v=20261218-pid-control-lab-v1',
-  './assets/js/science-knowledge-platform-v1.js?v=20261218-federated-research-v1',
+  './assets/js/science-knowledge-platform-v1.js?v=20261218-wrong-review-refresh-v1',
   './assets/css/science-immersive-studio-v2.css?v=20261217-immersive-studio-v2',
   './assets/css/unified-science-workspace-v1.css?v=20261217-unified-shell-v1',
   './assets/css/science-human-audio-v1.css?v=20261217-human-audio-v1',
