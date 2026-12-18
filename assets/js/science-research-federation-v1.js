@@ -25,7 +25,7 @@
     const doi=String(value||'').trim().replace(/^https?:\/\/(dx\.)?doi\.org\//i,'').replace(/^doi:\s*/i,'').replace(/[\s.,;]+$/,'').toLowerCase();
     return /^10\.\d{4,9}\/.+/.test(doi)?doi:'';
   }
-  function yearFromDate(value){
+  function doiUrl(value){return 'https://doi.org/'+String(value||'').split('/').map(part=>encodeURIComponent(part)).join('/');}\n  function yearFromDate(value){
     if(Array.isArray(value)&&Array.isArray(value[0]))return Number(value[0][0])||null;
     if(Array.isArray(value)&&value.length)return Number(value[0])||null;
     if(typeof value==='string'){
@@ -75,7 +75,7 @@
       citedBy:Number(item&&item['is-referenced-by-count'])||0,
       openAccess:licenses.some(url=>/creativecommons\.org/i.test(url)),
       accessLabel:licenses.length?'有许可元数据（需核对具体许可）':'未提供许可信息',
-      url:doi?'https://doi.org/'+encodeURIComponent(doi):safeHttps(item&&item.URL,'https://www.crossref.org/'),
+      url:doi?doiUrl(doi):safeHttps(item&&item.URL,'https://www.crossref.org/'),
       sourceRecordId:doi||String(item&&item.URL||'')
     };
   }
@@ -85,7 +85,7 @@
     const pmid=String(item&&item.pmid||'').trim();
     const url=pmcid?'https://europepmc.org/articles/'+encodeURIComponent(pmcid):
       (pmid?'https://europepmc.org/article/MED/'+encodeURIComponent(pmid):
-      (doi?'https://doi.org/'+encodeURIComponent(doi):'https://europepmc.org/'));
+      (doi?doiUrl(doi):'https://europepmc.org/'));
     const open=String(item&&item.isOpenAccess||'').toUpperCase()==='Y';
     return {
       source:'europepmc',sourceName:'Europe PMC',id:pmcid||pmid||doi,doi,
