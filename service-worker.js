@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'penny-study-shell-v121';
+const CACHE_NAME = 'penny-study-shell-v122';
 const APP_SHELL = [
   './',
   './index.html',
@@ -12,7 +12,7 @@ const APP_SHELL = [
   './assets/css/legacy-app.css',
   './assets/css/science-light-tech-v1.css?v=20261218-light-tech-v1',
   './assets/css/penny-luminous-tech-v2.css?v=20261218-luminous-v2',
-  './assets/css/penny-luminous-tech-v3.css?v=20261218-luminous-v3',
+  './assets/css/penny-luminous-tech-v3.css?v=20261218-luminous-v4',
   './assets/css/reference-platform-v4.css?v=20261022-reference-v8',
   './assets/css/nasa-exoplanet-explorer-v1.css?v=20261022-nasa-tap-v1',
   './assets/css/science-exoplanet-investigation-v1.css?v=20261218-exoplanet-investigation-v1',
