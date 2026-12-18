@@ -11,7 +11,7 @@
 ## Global Constraints
 - Do not add runtime dependencies, API calls, analytics, or network uploads.
 - CSV size is limited to 5 MiB and accepted data rows to 20,000.
-- Required measurements: current density (A/cm²) and cell voltage (V); temperature is optional and supports °C or K headers.
+- Required measurements: current density and individual-cell voltage; current density units A/cm², A/m², kA/m², mA/m² and mA/cm² normalize to A/cm²; mV normalizes to V. Temperature is optional and supports °C or K headers. Stack-voltage columns are rejected.
 - Out-of-range or malformed rows are reported and skipped; at least three valid points are required.
 - Uploaded data stays in browser memory only; no localStorage, IndexedDB, or server persistence.
 - Label calculated power density as derived from imported measurements, not as a direct instrument reading.
