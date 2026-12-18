@@ -565,8 +565,8 @@
     const refreshInstrument = function (event) {
       const target = event && event.target;
       if (!target || !target.matches) return;
-      if (target.matches('[data-concept-field], [data-stoich-form] input')) {
-        updateInstrument(rootElement, topicId, labs, stoichLab, isStoich, mission);
+      if (target.matches('[data-concept-field], [data-stoich-form] input, [data-algo-field]')) {
+        updateInstrument(rootElement, topicId, labs, stoichLab, isStoich, mission, isAlgorithm);
       }
     };
     rootElement.addEventListener('input', refreshInstrument);
@@ -578,7 +578,7 @@
       }
       const button = event.target && event.target.closest ? event.target.closest('[data-quest-verify]') : null;
       if (!button || !rootElement.contains(button) || button.disabled) return;
-      const live = updateInstrument(rootElement, topicId, labs, stoichLab, isStoich, mission);
+      const live = updateInstrument(rootElement, topicId, labs, stoichLab, isStoich, mission, isAlgorithm);
       if (!live) {
         const invalidStatus = rootElement.querySelector('[data-quest-status]');
         if (invalidStatus) invalidStatus.textContent = '请检查实验参数与单位，输入有效数据后再验证。';
