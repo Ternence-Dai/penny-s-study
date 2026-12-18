@@ -27,6 +27,16 @@ test('course lesson opens in a paired original-diagram and interactive-model vis
   assert.ok(dynamicEngine.includes('function render(topic,options)'));
 });
 
+test('lesson content surfaces curated summary signals and renders objectives as visual mission units', () => {
+  for (const token of ['KNOWLEDGE SIGNAL / ', 'lesson.summary.slice(0,4)', 'skp-lesson-signals__grid', 'skp-lesson-objectives__grid', 'skp-lesson-objective']) {
+    assert.ok(platform.includes(token), 'lesson visual hierarchy must include ' + token);
+  }
+  assert.ok(!platform.includes('<details class="skp-lesson-summary">'),
+    'curated core conclusions must no longer be hidden at the bottom of the lesson');
+  assert.ok(css.includes('.skp-lesson-signals__grid'));
+  assert.ok(css.includes('.skp-lesson-objectives__grid'));
+});
+
 test('chapter constellation is grounded in actual lesson sections and real saved progress', () => {
   for (const token of ['CURRICULUM MAP / 02', 'data-skp-lesson-jump', 'aria-current="step"', 'completed.has(index)', 'data-skp-lesson-progress-ring', 'LESSON_PROGRESS.toggle(id, index, lesson.sections.length)', 'data-skp-route-progress', 'progressRing.style.setProperty']) {
     assert.ok(platform.includes(token), 'chapter route must include ' + token);
