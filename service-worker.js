@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'penny-study-shell-v132';
+const CACHE_NAME = 'penny-study-shell-v133';
 const APP_SHELL = [
   './',
   './index.html',
@@ -12,6 +12,7 @@ const APP_SHELL = [
   './assets/css/legacy-app.css',
   './assets/css/science-light-tech-v1.css?v=20261218-light-tech-v1',
   './assets/css/science-learning-cockpit-v3.css?v=20261218-learning-cockpit-v3',
+  './assets/css/science-inquiry-studio-v1.css?v=20261218-inquiry-studio-v1',
   './assets/css/penny-luminous-tech-v2.css?v=20261218-luminous-v2',
   './assets/css/penny-luminous-tech-v3.css?v=20261218-luminous-v4',
   './assets/css/penny-course-reader-v4.css?v=20261218-course-reader-v4',
@@ -102,6 +103,7 @@ const APP_SHELL = [
   './assets/js/science-source-atlas-v1.js?v=20261218-source-atlas-v1',
   './assets/css/science-source-atlas-v1.css?v=20261218-source-atlas-v1',
   './assets/js/science-research-federation-v1.js?v=20261218-federated-research-v1',
+  './assets/js/science-inquiry-studio-v1.js?v=20261218-inquiry-studio-v1',
   './assets/js/science-knowledge-platform-v1.js?v=20261218-wrong-review-refresh-v1',
   './assets/js/science-studio-shell-v1.js?v=20261217-immersive-studio-v2',
   './assets/js/science-human-audio-v1.js?v=20261217-human-audio-v1',
