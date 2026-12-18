@@ -34,8 +34,8 @@ test('lesson content surfaces curated summary signals and renders objectives as 
   }
   assert.ok(!platform.includes('<details class="skp-lesson-summary">'),
     'curated core conclusions must no longer be hidden at the bottom of the lesson');
-  assert.ok(css.includes('.skp-lesson-signals__grid'));
-  assert.ok(css.includes('.skp-lesson-objectives__grid'));
+  assert.ok(lightTheme.includes('.skp-lesson-signals__grid'));
+  assert.ok(lightTheme.includes('.skp-lesson-objectives__grid'));
 });
 
 test('chapter constellation is grounded in actual lesson sections and real saved progress', () => {
