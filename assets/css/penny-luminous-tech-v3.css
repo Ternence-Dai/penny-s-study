@@ -341,3 +341,95 @@ body[data-workspace="study"] .skp-modal .skp-lesson-recall-list li>p{
 @media(max-width:680px){
   body[data-workspace="study"] .skp-modal .skp-lesson-recall-list{grid-template-columns:1fr}
 }
+
+/* Desktop workbench shell — override the more-specific legacy shell colors.
+   The prior light-theme selectors were lower specificity than desktop
+   workbench rules, leaving a dark canvas even though light panels were visible. */
+@media (min-width:761px){
+  body.science-workbench-active[data-workspace="study"] .navbar{
+    background:rgba(251,254,255,.96)!important;
+    border-right:1px solid #d5e4ec!important;
+    border-bottom:1px solid #d5e4ec!important;
+    box-shadow:0 5px 24px rgba(27,76,105,.07)!important;
+    color:#17394f!important;
+  }
+  body.science-workbench-active[data-workspace="study"] .navbar h1{
+    color:#17415b!important;text-shadow:none!important;
+  }
+  body.science-workbench-active[data-workspace="study"] #view{
+    background:
+      radial-gradient(ellipse at 88% 0%,rgba(82,178,219,.12),transparent 38rem),
+      linear-gradient(145deg,#fbfdff 0%,#edf5fa 55%,#e9f2f7 100%)!important;
+    color:#17394f!important;
+  }
+  body.science-workbench-active[data-workspace="study"] #tabbar.unified-primary-navigation{
+    background:
+      radial-gradient(ellipse at 50% 0%,rgba(82,178,219,.10),transparent 58%),
+      linear-gradient(180deg,#fbfdff,#f0f6fa 65%,#edf4f8)!important;
+    border-right:1px solid #d5e4ec!important;
+    border-top:0!important;
+    box-shadow:8px 0 28px rgba(36,82,108,.055)!important;
+  }
+  body.science-workbench-active[data-workspace="study"] #tabbar.unified-primary-navigation > button,
+  body.science-workbench-active[data-workspace="study"] #tabbar.unified-primary-navigation .unified-astronomy-heading > button{
+    color:#557489!important;
+    border-color:transparent!important;
+    background:transparent!important;
+  }
+  body.science-workbench-active[data-workspace="study"] #tabbar.unified-primary-navigation > button:hover,
+  body.science-workbench-active[data-workspace="study"] #tabbar.unified-primary-navigation .unified-astronomy-heading > button:hover{
+    color:#1c5f7c!important;
+    border-color:#c8e0ea!important;
+    background:linear-gradient(110deg,#edf7fb,#eaf7f4)!important;
+  }
+  body.science-workbench-active[data-workspace="study"] #tabbar.unified-primary-navigation > button.active,
+  body.science-workbench-active[data-workspace="study"] #tabbar.unified-primary-navigation .unified-astronomy-heading > button.active{
+    color:#155c7c!important;
+    border-color:#c5e1eb!important;
+    background:linear-gradient(110deg,#e1f2fb,#e3f7f2)!important;
+    box-shadow:inset 3px 0 #20aaa7,0 5px 16px rgba(44,121,156,.07)!important;
+  }
+  body.science-workbench-active[data-workspace="study"] #tabbar.unified-primary-navigation button .ico{
+    color:#21839a!important;
+    background:#f0f8fb!important;
+    border-color:#cfe2ec!important;
+  }
+  body.science-workbench-active[data-workspace="study"] #tabbar .studio-sidebar-links{
+    border-top-color:#d8e7ee!important;
+  }
+  body.science-workbench-active[data-workspace="study"] #tabbar .studio-sidebar-heading{
+    color:#7390a1!important;
+  }
+  body.science-workbench-active[data-workspace="study"] #tabbar .studio-side-link{
+    color:#557489!important;
+    border-color:transparent!important;
+    background:transparent!important;
+  }
+  body.science-workbench-active[data-workspace="study"] #tabbar .studio-side-link .studio-side-icon{
+    color:#21839a!important;
+    border-color:#cfe2ec!important;
+    background:#f0f8fb!important;
+  }
+  body.science-workbench-active[data-workspace="study"] #tabbar .studio-side-link:hover,
+  body.science-workbench-active[data-workspace="study"] #tabbar .studio-side-link.is-active{
+    color:#155c7c!important;
+    border-color:#c5e1eb!important;
+    background:linear-gradient(110deg,#e1f2fb,#e3f7f2)!important;
+  }
+}
+@media (min-width:1201px){
+  body.science-workbench-active[data-workspace="study"] .app{
+    grid-template-columns:248px minmax(0,1fr)!important;
+  }
+  body.science-workbench-active[data-workspace="study"] #tabbar.unified-primary-navigation{
+    width:248px!important;min-width:248px!important;
+  }
+}
+@media (min-width:761px) and (max-width:1200px){
+  body.science-workbench-active[data-workspace="study"] .app{
+    grid-template-columns:220px minmax(0,1fr)!important;
+  }
+  body.science-workbench-active[data-workspace="study"] #tabbar.unified-primary-navigation{
+    width:220px!important;min-width:220px!important;
+  }
+}
