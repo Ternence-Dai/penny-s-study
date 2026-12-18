@@ -106,7 +106,7 @@ test('cell lab mounts only in the cell and genetics curriculum and loads before 
   assert.match(platform, /const CELL_MEMBRANE_LAB = window\.PennyCellMembraneLab/);
   assert.match(platform, /topicId === 'cell' && CELL_MEMBRANE_LAB/);
   assert.match(platform, /cellMembraneLabUi\+/);
-  assert.match(platform, /id === 'cell' && CELL_MEMBRANE_LAB\.mount\(modal\)/);
+  assert.match(platform, /id === 'cell' && CELL_MEMBRANE_LAB\) CELL_MEMBRANE_LAB\.mount\(modal\)/);
   assert.match(curriculum, /topicId:'cell'/);
   assert.match(curriculum, /细胞膜运输实验台/);
   assert.match(html, /science-cell-membrane-lab-v1\.js\?v=20261218-cell-membrane-lab-v1/);
