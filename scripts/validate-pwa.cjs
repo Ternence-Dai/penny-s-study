@@ -65,7 +65,7 @@ assert.ok(html.includes('science-statistics-sampling-lab-v1.css?v=20261218-stati
 assert.ok(worker.includes("science-statistics-sampling-lab-v1.css?v=20261218-statistics-sampling-lab-v1") &&
           worker.includes("science-statistics-sampling-lab-v1.js?v=20261218-statistics-sampling-lab-v1") &&
           worker.includes("penny-study-shell-v138"),
-  'statistics sampling lab must be available in the offline app shell v136');
+  'statistics sampling lab must be available in the offline app shell v138');
 
 
 assert.ok(html.includes('science-evolution-selection-lab-v1.css?v=20261218-evolution-selection-lab-v1') &&
@@ -81,7 +81,7 @@ assert.ok(html.includes('science-calculus-tangent-lab-v1.css?v=20261218-calculus
 assert.ok(worker.includes("science-calculus-tangent-lab-v1.css?v=20261218-calculus-tangent-lab-v1") &&
           worker.includes("science-calculus-tangent-lab-v1.js?v=20261218-calculus-tangent-lab-v1") &&
           worker.includes("penny-study-shell-v138"),
-  'calculus tangent lab assets must be precached in offline shell v135');
+  'calculus tangent lab assets must be precached in offline shell v138');
 assert.ok(worker.includes("'./src/domain/index.js?v=20261215-science-review-v1'"),
   'domain module must stay precached under the token legacy imports');
 assert.doesNotThrow(() => new vm.Script(investigationRuntime, { filename: 'science-investigation-notebook-v1.js' }),
