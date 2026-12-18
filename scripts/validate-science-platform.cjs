@@ -20,6 +20,8 @@ const artifactSource = fs.readFileSync('assets/js/science-learning-artifacts-v1.
 const attachmentSource = fs.readFileSync('assets/js/science-evidence-files-v1.js','utf8');
 const zipSource = fs.readFileSync('assets/js/science-zip-archive-v1.js','utf8');
 const motionLabSource = fs.readFileSync('assets/js/science-motion-lab-v1.js','utf8');
+const statisticsSamplingSource = fs.readFileSync('assets/js/science-statistics-sampling-lab-v1.js','utf8');
+const statisticsSamplingCss = fs.readFileSync('assets/css/science-statistics-sampling-lab-v1.css','utf8');
 const stoichiometryLabSource = fs.readFileSync('assets/js/science-stoichiometry-lab-v1.js','utf8');
 const conceptLabSource = fs.readFileSync('assets/js/science-concept-labs-v1.js','utf8');
 const expandedConceptLabSource = fs.readFileSync('assets/js/science-expanded-concept-labs-v1.js','utf8');
@@ -275,6 +277,25 @@ assert.equal(motionLab.version,'1.0.0','motion lab module version must be explic
 const motionResult = motionLab.analyze([{time:0,position:0},{time:1,position:1.5},{time:2,position:6},{time:3,position:13.5}]);
 assert.ok(Math.abs(motionResult.acceleration-3)<1e-9,'motion lab must recover a known constant acceleration');
 assert.ok(motionLab.render().includes('data-motion-lab'),'mechanics lesson must expose the live local data-entry interface');
+
+assert.doesNotThrow(()=>new vm.Script(statisticsSamplingSource,{filename:'science-statistics-sampling-lab-v1.js'}),'statistics sampling lab must parse');
+const samplingSandbox={window:{}};
+vm.runInNewContext(statisticsSamplingSource,samplingSandbox,{filename:'science-statistics-sampling-lab-v1.js'});
+const samplingLab=samplingSandbox.window.PennyScienceSamplingLab;
+assert.equal(samplingLab.version,'1.0.0','statistics sampling lab version must be explicit');
+assert.equal(samplingLab.mean(samplingLab.population.all),50,'synthetic finite population must have the declared mean');
+assert.equal(samplingLab.mean(samplingLab.population.groupA),40,'group A mean must be transparent and correct');
+assert.equal(samplingLab.mean(samplingLab.population.groupB),65,'group B mean must be transparent and correct');
+const randomSampling=samplingLab.simulate({strategy:'srs',sampleSize:30,repetitions:1000,seed:20261218});
+const convenienceSampling=samplingLab.simulate({strategy:'convenience',sampleSize:30,repetitions:1000,seed:20261218});
+assert.ok(Math.abs(randomSampling.bias)<0.3,'simple random sampling should center near the finite-population mean');
+assert.ok(convenienceSampling.bias>14.5 && convenienceSampling.bias<15.5,'convenience sampling from group B must expose the known selection bias');
+assert.ok(convenienceSampling.coverage<0.02,'biased frame intervals should rarely cover the full-population mean');
+assert.equal(randomSampling.meanOfMeans,samplingLab.simulate({strategy:'srs',sampleSize:30,repetitions:1000,seed:20261218}).meanOfMeans,'simulation must be deterministic for a fixed seed');
+assert.ok(samplingLab.render().includes('data-sampling-lab'),'statistics course must expose the interactive sampling interface');
+assert.ok(statisticsSamplingCss.includes('.psl-chart') && statisticsSamplingCss.includes('@media(max-width:720px)'),'sampling lab must provide chart and mobile styling');
+assert.ok(js.includes('STATISTICS_LAB.render()') && js.includes('STATISTICS_LAB.mount(modal)'),'statistics lab must be mounted in its actual course');
+
 const stoichiometrySandbox = {window:{}};
 vm.runInNewContext(stoichiometryLabSource,stoichiometrySandbox,{filename:'science-stoichiometry-lab-v1.js'});
 const stoichiometryLab = stoichiometrySandbox.window.PennyStoichiometryLab;
