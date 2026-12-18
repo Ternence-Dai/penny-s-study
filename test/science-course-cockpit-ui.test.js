@@ -32,8 +32,10 @@ test('lesson content surfaces curated summary signals and renders objectives as 
   for (const token of ['KNOWLEDGE SIGNAL / ', 'lesson.summary.slice(0,4)', 'skp-lesson-signals__grid', 'skp-lesson-objectives__grid', 'skp-lesson-objective']) {
     assert.ok(platform.includes(token), 'lesson visual hierarchy must include ' + token);
   }
-  assert.ok(!platform.includes('<details class="skp-lesson-summary">'),
-    'curated core conclusions must no longer be hidden at the bottom of the lesson');
+  assert.ok(platform.includes('<details class="skp-lesson-summary skp-lesson-extra">'),
+    'a compact text recall path must remain available alongside visible knowledge signals');
+  assert.ok(platform.includes('RECALL LOOP / 复习核对'));
+  assert.ok(lightTheme.includes('.skp-lesson-recall-list'));
   assert.ok(lightTheme.includes('.skp-lesson-signals__grid'));
   assert.ok(lightTheme.includes('.skp-lesson-objectives__grid'));
 });
