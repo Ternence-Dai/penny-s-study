@@ -1518,6 +1518,8 @@
         (visualUi ? '<div class="skp-course-visual-deck__diagram">' + visualUi + '</div>' : '') +
         (dynamicVisualUi ? '<div class="skp-course-visual-deck__model">' + dynamicVisualUi + '</div>' : '') +
         '</div></section>' : '';
+    const inquiryUi = window.PennyScienceInquiryStudio && typeof window.PennyScienceInquiryStudio.render === 'function'
+      ? window.PennyScienceInquiryStudio.render(topicId) : '';
     const investigationUi = window.PennyScienceInvestigationNotebook && typeof window.PennyScienceInvestigationNotebook.render === 'function'
       ? window.PennyScienceInvestigationNotebook.render(topicId) : '';
     const progress = LESSON_PROGRESS
@@ -1582,6 +1584,7 @@
     return '<article class="skp-full-lesson skp-course-cockpit" data-skp-lesson="'+escapeHtml(lesson.topicId)+'" data-lesson-version="'+escapeHtml(LESSONS.version)+'">'+
       missionHeader+
       visualDeck+
+      inquiryUi+
       functionLabUi+
       knowledgeSignalsUi+
       investigationUi+
@@ -1719,6 +1722,9 @@
     if (VISUAL_LESSONS && typeof VISUAL_LESSONS.mount === 'function') VISUAL_LESSONS.mount(modal);
     if (window.PennyScienceDynamicVisuals && typeof window.PennyScienceDynamicVisuals.mount === 'function') {
       window.PennyScienceDynamicVisuals.mount(modal);
+    }
+    if (window.PennyScienceInquiryStudio && typeof window.PennyScienceInquiryStudio.mount === 'function') {
+      window.PennyScienceInquiryStudio.mount(modal);
     }
     if (id === 'fuelcell' && window.PennyFuelCellDataLab && typeof window.PennyFuelCellDataLab.mount === 'function') {
       window.PennyFuelCellDataLab.mount(modal);
