@@ -43,6 +43,16 @@ test('binary search reduces the candidate interval and records a trace',()=>{
   assert.equal(complete.step,5);
 });
 
+test('algorithm workbench supports the exploration-quest adapter signature',()=>{
+  const result=lab.calculate('algorithms',{mode:1,size:24,target:17,step:5});
+  assert.equal(result.target,17);
+  assert.equal(result.mode,1);
+  assert.equal(result.currentStep,5);
+  assert.equal(result.found,true);
+  assert.equal(result.current.found,true);
+  assert.equal(result.comparisons,5);
+});
+
 test('bubble sort is deterministic, stepwise, counted and produces an ordered result',()=>{
   const initialA=lab.calculate({mode:2,size:8,step:0});
   const initialB=lab.calculate({mode:2,size:8,step:0});
