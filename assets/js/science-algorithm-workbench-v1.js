@@ -180,9 +180,9 @@
     const bars=values.map((value,index)=>{
       let state='algowb-bar';
       if(result.mode===2){
-        if(current&&index===current.index)state+=' algowb-bar--active';
+        if(result.step===result.maxSteps)state+=' algowb-bar--sorted';
+        else if(current&&index===current.index)state+=' algowb-bar--active';
         else if(current&&index===current.index2)state+=' algowb-bar--partner';
-        else if(result.step===result.maxSteps)state+=' algowb-bar--sorted';
       }else if(result.mode===0){
         if(result.found&&index===result.foundIndex)state+=' algowb-bar--found';
         else if(current&&index===current.index)state+=' algowb-bar--active';
@@ -274,7 +274,7 @@
       '<label data-algo-target-control>查找目标 <output data-algo-value="target">17</output><input type="range" min="0" max="25" step="1" value="17" data-algo-field="target"></label>'+
       '<label class="algowb-step-control">执行步骤 <output data-algo-value="step">0 / '+initial.maxSteps+'</output><input type="range" min="0" max="'+initial.maxSteps+'" step="1" value="0" data-algo-field="step"></label>'+
       '<div class="algowb-actions"><button type="button" data-algo-step="-1" disabled>上一步</button><button type="button" data-algo-step="1">下一步</button><button type="button" data-algo-jump="end">运行到完成</button><button type="button" data-algo-reset>重置</button></div>'+
-      '</div><div data-algo-output aria-live="polite">'+renderOutput(initial)+'</div>'+
+      '</div><div data-algo-output aria-live="off">'+renderOutput(initial)+'</div>'+
       '<footer class="algowb-foot"><strong>数据与计数边界</strong><span>数据由固定规则在浏览器本地生成，重复相同输入会得到相同轨迹。比较/交换计数反映本实验实现；复杂度表列出最坏情况操作数量级，不等同于真实运行时间。</span></footer></section>';
   }
   function readValues(lab){
