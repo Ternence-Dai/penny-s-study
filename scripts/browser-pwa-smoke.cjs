@@ -1900,6 +1900,63 @@ const fs = require('node:fs');
     await page.screenshot({ path: 'artifacts/penny-learning-cockpit-course-mobile.png', fullPage: true });
     await page.locator('.skp-modal .skp-modal-close').click();
 
+    // Exercise the new four-stage quantitative inquiry loop in the real course modal.
+    await page.locator('#view .skp-domain-board [data-skp-close-subject]').click();
+    await page.locator('#view [data-skp-subject="physics"]').click();
+    await page.waitForSelector('#view .skp-domain-board[data-skp-subject-id="physics"]');
+    await page.locator('#view .skp-domain-board [data-course-unit="energy"] [data-skp-topic="energy"]').click();
+    await page.waitForSelector('.skp-modal [data-inquiry-lab][data-inquiry-topic="energy"]');
+    const inquiryLab = page.locator('.skp-modal [data-inquiry-topic="energy"]');
+    if (await inquiryLab.locator('[data-inquiry-field="heat"]').isEnabled()) {
+      throw new Error('Inquiry model controls must remain locked before prediction');
+    }
+    await inquiryLab.locator('input[name="pi-prediction-energy"][value="increase"]').check();
+    await inquiryLab.locator('[data-inquiry-predict]').click();
+    await page.waitForFunction(() => {
+      const lab=document.querySelector('.skp-modal [data-inquiry-topic="energy"]');
+      return !!lab && lab.dataset.inquiryPredicted === 'true' &&
+        !lab.querySelector('[data-inquiry-field="heat"]').disabled;
+    });
+    await inquiryLab.locator('[data-inquiry-field="heat"]').evaluate(node => {
+      node.value='800';
+      node.dispatchEvent(new Event('input',{bubbles:true}));
+    });
+    await inquiryLab.locator('[data-inquiry-field="work"]').evaluate(node => {
+      node.value='300';
+      node.dispatchEvent(new Event('input',{bubbles:true}));
+    });
+    const inquiryDesktop = await inquiryLab.evaluate(node => ({
+      delta:node.querySelector('[data-inquiry-metric="内能变化 ΔU"]')?.textContent || '',
+      formula:node.querySelector('[data-inquiry-formula]')?.textContent || '',
+      graphic:!!node.querySelector('[data-inquiry-graphic] svg'),
+      unlocked:!node.querySelector('[data-inquiry-field="heat"]')?.disabled,
+      prediction:node.querySelector('[data-inquiry-prediction-feedback]')?.textContent || ''
+    }));
+    if (inquiryDesktop.delta !== '+500 kJ' || !inquiryDesktop.formula.includes('800 − 300 = 500 kJ') ||
+        !inquiryDesktop.graphic || !inquiryDesktop.unlocked || !inquiryDesktop.prediction.includes('预测正确')) {
+      throw new Error('Inquiry studio did not complete prediction → unlocked live calculation: '+JSON.stringify(inquiryDesktop));
+    }
+    await inquiryLab.locator('[data-inquiry-explanation]').fill('热量进入系统大于系统对外做功，因此两者差额使系统内能增加。');
+    await inquiryLab.locator('[data-inquiry-explain-check]').click();
+    const explanationStatus=await inquiryLab.locator('[data-inquiry-explain-feedback]').textContent();
+    if(!explanationStatus.includes('完整性门槛'))throw new Error('Inquiry explanation checkpoint did not accept a substantive explanation');
+    await page.screenshot({path:'artifacts/penny-inquiry-studio-energy-desktop.png',fullPage:true});
+    await page.setViewportSize({width:390,height:844});
+    const inquiryMobile=await inquiryLab.evaluate(node=>{
+      const r=node.getBoundingClientRect();
+      const grid=node.querySelector('.pi-experiment-grid');
+      return {
+        width:r.width,scrollWidth:node.scrollWidth,clientWidth:node.clientWidth,
+        columns:grid?getComputedStyle(grid).gridTemplateColumns.split(' ').length:0,
+        bridgeColumns:node.querySelector('.pi-bridge ol')?getComputedStyle(node.querySelector('.pi-bridge ol')).gridTemplateColumns.split(' ').length:0
+      };
+    });
+    if(inquiryMobile.width>391||inquiryMobile.scrollWidth>inquiryMobile.clientWidth+2||inquiryMobile.columns!==1){
+      throw new Error('Inquiry studio must reflow into a single-column mobile experiment: '+JSON.stringify(inquiryMobile));
+    }
+    await page.screenshot({path:'artifacts/penny-inquiry-studio-energy-mobile.png',fullPage:true});
+    await page.locator('.skp-modal .skp-modal-close').click();
+
     // Evict one precached asset and force the network-to-cache path.
     // The cache entry must exist as soon as the fetch response resolves.
     const runtimeCacheRefill = await page.evaluate(async () => {
