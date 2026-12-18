@@ -78,16 +78,33 @@
       .replace(/[\s_\-()[\]{}]/g, '');
   }
 
+  function currentDensityScale(header) {
+    const compact = normalizeHeader(header).replace(/[^a-z0-9]/g, '');
+    if (compact.includes('macm2')) return 0.001;
+    if (compact.includes('mam2')) return 0.0000001;
+    if (compact.includes('kam2')) return 0.1;
+    if (compact.includes('am2') && !compact.includes('acm2')) return 0.0001;
+    return 1;
+  }
+
+  function voltageScale(header) {
+    const compact = normalizeHeader(header).replace(/[^a-z0-9]/g, '');
+    return compact.endsWith('mv') ? 0.001 : 1;
+  }
+
   function columnMap(headers) {
     const normalized = headers.map(normalizeHeader);
     const currentDensity = normalized.findIndex(value =>
       value.includes('currentdensity') || value.includes('电流密度') ||
-      value === 'j' || value === 'ja/cm2' || value === 'ja/cm²' || value === 'jacm2' || value === 'jacm²'
+      value === 'j' || value === 'ja/cm2' || value === 'ja/cm²' || value === 'jacm2' || value === 'jacm²' ||
+      value === 'jam2' || value === 'jmacm2' || value === 'jmam2'
     );
     const voltage = normalized.findIndex(value =>
-      value.includes('cellvoltage') || value.includes('voltage') ||
-      value.includes('单电池电压') || value.includes('电池电压') ||
-      value === 'v' || value === '电压' || value === 'vcellv' || value === 'ucellv' || value === 'cellv'
+      !value.includes('stackvoltage') && !value.includes('堆电压') && !value.includes('堆栈电压') && (
+        value.includes('cellvoltage') || value.includes('voltage') ||
+        value.includes('单电池电压') || value.includes('电池电压') ||
+        value === 'v' || value === '电压' || value === 'vcellv' || value === 'ucellv' || value === 'cellv'
+      )
     );
     const temperature = normalized.findIndex(value =>
       value.includes('temperature') || value.includes('temp') ||
@@ -96,7 +113,14 @@
     const temperatureHeader = temperature >= 0 ? String(headers[temperature] || '') : '';
     const temperatureIsKelvin = /kelvin|(?:\(|_|\s)k\)?$/i.test(temperatureHeader) ||
       normalizeHeader(temperatureHeader).endsWith('k');
-    return { currentDensity, voltage, temperature, temperatureIsKelvin };
+    return {
+      currentDensity,
+      voltage,
+      temperature,
+      temperatureIsKelvin,
+      currentDensityScale:currentDensity >= 0 ? currentDensityScale(headers[currentDensity]) : 1,
+      voltageScale:voltage >= 0 ? voltageScale(headers[voltage]) : 1
+    };
   }
 
   function numberCell(value) {
@@ -132,8 +156,10 @@
     let skippedRows = 0;
     for (let index = 1; index < matrix.length; index += 1) {
       const cells = matrix[index];
-      const currentDensity = numberCell(cells[columns.currentDensity]);
-      const voltage = numberCell(cells[columns.voltage]);
+      const rawCurrentDensity = numberCell(cells[columns.currentDensity]);
+      const rawVoltage = numberCell(cells[columns.voltage]);
+      const currentDensity = rawCurrentDensity === null ? null : rawCurrentDensity * columns.currentDensityScale;
+      const voltage = rawVoltage === null ? null : rawVoltage * columns.voltageScale;
       let temperatureC = columns.temperature >= 0 ? numberCell(cells[columns.temperature]) : null;
       let reason = '';
       if (currentDensity === null || voltage === null) reason = '电流密度或电压不是有效数字';
@@ -171,7 +197,11 @@
       totalRows:matrix.length - 1,
       columns: {
         currentDensity:headers[columns.currentDensity],
+        currentDensityNormalizedUnit:'A/cm²',
+        currentDensityScale:columns.currentDensityScale,
         voltage:headers[columns.voltage],
+        voltageNormalizedUnit:'V',
+        voltageScale:columns.voltageScale,
         temperature:columns.temperature >= 0 ? headers[columns.temperature] : null,
         temperatureUnit:columns.temperature >= 0 ? (columns.temperatureIsKelvin ? 'K' : '°C') : null
       }
@@ -467,7 +497,7 @@
   }
 
   root.PennyFuelCellDataLab = Object.freeze({
-    version:'1.0.0',
+    version:'1.1.0',
     parseCsv,
     analyze,
     render,
