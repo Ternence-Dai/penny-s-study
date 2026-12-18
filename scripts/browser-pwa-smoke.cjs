@@ -2132,9 +2132,11 @@ const fs = require('node:fs');
     await page.setViewportSize({width:1365,height:900});
     await page.locator('.skp-modal .skp-modal-close').click();
 
-        // Exercise the threshold/decision-cost experiment inside the real ML course.
-    const mlTopic = page.locator('#view .skp-domain-board [data-skp-topic="ml"]').first();
-    if (!(await mlTopic.count())) throw new Error('Machine-learning topic entry is missing from the course board');
+    // Navigate through the actual subject map before opening the ML course.
+    await page.locator('#view #skp-subjects [data-skp-subject="computer"]').click();
+    await page.waitForSelector('#view .skp-domain-board[data-skp-subject-id="computer"]');
+    const mlTopic = page.locator('#view .skp-domain-board[data-skp-subject-id="computer"] [data-skp-topic="ml"]').first();
+    if (!(await mlTopic.count())) throw new Error('Machine-learning topic entry is missing from the computer-science course board');
     await mlTopic.click();
     await page.waitForSelector('.skp-modal [data-ml-decision-lab]');
     const mlLab = page.locator('.skp-modal [data-ml-decision-lab]');
