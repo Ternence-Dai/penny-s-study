@@ -1415,3 +1415,55 @@ test('engineering PID control lab compares P, PI and PID under a thermal disturb
     await context.close();
   }
 });
+
+
+test('fuel-cell lesson compares PEM polarization losses and stack output at interactive operating points', async (t) => {
+  const session = await openWorkbench(t);
+  if (!session) return;
+  const { context, page } = session;
+  try {
+    await page.locator('#tabbar button[data-tab="science"]').click();
+    await page.waitForSelector('.science-knowledge-platform');
+    await page.locator('[data-skp-subject="engineering"]').click();
+    const subject = page.locator('.skp-subject-detail');
+    await subject.waitFor();
+    await subject.locator('.skp-topic-grid [data-skp-topic="fuelcell"]').click();
+
+    const lab = page.locator('.skp-modal [data-penny-pem-lab]');
+    await lab.waitFor();
+    assert.equal(await lab.count(), 1, 'fuel-cell lesson must expose one PEM polarization lab');
+    const baseVoltage = Number.parseFloat(await lab.locator('[data-pemp-metric="voltage"]').innerText());
+    const basePower = Number.parseFloat(await lab.locator('[data-pemp-metric="stackPower"]').innerText());
+    assert.ok(baseVoltage > 0.8 && baseVoltage < 1.0);
+    assert.ok(basePower > 5 && basePower < 20);
+    assert.ok((await lab.locator('[data-pemp-voltage-curve]').getAttribute('d')).startsWith('M'));
+    assert.ok((await lab.locator('[data-pemp-power-curve]').getAttribute('d')).startsWith('M'));
+
+    await lab.locator('[data-pemp-field="asr"]').evaluate(node => {
+      node.value = '0.25';
+      node.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const highAsrVoltage = Number.parseFloat(await lab.locator('[data-pemp-metric="voltage"]').innerText());
+    assert.ok(highAsrVoltage < baseVoltage, 'higher ASR should lower cell voltage');
+
+    await lab.locator('[data-pemp-field="currentDensity"]').evaluate(node => {
+      node.value = '0';
+      node.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    assert.match(await lab.locator('[data-pemp-metric="density"]').innerText(), /^0\.000/);
+    const openCircuit = Number.parseFloat(await lab.locator('[data-pemp-metric="voltage"]').innerText());
+    assert.ok(openCircuit > highAsrVoltage, 'open-circuit voltage should recover when current losses vanish');
+
+    await lab.locator('[data-pemp-field="currentDensity"]').evaluate(node => {
+      node.value = '1.5';
+      node.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    assert.ok(Number.parseFloat(await lab.locator('[data-pemp-loss="concentration"]').innerText()) > 0);
+
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.skp-modal-backdrop', { state: 'detached' });
+    assertClean(session);
+  } finally {
+    await context.close();
+  }
+});
