@@ -59,7 +59,7 @@ test('bubble sort is deterministic, stepwise, counted and produces an ordered re
 });
 
 test('bounds clamp safely and renderer exposes responsive controls and scale evidence',()=>{
-  const result=lab.calculate({mode:99,size:999,target:-20,step:999});
+  const result=lab.calculate({mode:99,size:999,target:-20,step:9999});
   assert.equal(result.mode,2);
   assert.equal(result.size,48);
   assert.equal(result.target,0);
