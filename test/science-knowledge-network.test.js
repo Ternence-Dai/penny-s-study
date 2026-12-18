@@ -87,8 +87,9 @@ test('relationship filters and search visually de-emphasize unrelated nodes and 
 
 test('mounted network reflows from measured stage width and observes embedded viewport changes',()=>{
   assert.match(source,/function currentStageWidth\(\)/);
-  assert.match(source,/stage\.clientWidth/);
+  assert.match(source,/layoutViewport\.clientWidth/);
   assert.match(source,/new root\.ResizeObserver\(resize\)/);
+  assert.match(source,/requestFrame\(\(\)=>/);
   assert.match(source,/mobileMode\(currentStageWidth\(\)\)/);
 });
 
