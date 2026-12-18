@@ -13,10 +13,10 @@
 
   function makePopulation() {
     const groupA = Array.from({ length: 600 }, function (_, index) {
-      return 40 + ((index % 20) - 9.5) * 0.8;
+      return 30.5 + (index % 20);
     });
     const groupB = Array.from({ length: 400 }, function (_, index) {
-      return 65 + ((index % 20) - 9.5) * 0.8;
+      return 55.5 + (index % 20);
     });
     return Object.freeze({
       all: Object.freeze(groupA.concat(groupB)),
