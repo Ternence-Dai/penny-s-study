@@ -26,6 +26,7 @@
   const ZIP_ARCHIVE = window.PennyScienceZipArchive;
   const MOTION_LAB = window.PennyMotionLab;
   const STOICH_LAB = window.PennyStoichiometryLab;
+  const KINETICS_LAB = window.PennyKineticsLab;
   const FUNCTION_LAB = window.PennyScienceFunctionLab;
   const CONCEPT_LABS = window.PennyScienceConceptLabs;
   const EXPLORATION_QUESTS = window.PennyScienceExplorationQuests;
@@ -978,6 +979,7 @@
       '<div class="skp-source-grid">'+sources.map(source=>'<a class="skp-source" href="'+escapeHtml(source.url)+'" target="_blank" rel="noopener noreferrer"><span>'+escapeHtml(source.kind)+'</span><strong>'+escapeHtml(source.name)+'</strong><p>'+escapeHtml(source.desc)+'</p><small>'+escapeHtml(source.license)+'</small><b>访问资源 ↗</b></a>').join('')+'</div></section>'+
       '<section class="skp-section skp-integrity"><div><span class="skp-eyebrow">06 / EVIDENCE & INTEGRITY</span><h3>科学学习，必须尊重证据。</h3><p>16 个入门主题已登记学习目标、参考来源、内容版本与来源检查日期；当前全部明确标记为“待人工审核”。来源链接不代表本平台正文和练习已经逐条核验。生成式 AI 的建议与已审校知识分开呈现；模型答案不自动成为标准答案。</p></div><ul><li>区分事实、假设、模型与观点</li><li>数据保留原始出处和许可信息</li><li>动态数据标注时间、单位和口径</li><li>实验结论报告误差与可重复性</li></ul></section>'+
       '<footer class="skp-footer">PENNY SCIENCE LAB · 本地学习进度保存在当前浏览器设备 · 外部数据按来源许可使用</footer></div>';
+    if (window.PennyScienceSourceAtlas && typeof window.PennyScienceSourceAtlas.mount === 'function') window.PennyScienceSourceAtlas.mount(root);
     const heroFigure = root.querySelector('.studio-hero-exhibit .skp-visual-lesson');
     if (heroFigure && VISUAL_LESSONS && typeof VISUAL_LESSONS.mount === 'function') VISUAL_LESSONS.mount(heroFigure);
     if (window.PennyScienceDynamicVisuals && typeof window.PennyScienceDynamicVisuals.mount === 'function') {
@@ -1529,6 +1531,7 @@
     const artifactUi = renderLearningArtifact(topicId, lesson);
     const motionLabUi = topicId === 'mechanics' && MOTION_LAB ? MOTION_LAB.render() : '';
     const stoichLabUi = topicId === 'reactions' && STOICH_LAB ? STOICH_LAB.render() : '';
+    const kineticsLabUi = topicId === 'kinetics' && KINETICS_LAB ? KINETICS_LAB.render() : '';
     const conceptLabUi = CONCEPT_LABS && typeof CONCEPT_LABS.render === 'function' ? CONCEPT_LABS.render(topicId) : '';
     const fuelCellDataLabUi = topicId === 'fuelcell' && window.PennyFuelCellDataLab && typeof window.PennyFuelCellDataLab.render === 'function'
       ? window.PennyFuelCellDataLab.render() : '';
@@ -1559,6 +1562,7 @@
       '<details class="skp-lesson-example skp-lesson-extra"><summary><span class="skp-eyebrow">WORKED EXAMPLE / 逐步推导</span><strong>'+escapeHtml(example.title)+'</strong><small>展开例题与推导步骤</small></summary><div class="skp-lesson-extra-content"><h5>'+escapeHtml(example.title)+'</h5><p class="skp-lesson-question">'+escapeHtml(example.question)+'</p><ol>'+example.steps.map(step=>'<li>'+escapeHtml(step)+'</li>').join('')+'</ol><p class="skp-lesson-result"><strong>结论：</strong>'+escapeHtml(example.result)+'</p></div></details>'+
       '<details class="skp-lesson-activity skp-lesson-extra"><summary><span class="skp-eyebrow">HANDS-ON / 实践任务</span><strong>'+escapeHtml(activity.title)+'</strong><small>展开操作步骤、成果与安全边界</small></summary><div class="skp-lesson-extra-content"><h5>'+escapeHtml(activity.title)+'</h5><p>'+escapeHtml(activity.purpose)+'</p><ol>'+activity.steps.map(step=>'<li>'+escapeHtml(step)+'</li>').join('')+'</ol><p><strong>应提交的学习成果：</strong>'+escapeHtml(activity.deliverable)+'</p><p class="skp-lesson-caution"><strong>实验与数据边界：</strong>'+escapeHtml(activity.caution)+'</p></div></details>'+
       motionLabUi+
+      kineticsLabUi+
       stoichLabUi+
       conceptLabUi+
       fuelCellDataLabUi+
@@ -1692,6 +1696,7 @@
     }
     if (id === 'mechanics' && MOTION_LAB) MOTION_LAB.mount(modal);
     if (id === 'reactions' && STOICH_LAB) STOICH_LAB.mount(modal);
+    if (id === 'kinetics' && KINETICS_LAB) KINETICS_LAB.mount(modal);
     if (CONCEPT_LABS) CONCEPT_LABS.mount(modal);
     if (EXPLORATION_QUESTS && CONCEPT_LABS) EXPLORATION_QUESTS.mount(modal, CONCEPT_LABS, STOICH_LAB);
     if (id === 'climate' && CLIMATE_CASE) CLIMATE_CASE.mount(modal);
@@ -1706,6 +1711,27 @@
       const returnTarget = focusReturnTarget && focusReturnTarget.isConnected ? focusReturnTarget : fallbackFocus;
       if (returnTarget && typeof returnTarget.focus === 'function') returnTarget.focus();
     };
+    // Keep the current dialog's focus-return target outside the modal. Some
+    // embedded lesson controls intercept synthetic clicks, so Escape closes
+    // the active overlay directly rather than depending on delegated clicks.
+    window.__pennyScienceModalFocusReturn = focusReturnTarget;
+    if (!window.__pennyScienceEscapeCloseInstalled) {
+      window.addEventListener('keydown', event => {
+        if (event.key !== 'Escape') return;
+        const stack = document.querySelectorAll('.skp-modal-backdrop');
+        const activeModal = stack[stack.length - 1];
+        if (!activeModal) return;
+        event.preventDefault();
+        event.stopPropagation();
+        activeModal.remove();
+        const returnTarget = window.__pennyScienceModalFocusReturn;
+        window.__pennyScienceModalFocusReturn = null;
+        const fallbackFocus = document.querySelector('.skp-subject-detail [data-skp-topic], #skp-subjects [data-skp-subject]');
+        const target = returnTarget && returnTarget.isConnected ? returnTarget : fallbackFocus;
+        if (target && typeof target.focus === 'function') target.focus();
+      }, true);
+      window.__pennyScienceEscapeCloseInstalled = true;
+    }
     modal.addEventListener('click', event => {
       const textToggle = event.target.closest('[data-skp-lesson-text-toggle]');
       if (textToggle) {
