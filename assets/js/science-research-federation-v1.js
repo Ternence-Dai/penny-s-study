@@ -92,7 +92,7 @@
       source:'europepmc',sourceName:'Europe PMC',id:pmcid||pmid||doi,doi,
       title:String(item&&item.title||'').trim(),
       year:Number(item&&item.pubYear)||yearFromDate(item&&item.firstPublicationDate)||null,
-      type:String(item&&item.pubTypeList&&item.pubTypeList.pubType&&item.pubTypeList.pubType[0]||'article'),
+      type:String(item&&item.pubType||item&&item.pubTypeList&&item.pubTypeList.pubType&&item.pubTypeList.pubType[0]||'article'),
       authors:compactAuthors(item&&item.authorString),
       journal:String(item&&item.journalTitle||''),
       citedBy:Number(item&&item.citedByCount)||0,openAccess:open,
@@ -117,7 +117,7 @@
     }
     if(providerId==='europepmc'){
       params.set('query',term);params.set('format','json');params.set('pageSize',String(MAX_RESULTS_PER_PROVIDER));
-      params.set('resultType','core');
+      params.set('resultType','lite');
       return 'https://www.ebi.ac.uk/europepmc/webservices/rest/search?'+params.toString();
     }
     throw new RangeError('未知科研来源：'+providerId);
