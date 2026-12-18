@@ -1345,10 +1345,10 @@ test('cell membrane transport lesson simulates diffusion conservation and osmosi
     assert.equal(await lab.count(), 1, 'cell lesson must expose one membrane transport lab');
     assert.match(await lab.locator('[data-pcl-mass-error]').innerText(), /0\.00000%/,
       'two-compartment diffusion must conserve solute amount');
-    assert.match(await lab.locator('[data-pcl-inside-readout]').innerText(), /μmol\/L/);
+    assert.match(await lab.locator('[data-pcl-inside-readout]').evaluate(node => node.textContent), /μmol\/L/);
 
     await lab.locator('[data-pcl-diff-preset="equal"]').click();
-    assert.match(await lab.locator('[data-pcl-arrow-label]').innerText(), /净迁移为零/);
+    assert.match(await lab.locator('[data-pcl-arrow-label]').evaluate(node => node.textContent), /净迁移为零/);
     assert.match(await lab.locator('[data-pcl-mass-error]').innerText(), /0\.00000%/);
 
     await lab.locator('[data-pcl-mode]').selectOption('osmosis');
