@@ -79,6 +79,9 @@ const requiredAssets = [
   './manifest.webmanifest',
   './assets/icons/app-icon.svg',
   './assets/css/legacy-app.css',
+  './assets/css/science-light-tech-v1.css?v=20261218-light-tech-v1',
+  './assets/css/penny-luminous-tech-v2.css?v=20261218-luminous-v2',
+  './assets/css/penny-luminous-tech-v3.css?v=20261218-luminous-v3',
   './assets/css/reference-platform-v4.css?v=20261022-reference-v8',
   './assets/css/product-system.css?v=20261019-v8',
   './assets/css/workspace-v5.css?v=20261019-v5',
@@ -98,7 +101,7 @@ const requiredAssets = [
   './assets/css/readability-accessibility-v10.css?v=20261021-v10',
   './assets/css/science-workbench-layout-v3.css?v=20261217-workbench-v3',
   './assets/css/science-knowledge-network-v1.css?v=20261217-knowledge-network-v1',
-  './assets/js/science-knowledge-network-v1.js?v=20261217-knowledge-network-v1',
+  './assets/js/science-knowledge-network-v1.js?v=20261218-mobile-map-v2',
   './assets/css/science-dynamic-visual-engine-v1.css?v=20261217-live-models-v1',
   './assets/css/science-visual-recall-v1.css?v=20261217-visual-recall-v2',
   './assets/css/science-learning-evidence-v1.css?v=20261217-learning-evidence-v1',
@@ -269,9 +272,10 @@ assert.ok(!/speechSynthesis|SpeechSynthesisUtterance/.test(humanAudioRuntime),
   'lesson narration must not silently fall back to AI/browser TTS');
 assert.ok(humanAudioRuntime.includes('indexedDB') && humanAudioRuntime.includes('rightsConfirmed'),
   'human recordings must be stored locally with speaker-rights confirmation');
-assert.ok(scienceRuntime.includes('PennyScienceHumanAudio.render(topicId,index,section.heading)') &&
-          scienceRuntime.includes('PennyScienceHumanAudio.mount(modal)'),
-  'each lesson section must mount the human narration recorder/player');
+assert.ok(scienceRuntime.includes('PennyScienceHumanAudio.renderCourse(topicId, lesson.sections)') &&
+          scienceRuntime.includes('PennyScienceHumanAudio.mount(modal)') &&
+          scienceRuntime.includes('data-human-audio-jump'),
+  'each lesson must expose one shared course voice workspace and chapter shortcuts');
 assert.ok(unifiedWorkspaceRuntime.includes("Science Exploration") === false &&
           unifiedWorkspaceRuntime.includes("'science'") &&
           unifiedWorkspaceRuntime.includes("'profile'") &&

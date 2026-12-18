@@ -1,0 +1,343 @@
+/* Penny Science Lab · Luminous Interface v3
+   Whole-app light scientific instrument system.
+   Visual hierarchy: data > diagram > action > explanatory copy. */
+:root{
+  color-scheme:light;
+  --pl-bg:#edf4f8;--pl-canvas:#f7fbfd;--pl-paper:#fff;--pl-paper-2:#f2f8fb;
+  --pl-line:#d5e4ec;--pl-line-2:#bed5e2;--pl-ink:#17394f;--pl-muted:#607b8e;
+  --pl-blue:#247fbd;--pl-cyan:#149eae;--pl-teal:#159987;--pl-violet:#7c79c7;
+  --pl-shadow:0 12px 32px rgba(34,83,111,.075);
+}
+html,body,body[data-workspace="study"]{background:var(--pl-bg)!important;color:var(--pl-ink)!important}
+body[data-workspace="study"]{
+  background:
+    radial-gradient(ellipse at 86% 0%,rgba(82,178,219,.18),transparent 38rem),
+    radial-gradient(ellipse at 0% 40%,rgba(80,195,178,.11),transparent 32rem),
+    linear-gradient(145deg,#fbfdff 0%,#edf5fa 48%,#e9f2f7 100%)!important;
+  color-scheme:light!important;
+}
+body[data-workspace="study"] #starsBg{opacity:.055!important;filter:brightness(1.9) saturate(.35)!important}
+body[data-workspace="study"] .app,body[data-workspace="study"] #view,body[data-workspace="study"] .view{background:transparent!important;color:var(--pl-ink)!important}
+body[data-workspace="study"] .navbar{background:rgba(251,254,255,.92)!important;border-bottom:1px solid var(--pl-line)!important;box-shadow:0 5px 24px rgba(27,76,105,.07)!important;backdrop-filter:blur(20px)}
+body[data-workspace="study"] .navbar h1{color:#17415b!important;text-shadow:none!important}
+body[data-workspace="study"] #tabbar,body[data-workspace="study"] #tabbar.unified-primary-navigation{background:rgba(249,252,254,.97)!important;border-color:var(--pl-line)!important;box-shadow:0 0 28px rgba(37,82,110,.06)!important;backdrop-filter:blur(18px)}
+body[data-workspace="study"] #tabbar button{color:#587589!important}
+body[data-workspace="study"] #tabbar button.active{color:#145f89!important;background:linear-gradient(110deg,#e1f2fb,#e3f7f2)!important;border-color:#c5e1eb!important;box-shadow:inset 3px 0 #20aaa7,0 5px 16px rgba(44,121,156,.07)!important}
+body[data-workspace="study"] #tabbar button .ico{color:#21839a!important;background:#f0f8fb!important;border-color:#cfe2ec!important}
+body[data-workspace="study"] :is(.card,.panel,.stat-card,.metric-card,.list-card,.section-card,.studio-panel,.studio-subject-card,.studio-visual-card,.skp-section,.skp-subject,.skp-course-visual-deck,.skp-lesson-section,.skp-lesson-command,.skp-lesson-progress,.science-workbench,.science-lab-panel,.investigation-panel){
+  color:var(--pl-ink)!important;border:1px solid var(--pl-line)!important;
+  background:linear-gradient(150deg,#fff 0%,#f4f9fc 100%)!important;
+  box-shadow:var(--pl-shadow)!important;
+}
+body[data-workspace="study"] :is(.card,.panel,.stat-card,.metric-card,.list-card,.section-card,.studio-panel,.studio-subject-card,.studio-visual-card,.skp-section,.skp-subject,.skp-course-visual-deck,.skp-lesson-section,.skp-lesson-command) :is(h1,h2,h3,h4,strong){color:#194760!important;text-shadow:none!important}
+body[data-workspace="study"] :is(.card,.panel,.stat-card,.metric-card,.list-card,.section-card,.studio-panel,.studio-subject-card,.studio-visual-card,.skp-section,.skp-subject,.skp-course-visual-deck,.skp-lesson-section,.skp-lesson-command) :is(p,small,.muted,.sub,.hint,.description){color:var(--pl-muted)!important}
+body[data-workspace="study"] :is(input,select,textarea){background:#fff!important;color:var(--pl-ink)!important;border-color:#c7dce8!important}
+body[data-workspace="study"] :is(button,.btn,.button,.primary-btn):not(#tabbar button){text-shadow:none!important}
+body[data-workspace="study"] #developerAttribution{background:rgba(255,255,255,.94)!important;border-color:#c9dce9!important;color:#48677e!important;box-shadow:0 5px 18px rgba(24,65,91,.1)!important}
+body[data-workspace="study"] #developerAttribution a{color:#2676b9!important}
+/* Hero: one bright scientific instrument instead of a dark marketing banner. */
+body[data-workspace="study"] .science-knowledge-platform.science-studio-v1{color:var(--pl-ink)!important}
+body[data-workspace="study"] .science-studio-v1 .skp-hero,body[data-workspace="study"] .science-studio-v1 .studio-hero,body[data-workspace="study"] .skp-hero{
+  color:var(--pl-ink)!important;border:1px solid #c8e0ec!important;border-radius:26px!important;
+  background:radial-gradient(ellipse at 78% 18%,rgba(70,186,198,.22),transparent 36%),radial-gradient(ellipse at 8% 110%,rgba(100,160,222,.17),transparent 40%),linear-gradient(125deg,#fbfdff,#e7f4fb 55%,#e7f7f4)!important;
+  box-shadow:0 18px 48px rgba(42,95,126,.09),inset 0 1px #fff!important;
+}
+body[data-workspace="study"] .science-studio-v1 :is(.skp-hero-copy h2,.studio-hero h1,.studio-hero h2),body[data-workspace="study"] .skp-hero h2{color:#173e59!important;text-shadow:none!important}
+body[data-workspace="study"] .science-studio-v1 :is(.skp-hero-copy h2 em,.studio-hero h1 em,.studio-hero h2 em),body[data-workspace="study"] .skp-hero h2 em{color:#138f99!important}
+body[data-workspace="study"] .science-studio-v1 :is(.skp-hero-copy>p,.studio-hero p),body[data-workspace="study"] .skp-hero p{color:#587488!important}
+body[data-workspace="study"] .science-studio-v1 .skp-hero-copy>p{display:none!important}
+body[data-workspace="study"] .science-studio-v1 .studio-hero-exhibit{background:linear-gradient(145deg,#f8fcff,#e7f4f8)!important;border-color:#c9e2ec!important;box-shadow:inset 0 1px #fff!important}
+body[data-workspace="study"] .science-studio-v1 .studio-hero-exhibit__top{color:#5d7e91!important}
+body[data-workspace="study"] .science-studio-v1 .studio-hero-exhibit__top strong{color:#1a526d!important}
+/* Make learning paths, dashboards and evidence views feel like instrument panels. */
+body[data-workspace="study"] :is(.skp-stats,.studio-stats,.science-metric-strip,.learning-metrics,.course-metrics){gap:10px!important}
+body[data-workspace="study"] :is(.skp-stats article,.studio-stats article,.science-metric-strip>*,.learning-metrics>*,.course-metrics>*){background:linear-gradient(145deg,#fff,#edf7fb)!important;border:1px solid #d3e5ee!important;border-radius:15px!important;box-shadow:0 6px 18px rgba(34,80,108,.05)!important}
+body[data-workspace="study"] :is(.skp-stats,.studio-stats,.science-metric-strip,.learning-metrics,.course-metrics) :is(strong,b,output,.value){color:#147f91!important;font-variant-numeric:tabular-nums!important}
+body[data-workspace="study"] :is(.skp-eyebrow,.studio-kicker,.eyebrow,.section-kicker){color:#168e99!important;letter-spacing:.13em!important;font-weight:850!important}
+body[data-workspace="study"] :is(.skp-section-heading h3,.studio-section-heading h3){color:#194760!important}
+body[data-workspace="study"] .science-studio-v1 .studio-visual-atlas,body[data-workspace="study"] .science-studio-v1 #skp-subjects{background:linear-gradient(145deg,#f8fcfe,#edf5f9)!important;border:1px solid var(--pl-line)!important}
+body[data-workspace="study"] .science-studio-v1 .studio-visual-card,body[data-workspace="study"] .science-studio-v1 .studio-subject-card{background:linear-gradient(155deg,#fff,#f0f7fa)!important;border:1px solid #d5e5ed!important;box-shadow:0 8px 22px rgba(35,81,108,.06)!important}
+body[data-workspace="study"] .science-studio-v1 .studio-visual-card header strong,body[data-workspace="study"] .science-studio-v1 .studio-subject-card h4{color:#194760!important}
+body[data-workspace="study"] .science-studio-v1 .studio-visual-card header,body[data-workspace="study"] .science-studio-v1 .studio-subject-card .skp-subject-bottom span{color:#607b8e!important}
+body[data-workspace="study"] .science-studio-v1 .studio-visual-card>svg{background:radial-gradient(ellipse at center,#e7f5fa,#f7fbfd 72%)!important;border:1px solid #dceaf0!important}
+body[data-workspace="study"] .science-studio-v1 .studio-subject-art{background:radial-gradient(ellipse at center,#e0f3f6,#f4f9fc 72%)!important}
+body[data-workspace="study"] .science-studio-v1 .studio-visual-card>button,body[data-workspace="study"] .science-studio-v1 .studio-subject-card .skp-subject-bottom button{color:#15576e!important;border:1px solid #a8dadd!important;background:linear-gradient(110deg,#e0f4f1,#e3f1fc)!important}
+/* Lesson pages: compact the prose layer, elevate the visual model and action controls. */
+body[data-workspace="study"] :is(.skp-lesson-section,.skp-lesson-block,.lesson-section,.lesson-content-section,.science-lesson-section){border-radius:18px!important}
+body[data-workspace="study"] :is(.skp-lesson-section,.skp-lesson-block,.lesson-section,.lesson-content-section,.science-lesson-section)>:is(p,.description,.explanation){max-width:76ch!important;color:#5d788b!important;line-height:1.62!important}
+body[data-workspace="study"] :is(.skp-visual-lesson,.skp-course-visual-deck,.science-visual-model,.visual-lesson,.dynamic-visual){border:1px solid #cfe2eb!important;border-radius:18px!important;background:radial-gradient(ellipse at center,#eaf6fa,#f8fbfd 76%)!important;box-shadow:0 10px 28px rgba(35,87,115,.07)!important}
+body[data-workspace="study"] :is(.skp-visual-lesson__canvas,.visual-canvas,.model-canvas){background:radial-gradient(ellipse at center,#e5f4f8,#f8fbfd 76%)!important}
+body[data-workspace="study"] :is(.skp-lesson-command,.lesson-command,.learning-action-bar){background:linear-gradient(110deg,#e9f5fa,#e9f7f4)!important;border:1px solid #cde3eb!important}
+body[data-workspace="study"] :is(.skp-lesson-command,.lesson-command,.learning-action-bar) :is(button,.btn){background:linear-gradient(110deg,#d9f1ee,#dceefa)!important;color:#15566d!important;border:1px solid #a8d8dc!important}
+body[data-workspace="study"] :is(.science-data-workbench,.science-research-workbench,.science-investigation-notebook,.science-fuelcell-data-lab,.nasa-exoplanet-explorer,.science-exoplanet-investigation){color:var(--pl-ink)!important}
+body[data-workspace="study"] :is(.science-data-workbench,.science-research-workbench,.science-investigation-notebook,.science-fuelcell-data-lab,.nasa-exoplanet-explorer,.science-exoplanet-investigation) :is(.panel,.card,.workspace,.workbench-panel){background:#fff!important;border-color:var(--pl-line)!important;color:var(--pl-ink)!important}
+body[data-workspace="study"] :is(table, .data-table){color:var(--pl-ink)!important}
+body[data-workspace="study"] :is(table,.data-table) thead{background:#eaf4f8!important;color:#28566f!important}
+body[data-workspace="study"] :is(table,.data-table) tbody tr:nth-child(even){background:#f5f9fb!important}
+body[data-workspace="study"] :is(.progress,.progress-track,.meter-track){background:#e4edf2!important}
+body[data-workspace="study"] :is(.progress-bar,.progress-fill,.meter-fill){background:linear-gradient(90deg,#28a9b1,#368bd0)!important}
+body[data-workspace="study"] :is(.skp-modal,.modal,.dialog){color:var(--pl-ink)!important;background:linear-gradient(145deg,#fff,#f0f7fb)!important;border-color:#cbdfe9!important}
+body[data-workspace="study"] :is(.skp-modal,.modal,.dialog) :is(h1,h2,h3,h4,strong){color:#19445f!important}
+body[data-workspace="study"] :is(.skp-modal,.modal,.dialog) :is(p,li,small){color:#5d778b!important}
+@media(max-width:760px){
+ body[data-workspace="study"] .view{padding:12px 12px 96px!important}
+ body[data-workspace="study"] .science-knowledge-platform.science-studio-v1{padding:10px!important}
+ body[data-workspace="study"] .science-studio-v1 .skp-hero{grid-template-columns:1fr!important;min-height:0!important;padding:20px!important}
+ body[data-workspace="study"] .science-studio-v1 .studio-visual-grid,body[data-workspace="study"] .science-studio-v1 .skp-subject-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:420px){body[data-workspace="study"] .science-studio-v1 .studio-visual-grid,body[data-workspace="study"] .science-studio-v1 .skp-subject-grid{grid-template-columns:1fr!important}}
+@media(prefers-reduced-motion:reduce){body[data-workspace="study"] *{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* Learning content hierarchy: surface curated summaries as compact data signals,
+   and express objectives as numbered mission units rather than long bullet lists. */
+body[data-workspace="study"] .skp-lesson-signals{
+  position:relative;isolation:isolate;overflow:hidden;margin:18px 0 14px;padding:clamp(16px,2vw,24px);
+  border:1px solid #c8e0eb;border-radius:20px;
+  background:radial-gradient(ellipse at 100% 0%,rgba(63,180,194,.13),transparent 35%),
+    linear-gradient(135deg,#f8fcfe 0%,#eaf5fa 60%,#eef9f6 100%);
+  box-shadow:0 12px 28px rgba(38,91,119,.07),inset 0 1px #fff;
+}
+body[data-workspace="study"] .skp-lesson-signals:after{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.3;
+  background-image:linear-gradient(rgba(65,143,171,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(65,143,171,.08) 1px,transparent 1px);
+  background-size:24px 24px;mask-image:linear-gradient(110deg,black,transparent 85%);
+}
+body[data-workspace="study"] .skp-lesson-signals__heading,
+body[data-workspace="study"] .skp-lesson-objectives__heading{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;
+}
+body[data-workspace="study"] .skp-lesson-signals__heading>span,
+body[data-workspace="study"] .skp-lesson-objectives__heading>span{
+  color:#178c9a;font-size:9px;font-weight:900;letter-spacing:.16em;
+}
+body[data-workspace="study"] .skp-lesson-signals__heading>strong,
+body[data-workspace="study"] .skp-lesson-objectives__heading>strong{
+  color:#194760;font-size:16px;font-weight:900;
+}
+body[data-workspace="study"] .skp-lesson-signals__heading>small{
+  margin-left:auto;color:#6b8798;font-size:10px;
+}
+body[data-workspace="study"] .skp-lesson-signals__grid{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;
+}
+body[data-workspace="study"] .skp-lesson-signal{
+  position:relative;display:flex;flex-direction:column;min-height:124px;overflow:hidden;
+  padding:14px 15px 16px;border:1px solid #d5e6ee;border-radius:14px;
+  background:linear-gradient(150deg,rgba(255,255,255,.98),rgba(241,248,251,.96));
+  box-shadow:0 5px 16px rgba(35,83,110,.045);
+}
+body[data-workspace="study"] .skp-lesson-signal>b{
+  display:grid;place-items:center;width:27px;height:27px;border:1px solid #b9dce5;border-radius:9px;
+  background:#e8f5f7;color:#168a98;font-size:10px;font-variant-numeric:tabular-nums;
+}
+body[data-workspace="study"] .skp-lesson-signal>p{
+  position:relative;z-index:1;margin:12px 0 0;color:#365c71;font-size:12px;font-weight:700;line-height:1.65;
+}
+body[data-workspace="study"] .skp-lesson-signal__trace{
+  position:absolute;right:0;bottom:0;width:42%;height:3px;
+  background:linear-gradient(90deg,transparent,#35b6b2);opacity:.65;
+}
+body[data-workspace="study"] .skp-lesson-objectives{
+  margin:14px 0;padding:16px;border:1px solid #d8e6ed;border-radius:18px;
+  background:linear-gradient(150deg,#fff,#f4f9fb);box-shadow:0 6px 18px rgba(34,80,108,.045);
+}
+body[data-workspace="study"] .skp-lesson-objectives__heading{margin-bottom:12px}
+body[data-workspace="study"] .skp-lesson-objectives__grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+}
+body[data-workspace="study"] .skp-lesson-objective{
+  display:grid;grid-template-columns:30px minmax(0,1fr);align-items:start;gap:9px;
+  padding:11px 12px;border:1px solid #e0ebf0;border-radius:12px;background:#f8fbfd;
+}
+body[data-workspace="study"] .skp-lesson-objective>b{
+  display:grid;place-items:center;width:26px;height:26px;border-radius:8px;
+  background:linear-gradient(145deg,#e0f3f5,#e6f1fb);color:#287da0;font-size:10px;
+}
+body[data-workspace="study"] .skp-lesson-objective>span{
+  color:#46677b;font-size:11px;font-weight:700;line-height:1.55;
+}
+body[data-workspace="study"] .skp-lesson-objectives>small{
+  display:block;margin-top:10px;color:#7a91a0;font-size:10px;
+}
+@media(max-width:760px){
+  body[data-workspace="study"] .skp-lesson-signals__grid{grid-template-columns:1fr}
+  body[data-workspace="study"] .skp-lesson-signal{min-height:0;display:grid;grid-template-columns:30px minmax(0,1fr);align-items:start;gap:10px;padding:11px}
+  body[data-workspace="study"] .skp-lesson-signal>p{margin:2px 0 0}
+  body[data-workspace="study"] .skp-lesson-objectives__grid{grid-template-columns:1fr}
+  body[data-workspace="study"] .skp-lesson-signals__heading>small{width:100%;margin-left:0}
+}
+
+/* Course reader inner panels: remove the last dark legacy islands. */
+body[data-workspace="study"] .skp-modal .skp-lesson-toc,
+body[data-workspace="study"] .skp-modal .skp-lesson-progress,
+body[data-workspace="study"] .skp-modal .skp-lesson-reading-toolbar,
+body[data-workspace="study"] .skp-modal .skp-lesson-section,
+body[data-workspace="study"] .skp-modal .skp-lesson-extra{
+  color:#1d435a!important;border:1px solid #d4e4ec!important;
+  background:linear-gradient(150deg,#fff,#f2f8fb)!important;
+  box-shadow:0 7px 22px rgba(34,80,108,.05)!important;
+}
+body[data-workspace="study"] .skp-modal .skp-lesson-toc-heading strong,
+body[data-workspace="study"] .skp-modal .skp-lesson-progress-heading strong,
+body[data-workspace="study"] .skp-modal .skp-lesson-reading-toolbar strong,
+body[data-workspace="study"] .skp-modal .skp-lesson-section-heading h5,
+body[data-workspace="study"] .skp-modal .skp-lesson-extra>summary strong{
+  color:#194760!important;
+}
+body[data-workspace="study"] .skp-modal .skp-lesson-toc-heading small,
+body[data-workspace="study"] .skp-modal .skp-lesson-reading-toolbar small,
+body[data-workspace="study"] .skp-modal .skp-lesson-extra>summary small,
+body[data-workspace="study"] .skp-modal .skp-lesson-section-heading small{
+  color:#6c8798!important;
+}
+body[data-workspace="study"] .skp-modal .skp-lesson-toc ol:before{
+  background:linear-gradient(180deg,#42b9b1,#c9dfe8)!important;
+}
+body[data-workspace="study"] .skp-modal .skp-lesson-toc button{
+  color:#3d6074!important;border-color:#d9e7ed!important;
+  background:linear-gradient(145deg,#fff,#f2f8fa)!important;
+}
+body[data-workspace="study"] .skp-modal .skp-lesson-toc button>b{color:#365a70!important}
+body[data-workspace="study"] .skp-modal .skp-lesson-toc button>small{color:#7790a0!important}
+body[data-workspace="study"] .skp-modal .skp-lesson-toc button>span{
+  color:#247f94!important;border-color:#c4e0e8!important;background:#eaf6f8!important;
+}
+body[data-workspace="study"] .skp-modal .skp-lesson-toc li.is-complete button{
+  border-color:#b9dfd6!important;background:#eff9f5!important;
+}
+body[data-workspace="study"] .skp-modal .skp-lesson-toc li.is-current button{
+  border-color:#90d3d2!important;background:linear-gradient(110deg,#e3f5f4,#e9f3fb)!important;
+  box-shadow:0 0 0 2px rgba(52,168,171,.07)!important;
+}
+body[data-workspace="study"] .skp-modal .skp-lesson-toc li.is-current button>span{
+  color:#fff!important;border-color:#48aaa9!important;background:#41a8a8!important;box-shadow:none!important;
+}
+body[data-workspace="study"] .skp-modal .skp-course-route-progress{
+  border-color:#d7e7ed!important;background:#edf6f9!important;
+}
+body[data-workspace="study"] .skp-modal .skp-course-route-progress span{color:#668497!important}
+body[data-workspace="study"] .skp-modal .skp-course-route-progress b{color:#168d97!important}
+body[data-workspace="study"] .skp-modal .skp-lesson-progress-bar{background:#e5eef2!important}
+body[data-workspace="study"] .skp-modal .skp-lesson-section.is-complete{
+  border-color:#bde0d6!important;background:linear-gradient(145deg,#f5fcf9,#edf8f5)!important;
+}
+body[data-workspace="study"] .skp-modal .skp-lesson-section-heading>span{
+  color:#237d90!important;border-color:#c6e2e8!important;background:#e8f5f7!important;
+}
+body[data-workspace="study"] .skp-modal .skp-lesson-section p{color:#4f6d7f!important}
+body[data-workspace="study"] .skp-modal .skp-lesson-extra>summary{
+  color:#375e73!important;
+}
+body[data-workspace="study"] .skp-modal .skp-lesson-extra-content{
+  color:#466679!important;
+}
+body[data-workspace="study"] .skp-modal .skp-lesson-extra-content :is(p,li){
+  color:#526f81!important;
+}
+body[data-workspace="study"] .skp-modal .skp-lesson-result{
+  border-color:#b8dfd7!important;background:#eef9f5!important;color:#285d5c!important;
+}
+body[data-workspace="study"] .skp-modal .skp-lesson-caution{
+  border-color:#ecd9b5!important;background:#fff9ee!important;color:#866a3d!important;
+}
+
+/* Knowledge network: preserve its diagram language while moving the instrument
+   canvas and inspector into the same frost-white visual system. */
+body[data-workspace="study"] :is(.skn-summary-strip,.skn-network-stage,.skn-inspector,.skn-path-builder){
+  color:#244c63!important;border-color:#d2e3ec!important;
+  background:linear-gradient(145deg,#fff,#f1f8fb)!important;
+  box-shadow:0 8px 24px rgba(34,80,108,.055)!important;
+}
+body[data-workspace="study"] .skn-summary-strip{color:#5d788b!important}
+body[data-workspace="study"] .skn-summary-strip strong{color:#147d8d!important}
+body[data-workspace="study"] .skn-network-stage{overflow:hidden!important}
+body[data-workspace="study"] .skn-network-svg{background:#f3f9fc!important}
+body[data-workspace="study"] .skn-network-svg>rect:first-of-type{fill:#f3f9fc!important}
+body[data-workspace="study"] .skn-grid path{stroke:#cfe0e9!important;opacity:.62!important}
+body[data-workspace="study"] .skn-group>rect:first-child{
+  fill:#fff!important;fill-opacity:.9!important;stroke-opacity:.62!important;
+}
+body[data-workspace="study"] .skn-group-title{fill:#31586e!important}
+body[data-workspace="study"] .skn-group-count{fill:#6f8a9a!important}
+body[data-workspace="study"] .skn-node-card{fill:#fff!important}
+body[data-workspace="study"] .skn-node>text{fill:#294f66!important}
+body[data-workspace="study"] .skn-node .skn-node-progress{fill:#168a86!important}
+body[data-workspace="study"] .skn-node:hover .skn-node-card,
+body[data-workspace="study"] .skn-node:focus .skn-node-card{fill:#e8f5f8!important}
+body[data-workspace="study"] .skn-node.is-selected .skn-node-card{fill:#e2f4f1!important}
+body[data-workspace="study"] .skn-node.is-path .skn-node-card{fill:#e7f6ef!important}
+body[data-workspace="study"] .skn-node.is-muted{opacity:.24!important}
+body[data-workspace="study"] .skn-inspector-top{color:#168c8f!important}
+body[data-workspace="study"] .skn-selected-subject{color:#678395!important}
+body[data-workspace="study"] .skn-inspector h4{color:#194760!important}
+body[data-workspace="study"] .skn-node-question{color:#587588!important}
+body[data-workspace="study"] .skn-progress-block{
+  border-color:#d4e6ec!important;background:#f3f9fb!important;
+}
+body[data-workspace="study"] .skn-progress-ring{color:#1b6170!important;background:conic-gradient(#29aaa3 var(--skn-progress),#dfecef 0)!important}
+body[data-workspace="study"] .skn-progress-ring:before{background:#fff!important}
+body[data-workspace="study"] .skn-progress-block b{color:#315a70!important}
+body[data-workspace="study"] .skn-progress-block span{color:#70899a!important}
+body[data-workspace="study"] .skn-node-metrics span,
+body[data-workspace="study"] .skn-related-node{
+  border-color:#d8e7ed!important;background:#f5fafc!important;color:#45677b!important;
+}
+body[data-workspace="study"] .skn-node-metrics b{color:#148b91!important}
+body[data-workspace="study"] .skn-related-heading{border-top-color:#dbe8ed!important}
+body[data-workspace="study"] .skn-related-heading b{color:#315a70!important}
+body[data-workspace="study"] .skn-related-heading span{color:#728e9d!important}
+body[data-workspace="study"] .skn-related-node>span{border-color:#b9dce0!important;color:#167f87!important}
+body[data-workspace="study"] .skn-related-node>small{color:#7992a1!important}
+body[data-workspace="study"] .skn-empty-path{color:#7891a0!important}
+body[data-workspace="study"] .skn-filter-set button{
+  border-color:#cbdfe8!important;background:#f6fafc!important;color:#557486!important;
+}
+body[data-workspace="study"] .skn-filter-set button.is-active{
+  border-color:#9bd5d3!important;background:#e7f5f3!important;color:#176a79!important;
+  box-shadow:inset 0 0 0 1px rgba(57,166,166,.1)!important;
+}
+body[data-workspace="study"] .skn-search span{color:#688598!important}
+body[data-workspace="study"] .skn-search input,
+body[data-workspace="study"] .skn-path-builder select{
+  border-color:#c9dce7!important;background:#fff!important;color:#244c63!important;
+}
+body[data-workspace="study"] .skn-legend{color:#6c8797!important}
+body[data-workspace="study"] .skn-inspector-actions button,
+body[data-workspace="study"] .skn-path-builder button{
+  border-color:#9bd3d1!important;background:linear-gradient(110deg,#dff4ef,#e4f2fb)!important;color:#18596d!important;
+}
+body[data-workspace="study"] .skn-inspector-actions button+button{
+  border-color:#c4dce7!important;background:#f1f7fa!important;color:#41677b!important;
+}
+body[data-workspace="study"] .skn-path-chips li{border-color:#cddfe7!important;background:#f1f8fa!important}
+body[data-workspace="study"] .skn-path-chips li.is-target{border-color:#a7d9d2!important;background:#e9f7f2!important}
+body[data-workspace="study"] .skn-path-chips li>button{color:#315a70!important}
+
+/* A text fallback for deliberate recall: keep it closed by default, but make
+   the learner's full explanation path available in the expand-all control. */
+body[data-workspace="study"] .skp-modal .skp-lesson-summary{
+  color:#315a70!important;border:1px solid #d3e4eb!important;border-radius:15px!important;
+  background:linear-gradient(145deg,#fff,#f2f8fb)!important;
+  box-shadow:0 7px 20px rgba(34,80,108,.045)!important;
+}
+body[data-workspace="study"] .skp-modal .skp-lesson-summary>summary{
+  display:grid;grid-template-columns:1fr;gap:5px;padding:14px 15px!important;
+  color:#315a70!important;
+}
+body[data-workspace="study"] .skp-modal .skp-lesson-summary>summary strong{color:#194760!important;font-size:13px}
+body[data-workspace="study"] .skp-modal .skp-lesson-summary>summary small{color:#718b9b!important}
+body[data-workspace="study"] .skp-modal .skp-lesson-recall-list{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0;padding:0;list-style:none;
+}
+body[data-workspace="study"] .skp-modal .skp-lesson-recall-list li{
+  padding:12px;border:1px solid #dce9ee;border-radius:11px;background:#f8fbfd;
+}
+body[data-workspace="study"] .skp-modal .skp-lesson-recall-list li>b{
+  color:#178d94;font:900 9px/1.2 ui-monospace,monospace;letter-spacing:.1em;
+}
+body[data-workspace="study"] .skp-modal .skp-lesson-recall-list li>p{
+  margin:7px 0 0;color:#4c6b7e;font-size:11px;line-height:1.65;
+}
+@media(max-width:680px){
+  body[data-workspace="study"] .skp-modal .skp-lesson-recall-list{grid-template-columns:1fr}
+}

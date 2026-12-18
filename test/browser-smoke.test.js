@@ -436,15 +436,19 @@ test('all eight science categories open three substantial local lessons', async 
         const lesson = page.locator('.skp-modal .skp-full-lesson[data-skp-lesson="' + topicId + '"]');
         await lesson.waitFor();
         assert.equal(await lesson.locator('.skp-lesson-section').count(), 3, topicId+' course sections');
-        assert.equal(await lesson.locator('.skp-human-audio').count(), 3,
-          topicId+' must provide one human-voice player/recorder for each lesson section');
-        assert.equal(await lesson.locator('[data-human-audio-rights]').count(), 3,
-          topicId+' human recordings must require rights confirmation');
-        assert.equal(await lesson.locator('[data-human-audio-upload]').count(), 3,
-          topicId+' must support uploading a licensed human recording for every section');
+        assert.equal(await lesson.locator('.skp-human-audio').count(), 1,
+          topicId+' must provide one shared human-voice workspace per course');
+        assert.equal(await lesson.locator('[data-human-audio-section-select]').count(), 1,
+          topicId+' must let learners switch the shared player between chapters');
+        assert.equal(await lesson.locator('[data-human-audio-jump]').count(), 3,
+          topicId+' must expose a voice shortcut on every lesson section');
+        assert.equal(await lesson.locator('[data-human-audio-rights]').count(), 1,
+          topicId+' shared human voice workspace must preserve rights confirmation');
+        assert.equal(await lesson.locator('[data-human-audio-upload]').count(), 1,
+          topicId+' shared human voice workspace must support authorized audio upload');
         assert.equal(await lesson.locator('.skp-lesson-reading').count(), 3, topicId+' must keep all three section explanations available');
         assert.equal(await lesson.locator('.skp-lesson-reading[open]').count(), 0, topicId+' should open in visual-first mode');
-        assert.ok(await lesson.locator('.skp-lesson-objectives li').count() >= 3);
+        assert.ok(await lesson.locator('.skp-lesson-objective').count() >= 3);
         assert.equal(await lesson.locator('.skp-lesson-example li').count() >= 3, true);
         assert.ok(await lesson.locator('.skp-lesson-activity li').count() >= 4);
         const fullLessonText = (await lesson.textContent()) || '';

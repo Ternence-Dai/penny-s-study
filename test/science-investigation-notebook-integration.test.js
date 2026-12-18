@@ -13,7 +13,7 @@ const validator=fs.readFileSync(new URL('scripts/validate-pwa.cjs',root),'utf8')
 test('all structured courses place a topic-specific investigation notebook beside the live model',()=>{
   assert.match(platform,/investigationUi = window\.PennyScienceInvestigationNotebook[\s\S]{0,220}render\(topicId\)/);
   assert.ok(platform.includes('const visualDeck = (visualUi || dynamicVisualUi)'));
-  assert.ok(platform.includes('      visualDeck+\n      investigationUi+'));
+  assert.ok(platform.includes('      visualDeck+\n      knowledgeSignalsUi+\n      investigationUi+'));
   assert.match(platform,/PennyScienceInvestigationNotebook\.mount\(modal\)/);
   assert.match(notebook,/eventRoot\.addEventListener\('input'/);
   assert.match(notebook,/data-dv-field/);
@@ -42,7 +42,7 @@ test('PWA loads and precaches notebook assets exactly at shell revision 109',()=
     assert.ok(worker.includes("'"+asset+"'"),'service worker must precache '+asset);
     assert.ok(validator.includes("'"+asset+"'"),'PWA validator must require '+asset);
   }
-  assert.match(worker,/penny-study-shell-v111/);
+  assert.match(worker,/const CACHE_NAME = 'penny-study-shell-v\d+'/);
   assert.match(validator,/cacheVersion >= 111/);
   assert.match(notebook,/PennyScienceInvestigationNotebook/);
 });

@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'penny-study-shell-v111';
+const CACHE_NAME = 'penny-study-shell-v121';
 const APP_SHELL = [
   './',
   './index.html',
@@ -10,8 +10,12 @@ const APP_SHELL = [
   './assets/icons/icon-512.png',
   './assets/icons/maskable-512.png',
   './assets/css/legacy-app.css',
+  './assets/css/science-light-tech-v1.css?v=20261218-light-tech-v1',
+  './assets/css/penny-luminous-tech-v2.css?v=20261218-luminous-v2',
+  './assets/css/penny-luminous-tech-v3.css?v=20261218-luminous-v3',
   './assets/css/reference-platform-v4.css?v=20261022-reference-v8',
   './assets/css/nasa-exoplanet-explorer-v1.css?v=20261022-nasa-tap-v1',
+  './assets/css/science-exoplanet-investigation-v1.css?v=20261218-exoplanet-investigation-v1',
   './assets/css/topic-mastery-map-v1.css?v=20261023-topic-map-v1',
   './assets/css/learning-workflow-v1.css?v=20261211-workflow-v1',
   './assets/css/science-knowledge-platform-v1.css?v=20261216-visual-first-v1',
@@ -57,6 +61,7 @@ const APP_SHELL = [
   './assets/js/astronomy-classroom-v3.js?v=20261023-topic-map-v1',
   './assets/js/reference-shell-v4-boot.js?v=20261216-science-workspace-guard-v1',
   './assets/js/nasa-exoplanet-explorer-v1.js?v=20261022-nasa-tap-v1',
+  './assets/js/science-exoplanet-investigation-v1.js?v=20261218-exoplanet-investigation-v1',
   './assets/js/workspace-v5.js?v=20261019-v52',
   './src/domain/index.js?v=20261215-science-review-v1',
   './assets/js/science-domain-v1.js?v=20261217-learning-graph-v2',
@@ -67,7 +72,7 @@ const APP_SHELL = [
   './assets/js/science-dynamic-visual-engine-v1.js?v=20261217-live-models-v1',
   './assets/js/science-fuelcell-data-lab-v1.js?v=20261218-fuelcell-data-lab-v1-1',
   './assets/js/science-lesson-progress-v1.js?v=20261216-lesson-progress-v1',
-  './assets/js/science-knowledge-network-v1.js?v=20261217-knowledge-network-v1',
+  './assets/js/science-knowledge-network-v1.js?v=20261218-mobile-map-v2',
   './assets/js/science-learning-artifacts-v1.js?v=20261215-learning-artifacts-v1',
   './assets/js/science-evidence-files-v1.js?v=20261217-evidence-files-24-v1',
   './assets/js/science-zip-archive-v1.js?v=20261215-zip-archive-v1',

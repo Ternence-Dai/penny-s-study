@@ -1470,7 +1470,13 @@
     if (!lesson) {
       return '<section class="skp-full-lesson skp-full-lesson--missing" role="alert"><h4>课程内容尚未建立</h4><p>该主题当前没有结构化课程，不能用简介或完成标记代替教学内容。</p></section>';
     }
-    const objectives = lesson.objectives.map(item => '<li>'+escapeHtml(item)+'</li>').join('');
+    const objectives = lesson.objectives.map((item,index) =>
+      '<article class="skp-lesson-objective"><b>'+String(index+1).padStart(2,'0')+'</b><span>'+escapeHtml(item)+'</span></article>'
+    ).join('');
+    const knowledgeSignalsUi = Array.isArray(lesson.summary) && lesson.summary.length
+      ? '<section class="skp-lesson-signals" aria-label="本课核心知识结论"><div class="skp-lesson-signals__heading"><span>KNOWLEDGE SIGNAL / '+String(Math.min(lesson.summary.length,4)).padStart(2,'0')+'</span><strong>本课核心结论</strong><small>由本课程审定中的结构化总结提炼 · '+lesson.summary.length+' 条</small></div><div class="skp-lesson-signals__grid">'+lesson.summary.slice(0,4).map((item,index)=>
+        '<article class="skp-lesson-signal"><b>'+String(index+1).padStart(2,'0')+'</b><p>'+escapeHtml(item)+'</p><span class="skp-lesson-signal__trace" aria-hidden="true"></span></article>'
+      ).join('')+'</div></section>' : '';
     const visualUi = VISUAL_LESSONS && typeof VISUAL_LESSONS.render === 'function'
       ? VISUAL_LESSONS.render(topicId,undefined,{interactive:true}) : '';
     const dynamicVisualUi = window.PennyScienceDynamicVisuals && typeof window.PennyScienceDynamicVisuals.render === 'function'
@@ -1490,12 +1496,13 @@
       ? LESSON_PROGRESS.get(topicId, lesson.sections.length)
       : {completedSections:[], complete:false, locked:true, reason:'章节进度模块未加载。'};
     const completed = new Set(progress.completedSections);
+    const humanAudioCourseUi = window.PennyScienceHumanAudio && typeof window.PennyScienceHumanAudio.renderCourse === 'function'
+      ? window.PennyScienceHumanAudio.renderCourse(topicId, lesson.sections) : '';
     const sections = lesson.sections.map((section,index) =>
       '<section class="skp-lesson-section'+(completed.has(index)?' is-complete':'')+'" id="skp-lesson-section-'+index+'" data-skp-lesson-section="'+index+'">'+
       '<div class="skp-lesson-section-heading"><span>'+String(index+1).padStart(2,'0')+'</span><div><h5>'+escapeHtml(section.heading)+'</h5><small>第 '+(index+1)+' 节 / '+lesson.sections.length+'</small></div>'+
       '<label class="skp-lesson-section-check"><input type="checkbox" data-skp-lesson-section-toggle value="'+index+'" '+(completed.has(index)?'checked ':'')+(progress.locked?'disabled ':'')+'><span>已学完</span></label></div>'+
-      (window.PennyScienceHumanAudio && typeof window.PennyScienceHumanAudio.render === 'function'
-        ? window.PennyScienceHumanAudio.render(topicId,index,section.heading) : '')+
+      '<button type="button" class="skp-human-audio-jump" data-human-audio-jump="'+index+'" aria-label="在课程语音工作区打开第 '+(index+1)+' 节">♫ 本节语音</button>'+
       '<details class="skp-lesson-reading"><summary>展开本节文字讲解 · '+section.paragraphs.length+' 段</summary><div class="skp-lesson-reading-copy">'+section.paragraphs.map(paragraph=>'<p>'+escapeHtml(paragraph)+'</p>').join('')+'</div></details></section>'
     ).join('');
     const completedCount = progress.completedSections.length;
@@ -1536,10 +1543,12 @@
     return '<article class="skp-full-lesson skp-course-cockpit" data-skp-lesson="'+escapeHtml(lesson.topicId)+'" data-lesson-version="'+escapeHtml(LESSONS.version)+'">'+
       missionHeader+
       visualDeck+
+      knowledgeSignalsUi+
       investigationUi+
-      '<div class="skp-lesson-objectives"><strong>本课学习目标</strong><ul>'+objectives+'</ul>'+
-      '<small>难度：'+escapeHtml(lesson.level)+' · 学习内容版本：'+escapeHtml(LESSONS.version)+' · 状态：待学科审校</small></div>'+
+      '<section class="skp-lesson-objectives" aria-label="本课学习目标"><div class="skp-lesson-objectives__heading"><span>MISSION OBJECTIVES / '+String(lesson.objectives.length).padStart(2,'0')+'</span><strong>学习目标</strong></div><div class="skp-lesson-objectives__grid">'+objectives+'</div>'+
+      '<small>难度：'+escapeHtml(lesson.level)+' · 学习内容版本：'+escapeHtml(LESSONS.version)+' · 状态：待学科审校</small></section>'+
       progressUi+
+      humanAudioCourseUi+
       '<div class="skp-lesson-reading-toolbar"><div><strong>图解优先</strong><small>先观察、再操作；文字推导与实践说明按需展开</small></div><button type="button" data-skp-lesson-text-toggle>展开全部文字</button></div>'+
       '<div class="skp-lesson-layout">'+lessonNavigation+
       '<div class="skp-lesson-main"><div class="skp-lesson-body">'+sections+'</div>'+
@@ -1552,7 +1561,8 @@
       climateCaseUi+
       noaaCo2CaseUi+
       artifactUi+
-      '<details class="skp-lesson-summary"><summary>展开本课知识总结</summary><ul>'+lesson.summary.map(item=>'<li>'+escapeHtml(item)+'</li>').join('')+'</ul></details></div></div>'+
+      '<details class="skp-lesson-summary skp-lesson-extra"><summary><span class="skp-eyebrow">RECALL LOOP / 复习核对</span><strong>文字版知识回顾</strong><small>先自己复述，再展开核对关键结论</small></summary><div class="skp-lesson-extra-content"><ol class="skp-lesson-recall-list">'+lesson.summary.map((item,index)=>'<li><b>CHECK / '+String(index+1).padStart(2,'0')+'</b><p>'+escapeHtml(item)+'</p></li>').join('')+'</ol></div></details>'+
+      '</div></div>'+
       '</article>';
   }
 
@@ -1681,6 +1691,7 @@
     if (EXPLORATION_QUESTS && CONCEPT_LABS) EXPLORATION_QUESTS.mount(modal, CONCEPT_LABS, STOICH_LAB);
     if (id === 'climate' && CLIMATE_CASE) CLIMATE_CASE.mount(modal);
     if (id === 'climate' && NOAA_CO2_CASE) NOAA_CO2_CASE.mount(modal);
+    if (id === 'exoplanets' && window.PennyScienceExoplanetInvestigation) window.PennyScienceExoplanetInvestigation.mount(modal);
     refreshEvidenceFileManagers(modal);
     modal.querySelector('.skp-modal-close').focus();
     const closeTopicModal = () => {

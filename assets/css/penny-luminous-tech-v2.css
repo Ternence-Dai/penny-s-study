@@ -1,0 +1,123 @@
+/* Penny Science Lab · Luminous Intelligence UI v2
+   Global visual reset: frost-blue canvas, bright instruments, readable scientific data.
+   Intentionally loaded after every legacy/product stylesheet. */
+:root{
+  color-scheme:light;
+  --penny-bg:#edf4f8;--penny-surface:#fff;--penny-surface-soft:#f5f9fc;
+  --penny-line:#d5e3ec;--penny-ink:#183b52;--penny-muted:#60798b;
+  --penny-blue:#2678bd;--penny-cyan:#159eaa;--penny-teal:#168d80;
+}
+html,body,body[data-workspace="study"]{
+  background:#edf4f8!important;color:#183b52!important;
+}
+body[data-workspace="study"]{
+  background:
+    radial-gradient(ellipse at 82% 0%,rgba(93,177,218,.18),transparent 36rem),
+    radial-gradient(ellipse at 4% 45%,rgba(92,197,184,.12),transparent 30rem),
+    linear-gradient(145deg,#f9fcfe 0%,#edf5fa 52%,#e9f2f7 100%)!important;
+  color-scheme:light!important;
+}
+body[data-workspace="study"] #starsBg{opacity:.08!important;filter:brightness(1.8) saturate(.5)!important}
+body[data-workspace="study"] .app,
+body[data-workspace="study"] #view,
+body[data-workspace="study"] .view{background:transparent!important;color:#183b52!important}
+body[data-workspace="study"] .navbar{
+  background:rgba(250,253,255,.92)!important;border-bottom:1px solid #d5e4ed!important;
+  box-shadow:0 6px 26px rgba(34,78,105,.07)!important;backdrop-filter:blur(18px);
+}
+body[data-workspace="study"] .navbar h1{color:#17415c!important;text-shadow:none!important}
+body[data-workspace="study"] #tabbar,
+body[data-workspace="study"] #tabbar.unified-primary-navigation{
+  background:rgba(248,252,254,.97)!important;border-color:#d4e3ec!important;
+  box-shadow:0 0 28px rgba(37,82,110,.07)!important;backdrop-filter:blur(18px);
+}
+body[data-workspace="study"] #tabbar button,
+body[data-workspace="study"] #tabbar.unified-primary-navigation>button,
+body[data-workspace="study"] #tabbar.unified-primary-navigation .unified-astronomy-heading>button{
+  color:#547186!important;background:transparent!important;border-color:transparent!important;
+}
+body[data-workspace="study"] #tabbar button.active,
+body[data-workspace="study"] #tabbar.unified-primary-navigation button.active{
+  color:#155f8b!important;background:linear-gradient(110deg,#e1f1fb,#e3f6f2)!important;
+  border-color:#c4e0eb!important;box-shadow:inset 3px 0 #22a8a4,0 5px 16px rgba(44,121,156,.07)!important;
+}
+body[data-workspace="study"] #tabbar button .ico{
+  color:#21839a!important;background:#f0f8fb!important;border-color:#cfe2ec!important;
+}
+body[data-workspace="study"] :is(.card,.panel,.stat-card,.metric-card,.list-card,.section-card,
+ .studio-panel,.studio-subject-card,.studio-visual-card,.skp-section,.skp-subject,
+ .skp-course-visual-deck,.skp-lesson-section,.skp-lesson-command,.skp-lesson-progress){
+  color:#1b4058!important;border-color:#d5e4ed!important;
+  background:linear-gradient(150deg,#fff,#f5f9fc)!important;
+  box-shadow:0 8px 24px rgba(34,80,108,.055)!important;
+}
+body[data-workspace="study"] :is(.card,.panel,.stat-card,.metric-card,.list-card,.section-card,
+ .studio-panel,.studio-subject-card,.studio-visual-card,.skp-section,.skp-subject,
+ .skp-course-visual-deck,.skp-lesson-section,.skp-lesson-command) :is(h1,h2,h3,h4,strong){
+  color:#194661!important;text-shadow:none!important;
+}
+body[data-workspace="study"] :is(.card,.panel,.stat-card,.metric-card,.list-card,.section-card,
+ .studio-panel,.studio-subject-card,.studio-visual-card,.skp-section,.skp-subject,
+ .skp-course-visual-deck,.skp-lesson-section,.skp-lesson-command) :is(p,small,.muted,.sub,.hint,.description){
+  color:#627d90!important;
+}
+body[data-workspace="study"] :is(input,select,textarea){
+  color:#183b52!important;background:#fff!important;border-color:#c7dce8!important;
+}
+body[data-workspace="study"] :is(button,.btn,.button,.primary-btn):not(#tabbar button){
+  text-shadow:none!important;
+}
+body[data-workspace="study"] .science-studio-v1 .studio-hero,
+body[data-workspace="study"] .skp-hero{
+  color:#183b52!important;border:1px solid #c9e0ed!important;border-radius:24px!important;
+  background:
+    radial-gradient(ellipse at 78% 18%,rgba(75,187,198,.22),transparent 35%),
+    radial-gradient(ellipse at 8% 110%,rgba(100,160,222,.17),transparent 40%),
+    linear-gradient(125deg,#fbfdff,#e7f4fb 55%,#e7f7f4)!important;
+  box-shadow:0 18px 48px rgba(42,95,126,.09),inset 0 1px #fff!important;
+}
+body[data-workspace="study"] .science-studio-v1 .studio-hero :is(h1,h2),
+body[data-workspace="study"] .skp-hero h2{color:#173e59!important;text-shadow:none!important}
+body[data-workspace="study"] .science-studio-v1 .studio-hero p,
+body[data-workspace="study"] .skp-hero p{color:#587488!important}
+body[data-workspace="study"] .science-studio-v1 .studio-visual-atlas,
+body[data-workspace="study"] .science-studio-v1 .studio-learning-card{
+  border-color:#d4e4ed!important;background:linear-gradient(145deg,#fff,#f1f8fb)!important;
+}
+body[data-workspace="study"] .science-studio-v1 .studio-visual-card .skp-visual-lesson__canvas{
+  border:1px solid #d9e8ef!important;border-radius:12px!important;
+  background:radial-gradient(ellipse at center,#e8f5fa,#f7fbfd 72%)!important;
+}
+body[data-workspace="study"] .science-studio-v1 .studio-subject-art{
+  background:radial-gradient(ellipse at center,#e0f3f6,#f4f9fc 72%)!important;
+}
+body[data-workspace="study"] .skp-modal-backdrop{background:rgba(21,48,68,.48)!important}
+body[data-workspace="study"] .skp-modal{
+  color:#193e56!important;border-color:#cbdfe9!important;
+  background:linear-gradient(145deg,#fff,#f0f7fb)!important;
+  box-shadow:0 28px 90px rgba(23,61,86,.24)!important;
+}
+body[data-workspace="study"] .skp-modal :is(h1,h2,h3,h4,strong){color:#19445f!important}
+body[data-workspace="study"] .skp-modal :is(p,li,small){color:#5d778b!important}
+body[data-workspace="study"] #developerAttribution{
+  background:rgba(255,255,255,.94)!important;border-color:#c9dce9!important;color:#48677e!important;
+}
+body[data-workspace="study"] #developerAttribution a{color:#2676b9!important}
+/* Turn explanatory copy into concise supporting hierarchy; keep full lesson text accessible. */
+body[data-workspace="study"] .science-studio-v1 .studio-subject-card>p,
+body[data-workspace="study"] .science-studio-v1 .studio-visual-card .skp-visual-lesson__caption{color:#607b8f!important}
+body[data-workspace="study"] :is(.skp-eyebrow,.studio-kicker,.eyebrow){
+  color:#168e99!important;letter-spacing:.12em!important;font-weight:800!important;
+}
+body[data-workspace="study"] :is(.skp-primary,.studio-primary,.science-studio-v1 .studio-hero button){
+  color:#14566d!important;border:1px solid #9ed5d7!important;
+  background:linear-gradient(110deg,#d9f3f0,#dceffd)!important;
+  box-shadow:0 5px 15px rgba(44,145,164,.09)!important;
+}
+@media(max-width:680px){
+  body[data-workspace="study"] .view{padding:12px 12px 96px!important}
+  body[data-workspace="study"] .science-knowledge-platform.science-studio-v1{padding:10px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  body[data-workspace="study"] *{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
