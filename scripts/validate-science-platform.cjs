@@ -29,6 +29,8 @@ const statisticsSamplingCss = fs.readFileSync('assets/css/science-statistics-sam
 const stoichiometryLabSource = fs.readFileSync('assets/js/science-stoichiometry-lab-v1.js','utf8');
 const conceptLabSource = fs.readFileSync('assets/js/science-concept-labs-v1.js','utf8');
 const mlDecisionLabSource = fs.readFileSync('assets/js/science-ml-decision-lab-v1.js','utf8');
+const algorithmWorkbenchSource = fs.readFileSync('assets/js/science-algorithm-workbench-v1.js','utf8');
+const algorithmWorkbenchCss = fs.readFileSync('assets/css/science-algorithm-workbench-v1.css','utf8');
 const expandedConceptLabSource = fs.readFileSync('assets/js/science-expanded-concept-labs-v1.js','utf8');
 const expandedConceptLabV2Source = fs.readFileSync('assets/js/science-expanded-concept-labs-v2.js','utf8');
 const expandedConceptLabV2Css = fs.readFileSync('assets/css/science-expanded-concept-labs-v2.css','utf8');
@@ -60,6 +62,26 @@ const dataWorkbenchSource = fs.readFileSync('assets/js/science-data-workbench-v1
 const dataWorkbenchCss = fs.readFileSync('assets/css/science-data-workbench-v1.css','utf8');
 const referenceShellSource = fs.readFileSync('assets/js/reference-shell-v4-boot.js','utf8');
 const manifest = JSON.parse(fs.readFileSync('manifest.webmanifest','utf8'));
+const algorithmSandbox = { window: {} };
+vm.runInNewContext(algorithmWorkbenchSource, algorithmSandbox, { filename: 'science-algorithm-workbench-v1.js' });
+const algorithmApi = algorithmSandbox.window.PennyScienceAlgorithmWorkbench;
+assert.deepEqual(Array.from(algorithmApi.modes, mode=>mode.id),['linear','binary','bubble'],'algorithm workbench must expose linear, binary and bubble modes');
+assert.equal(algorithmApi.calculate({mode:1,size:24,target:17,step:99}).comparisons,5,'binary search should find the default target in five comparisons');
+const sortedAlgorithm = algorithmApi.calculate({mode:2,size:8,step:999});
+assert.deepEqual(Array.from(sortedAlgorithm.finalValues),[1,2,3,4,5,6,7,8],'bubble sort must produce a sorted array');
+assert.equal(sortedAlgorithm.comparisons,28,'eight-item bubble sort must record 28 adjacent comparisons');
+assert.equal(algorithmApi.worstCaseCounts(48).bubble,1128,'complexity benchmark must include quadratic growth at N=48');
+assert.ok(html.includes('./assets/js/science-algorithm-workbench-v1.js?v=20261218-algorithm-workbench-v1') &&
+  html.includes('./assets/css/science-algorithm-workbench-v1.css?v=20261218-algorithm-workbench-v1') &&
+  worker.includes("'./assets/js/science-algorithm-workbench-v1.js?v=20261218-algorithm-workbench-v1'") &&
+  worker.includes("'./assets/css/science-algorithm-workbench-v1.css?v=20261218-algorithm-workbench-v1'"),
+  'algorithm workbench runtime and styles must load online and be precached offline');
+assert.ok(js.includes("topicId !== 'algorithms'") && js.includes('ALGORITHM_WORKBENCH.render()') && js.includes('ALGORITHM_WORKBENCH.mount(modal)'),
+  'algorithm course must replace the old static-array lab with the dedicated workbench');
+assert.ok(algorithmWorkbenchCss.includes('.algowb-array-chart') && algorithmWorkbenchCss.includes('.algowb-growth-chart') && algorithmWorkbenchCss.includes('@media(max-width:680px)'),
+  'algorithm workbench must include visual traces, complexity growth and responsive layout');
+assert.doesNotMatch(algorithmWorkbenchSource,/localStorage|indexedDB|fetch\s*\(|XMLHttpRequest/,
+  'algorithm workbench must be local-only and must not persist or upload learner data');
 const mlDecisionSandbox = { window: {} };
 vm.runInNewContext(mlDecisionLabSource, mlDecisionSandbox, { filename: 'science-ml-decision-lab-v1.js' });
 const mlDecisionApi = mlDecisionSandbox.window.PennyScienceMlDecisionLab;
@@ -93,6 +115,7 @@ assert.doesNotThrow(()=>new vm.Script(motionLabSource,{filename:'science-motion-
 assert.doesNotThrow(()=>new vm.Script(stoichiometryLabSource,{filename:'science-stoichiometry-lab-v1.js'}),'interactive stoichiometry lab must parse');
 assert.doesNotThrow(()=>new vm.Script(conceptLabSource,{filename:'science-concept-labs-v1.js'}),'parameter-driven concept labs must parse');
 assert.doesNotThrow(()=>new vm.Script(mlDecisionLabSource,{filename:'science-ml-decision-lab-v1.js'}),'machine-learning decision lab must parse');
+assert.doesNotThrow(()=>new vm.Script(algorithmWorkbenchSource,{filename:'science-algorithm-workbench-v1.js'}),'algorithm workbench must parse');
 assert.doesNotThrow(()=>new vm.Script(expandedConceptLabSource,{filename:'science-expanded-concept-labs-v1.js'}),'expanded interactive science labs must parse');
 assert.doesNotThrow(()=>new vm.Script(expandedConceptLabV2Source,{filename:'science-expanded-concept-labs-v2.js'}),'second tranche of interactive science labs must parse');
 assert.doesNotThrow(()=>new vm.Script(explorationQuestsSource,{filename:'science-exploration-quests-v1.js'}),'exploration quest runtime must parse');
@@ -113,7 +136,7 @@ assert.ok(js.includes("VISUAL_LESSONS.render('mechanics', undefined, {interactiv
 assert.ok(js.includes("'visual-atlas':'skp-visual-atlas'") && js.includes("data-skp-scroll=\"visual-atlas\""), 'the primary explore CTA must scroll to the visual atlas, not the research section');
 assert.ok(immersiveCss.includes('.studio-hero-exhibit') && immersiveCss.includes('.studio-topic-visual') && immersiveCss.includes('@media(max-width:700px)'), 'immersive visual surfaces must have dedicated responsive styles');
 assert.ok(html.includes('./assets/css/science-immersive-studio-v2.css?v=20261217-immersive-studio-v2') && worker.includes("'./assets/css/science-immersive-studio-v2.css?v=20261217-immersive-studio-v2'"), 'immersive science styles must load online and be precached offline');
-assert.ok(js.includes('EXPLORATION_QUESTS.mount(modal, CONCEPT_LABS, STOICH_LAB)'),'measurable exploration missions must mount inside interactive lab lessons');
+assert.ok(js.includes('if (EXPLORATION_QUESTS) EXPLORATION_QUESTS.mount('),'measurable exploration missions must mount inside real interactive course lessons');
 assert.ok(explorationQuestsSource.includes('POINTS_PER_QUEST = 50') && explorationQuestsSource.includes('data-quest-verify') && explorationQuestsSource.includes('getProgress'),'exploration missions must verify learner results and maintain local progress');
 
 const questSandbox = { window: {} };
@@ -121,8 +144,18 @@ vm.runInNewContext(conceptLabSource, questSandbox, { filename: 'science-concept-
 vm.runInNewContext(expandedConceptLabSource, questSandbox, { filename: 'science-expanded-concept-labs-v1.js' });
 vm.runInNewContext(expandedConceptLabV2Source, questSandbox, { filename: 'science-expanded-concept-labs-v2.js' });
 vm.runInNewContext(explorationQuestsSource, questSandbox, { filename: 'science-exploration-quests-v1.js' });
-vm.runInNewContext(stoichiometryLabSource, questSandbox, { filename: 'science-stoichiometry-lab-v1.js' });
 const questApi = questSandbox.window.PennyScienceExplorationQuests;
+vm.runInNewContext(algorithmWorkbenchSource, questSandbox, { filename: 'science-algorithm-workbench-v1.js' });
+const questAlgorithm = questSandbox.window.PennyScienceAlgorithmWorkbench;
+const questAlgorithmInput = {mode:1,size:24,target:17,step:5};
+assert.equal(questApi.evaluate('algorithms',questAlgorithm.calculate('algorithms',questAlgorithmInput),questAlgorithmInput),true,
+  'the algorithms exploration quest must pass from the real five-step workbench result');
+const incompleteAlgorithmInput = Object.assign({},questAlgorithmInput,{step:4});
+assert.equal(questApi.evaluate('algorithms',questAlgorithm.calculate('algorithms',incompleteAlgorithmInput),incompleteAlgorithmInput),false,
+  'the algorithms exploration quest must not pass before the target is actually reached');
+assert.ok(explorationQuestsSource.includes("target: '≤ 5 次命中 17'") && explorationQuestsSource.includes("(result.currentStep || 0) + ' / 5'"),
+  'the exploration instrument must display the same five-comparison limit as its verification rule');
+vm.runInNewContext(stoichiometryLabSource, questSandbox, { filename: 'science-stoichiometry-lab-v1.js' });
 const questStoich = questSandbox.window.PennyStoichiometryLab;
 const stoichFixture = questStoich.sampleInput();
 assert.equal(questApi.evaluate('reactions',questStoich.analyze(stoichFixture),stoichFixture),true,'chemistry stoichiometry mission must be achievable from its synthetic teaching fixture');
@@ -144,7 +177,13 @@ for (const [topicId,values] of Object.entries(expandedMissionFixtures)) {
   assert.equal(questApi.evaluate(topicId,result,values),true,topicId+' mission must be achievable using the published lab model');
 }
 assert.equal(questApi.getProgress({getItem:()=>null}).totalCount,16,'learner progress denominator must cover all 16 science missions');
-assert.ok(js.includes('EXPLORATION_QUESTS.mount(modal, CONCEPT_LABS, STOICH_LAB)'),'chemistry stoichiometry mission must mount alongside the dedicated chemistry lab');
+assert.ok(js.includes("EXPLORATION_QUESTS.mount(modal, id === 'algorithms' ? ALGORITHM_WORKBENCH : CONCEPT_LABS, STOICH_LAB)"),
+  'exploration missions must use the dedicated algorithm engine for the algorithm course while preserving concept labs elsewhere');
+assert.ok(explorationQuestsSource.includes("container.querySelector('[data-algorithm-workbench]')") &&
+          explorationQuestsSource.includes("target.matches('[data-concept-field], [data-stoich-form] input, [data-algo-field]')") &&
+          explorationQuestsSource.includes('result.currentStep <= 5') &&
+          algorithmWorkbenchSource.includes('currentStep:step'),
+  'the algorithm exploration quest must read the new workbench trace, refresh live on step changes and verify the actual five-step mission');
 
 assert.ok(explorationQuestsCss.includes('.skp-exploration-quest') && explorationQuestsCss.includes('@media(max-width:600px)'),'mission panels must be visually distinct and mobile responsive');
 assert.ok(html.includes('./assets/js/science-exploration-quests-v1.js?v=20261217-exploration-quests-v4') && worker.includes("'./assets/js/science-exploration-quests-v1.js?v=20261217-exploration-quests-v4'"),'exploration quest runtime must load online and be available offline');

@@ -24,7 +24,7 @@ function createStorage(initial) {
 const fixtures = [
   ['cell', { mutation: { kind: '错义突变', originalCodon: 'GAA', mutatedCodon: 'GUA' } }, { mutationEnabled: true, mutationIndex: 4, replacementCode: 3 }],
   ['ecosystem', { producerKj: 1000, efficiencies: [20, 20, 20], levels: [{energyKj:1000},{energyKj:200},{energyKj:40},{energyKj:8}] }, {}],
-  ['algorithms', { target: 17, found: true, current: { found: true }, currentStep: 4 }, {}],
+  ['algorithms', { mode: 1, target: 17, found: true, current: { found: true }, currentStep: 5 }, {}],
   ['climate', { albedo: 0.4, absorbedShortwave: 204.15 }, {}],
   ['remote', { ndvi: 0.0588, redReflectance: 40, nirReflectance: 45 }, {}],
   ['materials', { grainSize: 10, porosity: 5, relativeStrengthIndex: 1.276 }, {}],
@@ -49,6 +49,12 @@ test('all sixteen science lessons expose one concrete, measurable exploration mi
     assert.ok(mission.goal.length >= 12, topicId + ' mission must give the learner a concrete goal');
     assert.equal(quests.evaluate(topicId, result, values), true, topicId + ' valid result must pass');
   }
+});
+
+test('algorithm exploration mission rejects non-binary modes and steps beyond the five-comparison limit', () => {
+  assert.equal(quests.evaluate('algorithms',{mode:0,target:17,found:true,current:{found:true},currentStep:5},{}),false);
+  assert.equal(quests.evaluate('algorithms',{mode:1,target:17,found:true,current:{found:true},currentStep:6},{}),false);
+  assert.equal(quests.evaluate('algorithms',{mode:1,target:17,found:true,current:{found:false},currentStep:4},{}),false);
 });
 
 test('live mission instruments map all sixteen lab models to current readings and target lines', () => {

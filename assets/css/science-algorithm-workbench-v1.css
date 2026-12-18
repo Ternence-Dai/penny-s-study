@@ -1,0 +1,79 @@
+/* Penny Science algorithm workbench — light, visual-first learning surface. */
+.skp-algorithm-workbench{margin:24px 0;padding:clamp(15px,2.4vw,25px);border:1px solid #cfe0ed;border-radius:22px;background:linear-gradient(145deg,#fff 0%,#f4f9fd 62%,#f0faf8 100%);box-shadow:0 16px 42px rgba(35,83,119,.09);color:#16354d}
+/* Grid children must be allowed to shrink inside the course dialog. The wide
+   complexity table scrolls inside its own frame instead of widening the modal. */
+.skp-modal .skp-full-lesson{min-width:0;width:100%;max-width:100%}
+.skp-modal .skp-course-cockpit{min-width:0}
+.skp-modal .skp-lesson-main,.skp-modal .skp-lesson-body{min-width:0;max-width:100%}
+.skp-algorithm-workbench{width:100%;min-width:0;max-width:100%;overflow:hidden}
+.skp-algorithm-workbench .algowb-live-grid,
+.skp-algorithm-workbench .algowb-panel,
+.skp-algorithm-workbench .algowb-scale-panel,
+.skp-algorithm-workbench .algowb-table-wrap{width:100%;min-width:0;max-width:100%}
+.skp-algorithm-workbench .algowb-array-chart,
+.skp-algorithm-workbench .algowb-growth-chart{max-width:100%;min-width:0}
+
+.skp-algorithm-workbench *{box-sizing:border-box}
+.algowb-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.algowb-head>div{min-width:0}
+.algowb-head>div>span,.algowb-panel>header>span,.algowb-scale-panel>header>span{display:block;color:#3884a3;font-size:10px;font-weight:850;letter-spacing:.14em}
+.algowb-head h5{margin:8px 0;color:#153a55;font-size:clamp(21px,2.4vw,28px);line-height:1.25}
+.algowb-head p{max-width:850px;margin:0;color:#587286;font-size:13px;line-height:1.7}
+.algowb-local-tag{flex:0 0 auto;padding:7px 10px;border:1px solid #bbded6;border-radius:999px;background:#e8f7f2;color:#207b6c;font-size:10px;font-weight:850;letter-spacing:.08em}
+.algowb-controls{display:grid;grid-template-columns:minmax(150px,1fr) minmax(140px,1fr) minmax(140px,1fr) minmax(180px,1.2fr);gap:12px;align-items:end;margin:18px 0;padding:14px;border:1px solid #d9e7f0;border-radius:16px;background:rgba(255,255,255,.9)}
+.algowb-controls label{display:grid;grid-template-columns:1fr auto;gap:7px;min-width:0;color:#3b5a71;font-size:11px;font-weight:750}
+.algowb-controls output{color:#14618d;font-size:12px;font-variant-numeric:tabular-nums}
+.algowb-controls select{grid-column:1/-1;width:100%;min-height:38px;padding:7px 9px;border:1px solid #cadde9;border-radius:9px;background:#fff;color:#244b66}
+.algowb-controls input[type=range]{grid-column:1/-1;width:100%;accent-color:#1686a4}
+.algowb-step-control{grid-column:1/-1}
+.algowb-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
+.algowb-actions button{min-height:39px;padding:8px 13px;border:1px solid #bcd6e4;border-radius:10px;background:#eff7fb;color:#245776;font-size:11px;font-weight:800;cursor:pointer}
+.algowb-actions button:hover:not(:disabled){border-color:#70adbf;background:#e5f3f7}
+.algowb-actions button:disabled{opacity:.45;cursor:not-allowed}
+.algowb-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:0 0 12px}
+.algowb-metrics article{min-width:0;padding:12px;border:1px solid #d7e6ef;border-radius:13px;background:#fff}
+.algowb-metrics span{display:block;color:#60798c;font-size:10px}
+.algowb-metrics strong{display:block;margin:6px 0;color:#183e5d;font-size:clamp(19px,2vw,25px);font-variant-numeric:tabular-nums}
+.algowb-metrics small{color:#788d9b;font-size:9px;line-height:1.4}
+.algowb-live-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(300px,.9fr);gap:11px;align-items:start}
+.algowb-panel,.algowb-scale-panel{min-width:0;padding:13px;border:1px solid #d7e5ee;border-radius:15px;background:rgba(255,255,255,.96)}
+.algowb-panel>header,.algowb-scale-panel>header{display:flex;justify-content:space-between;align-items:center;gap:9px;margin-bottom:8px}
+.algowb-panel>header strong,.algowb-scale-panel>header strong{color:#244a65;font-size:13px}
+.algowb-array-chart,.algowb-growth-chart{display:block;width:100%;height:auto;overflow:visible}
+.algowb-axis{stroke:#b7cbd8;stroke-width:1.2}
+.algowb-chart-note{fill:#698294;font-size:10px}
+.algowb-index,.algowb-axis-label{fill:#6b8495;font-size:9px}
+.algowb-grid{stroke:#e4edf3;stroke-width:1;stroke-dasharray:3 4}
+.algowb-bar{fill:#9fb9ca;transition:fill .12s ease}
+.algowb-bar--candidate{fill:#52a5a0}
+.algowb-bar--visited,.algowb-bar--discarded{fill:#d4e0e8}
+.algowb-bar--active{fill:#e2a44e;filter:drop-shadow(0 0 4px #e2a44e66)}
+.algowb-bar--partner{fill:#2791b4}
+.algowb-bar--found,.algowb-bar--sorted{fill:#2a9a78}
+.algowb-status{margin:8px 0;padding:9px 11px;border-left:3px solid #3197ac;border-radius:0 9px 9px 0;background:#eff8fb;color:#345c73;font-size:11px;line-height:1.6}
+.algowb-trace-list{display:grid;gap:5px;max-height:205px;overflow:auto;margin:8px 0 0;padding:0;list-style:none}
+.algowb-trace-list li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 8px;padding:7px 9px;border:1px solid #e0eaf1;border-radius:9px;background:#f8fbfd;color:#587183;font-size:9px;line-height:1.55}
+.algowb-trace-list li.is-current{border-color:#e7c38e;background:#fff7e9;color:#76501e}
+.algowb-trace-list b{color:#3e7190;font-size:9px;letter-spacing:.08em}
+.algowb-trace-list span{min-width:0}
+.algowb-trace-list em{grid-column:2;color:#78909f;font-style:normal}
+.algowb-growth-linear{stroke:#1987ad;fill:#1987ad;stroke-width:3}
+.algowb-growth-binary{stroke:#20a18a;fill:#20a18a;stroke-width:3}
+.algowb-growth-bubble{stroke:#d28b37;fill:#d28b37;stroke-width:3}
+.algowb-verdict{margin:8px 0;padding:9px 10px;border-radius:9px;background:#eff7f4;color:#387363;font-size:11px;line-height:1.55}
+.algowb-model-note{margin:7px 0 0;color:#728897;font-size:9px;line-height:1.55}
+.algowb-scale-panel{margin-top:11px}
+.algowb-table-wrap{width:100%;min-width:0;max-width:100%;overflow-x:auto}
+.algowb-complexity-table{width:100%;min-width:430px;border-collapse:separate;border-spacing:0 4px;font-size:10px;font-variant-numeric:tabular-nums}
+.algowb-complexity-table caption{padding:5px 0;color:#6b8394;text-align:left;font-size:9px}
+.algowb-complexity-table th,.algowb-complexity-table td{padding:7px 9px;background:#f4f8fb;text-align:right;color:#45647a}
+.algowb-complexity-table th:first-child,.algowb-complexity-table td:first-child{text-align:left}
+.algowb-complexity-table thead th{background:#edf4f8;color:#587385;font-size:9px}
+.algowb-complexity-table tbody tr.is-current th,.algowb-complexity-table tbody tr.is-current td{background:#e6f5f0;color:#1c6e5d;font-weight:850}
+.algowb-scale-panel>p{margin:8px 0 0;color:#637d8e;font-size:10px;line-height:1.6}
+.algowb-foot{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px;margin-top:13px;padding-top:11px;border-top:1px solid #dce8ef;color:#758998;font-size:9px;line-height:1.6}
+.algowb-foot strong{color:#4e6f83}
+@media(max-width:900px){.algowb-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.algowb-step-control,.algowb-actions{grid-column:1/-1}}
+@media(max-width:680px){.algowb-head{display:block}.algowb-local-tag{display:inline-block;margin-top:11px}.algowb-live-grid{grid-template-columns:1fr}.algowb-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.algowb-foot{grid-template-columns:1fr;gap:4px}}
+@media(max-width:390px){.skp-algorithm-workbench{padding:11px;border-radius:16px}.algowb-controls{grid-template-columns:1fr}.algowb-step-control,.algowb-actions{grid-column:auto}.algowb-panel,.algowb-scale-panel{padding:9px}.algowb-panel>header{align-items:flex-start}.algowb-metrics strong{font-size:19px}.algowb-actions button{flex:1 1 calc(50% - 8px)}}
+@media(prefers-reduced-motion:reduce){.skp-algorithm-workbench *{scroll-behavior:auto!important;transition:none!important}}

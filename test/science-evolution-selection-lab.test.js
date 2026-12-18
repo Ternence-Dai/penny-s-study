@@ -79,7 +79,7 @@ test('evolution lab SVG, explanation and course integration are accessible and o
   assert.ok(html.includes('science-evolution-selection-lab-v1.css?v=20261218-evolution-selection-lab-v1'));
   assert.ok(worker.includes('science-evolution-selection-lab-v1.js?v=20261218-evolution-selection-lab-v1'));
   assert.ok(worker.includes('science-evolution-selection-lab-v1.css?v=20261218-evolution-selection-lab-v1'));
-  assert.match(worker, /penny-study-shell-v137/);
+  assert.match(worker, /penny-study-shell-v138/);
   assert.match(css, /@media\(max-width:760px\)/);
   assert.match(css, /prefers-reduced-motion/);
   assert.doesNotMatch(source, /fetch\s*\(|XMLHttpRequest|localStorage|indexedDB|navigator\./);

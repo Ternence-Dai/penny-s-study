@@ -35,6 +35,7 @@
   const CALCULUS_LAB = window.PennyScienceCalculusLab;
   const CONCEPT_LABS = window.PennyScienceConceptLabs;
   const ML_DECISION_LAB = window.PennyScienceMlDecisionLab;
+  const ALGORITHM_WORKBENCH = window.PennyScienceAlgorithmWorkbench;
   const EXPLORATION_QUESTS = window.PennyScienceExplorationQuests;
   const CLIMATE_CASE = window.PennyClimateCase;
   const NOAA_CO2_CASE = window.PennyScienceNoaaCo2Case;
@@ -1511,7 +1512,7 @@
       ).join('')+'</div></section>' : '';
     const visualUi = VISUAL_LESSONS && typeof VISUAL_LESSONS.render === 'function'
       ? VISUAL_LESSONS.render(topicId,undefined,{interactive:true}) : '';
-    const dynamicVisualUi = window.PennyScienceDynamicVisuals && typeof window.PennyScienceDynamicVisuals.render === 'function'
+    const dynamicVisualUi = topicId !== 'algorithms' && window.PennyScienceDynamicVisuals && typeof window.PennyScienceDynamicVisuals.render === 'function'
       ? window.PennyScienceDynamicVisuals.render(topicId) : '';
     const courseTopic = allTopics().find(item => item.id === topicId);
     const courseSubjectName = courseTopic ? courseTopic.subjectName : '科学探索';
@@ -1567,7 +1568,8 @@
     const cellMembraneLabUi = topicId === 'cell' && CELL_MEMBRANE_LAB ? CELL_MEMBRANE_LAB.render() : '';
     const evolutionLabUi = topicId === 'evolution' && EVOLUTION_LAB ? EVOLUTION_LAB.render() : '';
     const pidControlLabUi = topicId === 'systems' && PID_CONTROL_LAB ? PID_CONTROL_LAB.render() : '';
-    const conceptLabUi = CONCEPT_LABS && typeof CONCEPT_LABS.render === 'function' ? CONCEPT_LABS.render(topicId) : '';
+    const conceptLabUi = topicId !== 'algorithms' && CONCEPT_LABS && typeof CONCEPT_LABS.render === 'function' ? CONCEPT_LABS.render(topicId) : '';
+    const algorithmWorkbenchUi = topicId === 'algorithms' && ALGORITHM_WORKBENCH && typeof ALGORITHM_WORKBENCH.render === 'function' ? ALGORITHM_WORKBENCH.render() : '';
     const mlDecisionLabUi = topicId === 'ml' && ML_DECISION_LAB && typeof ML_DECISION_LAB.render === 'function' ? ML_DECISION_LAB.render() : '';
     const fuelCellDataLabUi = topicId === 'fuelcell' && window.PennyFuelCellDataLab && typeof window.PennyFuelCellDataLab.render === 'function'
       ? window.PennyFuelCellDataLab.render() : '';
@@ -1615,6 +1617,7 @@
       cellMembraneLabUi+
       stoichLabUi+
       conceptLabUi+
+      algorithmWorkbenchUi+
       mlDecisionLabUi+
       pidControlLabUi+
       fuelCellDataLabUi+
@@ -1759,7 +1762,8 @@
     if (id === 'evolution' && EVOLUTION_LAB) EVOLUTION_LAB.mount(modal);
     if (id === 'systems' && PID_CONTROL_LAB) PID_CONTROL_LAB.mount(modal);
     if (CONCEPT_LABS) CONCEPT_LABS.mount(modal);
-    if (EXPLORATION_QUESTS && CONCEPT_LABS) EXPLORATION_QUESTS.mount(modal, CONCEPT_LABS, STOICH_LAB);
+    if (id === 'algorithms' && ALGORITHM_WORKBENCH) ALGORITHM_WORKBENCH.mount(modal);
+    if (EXPLORATION_QUESTS) EXPLORATION_QUESTS.mount(modal, id === 'algorithms' ? ALGORITHM_WORKBENCH : CONCEPT_LABS, STOICH_LAB);
     if (id === 'climate' && CLIMATE_CASE) CLIMATE_CASE.mount(modal);
     if (id === 'climate' && NOAA_CO2_CASE) NOAA_CO2_CASE.mount(modal);
     if (id === 'exoplanets' && window.PennyScienceExoplanetInvestigation) window.PennyScienceExoplanetInvestigation.mount(modal);

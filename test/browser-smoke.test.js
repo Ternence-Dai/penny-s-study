@@ -1206,14 +1206,16 @@ test('seven science exploration missions verify experiment targets and persist X
       }
       await page.locator('[data-skp-subject="' + subjectId + '"]').click();
       await page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="' + topicId + '"]').click();
-      const lab = page.locator('[data-concept-topic="' + topicId + '"]');
+      const lab = topicId === 'algorithms'
+        ? page.locator('[data-algorithm-workbench]')
+        : page.locator('[data-concept-topic="' + topicId + '"]');
       await lab.waitFor();
       await lab.locator('[data-quest-panel]').waitFor();
       return lab;
     }
 
     async function setRange(lab, name, value) {
-      await lab.locator('[data-concept-field="' + name + '"]').evaluate((node, next) => {
+      await lab.locator('[data-concept-field="' + name + '"], [data-algo-field="' + name + '"]').first().evaluate((node, next) => {
         node.value = String(next);
         node.dispatchEvent(new Event('input', { bubbles: true }));
       }, value);
@@ -1268,7 +1270,7 @@ test('seven science exploration missions verify experiment targets and persist X
 
     lab = await openLesson('computer', 'algorithms');
     await setRange(lab, 'target', 17);
-    await setRange(lab, 'step', 3);
+    await setRange(lab, 'step', 5);
     await lab.locator('[data-quest-verify]').click();
     await page.waitForFunction(() =>
       document.querySelector('[data-quest-topic="algorithms"] [data-quest-status]')

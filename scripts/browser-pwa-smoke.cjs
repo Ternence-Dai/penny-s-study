@@ -1127,22 +1127,90 @@ const fs = require('node:fs');
     await page.locator('#view [data-skp-subject="computer"]').click({ force: true });
     await page.waitForSelector('.skp-subject-detail .skp-topic-grid [data-skp-topic="algorithms"]');
     await page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="algorithms"]').click({ force: true });
-    const algorithmLab = page.locator('.skp-modal [data-concept-topic="algorithms"]');
+    const algorithmLab = page.locator('.skp-modal [data-algorithm-workbench]');
     await algorithmLab.waitFor({ state: 'visible' });
-    await algorithmLab.locator('[data-concept-field="step"]').evaluate(node => {
-      node.value = '3';
-      node.dispatchEvent(new Event('input', { bubbles: true }));
-    });
-    const algorithmLearning = await algorithmLab.evaluate(node => ({
-      step: node.querySelector('[data-concept-value="step"]')?.textContent || '',
-      status: node.querySelector('.skp-concept-lab-metrics article:nth-child(2) strong')?.textContent || '',
-      currentTrace: node.querySelector('.skp-concept-trace-list li.is-current')?.textContent || '',
-      chart: !!node.querySelector('svg[aria-labelledby="skp-algorithms-title skp-algorithms-desc"]')
+    const defaultAlgorithm = await algorithmLab.evaluate(node => ({
+      mode:node.querySelector('[data-algo-field="mode"]')?.value || '',
+      target:node.querySelector('[data-algo-value="target"]')?.textContent || '',
+      step:node.querySelector('[data-algo-value="step"]')?.textContent || '',
+      growth:!!node.querySelector('[data-algo-growth-chart]'),
+      scaleTable:!!node.querySelector('[data-algo-complexity-table]'),
+      array:!!node.querySelector('[data-algo-array-visual]')
     }));
-    if (!algorithmLearning.step.startsWith('3 /') || algorithmLearning.status !== '命中' ||
-        !algorithmLearning.currentTrace.includes('A[mid]=17') || !algorithmLearning.chart) {
-      throw new Error('Binary-search stepper did not reveal the expected trace: ' + JSON.stringify(algorithmLearning));
+    if(defaultAlgorithm.mode!=='1'||defaultAlgorithm.target!=='17'||defaultAlgorithm.step!=='0 / 5'||
+       !defaultAlgorithm.growth||!defaultAlgorithm.scaleTable||!defaultAlgorithm.array){
+      throw new Error('Algorithm workbench did not initialize its binary-search and complexity views: '+JSON.stringify(defaultAlgorithm));
     }
+    await algorithmLab.locator('[data-algo-jump="end"]').click();
+    const completedBinary=await algorithmLab.evaluate(node=>({
+      step:node.querySelector('[data-algo-value="step"]')?.textContent||'',
+      comparisons:node.querySelector('[data-algo-metric="comparisons"]')?.textContent||'',
+      status:node.querySelector('[data-algo-status]')?.textContent||''
+    }));
+    if(completedBinary.step!=='5 / 5'||completedBinary.comparisons!=='5'||!completedBinary.status.includes('找到目标')){
+      throw new Error('Binary-search workbench did not complete the five-step trace: '+JSON.stringify(completedBinary));
+    }
+    await algorithmLab.locator('[data-algo-field="mode"]').selectOption('0');
+    const linearSteps=await algorithmLab.locator('[data-algo-field="step"]').getAttribute('max');
+    if(linearSteps!=='17')throw new Error('Linear-search trace should contain 17 comparisons for target 17: '+linearSteps);
+    await algorithmLab.locator('[data-algo-jump="end"]').click();
+    const completedLinear=await algorithmLab.evaluate(node=>({
+      comparisons:node.querySelector('[data-algo-metric="comparisons"]')?.textContent||'',
+      status:node.querySelector('[data-algo-status]')?.textContent||''
+    }));
+    if(completedLinear.comparisons!=='17'||!completedLinear.status.includes('找到目标')){
+      throw new Error('Linear-search workbench did not visit the target at index 16: '+JSON.stringify(completedLinear));
+    }
+    await algorithmLab.locator('[data-algo-field="mode"]').selectOption('2');
+    const bubbleSteps=await algorithmLab.locator('[data-algo-field="step"]').getAttribute('max');
+    if(bubbleSteps!=='276')throw new Error('Bubble sort trace should perform 276 comparisons at N=24: '+bubbleSteps);
+    await algorithmLab.locator('[data-algo-step="1"]').click();
+    const firstBubbleStep=await algorithmLab.evaluate(node=>({
+      step:node.querySelector('[data-algo-value="step"]')?.textContent||'',
+      comparisons:node.querySelector('[data-algo-metric="comparisons"]')?.textContent||'',
+      swaps:node.querySelector('[data-algo-metric="secondary"]')?.textContent||'',
+      chart:!!node.querySelector('[data-algo-array-visual]')
+    }));
+    if(firstBubbleStep.step!=='1 / 276'||firstBubbleStep.comparisons!=='1'||!firstBubbleStep.chart){
+      throw new Error('Bubble-sort stepper did not advance exactly one comparison: '+JSON.stringify(firstBubbleStep));
+    }
+    await algorithmLab.locator('[data-algo-jump="end"]').click();
+    const completedBubble=await algorithmLab.evaluate(node=>({
+      comparisons:node.querySelector('[data-algo-metric="comparisons"]')?.textContent||'',
+      swaps:node.querySelector('[data-algo-metric="secondary"]')?.textContent||'',
+      status:node.querySelector('[data-algo-status]')?.textContent||'',
+      sortedBars:node.querySelectorAll('.algowb-bar--sorted').length
+    }));
+    if(completedBubble.comparisons!=='276'||!completedBubble.status.includes('排序完成')||completedBubble.sortedBars!==24){
+      throw new Error('Bubble-sort workbench did not finish and mark all 24 values sorted: '+JSON.stringify(completedBubble));
+    }
+    await page.setViewportSize({width:390,height:844});
+    const mobileAlgorithm=await algorithmLab.evaluate(node=>({
+      width:node.getBoundingClientRect().width,
+      scrollWidth:node.scrollWidth,
+      clientWidth:node.clientWidth,
+      panels:getComputedStyle(node.querySelector('.algowb-live-grid')).gridTemplateColumns.split(' ').filter(Boolean).length,
+      metrics:getComputedStyle(node.querySelector('.algowb-metrics')).gridTemplateColumns.split(' ').filter(Boolean).length,
+      chartWidth:node.querySelector('.algowb-array-chart')?.getBoundingClientRect().width||0
+    }));
+    if(mobileAlgorithm.width>391||mobileAlgorithm.scrollWidth>mobileAlgorithm.clientWidth+2||
+       mobileAlgorithm.panels!==1||mobileAlgorithm.metrics!==2||mobileAlgorithm.chartWidth>mobileAlgorithm.width+1){
+      throw new Error('Algorithm workbench must reflow to a single-column mobile layout without overflow: '+JSON.stringify(mobileAlgorithm));
+    }
+    await algorithmLab.locator('[data-algo-field="size"]').evaluate(node=>{
+      node.value='32';
+      node.dispatchEvent(new Event('input',{bubbles:true}));
+    });
+    const scale32=await algorithmLab.evaluate(node=>({
+      stepMax:node.querySelector('[data-algo-field="step"]')?.max||'',
+      rowValue:node.querySelector('.algowb-complexity-table tbody tr.is-current td:last-child')?.textContent.trim()||''
+    }));
+    if(scale32.stepMax!=='496'||scale32.rowValue!=='496'){
+      throw new Error('Algorithm scale comparison did not update N=32 bubble count to 496: '+JSON.stringify(scale32));
+    }
+    await algorithmLab.evaluate(node=>node.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'}));
+    await page.screenshot({path:'artifacts/penny-algorithm-workbench-mobile.png',fullPage:false});
+    await page.setViewportSize({width:1365,height:900});
     await page.locator('.skp-modal [data-skp-close]').first().click();
     await enterScienceHome();
 
@@ -1797,6 +1865,8 @@ const fs = require('node:fs');
         './assets/css/science-noaa-co2-case-v1.css?v=20261216-noaa-co2-v1',
         './assets/js/science-stoichiometry-lab-v1.js?v=20261216-stoichiometry-lab-v1',
         './assets/js/science-concept-labs-v1.js?v=20261216-concept-labs-v1',
+        './assets/css/science-algorithm-workbench-v1.css?v=20261218-algorithm-workbench-v1',
+        './assets/js/science-algorithm-workbench-v1.js?v=20261218-algorithm-workbench-v1',
         './assets/js/science-expanded-concept-labs-v1.js?v=20261216-expanded-labs-v1',
         './assets/css/science-expanded-concept-labs-v2.css?v=20261216-exploration-stations-v3',
         './assets/css/science-exploration-quests-v1.css?v=20261217-exploration-quests-v2',
