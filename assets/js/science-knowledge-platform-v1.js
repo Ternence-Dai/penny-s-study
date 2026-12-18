@@ -26,6 +26,7 @@
   const ZIP_ARCHIVE = window.PennyScienceZipArchive;
   const MOTION_LAB = window.PennyMotionLab;
   const STOICH_LAB = window.PennyStoichiometryLab;
+  const KINETICS_LAB = window.PennyKineticsLab;
   const FUNCTION_LAB = window.PennyScienceFunctionLab;
   const CONCEPT_LABS = window.PennyScienceConceptLabs;
   const EXPLORATION_QUESTS = window.PennyScienceExplorationQuests;
@@ -1529,6 +1530,7 @@
     const artifactUi = renderLearningArtifact(topicId, lesson);
     const motionLabUi = topicId === 'mechanics' && MOTION_LAB ? MOTION_LAB.render() : '';
     const stoichLabUi = topicId === 'reactions' && STOICH_LAB ? STOICH_LAB.render() : '';
+    const kineticsLabUi = topicId === 'kinetics' && KINETICS_LAB ? KINETICS_LAB.render() : '';
     const conceptLabUi = CONCEPT_LABS && typeof CONCEPT_LABS.render === 'function' ? CONCEPT_LABS.render(topicId) : '';
     const fuelCellDataLabUi = topicId === 'fuelcell' && window.PennyFuelCellDataLab && typeof window.PennyFuelCellDataLab.render === 'function'
       ? window.PennyFuelCellDataLab.render() : '';
@@ -1559,6 +1561,7 @@
       '<details class="skp-lesson-example skp-lesson-extra"><summary><span class="skp-eyebrow">WORKED EXAMPLE / 逐步推导</span><strong>'+escapeHtml(example.title)+'</strong><small>展开例题与推导步骤</small></summary><div class="skp-lesson-extra-content"><h5>'+escapeHtml(example.title)+'</h5><p class="skp-lesson-question">'+escapeHtml(example.question)+'</p><ol>'+example.steps.map(step=>'<li>'+escapeHtml(step)+'</li>').join('')+'</ol><p class="skp-lesson-result"><strong>结论：</strong>'+escapeHtml(example.result)+'</p></div></details>'+
       '<details class="skp-lesson-activity skp-lesson-extra"><summary><span class="skp-eyebrow">HANDS-ON / 实践任务</span><strong>'+escapeHtml(activity.title)+'</strong><small>展开操作步骤、成果与安全边界</small></summary><div class="skp-lesson-extra-content"><h5>'+escapeHtml(activity.title)+'</h5><p>'+escapeHtml(activity.purpose)+'</p><ol>'+activity.steps.map(step=>'<li>'+escapeHtml(step)+'</li>').join('')+'</ol><p><strong>应提交的学习成果：</strong>'+escapeHtml(activity.deliverable)+'</p><p class="skp-lesson-caution"><strong>实验与数据边界：</strong>'+escapeHtml(activity.caution)+'</p></div></details>'+
       motionLabUi+
+      kineticsLabUi+
       stoichLabUi+
       conceptLabUi+
       fuelCellDataLabUi+
@@ -1692,6 +1695,7 @@
     }
     if (id === 'mechanics' && MOTION_LAB) MOTION_LAB.mount(modal);
     if (id === 'reactions' && STOICH_LAB) STOICH_LAB.mount(modal);
+    if (id === 'kinetics' && KINETICS_LAB) KINETICS_LAB.mount(modal);
     if (CONCEPT_LABS) CONCEPT_LABS.mount(modal);
     if (EXPLORATION_QUESTS && CONCEPT_LABS) EXPLORATION_QUESTS.mount(modal, CONCEPT_LABS, STOICH_LAB);
     if (id === 'climate' && CLIMATE_CASE) CLIMATE_CASE.mount(modal);
