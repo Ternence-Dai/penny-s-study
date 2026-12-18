@@ -20,13 +20,13 @@ test('every source has a stable identity, official URL, API entry and explicit l
     assert.match(item.url,/^https:\/\//);
     assert.match(item.api,/^https:\/\//);
     assert.ok(item.license.length>12);
-    assert.ok(item.description.length>30);
+    assert.ok(item.description.length>15);
   }
 });
 test('category and text filters are deterministic and do not mutate the catalog',()=>{
   const before=api.sources.length;
   assert.equal(api.filterSources({category:'data'}).length,10);
-  assert.ok(api.filterSources({query:'chemistry'}).some(item=>item.id==='pubchem'));
+  assert.ok(api.filterSources({query:'化学'}).some(item=>item.id==='pubchem'));
   assert.ok(api.filterSources({category:'code'}).some(item=>item.id==='github'));
   assert.equal(api.filterSources({query:'not-a-real-database'}).length,0);
   assert.equal(api.sources.length,before);
