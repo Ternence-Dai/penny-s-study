@@ -53,5 +53,5 @@ test('course cockpit stylesheet is versioned and included in the offline PWA she
   assert.ok(worker.includes("'" + asset + "'"));
   assert.ok(validator.includes("'" + asset + "'"));
   assert.ok(worker.includes("penny-study-shell-v111"));
-  assert.ok(validator.includes('cacheVersion >= 109'));
+  assert.ok(validator.includes('cacheVersion >= 111'));
 });
