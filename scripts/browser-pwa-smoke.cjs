@@ -670,7 +670,7 @@ const fs = require('node:fs');
         !courseReaderLayout.mainVisible) {
       throw new Error('Course reader workspace is not readable or navigable on desktop: ' + JSON.stringify(courseReaderLayout));
     }
-    await page.locator('.skp-modal [data-skp-lesson-jump="1"]').click();
+    await page.locator('.skp-modal .skp-lesson-toc [data-skp-lesson-jump="1"]').click();
     const chapterJump = await page.locator('.skp-modal [data-skp-lesson-section="1"]').evaluate(node => {
       const section = node.getBoundingClientRect();
       const modal = node.closest('.skp-modal').getBoundingClientRect();
