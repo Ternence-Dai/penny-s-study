@@ -46,7 +46,7 @@ test('USGS and time-series research workbench assets load and remain available o
     assert.ok(validator.includes("'"+asset+"'"),'PWA validator must require '+asset);
   }
   assert.match(worker,/penny-study-shell-v111/);
-  assert.match(validator,/cacheVersion >= 109/);
+  assert.match(validator,/cacheVersion >= 111/);
   assert.match(timeSeries,/PennyScienceTimeSeriesAnalysis/);
   assert.match(workbench,/PennyScienceTimeSeriesAnalysis\.render/);
 });
