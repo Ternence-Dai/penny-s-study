@@ -270,7 +270,7 @@
     return '<section class="fcdl-lab" data-fuelcell-data-lab aria-label="燃料电池实测数据实验台">' +
       '<header class="fcdl-header"><div><span class="fcdl-eyebrow">PEM BENCH / DATA INGESTION</span>' +
       '<h5>燃料电池实测数据实验台</h5><p>把台架导出的极化测试 CSV 带进课程，用自己的数据观察电压衰减与功率密度变化。</p></div>' +
-      '<span class="fcdl-local-badge"><i></i> LOCAL ONLY / 本地处理</span></header>' +
+      '<span class="fcdl-local-badge"><i></i> LOCAL ONLY / 本地浏览器处理</span></header>' +
       '<div class="fcdl-import-strip"><label class="fcdl-file-picker"><span>选择台架 CSV / TSV 文件</span>' +
       '<input type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values" data-fuelcell-import></label>' +
       '<button type="button" class="fcdl-action" data-fuelcell-template>下载空白 CSV 模板</button>' +
