@@ -33,7 +33,7 @@ test('data workbench exposes descriptive linear regression with residual diagnos
 
 test('USGS and time-series research workbench assets load and remain available offline at shell v109',()=>{
   const assets=[
-    './assets/css/science-research-workbench-v1.css?v=20261217-usgs-regression-v1',
+    './assets/css/science-research-workbench-v1.css?v=20261218-federated-research-ui-v2',
     './assets/js/science-usgs-water-data-v1.js?v=20261217-usgs-regression-v1',
     './assets/css/science-time-series-analysis-v1.css?v=20261217-time-series-lab-v1',
     './assets/js/science-time-series-analysis-v1.js?v=20261217-time-series-lab-v1',
