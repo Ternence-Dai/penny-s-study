@@ -90,3 +90,39 @@ test('fuel-cell lab stays empty until real CSV is selected and explains local-on
   assert.match(html, /current_density_A_cm2/);
   assert.doesNotMatch(html, /0\.91|0\.82|0\.72/);
 });
+
+test('fuel-cell import converts explicit A/m², mA/cm² and mV units into canonical A/cm² and V', () => {
+  const api = load();
+  const si = api.parseCsv([
+    'current_density_A_m2,cell_voltage_mV,temp_C',
+    '200,910,60',
+    '600,820,60',
+    '1000,720,60'
+  ].join('\n'));
+  assert.equal(si.valid, true);
+  assert.equal(si.rows[0].currentDensity, 0.02);
+  assert.equal(si.rows[0].voltage, 0.91);
+  assert.ok(Math.abs(api.analyze(si.rows).maxPowerPoint.powerDensity - 0.72) < 1e-9);
+
+  const milli = api.parseCsv([
+    'current_density_mA_cm2,cell_voltage_V',
+    '200,0.91',
+    '600,0.82',
+    '1000,0.72'
+  ].join('\n'));
+  assert.equal(milli.valid, true);
+  assert.equal(milli.rows[0].currentDensity, 0.2);
+  assert.equal(milli.rows[2].currentDensity, 1);
+});
+
+test('fuel-cell import rejects stack-voltage columns when the workspace promises per-cell voltage', () => {
+  const api = load();
+  const parsed = api.parseCsv([
+    'current_density_A_cm2,stack_voltage_V,temp_C',
+    '0.2,30,60',
+    '0.6,27,60',
+    '1.0,24,60'
+  ].join('\n'));
+  assert.equal(parsed.valid, false);
+  assert.equal(parsed.error, 'missing-required-columns');
+});
