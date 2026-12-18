@@ -45,7 +45,9 @@ assert.equal((runtime.match(/src\/domain\/index\.js\?v=20261215-science-review-v
 assert.doesNotThrow(() => new vm.Script(algorithmWorkbenchRuntime, { filename: 'science-algorithm-workbench-v1.js' }),
   'algorithm workbench must parse before the algorithms course opens');
 assert.ok(algorithmWorkbenchRuntime.includes('PennyScienceAlgorithmWorkbench') && algorithmWorkbenchRuntime.includes('binaryTrace') && algorithmWorkbenchRuntime.includes('bubbleTrace') &&
-          algorithmWorkbenchStyles.includes('.algowb-growth-chart') && algorithmWorkbenchStyles.includes('@media(max-width:680px)'),
+          algorithmWorkbenchStyles.includes('.algowb-growth-chart') && algorithmWorkbenchStyles.includes('@media(max-width:680px)') &&
+          algorithmWorkbenchStyles.includes('.skp-modal .skp-full-lesson{min-width:0;width:100%;max-width:100%}') &&
+          algorithmWorkbenchStyles.includes('.algowb-table-wrap{width:100%;min-width:0;max-width:100%;overflow-x:auto}'),
   'algorithm workbench must provide deterministic search/sort traces, complexity charts and responsive layout');
 assert.ok(coursePlatformRuntime.includes('ALGORITHM_WORKBENCH.render()') && coursePlatformRuntime.includes('ALGORITHM_WORKBENCH.mount(modal)') && coursePlatformRuntime.includes("topicId !== 'algorithms'"),
   'algorithm workbench must replace the old concept lab inside the actual algorithms course modal');
