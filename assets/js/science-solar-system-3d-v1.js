@@ -366,7 +366,7 @@
     const onZoomIn = () => { cameraState.radius=Math.max(20,cameraState.radius*0.85); aimCamera(); };
     const onZoomOut = () => { cameraState.radius=Math.min(72,cameraState.radius*1.16); aimCamera(); };
     const onResetCamera = () => { cameraState.theta=0.74;cameraState.phi=1.12;cameraState.radius=36;aimCamera(); };
-    const onReset = () => { session.days=0; updateTime(overlay,session); render(); };
+    const onReset = () => { session.days=0; session.paused=true; session.lastTimestamp=0; if(session.raf)root.cancelAnimationFrame(session.raf); text(controls.toggle,'继续模拟'); updateTime(overlay,session); render(); };
     controls.toggle.addEventListener('click',onToggle);
     controls.speed.addEventListener('change',onSpeed);
     controls.zoomIn.addEventListener('click',onZoomIn);
@@ -533,7 +533,7 @@
           text(toggleButton,session.paused?'继续模拟':'暂停模拟');
           if(!session.paused)session.raf=root.requestAnimationFrame(run);
         };
-        const reset=()=>{session.days=0;session.lastTimestamp=0;update();};
+        const reset=()=>{session.days=0;session.lastTimestamp=0;session.paused=true;if(session.raf)root.cancelAnimationFrame(session.raf);text(toggleButton,'继续模拟');update();};
         const speed=()=>{session.speed=Number(speedControl.value)||10;};
         const onReset=overlay.querySelector('[data-solar3d-reset]');
         const zoomIn=overlay.querySelector('[data-solar3d-zoom-in]');
