@@ -1,0 +1,117 @@
+/* Penny Science Lab · Course Reader v4
+   Visual-first learning surfaces: diagrams and experiments lead; prose supports.
+   This layer deliberately styles existing semantic course components only. */
+:root{
+  --pcr-ink:#163b52;--pcr-muted:#5f7d90;--pcr-line:#cfe1ea;
+  --pcr-blue:#287fba;--pcr-cyan:#1aa6ae;--pcr-mint:#169b86;
+}
+body[data-workspace="study"] #starsBg{display:none!important}
+body[data-workspace="study"] .skp-modal{
+  background:linear-gradient(145deg,#f9fcfe 0%,#edf5f9 58%,#eaf5f3 100%)!important;
+  border:1px solid #cbdfe9!important;
+}
+body[data-workspace="study"] .skp-modal .skp-lesson-section{
+  position:relative;overflow:hidden;padding:clamp(16px,2vw,26px)!important;
+  border-radius:20px!important;border-color:var(--pcr-line)!important;
+  background:linear-gradient(150deg,#fff 0%,#f6fafc 100%)!important;
+}
+body[data-workspace="study"] .skp-modal .skp-lesson-section:before{
+  content:"";position:absolute;inset:0 auto 0 0;width:3px;
+  background:linear-gradient(180deg,var(--pcr-cyan),transparent 82%);
+}
+body[data-workspace="study"] .skp-modal .skp-lesson-section-heading{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding-bottom:12px;border-bottom:1px solid #e0ebf0;
+}
+body[data-workspace="study"] .skp-modal .skp-lesson-section-heading h5{
+  color:var(--pcr-ink)!important;font-size:clamp(16px,1.5vw,20px)!important;
+  letter-spacing:-.025em;
+}
+body[data-workspace="study"] .skp-modal .skp-lesson-section-heading small{
+  padding:4px 8px;border:1px solid #d1e6eb;border-radius:999px;
+  background:#edf8f7;color:#23818a!important;font-weight:800;
+}
+body[data-workspace="study"] .skp-modal .skp-lesson-section :is(p,li){
+  color:#496b80!important;line-height:1.72!important;font-size:15px!important;
+}
+body[data-workspace="study"] .skp-modal .skp-lesson-section :is(strong,b){
+  color:#24536c!important;
+}
+body[data-workspace="study"] .skp-modal :is(.skp-visual-lesson,.science-visual-model,.dynamic-visual,.science-lab-panel,.science-data-workbench,.science-research-workbench){
+  border:1px solid #c9e1e9!important;border-radius:18px!important;
+  background:
+    radial-gradient(ellipse at 92% 0%,rgba(41,171,181,.12),transparent 34%),
+    linear-gradient(145deg,#fff,#edf7fa)!important;
+  box-shadow:0 12px 28px rgba(32,91,118,.075),inset 0 1px #fff!important;
+}
+body[data-workspace="study"] .skp-modal :is(.skp-visual-lesson__canvas,.visual-canvas,.model-canvas){
+  min-height:190px;border-radius:14px!important;
+  background:
+    linear-gradient(rgba(69,139,165,.055) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(69,139,165,.055) 1px,transparent 1px),
+    radial-gradient(ellipse at center,#e6f5f8,#f8fcfd 76%)!important;
+  background-size:22px 22px,22px 22px,auto!important;
+}
+body[data-workspace="study"] .skp-modal :is(.skp-lesson-extra,.skp-lesson-summary,details){
+  border:1px solid #d8e7ed!important;border-radius:14px!important;
+  background:linear-gradient(145deg,#fff,#f3f8fa)!important;
+}
+body[data-workspace="study"] .skp-modal :is(.skp-lesson-extra,.skp-lesson-summary,details)>summary{
+  display:flex;align-items:center;gap:10px;min-height:46px;padding:10px 14px;
+  color:#28566e!important;font-weight:850;cursor:pointer;
+}
+body[data-workspace="study"] .skp-modal :is(.skp-lesson-extra,.skp-lesson-summary,details)[open]>summary{
+  border-bottom:1px solid #e0ebf0;background:#edf7f9;
+}
+body[data-workspace="study"] .skp-modal :is(.skp-lesson-extra,.skp-lesson-summary,details)>:not(summary){
+  padding-inline:14px;
+}
+body[data-workspace="study"] .skp-modal :is(button,.btn,.primary-btn){
+  min-height:38px;border-radius:11px;font-weight:800;
+}
+body[data-workspace="study"] .skp-modal :is(input,select,textarea){
+  min-height:40px;border:1px solid #c7dce7!important;border-radius:10px!important;
+  background:#fff!important;color:var(--pcr-ink)!important;
+}
+body[data-workspace="study"] .skp-modal :is(.skp-lesson-command,.learning-action-bar,.lesson-command){
+  position:sticky;bottom:8px;z-index:5;
+  border:1px solid #c8e0e8!important;border-radius:16px!important;
+  background:rgba(242,249,251,.94)!important;backdrop-filter:blur(16px);
+  box-shadow:0 10px 28px rgba(28,76,101,.12)!important;
+}
+body[data-workspace="study"] .skp-modal :is(.skp-lesson-signals,.skp-lesson-objectives){
+  border-radius:18px!important;
+}
+body[data-workspace="study"] .skp-modal .skp-lesson-signals__grid{
+  grid-template-columns:repeat(3,minmax(0,1fr));
+}
+body[data-workspace="study"] .skp-modal .skp-lesson-signal{
+  min-height:112px;border-radius:15px;
+  background:linear-gradient(145deg,#fff,#edf7fa);
+}
+body[data-workspace="study"] .skp-modal .skp-lesson-signal>b{
+  background:linear-gradient(145deg,#e3f5f4,#e6f1fb);
+  color:#168d98;border-color:#c7e2e8;
+}
+body[data-workspace="study"] .skp-modal .skp-lesson-objective{
+  background:#f8fbfd;border-color:#dce9ef;border-radius:13px;
+}
+body[data-workspace="study"] .skp-modal :is(.science-data-workbench,.science-research-workbench) table{
+  border-collapse:separate;border-spacing:0;overflow:hidden;border:1px solid #d9e7ed;border-radius:12px;
+}
+body[data-workspace="study"] .skp-modal :is(.science-data-workbench,.science-research-workbench) th{
+  background:#eaf5f8!important;color:#285a73!important;
+}
+body[data-workspace="study"] .skp-modal :is(.science-data-workbench,.science-research-workbench) td{
+  background:#fff!important;color:#45677b!important;border-color:#e4edf1!important;
+}
+@media(max-width:760px){
+  body[data-workspace="study"] .skp-modal .skp-lesson-section{padding:14px!important}
+  body[data-workspace="study"] .skp-modal .skp-lesson-signals__grid{grid-template-columns:1fr}
+  body[data-workspace="study"] .skp-modal .skp-lesson-signal{min-height:0}
+  body[data-workspace="study"] .skp-modal :is(.skp-visual-lesson__canvas,.visual-canvas,.model-canvas){min-height:150px}
+  body[data-workspace="study"] .skp-modal :is(.skp-lesson-command,.learning-action-bar,.lesson-command){bottom:5px}
+}
+@media(prefers-reduced-motion:reduce){
+  body[data-workspace="study"] .skp-modal *{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}

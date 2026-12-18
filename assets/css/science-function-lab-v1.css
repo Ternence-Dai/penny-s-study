@@ -1,0 +1,67 @@
+/* Penny Science Lab · Function parameter lab — bright mathematics instrument. */
+body[data-workspace="study"] .penny-function-lab{
+  margin:18px 0 22px;padding:clamp(14px,2vw,22px);
+  border:1px solid #c6e0e9;border-radius:21px;
+  background:
+    radial-gradient(ellipse at 95% 0%,rgba(35,167,177,.12),transparent 32%),
+    linear-gradient(145deg,#fbfeff 0%,#edf7fa 60%,#f0faf7 100%);
+  box-shadow:0 13px 32px rgba(31,87,112,.075),inset 0 1px #fff;
+  color:#173f56;
+}
+.penny-function-lab__header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:15px}
+.penny-function-lab__eyebrow{display:block;color:#168d98;font:900 9px/1.3 ui-monospace,monospace;letter-spacing:.16em}
+.penny-function-lab__header h4{margin:7px 0 5px;color:#194760;font-size:clamp(17px,2vw,22px);letter-spacing:-.03em}
+.penny-function-lab__header p{margin:0;color:#668395;font-size:12px;line-height:1.55}
+.penny-function-lab__model{display:grid;gap:5px;min-width:min(240px,42%);color:#668395;font-size:10px;font-weight:800}
+.penny-function-lab__model select{min-height:38px;padding:0 10px;border:1px solid #c7dce7;border-radius:10px;background:#fff;color:#204e68;font-weight:750}
+.penny-function-lab__layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(230px,.75fr);gap:12px}
+.penny-function-lab__plot-panel,.penny-function-lab__controls{min-width:0;padding:12px;border:1px solid #d4e5ec;border-radius:16px;background:rgba(255,255,255,.88)}
+.penny-function-lab__plot-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;color:#7891a0;font:800 9px/1.4 ui-monospace,monospace;letter-spacing:.08em}
+.penny-function-lab__plot-top strong{color:#1d8290;font-size:12px;letter-spacing:0}
+.penny-function-lab__graph{display:block;width:100%;height:auto;margin-top:4px;overflow:visible}
+.penny-function-lab__graph text{fill:#7892a1;font:10px ui-monospace,monospace}
+.penny-function-lab__graph .is-grid{stroke:#dce9ee;stroke-width:1}
+.penny-function-lab__graph .is-axis{stroke:#94b9c7;stroke-width:1.4}
+.penny-function-lab__curve{fill:none;stroke:url(#penny-function-line);stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 3px rgba(35,139,165,.2))}
+.penny-function-lab__origin{fill:#fff;stroke:#2699a4;stroke-width:2}
+.penny-function-lab__legend{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;color:#5b7b8e;font-size:10px}
+.penny-function-lab__legend span{display:flex;align-items:center;gap:6px;font-weight:850}
+.penny-function-lab__legend i{width:16px;height:3px;border-radius:4px;background:linear-gradient(90deg,#2386c1,#18a89f)}
+.penny-function-lab__legend small{color:#8ba0ac}
+.penny-function-lab__controls{display:grid;align-content:start;gap:15px}
+.penny-function-lab__control{display:grid;gap:9px}
+.penny-function-lab__control>div{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.penny-function-lab__control label{color:#28566f;font-size:12px;font-weight:900}
+.penny-function-lab__control label small{display:inline-grid;place-items:center;min-width:38px;margin-left:5px;padding:3px 7px;border:1px solid #c6e3e7;border-radius:7px;background:#eaf7f6;color:#15858f;font:900 11px ui-monospace,monospace}
+.penny-function-lab__control span{color:#7891a0;font-size:10px}
+.penny-function-lab__control input[type=range]{width:100%;min-height:22px;accent-color:#219baa;cursor:ew-resize}
+.penny-function-lab__control input[type=range]:focus-visible,.penny-function-lab__model select:focus-visible{outline:3px solid rgba(37,151,176,.25);outline-offset:3px}
+.penny-function-lab__metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:2px}
+.penny-function-lab__metrics article{min-width:0;padding:9px 7px;border:1px solid #d9e9ed;border-radius:11px;background:linear-gradient(145deg,#fff,#edf7f8)}
+.penny-function-lab__metrics span{display:block;color:#7891a0;font-size:9px;line-height:1.35}
+.penny-function-lab__metrics strong{display:block;margin-top:5px;color:#168c95;font:900 15px ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.penny-function-lab__table-wrap{margin-top:12px;padding:11px 12px;border:1px solid #d6e6ec;border-radius:14px;background:#fff}
+.penny-function-lab__table-heading{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:7px}
+.penny-function-lab__table-heading strong{color:#28566f;font-size:11px}
+.penny-function-lab__table-heading span{color:#89a0ad;font-size:9px}
+.penny-function-lab__table{width:100%;border-collapse:separate;border-spacing:4px 0;color:#42677b;font-size:11px;text-align:center}
+.penny-function-lab__table th,.penny-function-lab__table td{padding:8px 4px;border:0;background:#f0f7f9;font-variant-numeric:tabular-nums}
+.penny-function-lab__table th{color:#688597;font-size:10px;font-weight:850}
+.penny-function-lab__table td{color:#158a94;font-weight:900}
+.penny-function-lab__table tr>*:first-child{border-radius:7px 0 0 7px}
+.penny-function-lab__table tr>*:last-child{border-radius:0 7px 7px 0}
+.penny-function-lab__status{margin:10px 2px 0;color:#688597;font-size:10px;line-height:1.5}
+@media(max-width:760px){
+  .penny-function-lab__header{display:grid}
+  .penny-function-lab__model{min-width:0}
+  .penny-function-lab__layout{grid-template-columns:1fr}
+  .penny-function-lab__controls{grid-template-columns:1fr 1fr}
+  .penny-function-lab__metrics{grid-column:1/-1}
+}
+@media(max-width:420px){
+  .penny-function-lab{padding:11px;border-radius:16px}
+  .penny-function-lab__controls{grid-template-columns:1fr}
+  .penny-function-lab__metrics{grid-column:auto}
+  .penny-function-lab__table{border-spacing:2px 0;font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){.penny-function-lab__curve{filter:none}}

@@ -26,6 +26,7 @@
   const ZIP_ARCHIVE = window.PennyScienceZipArchive;
   const MOTION_LAB = window.PennyMotionLab;
   const STOICH_LAB = window.PennyStoichiometryLab;
+  const FUNCTION_LAB = window.PennyScienceFunctionLab;
   const CONCEPT_LABS = window.PennyScienceConceptLabs;
   const EXPLORATION_QUESTS = window.PennyScienceExplorationQuests;
   const CLIMATE_CASE = window.PennyClimateCase;
@@ -1531,6 +1532,8 @@
     const conceptLabUi = CONCEPT_LABS && typeof CONCEPT_LABS.render === 'function' ? CONCEPT_LABS.render(topicId) : '';
     const fuelCellDataLabUi = topicId === 'fuelcell' && window.PennyFuelCellDataLab && typeof window.PennyFuelCellDataLab.render === 'function'
       ? window.PennyFuelCellDataLab.render() : '';
+    const functionLabUi = topicId === 'functions' && FUNCTION_LAB && typeof FUNCTION_LAB.render === 'function'
+      ? FUNCTION_LAB.render() : '';
     const climateCaseUi = topicId === 'climate' && CLIMATE_CASE ? CLIMATE_CASE.render() : '';
     const noaaCo2CaseUi = topicId === 'climate' && NOAA_CO2_CASE ? NOAA_CO2_CASE.render() : '';
     const lessonNavigation = '<nav class="skp-lesson-toc" aria-label="本课章节导航"><div class="skp-lesson-toc-heading"><span>CURRICULUM MAP / 02</span><strong>本课学习路线</strong><small>'+lesson.sections.length+' 个学习单元 · '+completedCount+' 个已标记</small></div>' +
@@ -1543,6 +1546,7 @@
     return '<article class="skp-full-lesson skp-course-cockpit" data-skp-lesson="'+escapeHtml(lesson.topicId)+'" data-lesson-version="'+escapeHtml(LESSONS.version)+'">'+
       missionHeader+
       visualDeck+
+      functionLabUi+
       knowledgeSignalsUi+
       investigationUi+
       '<section class="skp-lesson-objectives" aria-label="本课学习目标"><div class="skp-lesson-objectives__heading"><span>MISSION OBJECTIVES / '+String(lesson.objectives.length).padStart(2,'0')+'</span><strong>学习目标</strong></div><div class="skp-lesson-objectives__grid">'+objectives+'</div>'+
@@ -1679,6 +1683,7 @@
     if (id === 'fuelcell' && window.PennyFuelCellDataLab && typeof window.PennyFuelCellDataLab.mount === 'function') {
       window.PennyFuelCellDataLab.mount(modal);
     }
+    if (id === 'functions' && FUNCTION_LAB && typeof FUNCTION_LAB.mount === 'function') FUNCTION_LAB.mount(modal);
     if (window.PennyScienceInvestigationNotebook && typeof window.PennyScienceInvestigationNotebook.mount === 'function') {
       window.PennyScienceInvestigationNotebook.mount(modal);
     }

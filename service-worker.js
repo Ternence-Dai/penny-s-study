@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'penny-study-shell-v122';
+const CACHE_NAME = 'penny-study-shell-v125';
 const APP_SHELL = [
   './',
   './index.html',
@@ -13,6 +13,8 @@ const APP_SHELL = [
   './assets/css/science-light-tech-v1.css?v=20261218-light-tech-v1',
   './assets/css/penny-luminous-tech-v2.css?v=20261218-luminous-v2',
   './assets/css/penny-luminous-tech-v3.css?v=20261218-luminous-v4',
+  './assets/css/penny-course-reader-v4.css?v=20261218-course-reader-v4',
+  './assets/css/science-function-lab-v1.css?v=20261218-function-lab-v1',
   './assets/css/reference-platform-v4.css?v=20261022-reference-v8',
   './assets/css/nasa-exoplanet-explorer-v1.css?v=20261022-nasa-tap-v1',
   './assets/css/science-exoplanet-investigation-v1.css?v=20261218-exoplanet-investigation-v1',
@@ -89,6 +91,7 @@ const APP_SHELL = [
   './assets/js/science-learning-evidence-v1.js?v=20261217-learning-evidence-v1',
   './assets/js/science-investigation-notebook-v1.js?v=20261217-investigation-notebook-v1',
   './assets/js/science-usgs-water-data-v1.js?v=20261217-usgs-regression-v1',
+  './assets/js/science-function-lab-v1.js?v=20261218-function-lab-v1',
   './assets/js/science-knowledge-platform-v1.js?v=20261217-curriculum-24-v1',
   './assets/js/science-studio-shell-v1.js?v=20261217-immersive-studio-v2',
   './assets/js/science-human-audio-v1.js?v=20261217-human-audio-v1',
