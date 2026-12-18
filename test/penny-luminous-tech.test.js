@@ -25,4 +25,8 @@ test('luminous theme defines a light, high-contrast scientific palette', () => {
   assert.match(theme, /#edf4f8/i);
   assert.match(theme, /#17394f/i);
   assert.match(theme, /prefers-reduced-motion/);
+  assert.match(theme, /\.skn-network-stage/);
+  assert.match(theme, /\.skn-network-svg>rect:first-of-type/);
+  assert.match(theme, /\.skn-inspector h4/);
+  assert.match(theme, /\.skn-node-card\{fill:#fff!important\}/);
 });
