@@ -56,8 +56,8 @@ test('function lab uses the light scientific palette and responsive layout', () 
   assert.match(css, /prefers-reduced-motion/);
 });
 
-test('function lab is included in offline shell v126 without network or storage calls', () => {
-  assert.match(worker, /penny-study-shell-v126/);
+test('function lab is included in offline shell v127 without network or storage calls', () => {
+  assert.match(worker, /penny-study-shell-v127/);
   assert.match(worker, /science-function-lab-v1\.js\?v=20261218-function-lab-v1/);
   assert.match(worker, /science-function-lab-v1\.css\?v=20261218-function-lab-v1/);
   assert.doesNotMatch(source, /localStorage|indexedDB|fetch\s*\(|XMLHttpRequest/);
