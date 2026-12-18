@@ -15,8 +15,8 @@ test('course reader layer loads after the global luminous theme', () => {
   assert.match(html, /penny-course-reader-v4\.css\?v=20261218-course-reader-v4/);
 });
 
-test('course reader layer is included in PWA v126 precache', () => {
-  assert.match(worker, /penny-study-shell-v126/);
+test('course reader layer is included in PWA v127 precache', () => {
+  assert.match(worker, /penny-study-shell-v127/);
   assert.match(worker, /penny-course-reader-v4\.css\?v=20261218-course-reader-v4/);
 });
 
