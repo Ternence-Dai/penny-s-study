@@ -72,7 +72,7 @@ test('PID lab is mounted only in system modelling lesson and loaded before platf
   assert.match(platform,/const PID_CONTROL_LAB = window\.PennyPIDControlLab/);
   assert.match(platform,/topicId === 'systems' && PID_CONTROL_LAB/);
   assert.match(platform,/pidControlLabUi\+/);
-  assert.match(platform,/id === 'systems' && PID_CONTROL_LAB\.mount\(modal\)/);
+  assert.match(platform,/id === 'systems' && PID_CONTROL_LAB\) PID_CONTROL_LAB\.mount\(modal\)/);
   assert.match(curriculum,/topicId:'systems'/);
   assert.match(curriculum,/PID 控制实验台/);
   assert.match(html,/science-pid-control-lab-v1\.css\?v=20261218-pid-control-lab-v1/);
