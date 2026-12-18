@@ -1721,11 +1721,12 @@
         if (event.key !== 'Escape') return;
         const stack = document.querySelectorAll('.skp-modal-backdrop');
         const activeModal = stack[stack.length - 1];
-        const close = activeModal && activeModal.__pennyScienceEscapeClose;
-        if (typeof close !== 'function') return;
+        if (!activeModal) return;
+        const closeButton = activeModal.querySelector('[data-skp-close]');
+        if (!closeButton) return;
         event.preventDefault();
         event.stopPropagation();
-        close();
+        closeButton.click();
       }, true);
       window.__pennyScienceEscapeCloseInstalled = true;
     }
