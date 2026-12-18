@@ -1518,6 +1518,8 @@
         (visualUi ? '<div class="skp-course-visual-deck__diagram">' + visualUi + '</div>' : '') +
         (dynamicVisualUi ? '<div class="skp-course-visual-deck__model">' + dynamicVisualUi + '</div>' : '') +
         '</div></section>' : '';
+    const inquiryUi = window.PennyScienceInquiryStudio && typeof window.PennyScienceInquiryStudio.render === 'function'
+      ? window.PennyScienceInquiryStudio.render(topicId) : '';
     const investigationUi = window.PennyScienceInvestigationNotebook && typeof window.PennyScienceInvestigationNotebook.render === 'function'
       ? window.PennyScienceInvestigationNotebook.render(topicId) : '';
     const progress = LESSON_PROGRESS
@@ -1585,6 +1587,7 @@
       functionLabUi+
       knowledgeSignalsUi+
       investigationUi+
+      inquiryUi+
       lessonSequenceUi+
       '<section class="skp-lesson-objectives" aria-label="本课学习目标"><div class="skp-lesson-objectives__heading"><span>MISSION OBJECTIVES / '+String(lesson.objectives.length).padStart(2,'0')+'</span><strong>学习目标</strong></div><div class="skp-lesson-objectives__grid">'+objectives+'</div>'+
       '<small>难度：'+escapeHtml(lesson.level)+' · 学习内容版本：'+escapeHtml(LESSONS.version)+' · 状态：待学科审校</small></section>'+
@@ -1719,6 +1722,9 @@
     if (VISUAL_LESSONS && typeof VISUAL_LESSONS.mount === 'function') VISUAL_LESSONS.mount(modal);
     if (window.PennyScienceDynamicVisuals && typeof window.PennyScienceDynamicVisuals.mount === 'function') {
       window.PennyScienceDynamicVisuals.mount(modal);
+    }
+    if (window.PennyScienceInquiryStudio && typeof window.PennyScienceInquiryStudio.mount === 'function') {
+      window.PennyScienceInquiryStudio.mount(modal);
     }
     if (id === 'fuelcell' && window.PennyFuelCellDataLab && typeof window.PennyFuelCellDataLab.mount === 'function') {
       window.PennyFuelCellDataLab.mount(modal);

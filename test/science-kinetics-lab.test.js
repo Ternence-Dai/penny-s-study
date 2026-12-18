@@ -33,7 +33,7 @@ test('kinetics lab is mounted only in the reaction-rate curriculum and loaded be
  assert.ok(html.indexOf('science-kinetics-lab-v1.js')<html.indexOf('science-knowledge-platform-v1.js'));
 });
 test('kinetics module is precached offline and introduces no network or learner-data storage',()=>{
- assert.match(worker,/penny-study-shell-v132/);
+ assert.match(worker,/penny-study-shell-v133/);
  assert.match(worker,/science-kinetics-lab-v1\.js\?v=20261218-kinetics-lab-v1/);
  assert.match(worker,/science-kinetics-lab-v1\.css\?v=20261218-kinetics-lab-v1/);
  assert.doesNotMatch(source,/localStorage|indexedDB|fetch\s*\(|XMLHttpRequest/);

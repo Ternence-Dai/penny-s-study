@@ -15,6 +15,7 @@ const workbenchRuntime = fs.readFileSync('assets/js/science-workbench-layout-v3.
 const knowledgeNetworkRuntime = fs.readFileSync('assets/js/science-knowledge-network-v1.js', 'utf8');
 const dynamicVisualRuntime = fs.readFileSync('assets/js/science-dynamic-visual-engine-v1.js', 'utf8');
 const fuelCellDataLabRuntime = fs.readFileSync('assets/js/science-fuelcell-data-lab-v1.js', 'utf8');
+const inquiryStudioRuntime = fs.readFileSync('assets/js/science-inquiry-studio-v1.js', 'utf8');
 const scienceNewsRuntime = fs.readFileSync('assets/js/science-news-brief-v1.js', 'utf8');
 const solarSystemRuntime = fs.readFileSync('assets/js/science-solar-system-3d-v1.js', 'utf8');
 const astronomyRuntime = fs.readFileSync('assets/js/astronomy-classroom-v3.js', 'utf8');
@@ -78,6 +79,12 @@ assert.doesNotMatch(fuelCellDataLabRuntime, /localStorage|indexedDB|fetch\s*\(|X
   'fuel-cell test files must remain in page memory without persistence or network upload');
 assert.ok(coursePlatformRuntime.includes('fuelCellDataLabUi') && coursePlatformRuntime.includes('PennyFuelCellDataLab.mount'),
   'the PEM fuel-cell course must render and mount its local bench data workbench');
+assert.doesNotThrow(() => new vm.Script(inquiryStudioRuntime, { filename: 'science-inquiry-studio-v1.js' }),
+  'linked quantitative inquiry studio must parse before the lesson renderer opens');
+assert.ok(inquiryStudioRuntime.includes('PennyScienceInquiryStudio') && inquiryStudioRuntime.includes('FARADAY') && inquiryStudioRuntime.includes('seriesCells'),
+  'inquiry studio must expose auditable energy, stoichiometry, Faraday and PEM stack calculations');
+assert.ok(coursePlatformRuntime.includes('PennyScienceInquiryStudio.render(topicId)') && coursePlatformRuntime.includes('PennyScienceInquiryStudio.mount(modal)'),
+  'inquiry studio must be rendered and mounted by the actual course modal');
 const fuelCellLabScriptPosition = html.indexOf('./assets/js/science-fuelcell-data-lab-v1.js?v=20261218-fuelcell-data-lab-v1-1');
 const fuelCellCoursePosition = html.indexOf('./assets/js/science-knowledge-platform-v1.js?v=20261218-wrong-review-refresh-v1');
 assert.ok(fuelCellLabScriptPosition >= 0 && fuelCellCoursePosition > fuelCellLabScriptPosition,
@@ -91,6 +98,7 @@ const requiredAssets = [
   './assets/css/legacy-app.css',
   './assets/css/science-light-tech-v1.css?v=20261218-light-tech-v1',
   './assets/css/science-learning-cockpit-v3.css?v=20261218-learning-cockpit-v3',
+  './assets/css/science-inquiry-studio-v1.css?v=20261218-inquiry-studio-v1',
   './assets/css/penny-luminous-tech-v2.css?v=20261218-luminous-v2',
   './assets/css/penny-luminous-tech-v3.css?v=20261218-luminous-v4',
   './assets/css/penny-course-reader-v4.css?v=20261218-course-reader-v4',
@@ -127,6 +135,7 @@ const requiredAssets = [
   './assets/css/science-fuelcell-data-lab-v1.css?v=20261218-fuelcell-data-lab-v1-1',
   './assets/js/science-dynamic-visual-engine-v1.js?v=20261217-live-models-v1',
   './assets/js/science-fuelcell-data-lab-v1.js?v=20261218-fuelcell-data-lab-v1-1',
+  './assets/js/science-inquiry-studio-v1.js?v=20261218-inquiry-studio-v1',
   './assets/js/science-workbench-layout-v3.js?v=20261217-workbench-v3',
   './assets/js/question-bank.js',
   './src/domain/index.js?v=20261215-science-review-v1',
@@ -164,6 +173,7 @@ const requiredAssets = [
   './assets/js/science-source-atlas-v1.js?v=20261218-source-atlas-v1',
   './assets/js/science-research-federation-v1.js?v=20261218-federated-research-v1',
   './assets/js/science-pid-control-lab-v1.js?v=20261218-pid-control-lab-v1',
+  './assets/js/science-inquiry-studio-v1.js?v=20261218-inquiry-studio-v1',
   './assets/js/science-knowledge-platform-v1.js?v=20261218-wrong-review-refresh-v1',
   './assets/css/science-immersive-studio-v2.css?v=20261217-immersive-studio-v2',
   './assets/css/unified-science-workspace-v1.css?v=20261217-unified-shell-v1',
