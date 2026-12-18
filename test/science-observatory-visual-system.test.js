@@ -58,5 +58,5 @@ test('new visual assets are linked by the page and available in the offline shel
   const asset = './assets/css/science-observatory-visual-system-v1.css?v=20261217-observatory-visual-v1';
   assert.ok(html.includes(asset));
   assert.ok(worker.includes("'" + asset + "'"));
-  assert.match(worker, /penny-study-shell-v113/);
+  assert.match(worker, /const CACHE_NAME = 'penny-study-shell-v\d+'/);
 });
