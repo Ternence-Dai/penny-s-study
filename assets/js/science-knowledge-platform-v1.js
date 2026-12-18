@@ -1522,6 +1522,8 @@
     const motionLabUi = topicId === 'mechanics' && MOTION_LAB ? MOTION_LAB.render() : '';
     const stoichLabUi = topicId === 'reactions' && STOICH_LAB ? STOICH_LAB.render() : '';
     const conceptLabUi = CONCEPT_LABS && typeof CONCEPT_LABS.render === 'function' ? CONCEPT_LABS.render(topicId) : '';
+    const fuelCellDataLabUi = topicId === 'fuelcell' && window.PennyFuelCellDataLab && typeof window.PennyFuelCellDataLab.render === 'function'
+      ? window.PennyFuelCellDataLab.render() : '';
     const climateCaseUi = topicId === 'climate' && CLIMATE_CASE ? CLIMATE_CASE.render() : '';
     const noaaCo2CaseUi = topicId === 'climate' && NOAA_CO2_CASE ? NOAA_CO2_CASE.render() : '';
     const lessonNavigation = '<nav class="skp-lesson-toc" aria-label="本课章节导航"><div class="skp-lesson-toc-heading"><span>CURRICULUM MAP / 02</span><strong>本课学习路线</strong><small>'+lesson.sections.length+' 个学习单元 · '+completedCount+' 个已标记</small></div>' +
@@ -1546,6 +1548,7 @@
       motionLabUi+
       stoichLabUi+
       conceptLabUi+
+      fuelCellDataLabUi+
       climateCaseUi+
       noaaCo2CaseUi+
       artifactUi+
@@ -1662,6 +1665,9 @@
     if (VISUAL_LESSONS && typeof VISUAL_LESSONS.mount === 'function') VISUAL_LESSONS.mount(modal);
     if (window.PennyScienceDynamicVisuals && typeof window.PennyScienceDynamicVisuals.mount === 'function') {
       window.PennyScienceDynamicVisuals.mount(modal);
+    }
+    if (id === 'fuelcell' && window.PennyFuelCellDataLab && typeof window.PennyFuelCellDataLab.mount === 'function') {
+      window.PennyFuelCellDataLab.mount(modal);
     }
     if (window.PennyScienceInvestigationNotebook && typeof window.PennyScienceInvestigationNotebook.mount === 'function') {
       window.PennyScienceInvestigationNotebook.mount(modal);
