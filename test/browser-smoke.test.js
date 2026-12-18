@@ -466,6 +466,79 @@ test('all eight science categories open three substantial local lessons', async 
 });
 
 
+
+test('PEM fuel-cell bench imports, unit-normalizes, filters and exports local measurements', async (t) => {
+  const session = await openWorkbench(t);
+  if (!session) return;
+  const { context, page } = session;
+  try {
+    await page.locator('#tabbar button[data-tab="science"]').click();
+    await page.waitForSelector('.science-knowledge-platform');
+    await page.locator('[data-skp-subject="engineering"]').click();
+    const subject = page.locator('.skp-subject-detail');
+    await subject.locator('.skp-topic-grid [data-skp-topic="fuelcell"]').click();
+
+    const lesson = page.locator('.skp-modal .skp-full-lesson[data-skp-lesson="fuelcell"]');
+    await lesson.waitFor();
+    const lab = lesson.locator('[data-fuelcell-data-lab]');
+    assert.equal(await lab.count(), 1, 'fuel-cell lesson must contain exactly one bench data workspace');
+    assert.match(await lab.locator('.fcdl-local-badge').innerText(), /本地浏览器处理/);
+    assert.equal(await lab.locator('[data-fuelcell-metric="count"]').innerText(), '—',
+      'the lab must not seed synthetic measurement points');
+
+    await lab.locator('[data-fuelcell-import]').setInputFiles({
+      name:'pem-bench-si-units.csv',
+      mimeType:'text/csv',
+      buffer:Buffer.from([
+        'current_density_A_m2,cell_voltage_mV,temp_C',
+        '2000,910,60',
+        '6000,820,60',
+        '10000,720,60',
+        '2000,940,80',
+        '6000,860,80',
+        '10000,750,80'
+      ].join('\n'))
+    });
+    await page.waitForFunction(() => document.querySelector('[data-fuelcell-status]')?.textContent.includes('6 个有效点'));
+    assert.match(await lab.locator('[data-fuelcell-status]').innerText(), /归一到 A\/cm² 与 V/);
+    assert.equal(await lab.locator('[data-fuelcell-metric="count"]').innerText(), '6');
+    assert.match(await lab.locator('[data-fuelcell-metric="peak-power"]').innerText(), /0\.750 W\/cm²/);
+
+    await lab.locator('[data-fuelcell-temperature]').selectOption('80.0');
+    await page.waitForFunction(() => document.querySelector('[data-fuelcell-metric="count"]')?.textContent === '3');
+    assert.match(await lab.locator('[data-fuelcell-metric="peak-power"]').innerText(), /0\.750 W\/cm²/);
+    assert.equal(await lab.locator('[data-fuelcell-table-body] tr').count(), 3);
+
+    const downloadPromise = page.waitForEvent('download');
+    await lab.locator('[data-fuelcell-export]').click();
+    const download = await downloadPromise;
+    assert.equal(download.suggestedFilename(), 'fuel-cell-bench-analysis.csv');
+    const stream = await download.createReadStream();
+    const chunks = [];
+    for await (const chunk of stream) chunks.push(chunk);
+    const exported = Buffer.concat(chunks).toString('utf8');
+    assert.match(exported, /0\.200000,0\.940000,80\.000,0\.188000/);
+    assert.doesNotMatch(exported, /0\.910000/);
+
+    await lab.locator('[data-fuelcell-import]').setInputFiles({
+      name:'invalid-stack-only.csv',
+      mimeType:'text/csv',
+      buffer:Buffer.from('current_density_A_cm2,stack_voltage_V\n0.2,30\n0.6,27\n1.0,24')
+    });
+    await page.waitForFunction(() => document.querySelector('[data-fuelcell-status]')?.textContent.includes('缺少必需列'));
+    assert.equal(await lab.locator('[data-fuelcell-metric="count"]').innerText(), '3',
+      'invalid replacement data must not discard the previously imported measurements');
+    assert.equal(await lab.locator('[data-fuelcell-temperature]').inputValue(), '80.0');
+
+    await lab.locator('[data-fuelcell-reset]').click();
+    assert.equal(await lab.locator('[data-fuelcell-metric="count"]').innerText(), '0');
+    assert.equal(await lab.locator('[data-fuelcell-export]').isDisabled(), true);
+    assertClean(session);
+  } finally {
+    await context.close();
+  }
+});
+
 test('all four mechanics practice levels can be completed and tracked independently', async (t) => {
   const session = await openWorkbench(t);
   if (!session) return;
