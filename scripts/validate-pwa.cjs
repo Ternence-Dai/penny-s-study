@@ -8,6 +8,8 @@ const manifest = JSON.parse(fs.readFileSync('manifest.webmanifest', 'utf8'));
 const worker = fs.readFileSync('service-worker.js', 'utf8');
 const runtime = fs.readFileSync('assets/js/legacy-app.js', 'utf8');
 const scienceRuntime = fs.readFileSync('assets/js/science-knowledge-platform-v1.js', 'utf8');
+const mlDecisionLabRuntime = fs.readFileSync('assets/js/science-ml-decision-lab-v1.js', 'utf8');
+const mlDecisionLabStyles = fs.readFileSync('assets/css/science-ml-decision-lab-v1.css', 'utf8');
 const studioRuntime = fs.readFileSync('assets/js/science-studio-shell-v1.js', 'utf8');
 const humanAudioRuntime = fs.readFileSync('assets/js/science-human-audio-v1.js', 'utf8');
 const unifiedWorkspaceRuntime = fs.readFileSync('assets/js/unified-science-workspace-v1.js', 'utf8');
@@ -38,12 +40,19 @@ assert.ok(!runtime.includes('20261130-fsrs6-v1'),
 assert.equal((runtime.match(/src\/domain\/index\.js\?v=20261215-science-review-v1/g) || []).length, 3,
   'all three legacy domain imports must use the precached science-review token');
 
+assert.doesNotThrow(() => new vm.Script(mlDecisionLabRuntime, { filename: 'science-ml-decision-lab-v1.js' }),
+  'ML threshold decision lab must parse before the computer-science course opens');
+assert.ok(mlDecisionLabRuntime.includes('PennyScienceMlDecisionLab') && mlDecisionLabRuntime.includes('weightedCost') && mlDecisionLabRuntime.includes('data-ml-score-chart') &&
+          mlDecisionLabStyles.includes('.skmld-analysis-grid') && mlDecisionLabStyles.includes('@media(max-width:760px)'),
+  'ML decision lab must provide weighted-cost calculations, a live score distribution and responsive presentation');
+assert.ok(coursePlatformRuntime.includes('ML_DECISION_LAB.render()') && coursePlatformRuntime.includes('ML_DECISION_LAB.mount(modal)'),
+  'ML decision lab must be rendered and mounted in the real lesson modal');
 assert.ok(html.includes('science-statistics-sampling-lab-v1.css?v=20261218-statistics-sampling-lab-v1') &&
           html.includes('science-statistics-sampling-lab-v1.js?v=20261218-statistics-sampling-lab-v1'),
   'statistics sampling lab CSS and runtime must be loaded by the learning app');
 assert.ok(worker.includes("science-statistics-sampling-lab-v1.css?v=20261218-statistics-sampling-lab-v1") &&
           worker.includes("science-statistics-sampling-lab-v1.js?v=20261218-statistics-sampling-lab-v1") &&
-          worker.includes("penny-study-shell-v136"),
+          worker.includes("penny-study-shell-v137"),
   'statistics sampling lab must be available in the offline app shell v136');
 
 
@@ -52,14 +61,14 @@ assert.ok(html.includes('science-evolution-selection-lab-v1.css?v=20261218-evolu
   'evolution selection lab must load in the learning app');
 assert.ok(worker.includes("science-evolution-selection-lab-v1.css?v=20261218-evolution-selection-lab-v1") &&
           worker.includes("science-evolution-selection-lab-v1.js?v=20261218-evolution-selection-lab-v1") &&
-          worker.includes("penny-study-shell-v136"),
+          worker.includes("penny-study-shell-v137"),
   'evolution selection lab must be precached offline in shell v136');
 assert.ok(html.includes('science-calculus-tangent-lab-v1.css?v=20261218-calculus-tangent-lab-v1') &&
           html.includes('science-calculus-tangent-lab-v1.js?v=20261218-calculus-tangent-lab-v1'),
   'calculus tangent lab must load in the learning app');
 assert.ok(worker.includes("science-calculus-tangent-lab-v1.css?v=20261218-calculus-tangent-lab-v1") &&
           worker.includes("science-calculus-tangent-lab-v1.js?v=20261218-calculus-tangent-lab-v1") &&
-          worker.includes("penny-study-shell-v136"),
+          worker.includes("penny-study-shell-v137"),
   'calculus tangent lab assets must be precached in offline shell v135');
 assert.ok(worker.includes("'./src/domain/index.js?v=20261215-science-review-v1'"),
   'domain module must stay precached under the token legacy imports');
@@ -143,6 +152,7 @@ const requiredAssets = [
   './assets/css/science-motion-lab-v1.css?v=20261216-motion-lab-v1',
   './assets/css/science-statistics-sampling-lab-v1.css?v=20261218-statistics-sampling-lab-v1',
   './assets/css/science-concept-labs-v1.css?v=20261216-concept-labs-v1',
+  './assets/css/science-ml-decision-lab-v1.css?v=20261218-ml-decision-lab-v1',
   './assets/css/science-climate-case-v1.css?v=20261216-gistemp-case-v1',
   './assets/css/science-noaa-co2-case-v1.css?v=20261216-noaa-co2-v1',
   './assets/css/science-stoichiometry-lab-v1.css?v=20261216-stoichiometry-lab-v1',
@@ -184,6 +194,7 @@ const requiredAssets = [
   './assets/js/science-statistics-sampling-lab-v1.js?v=20261218-statistics-sampling-lab-v1',
   './assets/js/science-stoichiometry-lab-v1.js?v=20261216-stoichiometry-lab-v1',
   './assets/js/science-concept-labs-v1.js?v=20261216-concept-labs-v1',
+  './assets/js/science-ml-decision-lab-v1.js?v=20261218-ml-decision-lab-v1',
   './assets/js/science-expanded-concept-labs-v1.js?v=20261216-expanded-labs-v1',
   './assets/css/science-expanded-concept-labs-v2.css?v=20261216-exploration-stations-v3',
   './assets/css/science-exploration-quests-v1.css?v=20261217-exploration-quests-v2',
