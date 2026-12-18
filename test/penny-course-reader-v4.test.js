@@ -15,8 +15,8 @@ test('course reader layer loads after the global luminous theme', () => {
   assert.match(html, /penny-course-reader-v4\.css\?v=20261218-course-reader-v4/);
 });
 
-test('course reader layer is included in PWA v123 precache', () => {
-  assert.match(worker, /penny-study-shell-v123/);
+test('course reader layer is included in PWA v125 precache', () => {
+  assert.match(worker, /penny-study-shell-v125/);
   assert.match(worker, /penny-course-reader-v4\.css\?v=20261218-course-reader-v4/);
 });
 
@@ -30,7 +30,7 @@ test('course reader prioritizes diagrams, experiments and structured learning si
   ]) assert.ok(reader.includes(selector), 'missing course learning surface: ' + selector);
   assert.match(reader, /radial-gradient/);
   assert.match(reader, /linear-gradient/);
-  assert.match(reader, /color:#163b52/);
+  assert.match(reader, /--pcr-ink:#163b52/);
   assert.match(reader, /prefers-reduced-motion/);
   assert.match(reader, /@media\(max-width:760px\)/);
 });
