@@ -1720,6 +1720,7 @@ const fs = require('node:fs');
         './assets/js/legacy-app.js?v=20261217-unified-route-nav-v1',
         './assets/js/workspace-v5.js?v=20261019-v52',
         './assets/css/science-knowledge-platform-v1.css?v=20261216-visual-first-v1',
+        './assets/css/science-learning-cockpit-v3.css?v=20261218-learning-cockpit-v3',
         './assets/css/science-immersive-studio-v2.css?v=20261217-immersive-studio-v2',
         './assets/css/science-illustrated-lessons-v1.css?v=20261216-guided-visual-v1',
         './assets/js/science-lesson-progress-v1.js?v=20261216-lesson-progress-v1',
