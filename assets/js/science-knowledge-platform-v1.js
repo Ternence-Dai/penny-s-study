@@ -1711,22 +1711,24 @@
       const returnTarget = focusReturnTarget && focusReturnTarget.isConnected ? focusReturnTarget : fallbackFocus;
       if (returnTarget && typeof returnTarget.focus === 'function') returnTarget.focus();
     };
-    // Capture Escape at document level so nested lesson widgets and native
-    // disclosure controls cannot prevent the active dialog from closing.
-    modal.__pennyScienceEscapeClose = closeTopicModal;
+    // Keep the current dialog's focus-return target outside the modal. Some
+    // embedded lesson controls intercept synthetic clicks, so Escape closes
+    // the active overlay directly rather than depending on delegated clicks.
+    window.__pennyScienceModalFocusReturn = focusReturnTarget;
     if (!window.__pennyScienceEscapeCloseInstalled) {
-      // Window capture runs before document/widget handlers; this is important
-      // because some embedded learning controls own their own keyboard routes.
       window.addEventListener('keydown', event => {
         if (event.key !== 'Escape') return;
         const stack = document.querySelectorAll('.skp-modal-backdrop');
         const activeModal = stack[stack.length - 1];
         if (!activeModal) return;
-        const closeButton = activeModal.querySelector('[data-skp-close]');
-        if (!closeButton) return;
         event.preventDefault();
         event.stopPropagation();
-        closeButton.click();
+        activeModal.remove();
+        const returnTarget = window.__pennyScienceModalFocusReturn;
+        window.__pennyScienceModalFocusReturn = null;
+        const fallbackFocus = document.querySelector('.skp-subject-detail [data-skp-topic], #skp-subjects [data-skp-subject]');
+        const target = returnTarget && returnTarget.isConnected ? returnTarget : fallbackFocus;
+        if (target && typeof target.focus === 'function') target.focus();
       }, true);
       window.__pennyScienceEscapeCloseInstalled = true;
     }
