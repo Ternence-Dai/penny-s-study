@@ -282,11 +282,11 @@
         const found = Boolean(result.current && result.current.found);
         return {
           label: '二分查找比较次数',
-          value: found ? '第 ' + result.currentStep + ' 次命中 17' : (result.currentStep || 0) + ' / 4',
+          value: found ? '第 ' + result.currentStep + ' 次命中 17' : (result.currentStep || 0) + ' / 5',
           unit: '次比较',
-          target: '≤ 4 次命中 17',
+          target: '≤ 5 次命中 17',
           note: found ? '目标已定位；继续确认候选区间已收敛。' : '先选中目标 17，再逐步推进比较步骤。',
-          scale: { min: 0, max: 5, target: 4, minLabel: '0 次', maxLabel: '5 次' }
+          scale: { min: 0, max: 5, target: 5, minLabel: '0 次', maxLabel: '5 次' }
         };
       },
       climate: function () {
