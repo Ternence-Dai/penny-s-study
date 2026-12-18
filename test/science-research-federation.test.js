@@ -19,7 +19,7 @@ test('queries are bounded and URL-encoded for all providers',()=>{
   assert.throws(()=>api.buildRequest('openalex','  '),/请输入/);
   const urls=['openalex','crossref','europepmc'].map(id=>api.buildRequest(id,'PEM fuel cell & catalyst'));
   assert.ok(urls.every(url=>url.includes('PEM+')||url.includes('PEM%20')));
-  assert.ok(urls.every(url=>url.includes('%26')));
+  assert.ok(urls.every(url=>url.includes('%26')));\n  assert.match(api.buildRequest('europepmc','fuel cell'),/resultType=lite/);
 });
 test('normalizers preserve DOI, year, journal, authors, access evidence and safe HTTPS links',()=>{
   const a=api.normalizeOpenAlex({id:'https://openalex.org/W1',doi:'https://doi.org/10.1234/ABC',title:'Fuel cell study',publication_year:2025,type:'article',authorships:[{author:{display_name:'A Author'}}],open_access:{is_oa:true},primary_location:{landing_page_url:'https://publisher.example/paper'}});
