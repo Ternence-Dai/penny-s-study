@@ -32,7 +32,7 @@ body[data-workspace="study"] .skp-modal .skp-lesson-section-heading small{
   background:#edf8f7;color:#23818a!important;font-weight:800;
 }
 body[data-workspace="study"] .skp-modal .skp-lesson-section :is(p,li){
-  color:#496b80!important;line-height:1.72!important;font-size:13px!important;
+  color:#496b80!important;line-height:1.72!important;font-size:15px!important;
 }
 body[data-workspace="study"] .skp-modal .skp-lesson-section :is(strong,b){
   color:#24536c!important;
@@ -106,6 +106,7 @@ body[data-workspace="study"] .skp-modal :is(.science-data-workbench,.science-res
   background:#fff!important;color:#45677b!important;border-color:#e4edf1!important;
 }
 @media(max-width:760px){
+  body[data-workspace="study"] .skp-modal .skp-lesson-section :is(p,li){font-size:14px!important}
   body[data-workspace="study"] .skp-modal .skp-lesson-section{padding:14px!important}
   body[data-workspace="study"] .skp-modal .skp-lesson-signals__grid{grid-template-columns:1fr}
   body[data-workspace="study"] .skp-modal .skp-lesson-signal{min-height:0}
