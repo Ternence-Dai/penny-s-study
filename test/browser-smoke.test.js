@@ -466,7 +466,7 @@ test('all eight science categories open three substantial local lessons', async 
                 key: event.key,
                 code: event.code,
                 modalPresent: !!active,
-                closeHandler: typeof (active && active.__pennyScienceEscapeClose),
+                closeButton: !!(active && active.querySelector('[data-skp-close]')),
                 installed: window.__pennyScienceEscapeCloseInstalled === true,
                 target: event.target && event.target.tagName
               });
@@ -483,7 +483,7 @@ test('all eight science categories open three substantial local lessons', async 
           const diagnostic = await page.evaluate(() => ({
             events: window.__pennyEscapeDiagnostics || [],
             title: document.querySelector('.skp-modal h3')?.textContent || null,
-            closeHandler: typeof document.querySelector('.skp-modal-backdrop')?.__pennyScienceEscapeClose,
+            closeButton: !!document.querySelector('.skp-modal-backdrop [data-skp-close]'),
             installed: window.__pennyScienceEscapeCloseInstalled === true,
             activeElement: document.activeElement?.outerHTML?.slice(0, 220) || null
           }));
