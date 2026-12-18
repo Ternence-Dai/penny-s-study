@@ -25,3 +25,20 @@
 .skp-paper-sources span{padding:3px 7px;border:1px solid #31576b;border-radius:999px;background:#17374a;color:#91d9ce;font-size:8px;font-weight:850}
 .skp-paper a{display:inline-block;margin-top:2px}
 @media(max-width:620px){.skp-research-sources{gap:9px 12px}.skp-research-results{grid-template-columns:1fr}}
+
+
+/* Light-tech treatment for federated research results. */
+body[data-workspace="study"] .skp-research-sources{border-color:#d5e5ee;background:linear-gradient(120deg,#f1f8fc,#f5fbfc)}
+body[data-workspace="study"] .skp-research-sources legend{color:#52758a}
+body[data-workspace="study"] .skp-research-sources label{color:#34566d}
+body[data-workspace="study"] .skp-provider-chip{border-color:#b9ddd8;background:#e8f7f4;color:#237668}
+body[data-workspace="study"] .skp-provider-chip.is-error{border-color:#efc6be;background:#fff1ee;color:#a54f42}
+body[data-workspace="study"] .skp-research-status{grid-column:1/-1;padding:14px 16px;border:1px solid #cfe3ed;border-radius:10px;background:linear-gradient(110deg,#edf7fc,#eff9f7);color:#52788e;font-size:11px}
+body[data-workspace="study"] .skp-paper{border-color:#d8e7ef;background:linear-gradient(145deg,#fff,#f6fafd);box-shadow:0 7px 18px rgba(36,86,115,.06)}
+body[data-workspace="study"] .skp-paper h4{color:#1e4863}
+body[data-workspace="study"] .skp-paper p{color:#637f91}
+body[data-workspace="study"] .skp-paper a{color:#147f91}
+body[data-workspace="study"] .skp-paper-sources span{border-color:#cbe2ec;background:#edf7fb;color:#35758d}
+body[data-workspace="study"] .skp-result-note{color:#647e90}
+body[data-workspace="study"] .skp-research-results .skp-empty{border-color:#cbdfe9;background:#f8fbfd;color:#6b8495}
+@media(hover:hover){body[data-workspace="study"] .skp-paper{transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}body[data-workspace="study"] .skp-paper:hover{transform:translateY(-2px);border-color:#a9d4e4;box-shadow:0 12px 24px rgba(36,86,115,.1)}}
