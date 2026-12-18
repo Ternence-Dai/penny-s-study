@@ -116,7 +116,19 @@ body[data-workspace="study"] .skp-modal .skp-course-visual-deck__model{display:f
 body[data-workspace="study"] .skp-modal .skp-course-visual-deck__diagram .skp-visual-lesson{width:100%;margin:0}
 body[data-workspace="study"] .skp-modal .skp-course-visual-deck__diagram .skp-visual-lesson__canvas{height:clamp(260px,28vw,380px)!important;min-height:260px!important;border:0!important;background:transparent!important}
 body[data-workspace="study"] .skp-modal .skp-course-visual-deck__diagram .skp-visual-lesson__svg{width:100%;height:100%}
-body[data-workspace="study"] .skp-modal .skp-course-visual-deck__diagram .skp-visual-lesson__caption{display:none}
+body[data-workspace="study"] .skp-modal .skp-course-visual-deck__diagram .skp-visual-lesson__caption{
+  display:grid;gap:9px;margin:12px 0 0;padding:14px 15px;border:1px solid #d9e8ee;border-radius:13px;background:linear-gradient(145deg,#fff,#f6fafc);color:#527286
+}
+body[data-workspace="study"] .skp-modal .skp-visual-lesson__caption .skp-visual-lesson__eyebrow{color:#2a8795;font-size:9px;font-weight:900;letter-spacing:.13em}
+body[data-workspace="study"] .skp-modal .skp-visual-lesson__caption h5{margin:0;color:#204c66;font-size:17px;line-height:1.35}
+body[data-workspace="study"] .skp-modal .skp-visual-lesson__caption>p{margin:0;color:#577589;font-size:13px;line-height:1.75}
+body[data-workspace="study"] .skp-modal .skp-visual-lesson__reading,
+body[data-workspace="study"] .skp-modal .skp-visual-lesson__relation{display:grid;gap:5px;padding:10px 12px;border:1px solid #e0ecf0;border-radius:10px;background:#f5fafc}
+body[data-workspace="study"] .skp-modal .skp-visual-lesson__reading strong,
+body[data-workspace="study"] .skp-modal .skp-visual-lesson__relation strong{color:#287f8f;font-size:11px;font-weight:900}
+body[data-workspace="study"] .skp-modal .skp-visual-lesson__reading span{color:#4e6e82;font-size:13px;line-height:1.7}
+body[data-workspace="study"] .skp-modal .skp-visual-lesson__relation code{white-space:normal;overflow-wrap:anywhere;color:#235d75;font-size:12px;line-height:1.65}
+body[data-workspace="study"] .skp-modal .skp-visual-lesson__source{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;color:#78909e;font-size:9px;line-height:1.55}
 body[data-workspace="study"] .skp-modal .skp-course-visual-deck__model .skp-dynamic-lab{width:100%;min-width:0;border:0!important;background:transparent!important;box-shadow:none!important}
 body[data-workspace="study"] .skp-modal .skp-course-sequence{display:grid;gap:12px;padding:17px 18px;border:1px solid #d6e7ed;border-radius:18px;background:linear-gradient(115deg,#fff,#f2f9fb)}
 body[data-workspace="study"] .skp-modal .skp-course-sequence__heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
