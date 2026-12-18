@@ -8,6 +8,7 @@ const path = require('node:path');
 const html = fs.readFileSync('index.html','utf8');
 const worker = fs.readFileSync('service-worker.js','utf8');
 const js = fs.readFileSync('assets/js/science-knowledge-platform-v1.js','utf8');
+const researchFederationSource = fs.readFileSync('assets/js/science-research-federation-v1.js','utf8');
 const wrongReviewSource = fs.readFileSync('assets/js/science-wrong-answer-review-v1.js','utf8');
 const visualSource = fs.readFileSync('assets/js/science-visual-lessons-v1.js','utf8');
 const domainSource = fs.readFileSync('assets/js/science-domain-v1.js','utf8');
@@ -149,7 +150,7 @@ assert.ok(html.includes('./assets/js/science-lesson-progress-v1.js?v=20261216-le
 assert.ok(worker.includes("'./assets/js/science-lesson-progress-v1.js?v=20261216-lesson-progress-v1'"),'offline shell must precache the chapter progress module');
 assert.ok(html.includes('./assets/js/science-learning-artifacts-v1.js?v=20261215-learning-artifacts-v1'),'page must load the learning artifact model before the platform');
 assert.ok(html.includes('./assets/js/science-wrong-answer-review-v1.js?v=20261216-wrong-answer-center-v1'),'page must load local wrong-answer aggregation before the science platform');
-assert.ok(html.includes('./assets/js/science-knowledge-platform-v1.js?v=20261217-curriculum-24-v1'),'page must load the platform module');
+assert.ok(html.includes('./assets/js/science-knowledge-platform-v1.js?v=20261218-federated-research-v1'),'page must load the platform module');
 assert.ok(worker.includes("'./assets/js/science-wrong-answer-review-v1.js?v=20261216-wrong-answer-center-v1'"),'wrong-answer aggregation must be precached for offline review');
 assert.ok(html.includes('./assets/css/science-motion-lab-v1.css?v=20261216-motion-lab-v1'),'page must load the motion lab stylesheet');
 assert.ok(html.includes('./assets/js/science-motion-lab-v1.js?v=20261216-motion-lab-v1'),'page must load the motion lab before the platform UI');
@@ -166,7 +167,7 @@ assert.ok(html.includes('./assets/css/science-data-workbench-v1.css?v=20261215-d
 assert.ok(html.includes('./assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v6'),'page must load the local data workbench module');
 assert.ok(worker.includes("'./assets/css/science-knowledge-platform-v1.css?v=20261216-visual-first-v1'"),'science stylesheet must be precached');
 assert.ok(worker.includes("'./assets/js/science-domain-v1.js?v=20261217-learning-graph-v2'"),'science domain module must be precached');
-assert.ok(worker.includes("'./assets/js/science-knowledge-platform-v1.js?v=20261217-curriculum-24-v1'"),'science module must be precached');
+assert.ok(worker.includes("'./assets/js/science-knowledge-platform-v1.js?v=20261218-federated-research-v1'"),'science module must be precached');
 assert.ok(html.includes('./assets/css/science-climate-case-v1.css?v=20261216-gistemp-case-v1') && worker.includes("'./assets/css/science-climate-case-v1.css?v=20261216-gistemp-case-v1'"),'NASA climate case stylesheet must be loaded and precached');
 assert.ok(html.includes('./assets/js/science-climate-case-v1.js?v=20261216-gistemp-case-v1') && worker.includes("'./assets/js/science-climate-case-v1.js?v=20261216-gistemp-case-v1'"),'NASA climate case runtime must be loaded and precached');
 assert.ok(html.includes('./assets/css/science-noaa-co2-case-v1.css?v=20261216-noaa-co2-v1') && worker.includes("'./assets/css/science-noaa-co2-case-v1.css?v=20261216-noaa-co2-v1'"),'NOAA CO2 stylesheet must be loaded and precached');
@@ -198,7 +199,10 @@ for(const id of ['math','physics','chemistry','biology','computer','earth','engi
 for(const source of ['OpenStax','Jupyter Book','PhET Interactive Simulations','OpenAlex','NASA Exoplanet Archive','PubChem','GBIF','Our World in Data','UCI Machine Learning Repository','NASA Earthdata Search','NOAA Climate Data Online','Materials Project','JupyterLite']){
   assert.ok(js.includes(source),'missing open science source '+source);
 }
-assert.ok(js.includes('https://api.openalex.org/works?search='),'research discovery must query the public OpenAlex works API');
+assert.ok(researchFederationSource.includes('https://api.openalex.org/works?'),'research discovery must query the public OpenAlex works API');
+assert.ok(researchFederationSource.includes('https://api.crossref.org/works?'),'research discovery must query Crossref Works');
+assert.ok(researchFederationSource.includes('https://www.ebi.ac.uk/europepmc/webservices/rest/search?'),'research discovery must query Europe PMC');
+assert.ok(js.includes('PennyScienceResearchFederation') || fs.readFileSync('index.html','utf8').includes('science-research-federation-v1.js'),'science platform must load the federated research module');
 assert.ok(js.includes('https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/'),'PubChem PUG REST must be integrated as a live public API');
 assert.ok(js.includes('https://api.gbif.org/v1/occurrence/search'),'GBIF occurrence search must be integrated as a live public API');
 assert.ok(js.includes('https://exoplanetarchive.ipac.caltech.edu/TAP/sync'),'NASA TAP query must be generated from the official service');
@@ -234,8 +238,8 @@ assert.ok(js.includes('openDataHostPolicy(result.source)'),'live API and documen
 assert.ok(js.includes('https://techdocs.gbif.org/en/openapi/v1/occurrence') && js.includes('https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest'),'failed live queries must expose official source documentation');
 assert.ok(js.includes('浏览器跨源限制或数据源限流'),'failed live queries must explain browser/network/rate-limit failure modes');
 assert.ok(js.includes('maxAgeMs=6*60*60*1000'),'research searches must be cached for six hours');
-assert.ok(js.includes("const title=document.createElement('h4');title.textContent=item.title||'未提供标题';") && js.includes("meta.textContent=[item.publication_year") && js.includes("card.append(title,meta,link)"),'untrusted research metadata must be inserted as text nodes');
-assert.ok(js.includes("parsedUrl.protocol==='https:'"),'external research result links must reject non-HTTPS protocols');
+assert.ok(js.includes("title.textContent=item.title||'未提供标题'") && js.includes("meta.textContent=[") && js.includes("card.append(sourceLine,title,meta,link)"),'untrusted research metadata must be inserted as text nodes');
+assert.ok(researchFederationSource.includes("url.protocol==='https:'"),'external research result links must reject non-HTTPS protocols');
 assert.ok(js.includes('localStorage.setItem(STORE_KEY'),'learning progress must persist locally');
 assert.ok(js.includes('validIds.has(id)'),'local mastery records must reject unknown topic identifiers');
 assert.ok(js.includes('data-skp-complete'),'learner can record topic completion');
