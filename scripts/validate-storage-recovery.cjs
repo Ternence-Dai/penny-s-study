@@ -549,3 +549,27 @@ console.log('Study storage recovery checks passed (malformed JSON, inaccessible 
   assert.equal(api.appendAttemptLog({id:'p004',correct:'yes',at:1760000000003,state:{book:'none'}}),false);
   assert.equal(JSON.parse(data.get('a_attempts_v1')).length,1);
 }
+
+
+{
+  const data=new Map([['a_attempts_v1','[]']]);
+  let reads=0,writes=0;
+  const peer='[{"id":"peer-review","correct":true,"at":1760000000000,"state":{"book":"none"}}]';
+  const storage={
+    getItem(key){
+      if(key!=='a_attempts_v1')return data.has(key)?data.get(key):null;
+      reads++;
+      if(reads===2)data.set(key,peer); // peer commits after our read, before our write
+      return data.has(key)?data.get(key):null;
+    },
+    setItem(key,value){writes++;data.set(key,value);},
+    removeItem:key=>data.delete(key)
+  };
+  const api=makeContext(storage);
+  assert.equal(api.appendAttemptLog({id:'local-review',correct:true,at:1760000000001,state:{book:'none'}}),false,
+    'an append must refuse a peer update that lands between its read and write');
+  assert.equal(api.attemptLogLocked,true,'a stale append must isolate the attempt-log recovery lock');
+  assert.equal(api.locked,false,'a sidecar conflict must not lock the primary learning ledger');
+  assert.equal(writes,0,'a stale append must not write over the peer ledger');
+  assert.equal(data.get('a_attempts_v1'),peer,'the peer ledger must remain byte-for-byte intact');
+}
