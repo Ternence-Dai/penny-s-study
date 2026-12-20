@@ -236,6 +236,11 @@ var storageConflictDetected = false;
 // Snapshot the last value read by this tab so a read-modify-write race can be
 // detected even before the asynchronous cross-tab storage event is delivered.
 var lastKnownPrimaryStorageValues = Object.create(null);
+// The optional attempt ledger is isolated from the primary store, but it still
+// needs a synchronous read-before-write guard to prevent a stale tab from
+// replacing a peer's newer append before the storage event is delivered.
+var lastKnownAttemptLogValue = null;
+var hasKnownAttemptLogValue = false;
 function isPrimaryLearningStorageKey(key){
   return Object.keys(KEY).some(function(name){return KEY[name]===key;});
 }
@@ -556,6 +561,8 @@ function isAttemptLogStorage(value){
 }
 function readAttemptLog(){
   var raw=safeStorageGet(ATTEMPT_LOG_KEY);
+  lastKnownAttemptLogValue=raw;
+  hasKnownAttemptLogValue=true;
   if(raw===null)return [];
   try{
     var value=JSON.parse(raw);
@@ -580,7 +587,19 @@ function appendAttemptLog(entry){
     if(storageRecoveryRequired||attemptLogRecoveryRequired)return false;
     log.push(entry);
     if(log.length>ATTEMPT_LOG_LIMIT)log=log.slice(log.length-ATTEMPT_LOG_LIMIT);
-    localStorage.setItem(ATTEMPT_LOG_KEY,JSON.stringify(log));
+    // Compare against the exact raw value read for this append. A peer tab can
+    // commit between our initial read and this synchronous write without its
+    // storage event having fired yet; refuse that stale read-modify-write.
+    var currentRaw=localStorage.getItem(ATTEMPT_LOG_KEY);
+    if(!hasKnownAttemptLogValue||currentRaw!==lastKnownAttemptLogValue){
+      attemptLogRecoveryRequired=true;
+      if(typeof recordErrorEvent==='function')recordErrorEvent('attempt_log_locked',{stage:'cross-tab-write-conflict',storageKind:'attempt-log'});
+      console.warn('逐次作答流水已被其他标签页更新；拒绝覆盖较新的记录');
+      return false;
+    }
+    var nextRaw=JSON.stringify(log);
+    localStorage.setItem(ATTEMPT_LOG_KEY,nextRaw);
+    lastKnownAttemptLogValue=nextRaw;
     return true;
   }catch(e){
     // 流水写入失败不得回退为覆盖原始记录的空数组。
