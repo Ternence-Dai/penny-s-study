@@ -309,7 +309,7 @@
     const serialized = JSON.stringify(next);
     try {
       if (storage.getItem(STORAGE_KEY) !== current.raw) throw new Error('项目进度发生并发变化，本次写入已取消。');
-      if (storage.getItem(STORAGE_KEY) !== current.raw) throw new Error('项目进度刚被另一个页面更新，本次写入已取消。');
+      if (storage.getItem(STORAGE_KEY) !== current.raw) throw new Error('项目进度发生并发变化：刚被另一个页面更新，本次写入已取消。');
       storage.setItem(STORAGE_KEY,serialized);
       if (storage.getItem(STORAGE_KEY) !== serialized) throw new Error('项目进度写入后校验失败。');
     } catch (error) {
