@@ -2403,13 +2403,14 @@ let researchRequestId = 0;
     if (title) title.textContent = 'Penny Science Lab';
     render();
   }
-  function restoreTab(page, button) {
+  function restoreTab(page, button, originalGo, routeContext, options = []) {
     scienceViewActive = false;
     const workspace = window.PennyScienceHub;
     const activeBeforeDeactivate = !!(workspace && typeof workspace.isActive === 'function' && workspace.isActive());
     if (workspace && typeof workspace.deactivate === 'function') workspace.deactivate();
-    if (typeof window.go === 'function') {
-      const navigationResult = window.go(page);
+    const router = typeof originalGo === 'function' ? originalGo : window.go;
+    if (typeof router === 'function') {
+      const navigationResult = router.apply(routeContext || window, [page, ...options]);
       window.__pennyNavigationHandoffDebug = {
         page,
         navigationResult,
@@ -2439,32 +2440,49 @@ let researchRequestId = 0;
     }
     const oldHome=nav.querySelector('button[data-tab="home"]');
     if(oldHome)oldHome.innerHTML='<span class="ico">🪐</span>天文';
-    // Bind the science tab at the target itself so the legacy tabbar delegate
-    // cannot consume the navigation event before the science workspace runs.
-    button.onclick = event => {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      // Clicking the already-active destination must not re-render #view
-      // during the browser's native pointer/click completion.
-      if (scienceViewActive) return;
-      window.setTimeout(() => {
-        if (button.isConnected && !scienceViewActive) activate();
-      }, 200);
-    };
-    // When science owns the workspace, bind legacy navigation at each button.
-    // The button remains in the shared navigation DOM while only #view is replaced;
-    // stopping propagation here prevents a second legacy tabbar render.
-    nav.querySelectorAll('button[data-tab]').forEach(button => {
-      if (button.dataset.tab === 'science') return;
-      button.addEventListener('click', event => {
-        if (!scienceViewActive) return;
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        // Complete the browser's native pointer/click sequence before replacing #view.
-        const targetPage = button.dataset.tab;
-        window.setTimeout(() => restoreTab(targetPage, button), 200);
-      });
-    });
+    // Route ownership belongs at the router boundary, not in pointer handlers.
+    // Native button clicks finish normally; view changes run after the click action.
+    const originalGo = window.go;
+    if (typeof originalGo === 'function' && !originalGo.__pennyScienceWorkspaceHandoff) {
+      let pendingScienceActivation = null;
+      let pendingLegacyNavigation = null;
+      const wrappedGo = function (page, ...options) {
+        if (page === 'science') {
+          if (pendingLegacyNavigation !== null) {
+            window.clearTimeout(pendingLegacyNavigation);
+            pendingLegacyNavigation = null;
+          }
+          if (!scienceViewActive) {
+            if (pendingScienceActivation !== null) window.clearTimeout(pendingScienceActivation);
+            pendingScienceActivation = window.setTimeout(() => {
+              pendingScienceActivation = null;
+              if (!scienceViewActive) activate();
+            }, 600);
+          }
+          return true;
+        }
+        if (pendingScienceActivation !== null) {
+          window.clearTimeout(pendingScienceActivation);
+          pendingScienceActivation = null;
+        }
+        if (pendingLegacyNavigation !== null) {
+          window.clearTimeout(pendingLegacyNavigation);
+          pendingLegacyNavigation = null;
+        }
+        if (scienceViewActive) {
+          scienceViewActive = false;
+          const routeContext = this;
+          pendingLegacyNavigation = window.setTimeout(() => {
+            pendingLegacyNavigation = null;
+            restoreTab(page, null, originalGo, routeContext, options);
+          }, 600);
+          return true;
+        }
+        return originalGo.apply(this, [page, ...options]);
+      };
+      Object.defineProperty(wrappedGo, '__pennyScienceWorkspaceHandoff', { value: true });
+      window.go = wrappedGo;
+    }
     document.addEventListener('click', event => {
       const evidenceAction=event.target.closest('[data-skp-evidence-action]');
       if(evidenceAction){event.preventDefault();handleEvidenceFileAction(evidenceAction);return;}
