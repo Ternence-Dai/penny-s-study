@@ -146,6 +146,20 @@ test('fuel-cell import rejects stack-voltage columns when the workspace promises
   assert.equal(parsed.error, 'missing-required-columns');
 });
 
+test('fuel-cell CSV header normalization remains BOM-safe and case-insensitive', () => {
+  const api = load();
+  const parsed = api.parseCsv([
+    '\\uFEFFCURRENT_DENSITY_A_CM2,CELL_VOLTAGE_V,TEMP_C',
+    '0.2,0.91,60',
+    '0.6,0.82,60',
+    '1.0,0.72,60'
+  ].join('\\n'));
+  assert.equal(parsed.valid, true);
+  assert.equal(parsed.rows.length, 3);
+  assert.equal(parsed.rows[0].currentDensity, 0.2);
+  assert.equal(parsed.rows[0].voltage, 0.91);
+});
+
 test('fuel-cell diagnostics separate temperature groups and flag repeated operating points, voltage recovery and sparse intervals', () => {
   const api = load();
   assert.equal(api.version, '1.2.0');
