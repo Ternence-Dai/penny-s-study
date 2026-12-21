@@ -55,6 +55,7 @@
 }
 .skp-subject-command__actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:19px}
 .skp-subject-command__actions button{
+  position:relative;z-index:2;touch-action:manipulation;
   min-height:39px;padding:9px 13px;border:1px solid rgba(96,224,205,.45);border-radius:8px;
   background:linear-gradient(110deg,#155466,#1b6170);color:#e4fffa;font-size:10px;font-weight:850;cursor:pointer;
   box-shadow:0 6px 20px rgba(20,139,145,.14);
@@ -62,7 +63,9 @@
 .skp-subject-command__actions .skp-subject-command__close{
   border-color:rgba(126,169,194,.26);background:rgba(12,36,56,.72);color:#abc5d8;box-shadow:none;
 }
-.skp-subject-command__actions button:hover{filter:brightness(1.12);transform:translateY(-1px)}
+.skp-subject-command__actions button:hover{filter:brightness(1.12)}
+.skp-subject-command__actions button:focus-visible{outline:3px solid rgba(124,235,222,.72);outline-offset:3px}
+
 .skp-subject-command__visual{
   position:relative;display:grid;grid-template-rows:auto minmax(170px,1fr) auto;gap:5px;
   min-width:0;padding:13px 15px 10px;overflow:hidden;
@@ -288,6 +291,8 @@
 @media(max-width:620px){
   .skp-subject-detail{gap:12px;padding:10px;border-radius:17px}
   .skp-subject-command{padding:16px;border-radius:14px}
+  .skp-subject-command__actions{width:100%;margin-top:16px}
+  .skp-subject-command__actions button{min-height:44px;flex:1 1 150px}
   .skp-subject-command__identity h3{font-size:31px}
   .skp-subject-command__identity>p{font-size:10px}
   .skp-subject-command__visual{padding:9px}
