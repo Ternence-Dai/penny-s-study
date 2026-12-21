@@ -209,7 +209,7 @@ test('news uses one fixed narrator and solar-system fallback remains interactive
   try {
     await page.locator('#tabbar [data-tab="home"]').click();
     await page.waitForSelector('.astronomy-classroom');
-    await page.locator('#tabbar [data-unified-astronomy-route="news"]').click();
+    await page.locator('#view .unified-context-nav [data-unified-route="news"]').click();
     await page.waitForSelector('.science-news-page .science-news-player');
     assert.equal(await page.locator('[data-news-digest-player]').count(), 1,
       'news page must use exactly one fixed issue audio track');
