@@ -25,6 +25,9 @@ test('subject course nodes use the real curriculum, diagram, dynamic model, prac
     'data-course-order=',
     'skp-topic-card--mission',
     'skp-topic-card__metrics',
+    'firstSection.paragraphs',
+    'skp-topic-card__reading-preview',
+    'readingPreview',
     'studio-topic-progress__track'
   ]) assert.ok(source.includes(token), 'course node must use actual source data: ' + token);
   assert.match(source, /data-skp-topic=/, 'every visual node must open its actual topic lesson');
