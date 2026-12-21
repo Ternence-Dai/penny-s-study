@@ -79,7 +79,7 @@ test('statistics confidence intervals use the selected 90%-99% two-sided normal 
     const expectedHalfWidth = (zScores[confidence - 90] * 1.5).toFixed(2);
     assert.equal(result.metrics[2][1], expectedHalfWidth,
       confidence + '% interval must use its standard normal quantile');
-    assert.ok(result.svg.includes('(' + confidence + '% 置信区间)'),
+    assert.ok(result.svg.includes('（' + confidence + '% 置信区间）'),
       confidence + '% must be displayed on the confidence-band graphic');
     assert.ok(!result.svg.includes('95%?'), 'the placeholder confidence label must be removed');
     assert.match(result.insight, /总体标准差 σ = 15 已知/);
@@ -90,6 +90,6 @@ test('statistics confidence level is clamped to the supported integer range', ()
   const api = load();
   const low = api.compute('statistics', { n: 100, confidence: 89.4 });
   const high = api.compute('statistics', { n: 100, confidence: 100 });
-  assert.ok(low.svg.includes('(90% 置信区间)'));
-  assert.ok(high.svg.includes('(99% 置信区间)'));
+  assert.ok(low.svg.includes('（90% 置信区间）'));
+  assert.ok(high.svg.includes('（99% 置信区间）'));
 });
