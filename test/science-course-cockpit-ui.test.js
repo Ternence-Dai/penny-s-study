@@ -30,7 +30,7 @@ test('course lesson opens in a paired original-diagram and interactive-model vis
 
 test('subject course cards preview the real opening lesson paragraph', () => {
   const start = platform.indexOf('  function topicCard(subject, topic, order) {');
-  const end = platform.indexOf('\\n  function render() {', start);
+  const end = platform.indexOf('function render() {', start);
   assert.ok(start >= 0 && end > start);
   const source = platform.slice(start, end);
   for (const token of ['const firstSection = lesson && Array.isArray(lesson.sections) ? lesson.sections[0] : null;', 'Array.from(openingParagraph)', 'readingPreview', 'skp-topic-card__reading-preview', 'escapeHtml(readingPreview)']) {
