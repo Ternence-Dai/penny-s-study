@@ -208,12 +208,28 @@ const fs = require('node:fs');
       throw new Error('Mathematics function lab overflows the mobile viewport: ' + JSON.stringify(functionMobile));
     }
     await page.locator('.skp-modal [data-skp-close]').first().click();
-    await page.waitForFunction(() => !!document.querySelector('#view .skp-subject-detail'));
+    await page.waitForSelector('#view .skp-subject-detail[data-skp-subject-id="math"] [data-skp-close-subject]', {
+      state:'visible',
+      timeout:5000
+    });
     const modalReturnContext = await page.evaluate(() => window.__pennyScienceModalReturnDebug || null);
     if (!modalReturnContext || !modalReturnContext.scienceActive || !modalReturnContext.subjectContextRestored ||
-        modalReturnContext.subjectId !== 'math') {
-      throw new Error('Closing the lesson modal must preserve the active subject context: ' + JSON.stringify(modalReturnContext));
+        modalReturnContext.subjectId !== 'math' || !modalReturnContext.closeControlPresent ||
+        !modalReturnContext.topicControlPresent) {
+      throw new Error('Closing the lesson modal must rebuild the live subject context and its controls: ' + JSON.stringify(modalReturnContext));
     }
+    const subjectReturnState = await page.evaluate(() => {
+      const detail = document.querySelector('#view .skp-subject-detail[data-skp-subject-id="math"]');
+      return {
+        debug:window.__pennyScienceModalReturnDebug || null,
+        detailConnected:!!(detail && detail.isConnected),
+        closeControl:!!(detail && detail.querySelector('[data-skp-close-subject]')),
+        topicControl:!!(detail && detail.querySelector('[data-skp-topic="functions"]')),
+        detailParent:detail && detail.parentElement && detail.parentElement.className || null
+      };
+    });
+    console.log('[PENNY_MODAL_RETURN]', JSON.stringify(subjectReturnState));
+    await page.screenshot({ path:'artifacts/penny-modal-return-mobile.png', fullPage:true });
     const closeSubject = page.locator('#view .skp-subject-detail [data-skp-close-subject]');
     await closeSubject.scrollIntoViewIfNeeded();
     const closeSubjectBox = await closeSubject.boundingBox();
