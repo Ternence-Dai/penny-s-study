@@ -264,6 +264,16 @@
       : '<p class="skp-project-muted">本项目关联主题尚无可用的 HTTPS 来源登记。</p>';
   }
 
+  function relatedCoursesHtml(project) {
+    const lessons = root.PennyScienceLessons;
+    const buttons = project.relatedTopics.map(topicId => {
+      const lesson = lessons && typeof lessons.get === 'function' ? lessons.get(topicId) : null;
+      const label = lesson && lesson.title ? lesson.title : topicId;
+      return '<button type="button" data-skp-topic="' + escapeHtml(topicId) + '">' + escapeHtml(label) + ' ↗</button>';
+    }).join('');
+    return '<section class="skp-project-related"><strong>跨学科知识路径</strong><div>' + buttons + '</div></section>';
+  }
+
   function renderProject(project,progress) {
     const record = progress.records[project.id];
     const done = record ? record.completedStages : [];
@@ -286,13 +296,16 @@
       '</div></div><div class="skp-project-progress"><strong data-skp-project-count>' + (progress.locked ? '—' : completedCount + ' / ' + project.phases.length) +
       '</strong><span>阶段自检</span><i><b data-skp-project-bar style="width:' + (progress.locked ? '0' : percent) + '%"></b></i></div></header>' +
       '<p class="skp-project-goal"><b>项目目标</b> ' + escapeHtml(project.goal) + '<span>' + escapeHtml(project.level) + ' · ' + escapeHtml(project.duration) + '</span></p>' +
+      relatedCoursesHtml(project) +
+      '<p class="skp-project-handoff">最终报告请在本课程下方「实践成果」中保存摘要、证据和反思；阶段勾选不会自动提交作品。</p>' +
       '<div class="skp-project-workflow"><div class="skp-project-workflow__heading"><strong>项目工作流</strong><small>按实际完成情况勾选；勾选仅记录个人进度，不自动生成成果或证明任务已通过审核。</small></div><ol>' + phases + '</ol></div>' +
       '<div class="skp-project-resources"><section><strong>可用工具</strong><ul>' + tools + '</ul></section>' +
       '<section><strong>方法与安全边界</strong><ul>' + boundaries + '</ul></section></div>' +
       sourceHtml(project) +
       '<footer class="skp-project-actions"><button type="button" data-skp-project-export="' + escapeHtml(project.id) + '">导出项目任务书</button>' +
       '<span data-skp-project-status role="status" aria-live="polite">' + (progress.locked ? escapeHtml(progress.error) : (record ? '最近更新：' + escapeHtml(new Date(record.updatedAt).toLocaleString()) : '尚无阶段记录；完成一步后会保存在当前设备。')) +
-      '</span></footer><small class="skp-project-privacy">项目阶段记录仅保存在当前浏览器设备，不会上传或跨设备同步。</small></section>';
+      '</span>' + (progress.locked && progress.raw !== null ? '<button type="button" data-skp-project-export-recovery>导出原始进度</button>' : '') +
+      '</footer><small class="skp-project-privacy">项目阶段记录仅保存在当前浏览器设备，不会上传或跨设备同步。</small></section>';
   }
 
   function renderForTopic(topicId) {
@@ -398,6 +411,24 @@
     return markdown.length;
   }
 
+  function downloadRecovery() {
+    const progress = readProgress();
+    if (!progress.locked || progress.raw === null) throw new Error('当前没有可导出的异常原始项目记录。');
+    if (!root.Blob || !root.URL || typeof root.URL.createObjectURL !== 'function') throw new Error('当前浏览器不支持原始进度导出。');
+    const blob = new root.Blob([progress.raw],{type:'application/json;charset=utf-8'});
+    const url = root.URL.createObjectURL(blob);
+    try {
+      const anchor = root.document.createElement('a');
+      anchor.href = url;
+      anchor.download = 'penny-science-project-progress-recovery.json';
+      anchor.hidden = true;
+      root.document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+    } finally { root.URL.revokeObjectURL(url); }
+    return progress.raw.length;
+  }
+
   function mount(host) {
     if (!host || host.dataset.skpProjectStudioMounted === 'true') return false;
     host.dataset.skpProjectStudioMounted = 'true';
@@ -430,6 +461,20 @@
       }
     });
     host.addEventListener('click',event => {
+      const recoveryButton = event.target && event.target.closest
+        ? event.target.closest('[data-skp-project-export-recovery]') : null;
+      if (recoveryButton && host.contains(recoveryButton)) {
+        event.preventDefault();
+        const panel = recoveryButton.closest('[data-skp-project-panel]');
+        const status = panel && panel.querySelector('[data-skp-project-status]');
+        try {
+          const length = downloadRecovery();
+          if (status) status.textContent = '原始项目进度已导出（' + length + ' 字符）；未改写异常记录。';
+        } catch(error) {
+          if (status) status.textContent = String(error && error.message || error);
+        }
+        return;
+      }
       const button = event.target && event.target.closest
         ? event.target.closest('[data-skp-project-export]') : null;
       if (!button || !host.contains(button)) return;
@@ -460,6 +505,7 @@
     renderCards:renderCards,
     toMarkdown:toMarkdown,
     downloadBrief:downloadBrief,
+    getRecoveryRaw:storage => { const snapshot = readProgress(storage); return snapshot.locked ? snapshot.raw : null; },
     mount:mount
   });
 })(typeof window !== 'undefined' ? window : globalThis);
