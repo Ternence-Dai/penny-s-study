@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const js = fs.readFileSync('assets/js/penny-identity-v1.js', 'utf8');
 const platform = fs.readFileSync('assets/js/science-knowledge-platform-v1.js', 'utf8');
+const unified = fs.readFileSync('assets/js/unified-science-workspace-v1.js', 'utf8');
 const css = fs.readFileSync('assets/css/penny-identity-v1.css', 'utf8');
 const html = fs.readFileSync('index.html', 'utf8');
 const sw = fs.readFileSync('service-worker.js', 'utf8');
