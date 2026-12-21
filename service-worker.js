@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'penny-study-shell-v138';
+const CACHE_NAME = 'penny-study-shell-v139';
 const APP_SHELL = [
   './',
   './index.html',
@@ -69,8 +69,8 @@ const APP_SHELL = [
   './assets/data/question-evidence.json?v=20261106-evidence-index-v5',
   './assets/js/question-grading.js',
   './assets/js/pwa-install-prompt.js',
-  './assets/js/legacy-app.js?v=20261218-child-wrong-isolation-v1',
-  './assets/js/astronomy-classroom-v3.js?v=20261023-topic-map-v1',
+  './assets/js/legacy-app.js?v=20261221-strict-child-v1',
+  './assets/js/astronomy-classroom-v3.js?v=20261221-strict-child-v1',
   './assets/js/reference-shell-v4-boot.js?v=20261216-science-workspace-guard-v1',
   './assets/js/nasa-exoplanet-explorer-v1.js?v=20261022-nasa-tap-v1',
   './assets/js/science-exoplanet-investigation-v1.js?v=20261218-exoplanet-investigation-v2',
@@ -114,16 +114,17 @@ const APP_SHELL = [
   './assets/css/science-source-atlas-v1.css?v=20261218-source-atlas-v1',
   './assets/js/science-research-federation-v1.js?v=20261218-federated-research-v1',
   './assets/js/science-inquiry-studio-v1.js?v=20261218-inquiry-studio-v1',
-  './assets/js/science-knowledge-platform-v1.js?v=20261218-wrong-review-refresh-v1',
+  './assets/js/science-knowledge-platform-v1.js?v=20261221-strict-child-v1',
   './assets/js/science-studio-shell-v1.js?v=20261217-immersive-studio-v2',
   './assets/js/science-human-audio-v1.js?v=20261217-human-audio-v1',
   './assets/js/science-news-brief-v1.js?v=20261217-news-brief-v1',
   './assets/js/science-solar-system-3d-v1.js?v=20261217-solar-system-3d-v1',
-  './assets/js/unified-science-workspace-v1.js?v=20261217-unified-shell-v1',
+  './assets/js/unified-science-workspace-v1.js?v=20261221-strict-child-v1',
   './assets/js/science-workbench-layout-v3.js?v=20261217-workbench-v3',
   './assets/css/science-studio-shell-v1.css?v=20261216-studio-rebuild-v1',
   './assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v6',
-  './assets/js/science-time-series-analysis-v1.js?v=20261217-time-series-lab-v1'
+  './assets/js/science-time-series-analysis-v1.js?v=20261217-time-series-lab-v1',
+  './assets/js/vendor/age-encryption.js'
 ];
 const PRECACHED_URLS = new Set(APP_SHELL.map(asset => new URL(asset, self.location.href).href));
 

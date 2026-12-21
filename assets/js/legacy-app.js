@@ -2649,6 +2649,7 @@ function getQuestions(level, category){
   return Q.filter(function(q){return (!level||q.level===level)&&(!category||q.category===category)&&!isRejectedQuestion(q);});
 }
 function enterChildMode(){
+  if (window.PennyScienceHub && window.PennyScienceHub.deactivate) window.PennyScienceHub.deactivate();
   state.childMode = true; state.introGroup = null; state.level = '小学';
   render();
 }
@@ -2658,6 +2659,7 @@ function exitChildMode(){
 }
 function startChildPractice(){
   if (questionEvidenceLoadState !== 'ready'){ alert('题目来源清单尚未加载完成，请稍候再试。'); return; }
+  if (window.PennyScienceHub && window.PennyScienceHub.deactivate) window.PennyScienceHub.deactivate();
   state.childMode = true; state.introGroup = null; state.level = '小学';
   var list = shuffle(getChildQuestions());
   if (!list.length){ alert('孩子题池暂无可用题目'); return; }
@@ -2667,6 +2669,7 @@ function startAstronomyIntro(groupName){
   if (questionEvidenceLoadState !== 'ready'){ alert('题目来源清单尚未加载完成，请稍候再试。'); return; }
   groupName = groupName || '';
   if (groupName && !ASTRONOMY_INTRO_GROUPS.some(function(g){return g.name===groupName;})){ alert('未找到这个天文启蒙分组。'); return; }
+  if (window.PennyScienceHub && window.PennyScienceHub.deactivate) window.PennyScienceHub.deactivate();
   state.childMode = true; state.introGroup = groupName; state.level = '小学';
   var list = shuffle(getAstronomyIntroQuestions(groupName));
   if (!list.length){ alert('天文启蒙题池暂无可用题目'); return; }
