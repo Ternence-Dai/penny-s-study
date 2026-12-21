@@ -474,10 +474,11 @@
       '<div class="skp-project-card-grid">' + PROJECTS.map(project => {
         const record = progress.records[project.id];
         const done = record ? record.completedStages.length : 0;
+        const evidenceCount = record ? Object.keys(record.evidenceByStage || {}).length : 0;
         const percent = Math.round(done / project.phases.length * 100);
         return '<article class="skp-project-card"><span>' + escapeHtml(project.eyebrow) + '</span><h4>' + escapeHtml(project.title) +
           '</h4><p>' + escapeHtml(project.goal) + '</p><div><small>' + escapeHtml(project.level) + ' · ' + escapeHtml(project.duration) +
-          '</small><b>' + (progress.locked ? '进度不可读取' : done + ' / ' + project.phases.length + ' 阶段') + '</b></div>' +
+          '</small><b>' + (progress.locked ? '进度不可读取' : done + ' / ' + project.phases.length + ' 自检 · ' + evidenceCount + ' 份证据') + '</b></div>' +
           '<i><b style="width:' + (progress.locked ? '0' : percent) + '%"></b></i>' +
           '<button type="button" data-skp-topic="' + escapeHtml(project.topicId) + '">进入项目课程 ↗</button></article>';
       }).join('') + '</div><p class="skp-project-discovery__note">' +
@@ -508,11 +509,25 @@
       '## 阶段工作流'
     ];
     project.phases.forEach((phase,index) => {
+      const evidence = record && record.evidenceByStage ? record.evidenceByStage[phase.id] : null;
+      const checked = !!(record && record.completedStages.includes(phase.id));
       lines.push('', '### ' + (index+1) + '. ' + phase.title,
         '- 任务：' + phase.task,
         '- 预期交付：' + phase.deliverable,
         '- 自检标准：' + phase.check,
-        '- 当前本机记录：' + (record && record.completedStages.includes(phase.id) ? '已勾选' : '未勾选'));
+        '- 当前本机记录：' + (checked ? (evidence ? '已勾选（附阶段证据）' : '已勾选（旧版进度迁移，未附阶段证据）') : '未勾选'),
+        '- 阶段证据记录：');
+      if (evidence) {
+        lines.push(
+          '  - 观察与结果：' + evidence.summary,
+          '  - 方法与步骤：' + evidence.method,
+          '  - 局限与未解决问题：' + (evidence.limitations || '未填写'),
+          '  - 可复查链接：' + (evidence.evidenceUrl || '未提供'),
+          '  - 保存时间：' + evidence.updatedAt
+        );
+      } else {
+        lines.push('  - 尚未记录阶段证据。');
+      }
     });
     lines.push('', '## 可用工具');
     project.tools.forEach(item => lines.push('- ' + item));
@@ -609,6 +624,45 @@
       }
     });
     host.addEventListener('click',event => {
+      const evidenceButton = event.target && event.target.closest
+        ? event.target.closest('[data-skp-project-save-evidence]') : null;
+      if (evidenceButton && host.contains(evidenceButton)) {
+        event.preventDefault();
+        const projectId = evidenceButton.dataset.skpProjectId;
+        const stageId = evidenceButton.dataset.skpProjectStageId;
+        const phase = evidenceButton.closest('.skp-project-phase');
+        const panel = evidenceButton.closest('[data-skp-project-panel]');
+        const projectStatus = panel && panel.querySelector('[data-skp-project-status]');
+        const field = selector => phase && phase.querySelector(selector);
+        const status = field('[data-skp-project-evidence-status]');
+        try {
+          const progress = saveEvidence(projectId,stageId,{
+            summary:field('[data-skp-project-evidence-summary]')?.value || '',
+            method:field('[data-skp-project-evidence-method]')?.value || '',
+            limitations:field('[data-skp-project-evidence-limitations]')?.value || '',
+            evidenceUrl:field('[data-skp-project-evidence-url]')?.value || ''
+          });
+          const evidence = progress.records[projectId].evidenceByStage[stageId];
+          if (status) status.textContent = '已保存阶段证据 · ' + new Date(evidence.updatedAt).toLocaleString();
+          evidenceButton.textContent = '更新阶段证据';
+          phase?.classList.add('has-evidence');
+          const checkbox = field('[data-skp-project-stage]');
+          if (checkbox) checkbox.disabled = false;
+          const phaseState = field('.skp-project-phase__state');
+          if (phaseState) phaseState.textContent = checkbox && checkbox.checked ? '已自检 · 证据已更新' : '证据已保存 · 待自检';
+          const linkWrap = field('[data-skp-project-evidence-link]');
+          if (linkWrap) linkWrap.innerHTML = evidence.evidenceUrl
+            ? '<a href="' + escapeHtml(evidence.evidenceUrl) + '" target="_blank" rel="noopener noreferrer">打开阶段证据来源 ↗</a>'
+            : '';
+          const count = panel && panel.querySelector('[data-skp-project-evidence-count]');
+          if (count) count.textContent = Object.keys(progress.records[projectId].evidenceByStage).length;
+          if (projectStatus) projectStatus.textContent = '阶段证据已保存到当前设备；请核对内容后再执行个人自检。';
+        } catch(error) {
+          if (status) status.textContent = String(error && error.message || error);
+          else if (projectStatus) projectStatus.textContent = String(error && error.message || error);
+        }
+        return;
+      }
       const artifactButton = event.target && event.target.closest
         ? event.target.closest('[data-skp-project-artifact]') : null;
       if (artifactButton && host.contains(artifactButton)) {
@@ -660,7 +714,7 @@
 
   const validation = validateProjects(PROJECTS);
   root.PennyScienceProjects = Object.freeze({
-    version:'1.0.0',
+    version:'2.0.0',
     storageKey:STORAGE_KEY,
     projects:PROJECTS,
     validate:() => validation,
@@ -668,6 +722,7 @@
     forTopic:topicId => PROJECTS.filter(project => project.topicId === topicId),
     readProgress:readProgress,
     saveStage:saveStage,
+    saveEvidence:saveEvidence,
     renderForTopic:renderForTopic,
     renderCards:renderCards,
     toMarkdown:toMarkdown,
