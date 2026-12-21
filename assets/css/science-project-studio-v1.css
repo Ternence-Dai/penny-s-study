@@ -9,7 +9,7 @@
 .skp-project-card>div b{color:#1d526c;font-variant-numeric:tabular-nums;white-space:nowrap}
 .skp-project-card>i{height:5px;overflow:hidden;border-radius:99px;background:#e1ebf1}
 .skp-project-card>i b{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#3b91b5,#61c5ba);transition:width .2s ease}
-.skp-project-card>button,.skp-project-actions>button{align-self:flex-start;border:1px solid #b8d1df;border-radius:10px;padding:9px 13px;background:#edf6fa;color:#17445b;font:700 12px/1.3 inherit;cursor:pointer}
+.skp-project-card>button,.skp-project-actions>button{align-self:flex-start;border:1px solid #b8d1df;border-radius:10px;padding:9px 13px;background:#edf6fa;color:#17445b;font-family:inherit;font-size:12px;font-weight:700;line-height:1.3;cursor:pointer}
 .skp-project-card>button:hover,.skp-project-actions>button:hover{background:#dff0f5}
 .skp-project-card>button:focus-visible,.skp-project-actions>button:focus-visible,.skp-project-phase input:focus-visible{outline:3px solid #e5a934;outline-offset:3px}
 .skp-project-studio{display:grid;gap:16px;margin:24px 0;padding:20px;border:1px solid #cfe0e9;border-radius:20px;background:linear-gradient(155deg,#f5fafe,#fff 62%,#f3f8fc)}
