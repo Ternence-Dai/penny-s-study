@@ -185,8 +185,8 @@ test('astronomy routes are grouped under one destination and remain reachable', 
     await page.waitForSelector('.astronomy-classroom');
     const routes = ['learn','practice','exam','wrong','ai','news'];
     for (const route of routes) {
-      const button = page.locator('#tabbar [data-unified-astronomy-route="' + route + '"]');
-      assert.equal(await button.count(), 1, route + ' must have one nested astronomy destination');
+      const button = page.locator('#view .unified-context-nav [data-unified-route="' + route + '"]');
+      assert.equal(await button.count(), 1, route + ' must have one visible context destination');
       await button.click();
       await page.waitForFunction(expected => window.state && window.state.page === expected, route);
       assert.equal(await page.locator('#tabbar [data-tab="home"].active').count(), 1,
