@@ -99,7 +99,7 @@ test('tampered progress containing a foreign stage is locked instead of normaliz
   const progress=api.readProgress();
   assert.equal(progress.ok,false);
   assert.equal(progress.raw,raw);
-  assert.throws(()=>api.saveStage('pem-fuel-cell-diagnostics','scope',true),/阶段异常/);
+  assert.throws(()=>api.saveStage('pem-fuel-cell-diagnostics','scope',true),/project-progress-stage-invalid/);
   assert.equal(storage.getItem(api.storageKey),raw);
 });
 
