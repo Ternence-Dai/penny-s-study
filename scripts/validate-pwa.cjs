@@ -142,6 +142,11 @@ assert.ok(inquiryStudioRuntime.includes('PennyScienceInquiryStudio') && inquiryS
   'inquiry studio must expose auditable energy, stoichiometry, Faraday and PEM stack calculations');
 assert.ok(coursePlatformRuntime.includes('PennyScienceInquiryStudio.render(topicId)') && coursePlatformRuntime.includes('PennyScienceInquiryStudio.mount(modal)'),
   'inquiry studio must be rendered and mounted by the actual course modal');
+assert.ok(coursePlatformRuntime.includes('showSubject(subjectIdBeforeModal)') &&
+  coursePlatformRuntime.includes('modal.__pennyScienceCloseTopicModal = closeTopicModal') &&
+  coursePlatformRuntime.includes('closeControlPresent:') &&
+  coursePlatformRuntime.includes('closeActiveModal()'),
+  'closing a lesson must reconstruct a live subject detail and share the same restore path for Escape');
 const fuelCellLabScriptPosition = html.indexOf('./assets/js/science-fuelcell-data-lab-v1.js?v=20261221-fuelcell-diagnostics-v1');
 const fuelCellCoursePosition = html.indexOf('./assets/js/science-knowledge-platform-v1.js?v=20261221-modal-context-rebuild-v1');
 assert.ok(fuelCellLabScriptPosition >= 0 && fuelCellCoursePosition > fuelCellLabScriptPosition,
