@@ -392,7 +392,7 @@
     const diagnostics = payload.diagnostics || diagnose([], {});
     const audit = payload.audit && typeof payload.audit === 'object' ? payload.audit : {};
     const safeText = (value, fallback, limit = 240) => String(value == null ? fallback : value)
-      .replace(/[\\r\\n\\t\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]/g, ' ').trim().slice(0, limit) || fallback;
+      .replace(/[\r\n\t]/g, ' ').trim().slice(0, limit) || fallback;
     const lines = [
       '# PEM 燃料电池台架数据质量诊断报告',
       '',
