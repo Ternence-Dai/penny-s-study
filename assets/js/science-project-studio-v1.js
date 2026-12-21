@@ -388,16 +388,51 @@
   function renderProject(project,progress) {
     const record = progress.records[project.id];
     const done = record ? record.completedStages : [];
+    const evidenceByStage = record ? (record.evidenceByStage || {}) : {};
     const completedCount = done.length;
+    const evidenceCount = Object.keys(evidenceByStage).length;
     const percent = Math.round(completedCount / project.phases.length * 100);
     const phases = project.phases.map((phase,index) => {
       const checked = done.includes(phase.id);
-      return '<li class="skp-project-phase' + (checked ? ' is-complete' : '') + '">' +
-        '<label><input type="checkbox" data-skp-project-stage="' + escapeHtml(phase.id) + '" data-skp-project-id="' + escapeHtml(project.id) + '"' +
-        (checked ? ' checked' : '') + (progress.locked ? ' disabled' : '') + '><span class="skp-project-phase__body"><span class="skp-project-phase__number">' +
-        String(index+1).padStart(2,'0') + '</span><strong>' + escapeHtml(phase.title) + '</strong><small>' + escapeHtml(phase.task) +
+      const evidence = evidenceByStage[phase.id] || null;
+      const hasEvidence = !!evidence;
+      const legacyChecked = checked && !hasEvidence;
+      const savedEvidenceLink = hasEvidence && evidence.evidenceUrl
+        ? '<a href="' + escapeHtml(evidence.evidenceUrl) + '" target="_blank" rel="noopener noreferrer">打开阶段证据来源 ↗</a>'
+        : '';
+      const evidenceStatus = hasEvidence
+        ? '已保存阶段证据 · ' + new Date(evidence.updatedAt).toLocaleString()
+        : (legacyChecked
+          ? '旧版自检记录已保留，但没有阶段证据；补充证据后可重新完成自检。'
+          : '尚未保存阶段证据；请先记录真实观察、方法和局限。');
+      return '<li class="skp-project-phase' + (checked ? ' is-complete' : '') + (hasEvidence ? ' has-evidence' : '') + '">' +
+        '<div class="skp-project-phase__main"><label class="skp-project-phase__check">' +
+        '<input type="checkbox" data-skp-project-stage="' + escapeHtml(phase.id) + '" data-skp-project-id="' + escapeHtml(project.id) + '"' +
+        (checked ? ' checked' : '') + ((progress.locked || (!hasEvidence && !checked)) ? ' disabled' : '') + '>' +
+        '<span class="skp-project-phase__body"><span class="skp-project-phase__number">' + String(index+1).padStart(2,'0') +
+        '</span><strong>' + escapeHtml(phase.title) + '</strong><small>' + escapeHtml(phase.task) +
         '</small><em><b>预期交付</b> ' + escapeHtml(phase.deliverable) + '</em><em><b>自检标准</b> ' + escapeHtml(phase.check) +
-        '</em></span></label></li>';
+        '</em></span></label><span class="skp-project-phase__state">' + (checked ? '已自检' : (hasEvidence ? '证据已保存 · 待自检' : '待记录证据')) + '</span></div>' +
+        '<details class="skp-project-evidence"' + (hasEvidence ? ' open' : '') + '><summary>' +
+        (hasEvidence ? '查看 / 更新阶段证据' : '记录本阶段证据') +
+        '</summary><div class="skp-project-evidence__fields">' +
+        '<label><span>实际观察与结果 <b>必填 · 12–1200 字</b></span><textarea data-skp-project-evidence-summary data-skp-project-id="' + escapeHtml(project.id) +
+        '" data-skp-project-stage-id="' + escapeHtml(phase.id) + '" maxlength="1200"' + (progress.locked ? ' disabled' : '') +
+        ' placeholder="记录本阶段真实完成了什么、看到什么、得到什么结果。不要填写计划中的结果。">' + escapeHtml(evidence ? evidence.summary : '') + '</textarea></label>' +
+        '<label><span>方法、数据处理或实验步骤 <b>必填 · 8–1200 字</b></span><textarea data-skp-project-evidence-method data-skp-project-id="' + escapeHtml(project.id) +
+        '" data-skp-project-stage-id="' + escapeHtml(phase.id) + '" maxlength="1200"' + (progress.locked ? ' disabled' : '') +
+        ' placeholder="记录数据版本、筛选规则、计算步骤、实验条件或软件设置。">' + escapeHtml(evidence ? evidence.method : '') + '</textarea></label>' +
+        '<label><span>局限、误差或尚未解决的问题 <small>选填 · 最多 1600 字</small></span><textarea data-skp-project-evidence-limitations data-skp-project-id="' + escapeHtml(project.id) +
+        '" data-skp-project-stage-id="' + escapeHtml(phase.id) + '" maxlength="1600"' + (progress.locked ? ' disabled' : '') +
+        ' placeholder="说明不确定性、数据缺口、替代解释或下一步验证。">' + escapeHtml(evidence ? evidence.limitations : '') + '</textarea></label>' +
+        '<label><span>可复查的 HTTPS 证据链接 <small>选填 · 最多 500 字</small></span><input type="url" data-skp-project-evidence-url data-skp-project-id="' + escapeHtml(project.id) +
+        '" data-skp-project-stage-id="' + escapeHtml(phase.id) + '" maxlength="500"' + (progress.locked ? ' disabled' : '') +
+        ' value="' + escapeHtml(evidence ? evidence.evidenceUrl : '') + '" placeholder="https://…"></label>' +
+        '<div class="skp-project-evidence__actions"><button type="button" data-skp-project-save-evidence data-skp-project-id="' + escapeHtml(project.id) +
+        '" data-skp-project-stage-id="' + escapeHtml(phase.id) + '"' + (progress.locked ? ' disabled' : '') + '>保存阶段证据</button>' +
+        '<small data-skp-project-evidence-status role="status" aria-live="polite">' + escapeHtml(evidenceStatus) + '</small></div>' +
+        (savedEvidenceLink ? '<div class="skp-project-evidence__link">' + savedEvidenceLink + '</div>' : '') +
+        '</div></details></li>';
     }).join('');
     const tools = project.tools.map(item => '<li>' + escapeHtml(item) + '</li>').join('');
     const boundaries = project.boundaries.map(item => '<li>' + escapeHtml(item) + '</li>').join('');
@@ -405,19 +440,20 @@
       '<header class="skp-project-panel__head"><div><span class="skp-project-eyebrow">' + escapeHtml(project.eyebrow) + '</span><h5>' + escapeHtml(project.title) +
       '</h5><p>' + escapeHtml(project.question) + '</p><div class="skp-project-tags">' + project.disciplines.map(item => '<span>' + escapeHtml(item) + '</span>').join('') +
       '</div></div><div class="skp-project-progress"><strong data-skp-project-count>' + (progress.locked ? '—' : completedCount + ' / ' + project.phases.length) +
-      '</strong><span>阶段自检</span><i><b data-skp-project-bar style="width:' + (progress.locked ? '0' : percent) + '%"></b></i></div></header>' +
+      '</strong><span>阶段自检 · 留证 <b data-skp-project-evidence-count>' + (progress.locked ? '—' : evidenceCount) + '</b></span><i><b data-skp-project-bar style="width:' +
+      (progress.locked ? '0' : percent) + '%"></b></i></div></header>' +
       '<p class="skp-project-goal"><b>项目目标</b> ' + escapeHtml(project.goal) + '<span>' + escapeHtml(project.level) + ' · ' + escapeHtml(project.duration) + '</span></p>' +
       relatedCoursesHtml(project) +
-      '<p class="skp-project-handoff">最终报告请在本课程下方「实践成果」中保存摘要、证据和反思；阶段勾选不会自动提交作品。</p>' +
-      '<div class="skp-project-workflow"><div class="skp-project-workflow__heading"><strong>项目工作流</strong><small>按实际完成情况勾选；勾选仅记录个人进度，不自动生成成果或证明任务已通过审核。</small></div><ol>' + phases + '</ol></div>' +
+      '<p class="skp-project-handoff">每个阶段先保存实际观察、方法和局限，再执行个人自检。最终报告仍需在课程下方「实践成果」中提交；这些记录不会自动成为专家审核或认证。</p>' +
+      '<div class="skp-project-workflow"><div class="skp-project-workflow__heading"><strong>项目工作流</strong><small>阶段完成必须有对应证据记录；旧版勾选会被保留并标记为“未附证据”。所有记录只保存在当前设备。</small></div><ol>' + phases + '</ol></div>' +
       '<div class="skp-project-resources"><section><strong>可用工具</strong><ul>' + tools + '</ul></section>' +
       '<section><strong>方法与安全边界</strong><ul>' + boundaries + '</ul></section></div>' +
       sourceHtml(project) +
       '<footer class="skp-project-actions"><button type="button" data-skp-project-artifact="' + escapeHtml(project.id) + '">记录项目成果 →</button>' +
-      '<button type="button" data-skp-project-export="' + escapeHtml(project.id) + '">导出项目任务书</button>' +
+      '<button type="button" data-skp-project-export="' + escapeHtml(project.id) + '">导出项目报告</button>' +
       '<span data-skp-project-status role="status" aria-live="polite">' + (progress.locked ? escapeHtml(progress.error) : (record ? '最近更新：' + escapeHtml(new Date(record.updatedAt).toLocaleString()) : '尚无阶段记录；完成一步后会保存在当前设备。')) +
       '</span>' + (progress.locked && progress.raw !== null ? '<button type="button" data-skp-project-export-recovery>导出原始进度</button>' : '') +
-      '</footer><small class="skp-project-privacy">项目阶段记录仅保存在当前浏览器设备，不会上传或跨设备同步。</small></section>';
+      '</footer><small class="skp-project-privacy">项目进度与阶段证据仅保存在当前浏览器设备，不会上传或跨设备同步；请勿粘贴客户或公司敏感数据。</small></section>';
   }
 
   function renderForTopic(topicId) {
