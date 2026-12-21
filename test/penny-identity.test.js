@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const js = fs.readFileSync('assets/js/penny-identity-v1.js', 'utf8');
 const platform = fs.readFileSync('assets/js/science-knowledge-platform-v1.js', 'utf8');
+const legacy = fs.readFileSync('assets/js/legacy-app.js', 'utf8');
 const unified = fs.readFileSync('assets/js/unified-science-workspace-v1.js', 'utf8');
 const css = fs.readFileSync('assets/css/penny-identity-v1.css', 'utf8');
 const html = fs.readFileSync('index.html', 'utf8');
@@ -16,6 +17,10 @@ test('identity: today desk, cabin nav, strict child preserved', () => {
   assert.match(js, /isChildSafeQuestion/);
   assert.match(js, /FSRS 仅影子对照/);
   assert.match(js, /近似/);
+  assert.ok(legacy.includes("var scienceOwnsCurrentView = !!(window.PennyScienceHub &&"),
+    'same-page navigation must still route when the science workspace owns the current view');
+  assert.ok(legacy.includes('if (!t || (t === state.page && !scienceOwnsCurrentView)) return;'),
+    'the legacy home tab must not ignore a click merely because state.page remained home beneath the science workspace');
   assert.ok(platform.includes('const originalGo = window.go;'),
     'science/legacy handoff must be installed at the router boundary rather than on pointer handlers');
   assert.ok(platform.includes("if (page === 'science')"),
@@ -54,7 +59,7 @@ test('identity: today desk, cabin nav, strict child preserved', () => {
     'never hide the group that contains the primary Today/Astronomy button');
   assert.match(html, /penny-identity-v1\.css\?v=20261221-identity-v1/);
   assert.match(html, /penny-identity-v1\.js\?v=20261221-identity-v3/);
-  assert.match(sw, /penny-study-shell-v143/);
+  assert.match(sw, /penny-study-shell-v144/);
   assert.match(sw, /penny-identity-v1\.css\?v=20261221-identity-v1/);
   assert.match(sw, /penny-identity-v1\.js\?v=20261221-identity-v3/);
 });
