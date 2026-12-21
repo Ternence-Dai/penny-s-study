@@ -2470,7 +2470,6 @@ let researchRequestId = 0;
           pendingLegacyNavigation = null;
         }
         if (scienceViewActive) {
-          scienceViewActive = false;
           const routeContext = this;
           pendingLegacyNavigation = window.setTimeout(() => {
             pendingLegacyNavigation = null;
