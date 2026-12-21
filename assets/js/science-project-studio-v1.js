@@ -77,6 +77,7 @@
       level:'基础 → 进阶',
       duration:'2–3 小时',
       disciplines:['机器学习','统计评价','决策理论','数据伦理'],
+      relatedTopics:['ml','statistics','algorithms'],
       tools:[
         '课程内阈值与误判成本实验：当前使用固定、明确标记的合成评分数据。',
         '统计推断课程：解释样本不确定性、类别比例和评估集限制。',
@@ -105,6 +106,7 @@
       level:'跨学科数据项目',
       duration:'3–4 小时',
       disciplines:['生态学','空间数据','统计抽样','数据伦理'],
+      relatedTopics:['ecosystem','statistics','remote'],
       tools:[
         '科学数据实验台：查询 GBIF occurrence 公开记录，保留记录标识、来源和许可字段。',
         '统计推断课程：比较便利样本与目标总体，识别覆盖和选择偏差。',
