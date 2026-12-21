@@ -1799,14 +1799,14 @@
         let liveDetail = liveRoot && liveRoot.querySelector('.skp-subject-detail');
         if (scienceViewActive && subjectIdBeforeModal && liveMap) {
           if (liveDetail) liveDetail.remove();
-          showSubject(subjectIdBeforeModal);
+          showSubject(subjectIdBeforeModal, { scroll:false });
           liveDetail = liveRoot.querySelector('.skp-subject-detail[data-skp-subject-id="' + subjectIdBeforeModal + '"]');
         }
         const returnTarget = liveDetail && liveDetail.querySelector('[data-skp-topic="' + topicIdBeforeModal + '"]')
           || (liveDetail && liveDetail.querySelector('[data-skp-close-subject]'))
           || (focusReturnTarget && focusReturnTarget.isConnected ? focusReturnTarget : null)
           || document.querySelector('#skp-subjects [data-skp-subject]');
-        if (returnTarget && typeof returnTarget.focus === 'function') returnTarget.focus();
+        if (returnTarget && typeof returnTarget.focus === 'function') returnTarget.focus({ preventScroll:true });
         window.__pennyScienceModalReturnDebug = {
           scienceActive: scienceViewActive,
           subjectContextRestored: !!(liveDetail && liveDetail.isConnected),
@@ -2106,7 +2106,7 @@
       }
     });
   }
-  function showSubject(id) {
+  function showSubject(id, options = {}) {
     const subject = subjects.find(item=>item.id===id);
     const root = document.getElementById('view');
     window.__pennyScienceSubjectDebug = Object.assign({}, window.__pennyScienceSubjectDebug, {
@@ -2123,7 +2123,7 @@
     if (!section) throw new Error('Science subject map #skp-subjects is missing from the active view.');
     const old = root.querySelector('.skp-subject-detail');
     if (old && old.dataset.skpSubjectId === id) {
-      old.scrollIntoView({behavior:'auto',block:'start'});
+      if (options.scroll !== false) old.scrollIntoView({behavior:'auto',block:'start'});
       return;
     }
     if (old) old.remove();
@@ -2207,7 +2207,7 @@
       detailPresentInCurrentRoot: !!document.querySelector('#view .skp-subject-detail[data-skp-subject-id="'+id+'"]'),
       rootSame: document.getElementById('view') === root
     });
-    detail.scrollIntoView({behavior:'auto',block:'start'});
+    if (options.scroll !== false) detail.scrollIntoView({behavior:'auto',block:'start'});
   }
 let researchRequestId = 0;
   async function searchResearch(query, selectedProviders) {
