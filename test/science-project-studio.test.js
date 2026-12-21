@@ -80,6 +80,46 @@ test('stage checklist is saved locally and can be reversed without claiming proj
   assert.match(api.toMarkdown(project.id),/阶段证据记录/);
 });
 
+test('updating a saved phase evidence record invalidates its previous self-check', () => {
+  const {api}=load();
+  const project=api.get('pem-fuel-cell-diagnostics');
+  const stage=project.phases[0];
+  const initial={
+    summary:'原始 CSV 字段映射已完成，确认了当前批次中的有效测量列和单位。',
+    method:'保留原始文件副本，逐列核对表头、单位、缺失值与批次标识。',
+    limitations:'尚未完成第二批数据交叉复核。',
+    evidenceUrl:''
+  };
+  api.saveEvidence(project.id,stage.id,initial);
+  api.saveStage(project.id,stage.id,true);
+  let progress=api.readProgress();
+  assert.deepEqual(Array.from(progress.records[project.id].completedStages),[stage.id]);
+
+  progress=api.saveEvidence(project.id,stage.id,{
+    ...initial,
+    summary:'复查后修正了字段映射，新增核对了温度列和重复电流密度点。',
+    limitations:'仍需确认测试设备校准状态。'
+  });
+  assert.deepEqual(Array.from(progress.records[project.id].completedStages),[],
+    'a new evidence revision must not inherit an old self-check');
+  assert.match(api.toMarkdown(project.id),/当前本机记录：未勾选/);
+  assert.match(api.toMarkdown(project.id),/复查后修正了字段映射/);
+
+  progress=api.saveStage(project.id,stage.id,true);
+  assert.deepEqual(Array.from(progress.records[project.id].completedStages),[stage.id],
+    'the learner can re-check the phase after reviewing the updated evidence');
+});
+
+test('evidence update UI resets checked state and refreshes the project progress indicator', () => {
+  const {api}=load();
+  const rendered=api.renderForTopic('fuelcell');
+  assert.ok(rendered.includes('data-skp-project-save-evidence'));
+  assert.ok(rendered.includes('证据更新后已重置自检'));
+  assert.ok(rendered.includes('checkbox.checked = false'));
+  assert.ok(rendered.includes('data-skp-project-count'));
+  assert.ok(rendered.includes('data-skp-project-bar'));
+});
+
 test('corrupt progress is fail-closed and original bytes are retained',()=>{
   const raw='{not valid json';
   const storage=memoryStorage(raw);
