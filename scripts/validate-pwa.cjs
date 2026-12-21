@@ -85,10 +85,10 @@ assert.ok(worker.includes("science-calculus-tangent-lab-v1.css?v=20261218-calcul
           worker.includes("penny-study-shell-v141"),
   'calculus tangent lab assets must be precached in offline shell v139');
 assert.ok(html.includes('science-project-studio-v1.css?v=20261221-project-evidence-v2') &&
-          html.includes('science-project-studio-v1.js?v=20261221-project-evidence-v2'),
+          html.includes('science-project-studio-v1.js?v=20261221-project-evidence-recheck-v1'),
   'project studio must load in the learning app');
 assert.ok(worker.includes("science-project-studio-v1.css?v=20261221-project-evidence-v2") &&
-          worker.includes("science-project-studio-v1.js?v=20261221-project-evidence-v2") &&
+          worker.includes("science-project-studio-v1.js?v=20261221-project-evidence-recheck-v1") &&
           worker.includes("penny-study-shell-v141"),
   'project studio assets must be available offline in shell v141');
 
