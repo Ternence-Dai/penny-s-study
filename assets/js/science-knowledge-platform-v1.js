@@ -1706,6 +1706,10 @@
 
   function showTopic(id) {
     const focusReturnTarget = document.activeElement;
+    // Closing a lesson must return to the same subject context. Keep the
+    // detached node reference so a concurrent home-shell refresh cannot strand
+    // the learner outside the subject map while the modal is open.
+    const subjectContext = document.querySelector('#view .skp-subject-detail');
     const topic = allTopics().find(item => item.id === id);
     if (!topic) return;
     const subject = subjects.find(item => item.id === topic.subjectId);
@@ -1781,7 +1785,18 @@
     const closeTopicModal = () => {
       if (!modal.isConnected) return;
       modal.remove();
-      renderWrongAnswerReview(document.getElementById('view'));
+      const currentRoot = document.getElementById('view');
+      const currentSubjectMap = currentRoot && currentRoot.querySelector('#skp-subjects');
+      if (scienceViewActive && subjectContext && !subjectContext.isConnected && currentSubjectMap) {
+        currentSubjectMap.after(subjectContext);
+      }
+      window.__pennyScienceModalReturnDebug = {
+        scienceActive: scienceViewActive,
+        subjectContextRestored: !!(subjectContext && subjectContext.isConnected),
+        subjectId: subjectContext && subjectContext.dataset.skpSubjectId || null,
+        mapConnected: !!currentSubjectMap
+      };
+      renderWrongAnswerReview(currentRoot);
       const fallbackFocus = document.querySelector('.skp-subject-detail [data-skp-topic], #skp-subjects [data-skp-subject]');
       const returnTarget = focusReturnTarget && focusReturnTarget.isConnected ? focusReturnTarget : fallbackFocus;
       if (returnTarget && typeof returnTarget.focus === 'function') returnTarget.focus();
