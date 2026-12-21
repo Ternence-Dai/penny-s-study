@@ -299,7 +299,9 @@ const fs = require('node:fs');
     const fuelCellCourseButton = page.locator(
       '#view .skp-subject-detail .skp-topic-card[data-course-unit="fuelcell"] .skp-topic-foot [data-skp-topic="fuelcell"]'
     );
-    await fuelCellCourseButton.scrollIntoViewIfNeeded();
+    // The course-card visual deck can animate continuously; instant DOM scrolling keeps this
+    // real coordinate click deterministic without disabling the learner-facing motion system.
+    await fuelCellCourseButton.evaluate(button => button.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'}));
     const fuelCellCourseBox = await fuelCellCourseButton.boundingBox();
     if (!fuelCellCourseBox) {
       const courseVisibility = await page.locator('#view .skp-subject-detail').evaluate(detail =>
