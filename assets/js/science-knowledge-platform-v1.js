@@ -2440,11 +2440,12 @@ let researchRequestId = 0;
       if (!target || target.dataset.tab === 'science') return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      // Let the native click dispatch finish before legacy render replaces the
-      // science workspace DOM; this prevents a blocked pointer action in browsers.
+      // Let the browser finish the native pointer/click action before the legacy
+      // renderer replaces the science workspace DOM. This short handoff avoids
+      // intercepting Playwright/touch click completion while keeping navigation immediate.
       window.setTimeout(() => {
         if (target.isConnected) restoreTab(target);
-      }, 0);
+      }, 50);
     }, true);
     document.addEventListener('click', event => {
       const evidenceAction=event.target.closest('[data-skp-evidence-action]');
