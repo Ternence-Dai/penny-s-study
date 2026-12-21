@@ -89,3 +89,32 @@
 .skp-project-related button:focus-visible{outline:3px solid #e5a934;outline-offset:3px}
 .skp-project-handoff{margin:0;padding:10px 12px;border:1px dashed #b7d4df;border-radius:10px;color:#557487;background:#f8fbfc;font-size:11px;line-height:1.65}
 .skp-project-actions>[data-skp-project-export-recovery]{border-color:#e2c6a2;background:#fff9ef;color:#805526}
+
+
+/* Evidence-backed project phase ledger v2 */
+.skp-project-phase__main{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start;padding:12px}
+.skp-project-phase__main>.skp-project-phase__check{display:grid;grid-template-columns:20px minmax(0,1fr);gap:10px;align-items:start;min-width:0;cursor:pointer}
+.skp-project-phase__main>.skp-project-phase__check>input{width:17px;height:17px;margin:3px 0 0;accent-color:#247d78}
+.skp-project-phase__state{padding:5px 8px;border:1px solid #dce8ee;border-radius:999px;background:#f7fafc;color:#657d8e;font-size:10px;font-weight:750;white-space:nowrap}
+.skp-project-phase.has-evidence .skp-project-phase__state{border-color:#b9dcd3;background:#eff9f5;color:#236b5f}
+.skp-project-evidence{margin:0 12px 12px;border:1px solid #e0e9ee;border-radius:10px;background:#fff}
+.skp-project-evidence>summary{padding:10px 12px;color:#32627a;font-size:11px;font-weight:800;cursor:pointer}
+.skp-project-evidence__fields{display:grid;gap:10px;padding:0 12px 12px}
+.skp-project-evidence__fields>label{display:grid;gap:5px;color:#34566b;font-size:11px;font-weight:750}
+.skp-project-evidence__fields>label>span{display:flex;flex-wrap:wrap;gap:7px;align-items:baseline}
+.skp-project-evidence__fields>label b,.skp-project-evidence__fields>label small{color:#8395a1;font-size:9px;font-weight:500}
+.skp-project-evidence__fields textarea,.skp-project-evidence__fields input{box-sizing:border-box;width:100%;min-width:0;border:1px solid #cfdee6;border-radius:8px;padding:9px 10px;background:#fbfdfe;color:#203c4f;font:inherit;font-size:12px;line-height:1.65}
+.skp-project-evidence__fields textarea{min-height:76px;resize:vertical}
+.skp-project-evidence__fields textarea:focus-visible,.skp-project-evidence__fields input:focus-visible{outline:3px solid #e5a934;outline-offset:2px;border-color:#6bafbf}
+.skp-project-evidence__actions{display:flex;flex-wrap:wrap;align-items:center;gap:9px}
+.skp-project-evidence__actions button{border:1px solid #b8d1df;border-radius:8px;padding:8px 11px;background:#edf6fa;color:#17445b;font:inherit;font-size:11px;font-weight:800;cursor:pointer}
+.skp-project-evidence__actions button:disabled{opacity:.5;cursor:not-allowed}
+.skp-project-evidence__actions small{color:#718697;font-size:10px;line-height:1.5}
+.skp-project-evidence__link{min-height:0}
+.skp-project-evidence__link a{color:#176989;font-size:10px;text-decoration:underline;text-underline-offset:2px}
+@media(max-width:520px){
+ .skp-project-phase__main{grid-template-columns:minmax(0,1fr);gap:7px;padding:10px}
+ .skp-project-phase__state{justify-self:start;margin-left:30px}
+ .skp-project-evidence{margin:0 9px 9px}
+ .skp-project-evidence__fields{padding:0 9px 10px}
+}
