@@ -2321,6 +2321,11 @@ let researchRequestId = 0;
     // 严格孩子模式（2026-12-21 Dai 裁决）：科学工作区孩子模式不可达。
     if (isChildMode()) return false;
     scienceViewActive = true;
+    // The science workspace owns #view, but it still needs the shared cabin
+    // navigation. A previous legacy detail route may have left .hidden on it
+    // before the science workspace took ownership of rendering.
+    const sharedNavigation = document.getElementById('tabbar');
+    if (sharedNavigation) sharedNavigation.classList.remove('hidden');
     const scienceButton = document.querySelector('#tabbar button[data-tab="science"]');
     if (scienceButton) updateActiveTab(scienceButton);
     const title = document.getElementById('navTitle');
