@@ -208,7 +208,12 @@ const fs = require('node:fs');
       throw new Error('Mathematics function lab overflows the mobile viewport: ' + JSON.stringify(functionMobile));
     }
     await page.locator('.skp-modal [data-skp-close]').first().click();
-    await page.locator('#view .skp-subject-detail [data-skp-close-subject]').click();
+    const subjectCloseUrlBefore = page.url();
+    await page.locator('#view .skp-subject-detail [data-skp-close-subject]').click({ noWaitAfter: true });
+    await page.waitForFunction(() => !document.querySelector('#view .skp-subject-detail'));
+    if (page.url() !== subjectCloseUrlBefore) {
+      throw new Error('Closing the subject detail must dismiss the panel without navigating away');
+    }
     await page.setViewportSize({ width: 390, height: 844 });
     const scienceMobileShell = await page.evaluate(() => ({
       viewport: innerWidth,
