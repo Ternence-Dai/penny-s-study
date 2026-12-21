@@ -261,6 +261,46 @@ const fs = require('node:fs');
         JSON.stringify(scienceMobileShell));
     }
     await page.screenshot({ path: 'artifacts/penny-unified-science-mobile.png', fullPage: true });
+
+    // Verify the project-based-learning handoff in a real course modal:
+    // a project action must focus the existing learner artifact form without
+    // generating or submitting any learner content.
+    await page.setViewportSize({ width: 1365, height: 900 });
+    await page.locator('#view [data-skp-subject="engineering"]').click();
+    await page.waitForSelector('#view .skp-subject-detail[data-skp-subject-id="engineering"]');
+    await page.locator('#view .skp-subject-detail [data-skp-topic="fuelcell"]').click();
+    await page.waitForSelector('.skp-modal [data-skp-project-panel="pem-fuel-cell-diagnostics"]');
+    const projectArtifactAction = page.locator('.skp-modal [data-skp-project-artifact="pem-fuel-cell-diagnostics"]');
+    await projectArtifactAction.scrollIntoViewIfNeeded();
+    const projectArtifactBox = await projectArtifactAction.boundingBox();
+    if (!projectArtifactBox) throw new Error('Fuel-cell project artifact handoff is not visible.');
+    await page.mouse.click(
+      projectArtifactBox.x + projectArtifactBox.width / 2,
+      projectArtifactBox.y + projectArtifactBox.height / 2
+    );
+    await page.waitForFunction(() => {
+      const form = document.querySelector('.skp-modal form[data-skp-artifact-topic="fuelcell"]');
+      return !!form && document.activeElement?.name === 'workSummary';
+    }, null, { timeout: 5000 });
+    const projectArtifactHandoff = await page.evaluate(() => ({
+      formCount: document.querySelectorAll('.skp-modal form[data-skp-artifact-topic="fuelcell"]').length,
+      activeField: document.activeElement?.name || '',
+      status: document.querySelector('.skp-modal [data-skp-project-panel="pem-fuel-cell-diagnostics"] [data-skp-project-status]')?.textContent || ''
+    }));
+    if (projectArtifactHandoff.formCount !== 1 || projectArtifactHandoff.activeField !== 'workSummary' ||
+        !projectArtifactHandoff.status.includes('已定位到课程成果表单')) {
+      throw new Error('Project-to-portfolio handoff failed: ' + JSON.stringify(projectArtifactHandoff));
+    }
+    await page.locator('.skp-modal [data-skp-close]').first().click();
+    const closeEngineering = page.locator('#view .skp-subject-detail [data-skp-close-subject]');
+    await closeEngineering.scrollIntoViewIfNeeded();
+    const closeEngineeringBox = await closeEngineering.boundingBox();
+    if (!closeEngineeringBox) throw new Error('Engineering subject close control is not visible after project handoff.');
+    await page.mouse.click(
+      closeEngineeringBox.x + closeEngineeringBox.width / 2,
+      closeEngineeringBox.y + closeEngineeringBox.height / 2
+    );
+    await page.waitForFunction(() => !document.querySelector('#view .skp-subject-detail'), null, { timeout: 5000 });
     await page.setViewportSize({ width: 1365, height: 900 });
     await page.locator('#tabbar [data-tab="home"]').click();
     await page.waitForSelector('.astronomy-classroom');
