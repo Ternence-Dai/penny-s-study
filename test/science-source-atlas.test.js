@@ -49,3 +49,24 @@ test('source atlas is wired into the science home and precached for offline acce
   assert.match(worker,/science-source-atlas-v1\.css/);
   assert.match(platform,/PennyScienceSourceAtlas\.mount\(root\)/);
 });
+
+test('media category includes NASA and Wikimedia discovery sources with item-level rights guidance',()=>{
+  assert.ok(api.categories.some(item=>item.id==='media'&&item.label==='图片与多媒体'));
+  const media=api.filterSources({category:'media'});
+  assert.deepEqual(Array.from(media,item=>item.id),['nasa-images','wikimedia-commons']);
+  const nasa=media.find(item=>item.id==='nasa-images');
+  assert.equal(nasa.url,'https://images.nasa.gov/');
+  assert.equal(nasa.api,'https://images-api.nasa.gov/search');
+  assert.match(nasa.license,/第三方/);
+  const commons=media.find(item=>item.id==='wikimedia-commons');
+  assert.equal(commons.url,'https://commons.wikimedia.org/');
+  assert.equal(commons.api,'https://commons.wikimedia.org/w/api.php');
+  assert.match(commons.license,/逐文件/);
+});
+
+test('media source discovery keeps metadata endpoints distinct from dataset APIs',()=>{
+  assert.match(source,/item\.category==='media'\?'媒体检索 \/ 元数据入口':'数据 \/ API 入口'/);
+  assert.ok(api.filterSources({category:'media',query:'NASA'}).some(item=>item.id==='nasa-images'));
+  assert.ok(api.filterSources({category:'media',query:'Wikimedia'}).some(item=>item.id==='wikimedia-commons'));
+});
+
