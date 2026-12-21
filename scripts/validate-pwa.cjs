@@ -128,7 +128,9 @@ assert.ok(learningEvidenceRuntime.includes('PennyScienceLearningEvidence') && le
   'course learning evidence renderer must expose an evidence trace and deterministic next step');
 assert.doesNotThrow(() => new vm.Script(fuelCellDataLabRuntime, { filename: 'science-fuelcell-data-lab-v1.js' }),
   'fuel-cell bench data lab must parse before the PEM lesson opens');
-assert.ok(fuelCellDataLabRuntime.includes('PennyFuelCellDataLab') && fuelCellDataLabRuntime.includes('parseCsv') && fuelCellDataLabRuntime.includes('powerDensity'),
+assert.ok(fuelCellDataLabRuntime.includes('PennyFuelCellDataLab') && fuelCellDataLabRuntime.includes("version:'1.2.0'") &&
+  fuelCellDataLabRuntime.includes('parseCsv') && fuelCellDataLabRuntime.includes('powerDensity') &&
+  fuelCellDataLabRuntime.includes('function diagnose') && fuelCellDataLabRuntime.includes('function buildDiagnosticReport'),
   'fuel-cell data lab must expose CSV validation and measured-data power calculations');
 assert.doesNotMatch(fuelCellDataLabRuntime, /localStorage|indexedDB|fetch\s*\(|XMLHttpRequest/,
   'fuel-cell test files must remain in page memory without persistence or network upload');
