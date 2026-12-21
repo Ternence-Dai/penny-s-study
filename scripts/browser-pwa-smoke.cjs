@@ -230,7 +230,7 @@ const fs = require('node:fs');
     });
     console.log('[PENNY_MODAL_RETURN]', JSON.stringify(subjectReturnState));
     const closeSubject = page.locator('#view .skp-subject-detail [data-skp-close-subject]');
-    await closeSubject.scrollIntoViewIfNeeded();
+    await closeSubject.evaluate(node => node.scrollIntoView({ behavior:'instant', block:'center' }));
     const closeSubjectBox = await closeSubject.boundingBox();
     const urlBeforeSubjectClose = page.url();
     if (!closeSubjectBox) throw new Error('Subject close control is not visible in the browser viewport.');
