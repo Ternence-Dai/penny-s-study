@@ -85,5 +85,5 @@ test('the new cockpit stylesheet loads after the legacy theme and is available i
   assert.ok(pwa.includes("'" + href + "'"), 'PWA validation must require the cockpit stylesheet');
   assert.ok(browserSmoke.includes("'" + href + "'"), 'browser offline regression must verify the cockpit stylesheet');
   assert.ok(html.indexOf(href) > html.indexOf('science-light-tech-v1.css'), 'new layout must override the legacy theme');
-  assert.match(worker, /penny-study-shell-v141/);
+  assert.match(worker, /penny-study-shell-v142/);
 });
