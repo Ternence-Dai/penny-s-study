@@ -1,5 +1,5 @@
 /* Penny Science full lesson curriculum v1.
- * The 16 entries are structured teaching drafts, not claims of expert approval.
+ * The 24 entries are structured teaching drafts, not claims of expert approval.
  * Each lesson contains objectives, explanations, worked examples and a practical
  * activity. Keep reviewStatus pending until a subject reviewer verifies it.
  */
