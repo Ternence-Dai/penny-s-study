@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'penny-study-shell-v142';
+const CACHE_NAME = 'penny-study-shell-v141';
 const APP_SHELL = [
   './',
   './index.html',
