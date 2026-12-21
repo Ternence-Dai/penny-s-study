@@ -2402,6 +2402,11 @@ let researchRequestId = 0;
   }
   function restoreTab(button) {
     scienceViewActive = false;
+    // Deactivate the currently published workspace as well as this module's
+    // closure. This keeps route restoration safe if another script refreshed
+    // the public API object during initialization.
+    const workspace = window.PennyScienceHub;
+    if (workspace && typeof workspace.deactivate === 'function') workspace.deactivate();
     if (typeof window.go === 'function') {
       window.go(button.dataset.tab);
       return;
@@ -2429,7 +2434,12 @@ let researchRequestId = 0;
     button.onclick = event => {
       event.preventDefault();
       event.stopImmediatePropagation();
-      activate();
+      // Clicking the already-active destination must not re-render #view
+      // during the browser's native pointer/click completion.
+      if (scienceViewActive) return;
+      window.setTimeout(() => {
+        if (button.isConnected && !scienceViewActive) activate();
+      }, 200);
     };
     // When science owns the workspace, bind legacy navigation at each button.
     // The button remains in the shared navigation DOM while only #view is replaced;
