@@ -8,7 +8,8 @@
     {id:'all',label:'全部资源'},
     {id:'learn',label:'教材与课程'},
     {id:'simulate',label:'交互仿真'},
-    {id:'research',label:'科研文献'},
+    {id:'media',label:'图片与多媒体'},
+    {id:'research',label:'科研文献'}
     {id:'data',label:'科学数据'},
     {id:'code',label:'开源代码'}
   ];
@@ -19,6 +20,8 @@
     {id:'phet',name:'PhET',category:'simulate',scope:'物理 · 化学 · 数学 · 生物',kind:'交互式仿真',description:'通过操纵变量、观察现象和提出假设学习科学概念。',url:'https://phet.colorado.edu/',api:'https://phet.colorado.edu/en/simulations',access:'HTML5 仿真 / 离线应用',license:'当前模拟内容多采用 CC BY-NC；商业用途须核对授权。'},
     {id:'geogebra',name:'GeoGebra',category:'simulate',scope:'数学 · 几何 · 统计',kind:'动态数学工具',description:'几何构造、函数图像、统计探索与动态数学模型。',url:'https://www.geogebra.org/',api:'https://www.geogebra.org/materials',access:'交互工具 / 资源库',license:'遵循 GeoGebra 平台与具体资源许可。'},
     {id:'molview',name:'MolView',category:'simulate',scope:'化学 · 分子结构',kind:'分子可视化',description:'在浏览器中构建和查看二维结构、三维分子与化学信息。',url:'https://molview.org/',api:'https://molview.org/',access:'浏览器工具',license:'核对软件许可及所引用化学数据来源。'},
+    {id:'nasa-images',name:'NASA Image and Video Library',category:'media',scope:'航天 · 行星 · 地球观测 · 科学摄影',kind:'NASA 图像与多媒体',description:'检索 NASA 图片、视频与音频；通过媒体记录查看任务背景、说明文字和原始资源链接。',url:'https://images.nasa.gov/',api:'https://images-api.nasa.gov/search',access:'REST API / 媒体元数据 / 原始资源链接',license:'NASA 资源通常可按 NASA 媒体使用指南使用；具体条目可能包含第三方版权，使用前须核对媒体页面说明，不得暗示 NASA 背书或滥用标识。'},
+    {id:'wikimedia-commons',name:'Wikimedia Commons',category:'media',scope:'科学图解 · 生物 · 地球 · 天文',kind:'开放媒体与可复用图像',description:'发现科学照片、示意图和教学媒体；文件页提供创作者、来源和许可信息，适合建立逐图来源卡片。',url:'https://commons.wikimedia.org/',api:'https://commons.wikimedia.org/w/api.php',access:'MediaWiki Action API / 文件元数据',license:'每个文件独立指定许可；使用前读取文件页的许可、作者、来源与署名要求，不能把 Commons 平台等同于统一 CC 许可。'},
     {id:'openalex',name:'OpenAlex',category:'research',scope:'全学科',kind:'开放科研图谱',description:'检索论文、作者、机构、主题与引用关系，支持研究脉络探索。',url:'https://openalex.org/',api:'https://api.openalex.org/works',access:'REST API / CC0 元数据',license:'元数据 CC0；论文全文版权仍归各权利人。'},
     {id:'crossref',name:'Crossref',category:'research',scope:'全学科',kind:'学术出版元数据',description:'通过 DOI、标题和作者发现出版物及其可追溯元数据。',url:'https://www.crossref.org/',api:'https://api.crossref.org/works',access:'REST API',license:'元数据按 Crossref 公开政策使用；全文许可另行判断。'},
     {id:'europepmc',name:'Europe PMC',category:'research',scope:'医学 · 生命科学',kind:'生物医学文献',description:'检索生物医学文献、摘要、开放全文和相关数据链接。',url:'https://europepmc.org/',api:'https://www.ebi.ac.uk/europepmc/webservices/rest/search',access:'REST API',license:'逐篇核对全文开放状态及许可。'},
@@ -41,7 +44,7 @@
   }
   function renderCards(items){
     if(!items.length)return '<div class="psa-empty">没有找到匹配资源。试试其他关键词或切换学科范围。</div>';
-    return items.map(item=>'<article class="psa-card" data-source-id="'+escapeHtml(item.id)+'"><div class="psa-card-top"><span>'+escapeHtml(item.kind)+'</span><span>'+escapeHtml(item.scope)+'</span></div><h4>'+escapeHtml(item.name)+'</h4><p>'+escapeHtml(item.description)+'</p><div class="psa-endpoint"><small>数据 / API 入口</small><code>'+escapeHtml(item.api)+'</code></div><div class="psa-meta"><span>'+escapeHtml(item.access)+'</span><span>'+escapeHtml(item.license)+'</span></div><a href="'+escapeHtml(item.url)+'" target="_blank" rel="noopener noreferrer">打开官方资源 ↗</a></article>').join('');
+    return items.map(item=>'<article class="psa-card" data-source-id="'+escapeHtml(item.id)+'"><div class="psa-card-top"><span>'+escapeHtml(item.kind)+'</span><span>'+escapeHtml(item.scope)+'</span></div><h4>'+escapeHtml(item.name)+'</h4><p>'+escapeHtml(item.description)+'</p><div class="psa-endpoint"><small>'+(item.category==='media'?'媒体检索 / 元数据入口':'数据 / API 入口')+'</small><code>'+escapeHtml(item.api)+'</code></div><div class="psa-meta"><span>'+escapeHtml(item.access)+'</span><span>'+escapeHtml(item.license)+'</span></div><a href="'+escapeHtml(item.url)+'" target="_blank" rel="noopener noreferrer">打开官方资源 ↗</a></article>').join('');
   }
   function mount(container){
     if(!container||container.dataset.psaMounted==='true')return false;
@@ -51,7 +54,7 @@
     if(!section)return false;
     section.classList.add('psa-section');
     const total=SOURCES.length;
-    section.querySelector('.skp-section-heading p')?.replaceChildren(document.createTextNode('跨学科发现开放教材、交互仿真、科研文献、全球数据和开源代码；每项资源单独标注 API 入口与许可核验边界。'));
+    section.querySelector('.skp-section-heading p')?.replaceChildren(document.createTextNode('跨学科发现开放教材、交互仿真、图片与多媒体、科研文献、全球数据和开源代码；每项资源分别标注检索入口与许可核验边界。'));
     const toolbar=document.createElement('div');
     toolbar.className='psa-toolbar';
     toolbar.innerHTML='<label class="psa-search"><span>检索全球资源</span><input type="search" maxlength="100" placeholder="输入学科、数据库、数据类型或关键词" aria-label="检索全球开放资源"></label><div class="psa-filters" role="group" aria-label="按资源类型筛选">'+CATEGORIES.map((c,i)=>'<button type="button" data-psa-filter="'+c.id+'" aria-pressed="'+(i===0?'true':'false')+'">'+c.label+'</button>').join('')+'</div><div class="psa-count" aria-live="polite"><strong>'+total+'</strong> 个资源目录 · 许可逐项核验</div>';
@@ -74,5 +77,5 @@
     container.dataset.psaMounted='true';
     return true;
   }
-  root.PennyScienceSourceAtlas=Object.freeze({version:'1.0.0',categories:CATEGORIES,sources:SOURCES,filterSources,mount});
+  root.PennyScienceSourceAtlas=Object.freeze({version:'1.1.0',categories:CATEGORIES,sources:SOURCES,filterSources,mount});
 })(window);
