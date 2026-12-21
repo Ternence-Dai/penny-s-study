@@ -1,0 +1,29 @@
+/* Penny identity v1: 深空星图 + 纸面答题卡 + 单行练习舱导航。
+   只做身份层呈现，不改调度/题池/孩子模式守卫。 */
+body{background:radial-gradient(1200px 600px at 80% -10%,#1d3a6e 0%,transparent 60%),linear-gradient(180deg,#0a1730 0%,#0d1f3f 45%,#10264a 100%);color:#e8eefb}
+#starsBg{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.85}
+.app{position:relative;z-index:1}
+.navbar{background:rgba(10,23,48,.82);backdrop-filter:blur(8px);border-bottom:1px solid rgba(147,197,253,.25)}
+#navTitle{letter-spacing:.08em}
+.card,.w9-study-command,.w9-home-heading,.progress-overview{background:linear-gradient(180deg,#fdf8ec,#f7efdb);color:#26324a;border:1px solid #e3d5b3;border-radius:14px;box-shadow:0 10px 28px rgba(2,8,24,.45)}
+.penny-today{position:relative;overflow:hidden;border-radius:18px;padding:18px;margin:0 0 16px;background:linear-gradient(160deg,rgba(29,58,110,.92),rgba(13,31,63,.96));border:1px solid rgba(147,197,253,.4);box-shadow:0 16px 40px rgba(2,8,24,.55)}
+.penny-today__sky{position:absolute;inset:0;background-image:radial-gradient(1.5px 1.5px at 12% 22%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 34% 64%,#cfe4ff 50%,transparent 51%),radial-gradient(2px 2px at 58% 18%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 76% 44%,#ffe9b8 50%,transparent 51%),radial-gradient(1.5px 1.5px at 90% 70%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 46% 84%,#cfe4ff 50%,transparent 51%);opacity:.9;pointer-events:none}
+.penny-today__head{position:relative;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:flex-start}
+.penny-today__eyebrow{font-size:11px;letter-spacing:.22em;color:#93c5fd;font-weight:700}
+.penny-today__head h2{margin:4px 0 0;font-size:24px;color:#fff}
+.penny-today__moon{text-align:right;color:#dbeafe}.penny-today__moon b{display:block;font-size:17px;color:#ffe9b8}.penny-today__moon span{font-size:12px;color:#a9c3e8}
+.penny-today__card{position:relative;margin:14px 0;padding:16px 18px;background:linear-gradient(180deg,#fffdf4,#f8f0da);color:#26324a;border-radius:12px;border:1px solid #e3d5b3;box-shadow:inset 0 0 0 1px #fff8}
+.penny-today__cat{font-size:12px;font-weight:700;color:#92600a;letter-spacing:.06em}
+.penny-today__card p{margin:8px 0;font-size:17px;line-height:1.65;font-weight:600}
+.penny-today__grades{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 6px}
+.penny-today__grades span{padding:6px 14px;border-radius:999px;font-size:13px;font-weight:700;color:#fff}
+.penny-today__grades span:nth-child(1){background:#d95f4b}.penny-today__grades span:nth-child(2){background:#d97706}.penny-today__grades span:nth-child(3){background:#15917b}.penny-today__grades span:nth-child(4){background:#2563eb}
+.penny-today__card small{color:#6b7280;font-size:12px}
+.penny-today__start{position:relative;width:100%;padding:15px;border:0;border-radius:12px;background:linear-gradient(135deg,#f59e0b,#f97316);color:#fff;font-size:17px;font-weight:800;cursor:pointer;box-shadow:0 10px 24px rgba(249,115,22,.4)}
+.tabbar.penny-cabin-nav{display:flex!important;flex-direction:row;flex-wrap:nowrap;gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:rgba(8,18,38,.94);border-top:1px solid rgba(147,197,253,.35)}
+.penny-cabin-nav__item{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 4px;border-radius:12px;color:#a9c3e8;background:transparent;border:0;font-size:13px;font-weight:700;cursor:pointer}
+.penny-cabin-nav__item .ico{font-size:19px;line-height:1}
+.penny-cabin-nav__item.active{background:linear-gradient(135deg,#2563eb,#0ea5e9);color:#fff}
+.penny-cabin-nav__item[hidden]{display:none!important}
+.penny-cabin-nav__folded{display:none!important}
+@media(max-width:560px){.penny-today__head h2{font-size:20px}.penny-today__card p{font-size:15.5px}}
