@@ -116,9 +116,19 @@ test('tampered progress containing a foreign stage is locked instead of normaliz
 });
 
 test('interleaved tab writes fail closed rather than overwrite newer progress',()=>{
-  const original=JSON.stringify({version:1,projects:{}});
-  const peer=JSON.stringify({version:1,projects:{'climate-evidence-investigation':{
-    completedStages:['question'],updatedAt:'2026-12-21T10:00:00.000Z'
+  const original=JSON.stringify({version:2,projects:{'pem-fuel-cell-diagnostics':{
+    completedStages:[],
+    evidenceByStage:{scope:{
+      summary:'测试阶段证据用于验证跨标签页并发写入保护，不代表真实燃料电池测试结果。',
+      method:'固定测试夹具构造记录，随后模拟另一个标签页修改存储。',
+      limitations:'该记录只用于自动化测试。',
+      evidenceUrl:'',
+      updatedAt:'2026-12-21T10:00:00.000Z'
+    }},
+    updatedAt:'2026-12-21T10:00:00.000Z'
+  }}});
+  const peer=JSON.stringify({version:2,projects:{'climate-evidence-investigation':{
+    completedStages:[],evidenceByStage:{},updatedAt:'2026-12-21T10:00:00.000Z'
   }}});
   let reads=0, writes=0, current=original;
   const storage={
