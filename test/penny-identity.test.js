@@ -9,7 +9,9 @@ const sw = fs.readFileSync('service-worker.js', 'utf8');
 test('identity: today desk, cabin nav, strict child preserved', () => {
   assert.match(js, /今日复习台/);
   for (const label of ['今日', '题库', '星赛通', '记录']) assert.ok(js.includes(label), label);
-  assert.match(js, /science.*hidden = childMode|hidden = childMode\(\)/);
+  assert.match(js, /var hideScience = childMode\(\)/);
+  assert.match(js, /if \(b\.hidden !== hideScience\) b\.hidden = hideScience/,
+    'the nav observer must not rewrite an unchanged hidden attribute and retrigger itself');
   assert.match(js, /isChildSafeQuestion/);
   assert.match(js, /FSRS 仅影子对照/);
   assert.match(js, /近似/);
