@@ -422,7 +422,7 @@ assert.equal(projectApi.validate().count,4,'project studio must provide four cro
 assert.ok(projectApi.projects.every(project=>project.phases.length>=4 && project.relatedTopics.includes(project.topicId) && project.boundaries.length>=2),'every project must include staged work, course links and explicit boundaries');
 assert.ok(projectStudioCss.includes('.skp-project-card-grid') && projectStudioCss.includes('@media(max-width:760px)'),'project studio must have responsive discovery cards and mobile layout');
 assert.ok(js.includes('PROJECT_STUDIO.renderForTopic(topicId)') && js.includes('PROJECT_STUDIO.renderCards()') && js.includes('PROJECT_STUDIO.mount(modal)'),'project briefs must be wired into discovery and course detail views');
-assert.ok(html.includes('science-project-studio-v1.js?v=20261221-project-evidence-v2') && worker.includes("science-project-studio-v1.js?v=20261221-project-evidence-v2") && worker.includes("science-project-studio-v1.css?v=20261221-project-evidence-v2"),'project studio must load and precache for offline access');
+assert.ok(html.includes('science-project-studio-v1.js?v=20261221-project-evidence-recheck-v1') && worker.includes("science-project-studio-v1.js?v=20261221-project-evidence-recheck-v1") && worker.includes("science-project-studio-v1.css?v=20261221-project-evidence-v2"),'project studio must load and precache for offline access');
 const zipSandbox = {window:{Blob,TextEncoder,Uint8Array,Uint32Array,DataView,ArrayBuffer,Date,Promise}};
 vm.runInNewContext(zipSource,zipSandbox,{filename:'science-zip-archive-v1.js'});
 const zipApi = zipSandbox.window.PennyScienceZipArchive;
