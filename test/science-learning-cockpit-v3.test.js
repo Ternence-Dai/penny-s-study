@@ -31,7 +31,7 @@ test('subject course nodes use the real curriculum, diagram, dynamic model, prac
 });
 
 test('domain overview counts are derived from subject lessons and practice records, not hard-coded examples', () => {
-  const start = platform.indexOf('  function showSubject(id) {');
+  const start = platform.indexOf('  function showSubject(id, options = {}) {');
   const end = platform.indexOf('\nlet researchRequestId', start);
   assert.ok(start >= 0 && end > start, 'subject view renderer must exist');
   const source = platform.slice(start, end);
@@ -47,6 +47,8 @@ test('domain overview counts are derived from subject lessons and practice recor
     'data-skp-close-subject'
   ]) assert.ok(source.includes(token), 'domain board must expose curriculum-derived information: ' + token);
   assert.match(source, /renderedCourseCount !== subject\.topics\.length/, 'the visual route must preserve every curriculum topic');
+  assert.match(source, /if \(options\.scroll !== false\) detail\.scrollIntoView/,
+    'the normal subject route scrolls by default while modal restoration may suppress scroll animation');
 });
 
 test('lesson sequence is generated from the actual sections and reuses the existing chapter-jump action', () => {
