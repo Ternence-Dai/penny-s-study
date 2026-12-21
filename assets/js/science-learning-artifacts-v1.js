@@ -6,7 +6,9 @@
   'use strict';
 
   const VERSION = '1.0.0';
-  const MAX_RECORDS = 16;
+  // The curriculum contains 24 topics. Keep headroom for future modules while
+  // allowing one current portfolio record per topic without silent eviction.
+  const MAX_RECORDS = 32;
   const MAX_WORK = 5000;
   const MAX_EVIDENCE = 2000;
   const MAX_REFLECTION = 1500;
