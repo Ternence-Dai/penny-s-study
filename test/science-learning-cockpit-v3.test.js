@@ -49,6 +49,10 @@ test('domain overview counts are derived from subject lessons and practice recor
   assert.match(source, /renderedCourseCount !== subject\.topics\.length/, 'the visual route must preserve every curriculum topic');
   assert.match(source, /if \(options\.scroll !== false\) detail\.scrollIntoView/,
     'the normal subject route scrolls by default while modal restoration may suppress scroll animation');
+  assert.match(platform, /event\.currentTarget\.closest\('\.skp-subject-detail'\)/,
+    'the close action must remove the active detail, never a stale closure-captured node');
+  assert.match(platform, /querySelectorAll\('\.skp-subject-detail'\)\.forEach\(detail => detail\.remove\(\)\)/,
+    'modal restoration must clear duplicate stale detail surfaces before rebuilding');
 });
 
 test('lesson sequence is generated from the actual sections and reuses the existing chapter-jump action', () => {
