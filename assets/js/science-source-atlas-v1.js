@@ -9,7 +9,7 @@
     {id:'learn',label:'教材与课程'},
     {id:'simulate',label:'交互仿真'},
     {id:'media',label:'图片与多媒体'},
-    {id:'research',label:'科研文献'}
+    {id:'research',label:'科研文献'},
     {id:'data',label:'科学数据'},
     {id:'code',label:'开源代码'}
   ];
