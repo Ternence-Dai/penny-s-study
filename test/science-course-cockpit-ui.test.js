@@ -28,6 +28,16 @@ test('course lesson opens in a paired original-diagram and interactive-model vis
   assert.ok(dynamicEngine.includes('function render(topic,options)'));
 });
 
+test('subject course cards preview the real opening lesson paragraph', () => {
+  const start = platform.indexOf('  function topicCard(subject, topic, order) {');
+  const end = platform.indexOf('\\n  function render() {', start);
+  assert.ok(start >= 0 && end > start);
+  const source = platform.slice(start, end);
+  for (const token of ['const firstSection = lesson && Array.isArray(lesson.sections) ? lesson.sections[0] : null;', 'Array.from(openingParagraph)', 'readingPreview', 'skp-topic-card__reading-preview', 'escapeHtml(readingPreview)']) {
+    assert.ok(source.includes(token), 'real lesson preview must include ' + token);
+  }
+});
+
 test('lesson content surfaces curated summary signals and renders objectives as visual mission units', () => {
   for (const token of ['KNOWLEDGE SIGNAL / ', 'lesson.summary.slice(0,4)', 'skp-lesson-signals__grid', 'skp-lesson-objectives__grid', 'skp-lesson-objective']) {
     assert.ok(platform.includes(token), 'lesson visual hierarchy must include ' + token);
