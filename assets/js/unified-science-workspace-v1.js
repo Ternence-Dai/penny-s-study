@@ -106,6 +106,8 @@
     const home = nav.querySelector('[data-tab="home"]');
     const profile = nav.querySelector('[data-tab="profile"]');
     const group = nav.querySelector('.unified-astronomy-group');
+    // 严格孩子模式：隐藏科学探索入口（activate 另有守卫）。
+    if (science) science.hidden = !!(window.state && window.state.childMode);
     science?.classList.toggle('active', scienceActive);
     home?.classList.toggle('active', !scienceActive && ASTRONOMY_PAGES.has(page));
     profile?.classList.toggle('active', !scienceActive && page === 'profile');

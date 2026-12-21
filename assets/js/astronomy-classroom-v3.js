@@ -78,7 +78,8 @@
       });
       document.documentElement.dataset.questionReviewQueueBound = 'true';
     }
-    const evidencePanel = '<section class="classroom-evidence" aria-label="题库来源与事实核验状态">' +
+    // 严格孩子模式：证据面板聚合计数孩子模式不渲染。
+    const evidencePanel = isChildMode ? '' : '<section class="classroom-evidence" aria-label="题库来源与事实核验状态">' +
       '<div class="classroom-evidence__head"><div><span class="classroom-kicker">QUESTION BANK / EVIDENCE QUALITY</span>' +
       '<h3>题库来源与事实核验</h3><p>题库条目不会因挂载了 NASA / IAU 链接就自动视为正确；必须逐题核对题干、答案和解析。</p></div>' +
       '<span class="classroom-evidence__state">'+safe(evidenceState)+'</span></div>' +
@@ -195,17 +196,17 @@
         '<div class="classroom-inspector-stat"><span>到期错题</span><strong>'+dueWrong.length+'</strong></div>' +
         '<div class="classroom-inspector-stat"><span>当前练习</span><strong>'+(resumable?percent+'%':'未开始')+'</strong></div>' +
         '<p>未作答的知识主题保持未知，不自动记为掌握；进度仅来自当前浏览器保存的作答记录。</p></section>' +
-      '<section class="classroom-inspector-card"><span class="classroom-kicker">QUESTION BANK / REVIEW GATE</span>' +
+      (isChildMode ? '' : '<section class="classroom-inspector-card"><span class="classroom-kicker">QUESTION BANK / REVIEW GATE</span>' +
         '<h3>题库质量闸门</h3><div class="classroom-inspector-status">'+safe(evidenceStatus)+'</div>' +
         '<div class="classroom-inspector-stat"><span>题目总量</span><strong>'+evidence.total+'</strong></div>' +
         '<div class="classroom-inspector-stat"><span>人工复核完成</span><strong>'+evidence.verified+'</strong></div>' +
         '<div class="classroom-inspector-stat"><span>待核验</span><strong>'+evidence.reviewNeeded+'</strong></div>' +
-        '<p>'+safe(evidenceState)+'。官方来源链接不等于题干、答案和解析已经过审。</p></section>' +
+        '<p>'+safe(evidenceState)+'。官方来源链接不等于题干、答案和解析已经过审。</p></section>') +
       '<section class="classroom-inspector-card"><span class="classroom-kicker">QUICK ACTIONS</span><h3>继续学习</h3>' +
         (resumable?'<button type="button" class="classroom-inspector-action" onclick="resumePractice()">▶ 继续上次练习 <b>↗</b></button>':'<button type="button" class="classroom-inspector-action" onclick="startPractice(\''+currentLevel+'\',\'\')">＋ 开始专项练习 <b>↗</b></button>') +
         '<button type="button" class="classroom-inspector-action" onclick="startExam(\''+currentLevel+'\')">计时竞赛模拟 <b>↗</b></button>' +
         '<button type="button" class="classroom-inspector-action" onclick="go(\'wrong\')">到期错题复习 <b>↗</b></button>' +
-        '<a class="classroom-inspector-action" href="#nasaExoplanetExplorer">NASA 系外行星数据 ↗</a></section>' +
+        (isChildMode ? '' : '<a class="classroom-inspector-action" href="#nasaExoplanetExplorer">NASA 系外行星数据 ↗</a>') + '</section>' +
       '<section class="classroom-inspector-card classroom-inspector-card--note"><span class="classroom-kicker">DATA BOUNDARY</span>' +
         '<h3>数据来源边界</h3><p>个人学习数据来自本机记录；NASA TAP 仅提供公开天文数据查询，不作为题库答案正确性的自动证明。</p></section></aside>';
 
@@ -216,7 +217,7 @@
       '<div class="classroom-hero__orb" aria-hidden="true"><span class="orbit orbit-a"></span><span class="orbit orbit-b"></span><span class="planet planet-main">✦</span><span class="planet planet-small">•</span><b>SKY<br>LAB</b></div></header>' +
       (window.PennySolarSystem3D ? window.PennySolarSystem3D.renderLaunchCard() : '') +
       evidencePanel +
-      '<section class="nasa-exoplanet-explorer" id="nasaExoplanetExplorer" aria-label="NASA 官方系外行星数据">' +
+      (isChildMode ? '' : '<section class="nasa-exoplanet-explorer" id="nasaExoplanetExplorer" aria-label="NASA 官方系外行星数据">' +
         '<div class="nasa-exoplanet-explorer__head"><div><span class="classroom-kicker">NASA EXOPLANET ARCHIVE / LIVE DATA</span>' +
           '<h3>全球系外行星数据</h3><p>只读读取 NASA Exoplanet Archive 的行星综合参数表；数据源、查询时间和缺失值均保留，不作为题库答案。</p></div>' +
           '<div class="nasa-exoplanet-explorer__actions"><button type="button" data-nasa-exoplanet-load>读取最新公开数据</button>' +
@@ -228,7 +229,7 @@
         '<div class="nasa-exoplanet-explorer__foot"><a data-nasa-exoplanet-json target="_blank" rel="noopener noreferrer">打开 NASA TAP JSON 查询 ↗</a>' +
           '<a data-nasa-exoplanet-csv target="_blank" rel="noopener noreferrer">下载官方 CSV ↗</a>' +
           '<span>检索字段：行星、宿主恒星、发现方法、发现年份、半径、质量、轨道周期、距离</span></div>' +
-      '</section>' +
+      '</section>') +
       '<section class="classroom-control"><div class="classroom-control__title"><div><span class="classroom-kicker">YOUR LEARNING PROFILE</span><strong>学习计划与学段</strong><small>进度来自本机已保存作答；未作答知识点不会被标记为掌握。</small></div><div class="classroom-levels">'+levelButtons+'</div></div>' +
       '<div class="classroom-metrics">'+metrics+'</div></section>' +
       session +

@@ -819,7 +819,9 @@
     const previous=root.querySelector('#skp-wrong-answer-review');
     if(previous)previous.remove();
     const summary=collectWrongAnswerReviewItems();
-    const cards=summary.items.map(item=>
+    // 严格孩子模式：已答对卡片题干/答案/解析直接不渲染（非 hidden）。
+    const visibleItems=isChildMode()?summary.items.filter(item=>!item.resolved):summary.items;
+    const cards=visibleItems.map(item=>
       '<article class="skp-wrong-review-card" data-skp-wrong-state="'+(item.resolved?'corrected':'pending')+'" '+(item.resolved?'hidden':'')+'>'+
       '<div class="skp-wrong-review-card-top"><span>'+escapeHtml(item.topic.subjectName)+' · '+escapeHtml(item.topic.name)+'</span>'+
       '<b class="'+(item.resolved?'is-corrected':'is-pending')+'">'+(item.resolved?'最近一次已答对':'待再次练习')+'</b></div>'+
@@ -841,7 +843,7 @@
       '<div class="skp-wrong-review-summary"><article><span>待再次练习</span><strong>'+summary.unresolvedCount+'</strong></article>'+
       '<article><span>最近一次已答对</span><strong>'+summary.correctedCount+'</strong></article>'+
       '<article><span>历史错误作答</span><strong>'+summary.wrongAttemptCount+'</strong></article></div>'+
-      (summary.correctedCount?'<div class="skp-wrong-review-toolbar"><button type="button" data-skp-wrong-review-toggle aria-expanded="false">显示最近一次已答对的题目（'+summary.correctedCount+'）</button><span data-skp-wrong-review-status role="status" aria-live="polite">默认只显示最近一次仍答错的题目。</span></div>':'')+
+      (!isChildMode()&&summary.correctedCount?'<div class="skp-wrong-review-toolbar"><button type="button" data-skp-wrong-review-toggle aria-expanded="false">显示最近一次已答对的题目（'+summary.correctedCount+'）</button><span data-skp-wrong-review-status role="status" aria-live="polite">默认只显示最近一次仍答错的题目。</span></div>':'')+
       '<div class="skp-wrong-review-grid">'+(cards||'<div class="skp-empty">当前设备尚无已保存的错题记录。完成任意学科练习后，错误作答会自动出现在这里；不会展示虚构样例。</div>')+'</div>'+
       '<small class="skp-wrong-review-note">数据范围：当前浏览器设备的本机答题历史。清除浏览器数据或更换设备后，记录可能不可用；请定期导出学习档案。</small>';
     const anchor=root.querySelector('#skp-daily-plan');
@@ -2307,7 +2309,10 @@ let researchRequestId = 0;
       else button.removeAttribute('aria-current');
     });
   }
+  function isChildMode() { return !!(window.state && window.state.childMode); }
   function activate() {
+    // 严格孩子模式（2026-12-21 Dai 裁决）：科学工作区孩子模式不可达。
+    if (isChildMode()) return false;
     scienceViewActive = true;
     const scienceButton = document.querySelector('#tabbar button[data-tab="science"]');
     if (scienceButton) updateActiveTab(scienceButton);
@@ -2599,6 +2604,7 @@ let researchRequestId = 0;
   else init();
   window.PennyScienceHub = {
     activate, render, subjects, sources, searchResearch,
+    deactivate: () => { scienceViewActive = false; },
     isActive: () => scienceViewActive,
     relationships: DOMAIN.RELATIONSHIPS
   };

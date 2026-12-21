@@ -66,8 +66,8 @@ assert.ok(html.includes('science-statistics-sampling-lab-v1.css?v=20261218-stati
   'statistics sampling lab CSS and runtime must be loaded by the learning app');
 assert.ok(worker.includes("science-statistics-sampling-lab-v1.css?v=20261218-statistics-sampling-lab-v1") &&
           worker.includes("science-statistics-sampling-lab-v1.js?v=20261218-statistics-sampling-lab-v1") &&
-          worker.includes("penny-study-shell-v138"),
-  'statistics sampling lab must be available in the offline app shell v138');
+          worker.includes("penny-study-shell-v139"),
+  'statistics sampling lab must be available in the offline app shell v139');
 
 
 assert.ok(html.includes('science-evolution-selection-lab-v1.css?v=20261218-evolution-selection-lab-v1') &&
@@ -75,15 +75,15 @@ assert.ok(html.includes('science-evolution-selection-lab-v1.css?v=20261218-evolu
   'evolution selection lab must load in the learning app');
 assert.ok(worker.includes("science-evolution-selection-lab-v1.css?v=20261218-evolution-selection-lab-v1") &&
           worker.includes("science-evolution-selection-lab-v1.js?v=20261218-evolution-selection-lab-v1") &&
-          worker.includes("penny-study-shell-v138"),
+          worker.includes("penny-study-shell-v139"),
   'evolution selection lab must be precached offline in shell v136');
 assert.ok(html.includes('science-calculus-tangent-lab-v1.css?v=20261218-calculus-tangent-lab-v1') &&
           html.includes('science-calculus-tangent-lab-v1.js?v=20261218-calculus-tangent-lab-v1'),
   'calculus tangent lab must load in the learning app');
 assert.ok(worker.includes("science-calculus-tangent-lab-v1.css?v=20261218-calculus-tangent-lab-v1") &&
           worker.includes("science-calculus-tangent-lab-v1.js?v=20261218-calculus-tangent-lab-v1") &&
-          worker.includes("penny-study-shell-v138"),
-  'calculus tangent lab assets must be precached in offline shell v138');
+          worker.includes("penny-study-shell-v139"),
+  'calculus tangent lab assets must be precached in offline shell v139');
 assert.ok(worker.includes("'./src/domain/index.js?v=20261215-science-review-v1'"),
   'domain module must stay precached under the token legacy imports');
 assert.doesNotThrow(() => new vm.Script(investigationRuntime, { filename: 'science-investigation-notebook-v1.js' }),
@@ -133,7 +133,7 @@ assert.ok(inquiryStudioRuntime.includes('PennyScienceInquiryStudio') && inquiryS
 assert.ok(coursePlatformRuntime.includes('PennyScienceInquiryStudio.render(topicId)') && coursePlatformRuntime.includes('PennyScienceInquiryStudio.mount(modal)'),
   'inquiry studio must be rendered and mounted by the actual course modal');
 const fuelCellLabScriptPosition = html.indexOf('./assets/js/science-fuelcell-data-lab-v1.js?v=20261218-fuelcell-data-lab-v1-1');
-const fuelCellCoursePosition = html.indexOf('./assets/js/science-knowledge-platform-v1.js?v=20261218-wrong-review-refresh-v1');
+const fuelCellCoursePosition = html.indexOf('./assets/js/science-knowledge-platform-v1.js?v=20261221-strict-child-v1');
 assert.ok(fuelCellLabScriptPosition >= 0 && fuelCellCoursePosition > fuelCellLabScriptPosition,
   'fuel-cell data lab must load before the course renderer mounts it');
 assert.doesNotThrow(() => new vm.Script(worker, { filename: 'service-worker.js' }),
@@ -203,7 +203,7 @@ const requiredAssets = [
   './assets/js/question-grading.js',
   './assets/js/pwa-install-prompt.js',
   './assets/data/question-evidence.json?v=20261106-evidence-index-v5',
-  './assets/js/legacy-app.js?v=20261218-child-wrong-isolation-v1',
+  './assets/js/legacy-app.js?v=20261221-strict-child-v1',
   './assets/js/reference-shell-v4-boot.js?v=20261216-science-workspace-guard-v1',
   './assets/js/science-motion-lab-v1.js?v=20261216-motion-lab-v1',
   './assets/js/science-statistics-sampling-lab-v1.js?v=20261218-statistics-sampling-lab-v1',
@@ -231,7 +231,7 @@ const requiredAssets = [
   './assets/js/science-research-federation-v1.js?v=20261218-federated-research-v1',
   './assets/js/science-pid-control-lab-v1.js?v=20261218-pid-control-lab-v1',
   './assets/js/science-inquiry-studio-v1.js?v=20261218-inquiry-studio-v1',
-  './assets/js/science-knowledge-platform-v1.js?v=20261218-wrong-review-refresh-v1',
+  './assets/js/science-knowledge-platform-v1.js?v=20261221-strict-child-v1',
   './assets/css/science-immersive-studio-v2.css?v=20261217-immersive-studio-v2',
   './assets/css/unified-science-workspace-v1.css?v=20261217-unified-shell-v1',
   './assets/css/science-human-audio-v1.css?v=20261217-human-audio-v1',
@@ -245,11 +245,11 @@ const requiredAssets = [
   './assets/js/science-solar-system-3d-v1.js?v=20261217-solar-system-3d-v1',
   './assets/js/science-news-brief-v1.js?v=20261217-news-brief-v1',
   './assets/js/science-solar-system-3d-v1.js?v=20261217-solar-system-3d-v1',
-  './assets/js/unified-science-workspace-v1.js?v=20261217-unified-shell-v1',
+  './assets/js/unified-science-workspace-v1.js?v=20261221-strict-child-v1',
   './assets/js/nasa-exoplanet-explorer-v1.js?v=20261022-nasa-tap-v1',
   './assets/js/workspace-v5.js?v=20261019-v52',
   './assets/css/astronomy-classroom-v3.css?v=20261022-classroom-v5-workspace-v1',
-  './assets/js/astronomy-classroom-v3.js?v=20261023-topic-map-v1'
+  './assets/js/astronomy-classroom-v3.js?v=20261221-strict-child-v1'
 ];
 
 // Keep the install-time shell complete as index.html evolves. Static assets

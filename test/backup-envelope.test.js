@@ -219,7 +219,9 @@ test('UI source never routes the passphrase to storage or error events', () => {
   assert.equal(uiSource.includes('parseUnifiedBackupEnvelope('), false);
 });
 
-test('the vendored age bundle is not in the service-worker precache', () => {
+// 2026-12-21 Dai 严格版裁决 supersede 旧口径：age 组件加入离线 precache，
+// 离线首装未用过加密导出时也可用。
+test('the vendored age bundle is in the service-worker precache', () => {
   const swSource = fs.readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
-  assert.equal(swSource.includes('age-encryption'), false);
+  assert.equal(swSource.includes("'./assets/js/vendor/age-encryption.js'"), true);
 });
