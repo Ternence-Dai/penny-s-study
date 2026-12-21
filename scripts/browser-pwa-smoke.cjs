@@ -208,6 +208,11 @@ const fs = require('node:fs');
       throw new Error('Mathematics function lab overflows the mobile viewport: ' + JSON.stringify(functionMobile));
     }
     await page.locator('.skp-modal [data-skp-close]').first().click();
+    await page.waitForFunction(() => {
+      const state = window.__pennyScienceModalReturnDebug;
+      return !!(state && state.restoreMode === 'reconstructed-from-current-route' &&
+        state.subjectContextRestored && state.closeControlPresent && state.topicControlPresent);
+    }, null, { timeout:5000 });
     await page.waitForSelector('#view .skp-subject-detail[data-skp-subject-id="math"] [data-skp-close-subject]', {
       state:'visible',
       timeout:5000
