@@ -80,3 +80,12 @@
 @media(prefers-reduced-motion:reduce){
  .skp-project-card>i b,.skp-project-progress>i b{transition:none}
 }
+
+.skp-project-related{display:grid;gap:8px}
+.skp-project-related>strong{color:#34596e;font-size:12px}
+.skp-project-related>div{display:flex;flex-wrap:wrap;gap:6px}
+.skp-project-related button{max-width:100%;border:1px solid #d8e6ed;border-radius:999px;padding:6px 10px;background:#f7fafc;color:#35677d;font:inherit;font-size:10px;line-height:1.45;text-align:left;cursor:pointer}
+.skp-project-related button:hover{border-color:#9fc7d7;background:#edf6f9}
+.skp-project-related button:focus-visible{outline:3px solid #e5a934;outline-offset:3px}
+.skp-project-handoff{margin:0;padding:10px 12px;border:1px dashed #b7d4df;border-radius:10px;color:#557487;background:#f8fbfc;font-size:11px;line-height:1.65}
+.skp-project-actions>[data-skp-project-export-recovery]{border-color:#e2c6a2;background:#fff9ef;color:#805526}
