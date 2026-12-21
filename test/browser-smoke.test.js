@@ -139,6 +139,34 @@ async function openWorkbench(t) {
     }
   });
   await page.goto(baseUrl + '/', { waitUntil: 'networkidle', timeout: 30000 });
+  await page.evaluate(() => {
+    window.__pennyInteractionTrace = [];
+    document.addEventListener('click', event => {
+      const selector = '#tabbar button[data-tab], .unified-context-nav [data-unified-route], ' +
+        '.skp-subject-detail [data-skp-topic], [data-skp-open-portfolio], [data-skp-back-portfolio], ' +
+        '.skp-subject-detail [data-skp-close-subject]';
+      const target = event.target && typeof event.target.closest === 'function'
+        ? event.target.closest(selector) : null;
+      if (!target) return;
+      const snapshot = stage => ({
+        stage,
+        target: target.outerHTML.slice(0, 180),
+        connected: target.isConnected,
+        scienceActive: window.PennyScienceHub && window.PennyScienceHub.isActive(),
+        statePage: window.state && window.state.page || null,
+        goType: typeof window.go,
+        viewClass: document.querySelector('#view')?.firstElementChild?.className || '',
+        astronomyMounted: !!document.querySelector('#view .astronomy-classroom'),
+        scienceMounted: !!document.querySelector('#view .science-knowledge-platform'),
+        portfolioMounted: !!document.querySelector('#view .skp-portfolio-page'),
+        modalMounted: !!document.querySelector('.skp-modal-backdrop'),
+        navigationDebug: window.__pennyNavigationHandoffDebug || null,
+        subjectDebug: window.__pennyScienceSubjectDebug || null
+      });
+      window.__pennyInteractionTrace.push(snapshot('capture'));
+      window.setTimeout(() => window.__pennyInteractionTrace.push(snapshot('after-350ms')), 350);
+    }, true);
+  });
   return { context, page, pageErrors, consoleErrors, writeRequests };
 }
 
@@ -148,6 +176,15 @@ async function openWorkbench(t) {
 async function clickNavigationTab(page, tab) {
   const selector = '#tabbar [data-tab="' + tab + '"]';
   await page.locator(selector).click({ timeout: 8000 });
+}
+
+async function waitForVisibleWithDiagnostics(page, selector, timeout = 8000) {
+  try {
+    await page.waitForSelector(selector, { timeout });
+  } catch (error) {
+    const trace = await page.evaluate(() => window.__pennyInteractionTrace || []);
+    throw new Error(error.message + ' | interaction trace: ' + JSON.stringify(trace.slice(-8)));
+  }
 }
 
 function assertClean({ pageErrors, consoleErrors, writeRequests }) {
@@ -190,7 +227,7 @@ test('astronomy routes are grouped under one destination and remain reachable', 
   try {
     await page.waitForSelector('.science-knowledge-platform');
     await clickNavigationTab(page, 'home');
-    await page.waitForSelector('.astronomy-classroom');
+    await waitForVisibleWithDiagnostics(page, '.astronomy-classroom');
     const routes = ['learn','practice','exam','wrong','ai','news'];
     for (const route of routes) {
       const button = page.locator('#view .unified-context-nav [data-unified-route="' + route + '"]');
@@ -216,7 +253,7 @@ test('news uses one fixed narrator and solar-system fallback remains interactive
   const { context, page, consoleErrors } = session;
   try {
     await clickNavigationTab(page, 'home');
-    await page.waitForSelector('.astronomy-classroom');
+    await waitForVisibleWithDiagnostics(page, '.astronomy-classroom');
     await page.locator('#view .unified-context-nav [data-unified-route="news"]').click();
     await page.waitForSelector('.science-news-page .science-news-player');
     assert.equal(await page.locator('[data-news-digest-player]').count(), 1,
@@ -301,7 +338,7 @@ test('question bank evidence panel renders its review counts', async (t) => {
   const { context, page } = session;
   try {
     await clickNavigationTab(page, 'home');
-    await page.waitForSelector('.astronomy-classroom');
+    await waitForVisibleWithDiagnostics(page, '.astronomy-classroom');
     await page.waitForFunction(
       () =>
         document.querySelector('main') &&
@@ -324,7 +361,7 @@ test('NASA exoplanet panel is mounted without loading data', async (t) => {
   const { context, page } = session;
   try {
     await clickNavigationTab(page, 'home');
-    await page.waitForSelector('.astronomy-classroom');
+    await waitForVisibleWithDiagnostics(page, '.astronomy-classroom');
     assert.equal(
       await page.locator('#nasaExoplanetExplorer').count(),
       1,
@@ -444,9 +481,10 @@ test('all eight science categories open three substantial local lessons', async 
           topicId+' course card must expose three guided visual stages');
         assert.equal(await visualCard.locator('[data-skp-course-progress]').count(), 1,
           topicId+' course card must preserve the saved chapter progress marker');
-        await subjectDetail.locator('.skp-topic-grid [data-skp-topic="' + topicId + '"]').click();
-        const lesson = page.locator('.skp-modal .skp-full-lesson[data-skp-lesson="' + topicId + '"]');
-        await lesson.waitFor();
+        await subjectDetail.locator('.skp-topic-grid [data-skp-topic="' + topicId + '"]').click({ timeout: 8000 });
+        const lessonSelector = '.skp-modal .skp-full-lesson[data-skp-lesson="' + topicId + '"]';
+        await waitForVisibleWithDiagnostics(page, lessonSelector);
+        const lesson = page.locator(lessonSelector);
         assert.equal(await lesson.locator('.skp-lesson-section').count(), 3, topicId+' course sections');
         assert.equal(await lesson.locator('.skp-human-audio').count(), 1,
           topicId+' must provide one shared human-voice workspace per course');
@@ -755,8 +793,8 @@ test('learning portfolio aggregates, filters, exports and reopens course artifac
     await page.keyboard.press('Escape');
     await page.locator('.skp-subject-detail [data-skp-close-subject]').click();
 
-    await page.locator('[data-skp-open-portfolio]').click();
-    await page.waitForSelector('.skp-portfolio-page');
+    await page.locator('[data-skp-open-portfolio]').click({ timeout: 8000 });
+    await waitForVisibleWithDiagnostics(page, '.skp-portfolio-page');
     assert.equal(await page.locator('.skp-portfolio-metrics article').count(), 4);
     assert.equal(await page.locator('[data-skp-portfolio-record]').count(), 2);
     assert.match(await page.locator('.skp-portfolio-metrics').innerText(), /2/);
@@ -795,8 +833,8 @@ test('learning portfolio aggregates, filters, exports and reopens course artifac
     );
     await page.keyboard.press('Escape');
     await page.locator('[data-skp-back-portfolio]').click();
-    await page.locator('[data-skp-open-portfolio]').click();
-    await page.waitForSelector('.skp-portfolio-page');
+    await page.locator('[data-skp-open-portfolio]').click({ timeout: 8000 });
+    await waitForVisibleWithDiagnostics(page, '.skp-portfolio-page');
     assert.match(await page.locator('[data-skp-portfolio-record][data-subject="physics"]').first().innerText(), /更新：完成小车运动视频/);
     assertClean(session);
   } finally {
@@ -901,8 +939,8 @@ test('complete ZIP backup packages portfolio metadata and original IndexedDB att
     await manager.locator('.skp-evidence-file-row').waitFor();
     await page.keyboard.press('Escape');
     await page.locator('.skp-subject-detail [data-skp-close-subject]').click();
-    await page.locator('[data-skp-open-portfolio]').click();
-    await page.waitForSelector('.skp-portfolio-page');
+    await page.locator('[data-skp-open-portfolio]').click({ timeout: 8000 });
+    await waitForVisibleWithDiagnostics(page, '.skp-portfolio-page');
 
     const downloadPromise = page.waitForEvent('download');
     await page.locator('[data-skp-export-backup]').click();
