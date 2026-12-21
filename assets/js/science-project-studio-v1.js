@@ -6,7 +6,7 @@
   'use strict';
 
   const STORAGE_KEY = 'penny-science-project-progress-v1';
-  const VERSION = 1;
+  const VERSION = 2;
   const PROJECTS = [
     {
       id:'pem-fuel-cell-diagnostics',
@@ -176,11 +176,60 @@
   }
 
   function emptyState() { return {version:VERSION,projects:{}}; }
+
+  function normalizeEvidenceFields(input, options = {}) {
+    if (!input || typeof input !== 'object' || Array.isArray(input)) {
+      throw new Error('阶段证据记录格式异常。');
+    }
+    const clean = (value, field, max) => {
+      if (value == null) return '';
+      if (typeof value !== 'string') throw new Error('阶段证据字段格式异常：' + field + '。');
+      const text = value.replace(/\\r\\n?/g,'\\n').trim();
+      if (text.length > max) throw new Error('阶段证据字段过长：' + field + '。');
+      return text;
+    };
+    const summary = clean(input.summary,'摘要',1200);
+    const method = clean(input.method,'方法',1200);
+    const limitations = clean(input.limitations,'局限',1600);
+    const evidenceUrl = clean(input.evidenceUrl,'证据链接',500);
+    if (summary.length < 12) throw new Error('阶段证据摘要至少需要 12 个字符，请记录实际观察或结果。');
+    if (method.length < 8) throw new Error('阶段证据方法至少需要 8 个字符，请记录数据处理或实验步骤。');
+    if (evidenceUrl) {
+      let parsed;
+      try {
+        const Url = root.URL;
+        if (typeof Url !== 'function') throw new Error('URL parser unavailable');
+        parsed = new Url(evidenceUrl);
+      } catch (_) {
+        throw new Error('阶段证据链接必须为有效的 HTTPS 地址。');
+      }
+      if (parsed.protocol !== 'https:' || !parsed.hostname || parsed.username || parsed.password) {
+        throw new Error('阶段证据链接必须为不含账号密码的 HTTPS 地址。');
+      }
+    }
+    const suppliedAt = input.updatedAt;
+    if (options.requireTimestamp === true &&
+        (typeof suppliedAt !== 'string' || !Number.isFinite(Date.parse(suppliedAt)))) {
+      throw new Error('阶段证据更新时间格式异常。');
+    }
+    return {
+      summary,
+      method,
+      limitations,
+      evidenceUrl,
+      updatedAt:options.requireTimestamp === true
+        ? new Date(suppliedAt).toISOString()
+        : new Date().toISOString()
+    };
+  }
+
   function normalizeState(value) {
-    if (!value || typeof value !== 'object' || Array.isArray(value) || value.version !== VERSION ||
+    if (!value || typeof value !== 'object' || Array.isArray(value) ||
+        (value.version !== 1 && value.version !== VERSION) ||
         !value.projects || typeof value.projects !== 'object' || Array.isArray(value.projects)) {
       throw new Error('project-progress-shape-invalid');
     }
+    const sourceVersion = value.version;
     const normalized = emptyState();
     Object.keys(value.projects).forEach(projectId => {
       const project = PROJECTS.find(item => item.id === projectId);
@@ -196,13 +245,32 @@
         }
         seen.add(stageId);
       });
+      let evidenceByStage = {};
+      if (sourceVersion === VERSION) {
+        if (!record.evidenceByStage || typeof record.evidenceByStage !== 'object' || Array.isArray(record.evidenceByStage)) {
+          throw new Error('project-progress-evidence-records-invalid:' + projectId + '：证据记录格式异常。');
+        }
+        Object.keys(record.evidenceByStage).forEach(stageId => {
+          if (!allowed.has(stageId)) {
+            throw new Error('project-progress-evidence-phase-invalid:' + projectId + '：证据记录引用了未知阶段。');
+          }
+          try {
+            evidenceByStage[stageId] = normalizeEvidenceFields(record.evidenceByStage[stageId],{requireTimestamp:true});
+          } catch (error) {
+            throw new Error('project-progress-evidence-record-invalid:' + projectId + '：证据记录格式异常：' +
+              String(error && error.message || error));
+          }
+        });
+      }
       normalized.projects[projectId] = {
         completedStages:Array.from(seen),
+        evidenceByStage,
         updatedAt:new Date(record.updatedAt).toISOString()
       };
     });
     return normalized;
   }
+
   function readProgress(storageOverride) {
     const storage = getStorage(storageOverride);
     if (!storage || typeof storage.getItem !== 'function') {
@@ -214,29 +282,30 @@
     if (raw === null) return {ok:true,locked:false,records:{},raw:null,error:null};
     try {
       const parsed = normalizeState(JSON.parse(raw));
-      return {ok:true,locked:false,records:parsed.projects,raw:raw,error:null};
+      return {ok:true,locked:false,records:parsed.projects,raw:raw,error:null,version:parsed.version};
     } catch (error) {
       return {ok:false,locked:true,records:{},raw:raw,error:'项目进度格式异常：' + String(error && error.message || error) + '。请先导出或保留原始记录，不会自动重置。'};
     }
   }
-  function saveStage(projectId,stageId,completed,storageOverride) {
-    const project = PROJECTS.find(item => item.id === projectId);
-    if (!project) throw new Error('未知项目，无法保存阶段进度。');
-    if (!project.phases.some(phase => phase.id === stageId)) throw new Error('未知项目阶段，无法保存进度。');
-    const storage = getStorage(storageOverride);
-    const current = readProgress(storage);
-    if (!current.ok) throw new Error(current.error);
-    const latestRaw = storage.getItem(STORAGE_KEY);
-    if (latestRaw !== current.raw) throw new Error('项目进度刚被另一个页面更新，本次修改已停止；请重新读取后再试。');
-    const next = {version:VERSION,projects:{}};
-    Object.keys(current.records).forEach(id => {
-      const record = current.records[id];
-      next.projects[id] = {completedStages:record.completedStages.slice(),updatedAt:record.updatedAt};
+
+  function cloneRecords(records) {
+    const next = {};
+    Object.keys(records).forEach(id => {
+      const record = records[id];
+      const evidenceByStage = {};
+      Object.keys(record.evidenceByStage || {}).forEach(stageId => {
+        evidenceByStage[stageId] = Object.assign({},record.evidenceByStage[stageId]);
+      });
+      next[id] = {
+        completedStages:record.completedStages.slice(),
+        evidenceByStage,
+        updatedAt:record.updatedAt
+      };
     });
-    const prior = next.projects[projectId] || {completedStages:[],updatedAt:new Date().toISOString()};
-    const set = new Set(prior.completedStages);
-    if (completed === true) set.add(stageId); else set.delete(stageId);
-    next.projects[projectId] = {completedStages:Array.from(set),updatedAt:new Date().toISOString()};
+    return next;
+  }
+
+  function commitProgress(storage,current,next) {
     const serialized = JSON.stringify(next);
     try {
       if (storage.getItem(STORAGE_KEY) !== current.raw) throw new Error('项目进度发生并发变化，本次写入已取消。');
@@ -246,6 +315,46 @@
       throw new Error('项目进度未保存：' + String(error && error.message || error));
     }
     return readProgress(storage);
+  }
+
+  function saveEvidence(projectId,stageId,fields,storageOverride) {
+    const project = PROJECTS.find(item => item.id === projectId);
+    if (!project) throw new Error('未知项目，无法保存阶段证据。');
+    if (!project.phases.some(phase => phase.id === stageId)) throw new Error('未知项目阶段，无法保存证据记录。');
+    const storage = getStorage(storageOverride);
+    const current = readProgress(storage);
+    if (!current.ok) throw new Error(current.error);
+    const evidence = normalizeEvidenceFields(fields);
+    const next = {version:VERSION,projects:cloneRecords(current.records)};
+    const prior = next.projects[projectId] || {
+      completedStages:[],evidenceByStage:{},updatedAt:new Date().toISOString()
+    };
+    prior.evidenceByStage[stageId] = evidence;
+    prior.updatedAt = evidence.updatedAt;
+    next.projects[projectId] = prior;
+    return commitProgress(storage,current,next);
+  }
+
+  function saveStage(projectId,stageId,completed,storageOverride) {
+    const project = PROJECTS.find(item => item.id === projectId);
+    if (!project) throw new Error('未知项目，无法保存阶段进度。');
+    if (!project.phases.some(phase => phase.id === stageId)) throw new Error('未知项目阶段，无法保存进度。');
+    const storage = getStorage(storageOverride);
+    const current = readProgress(storage);
+    if (!current.ok) throw new Error(current.error);
+    const next = {version:VERSION,projects:cloneRecords(current.records)};
+    const prior = next.projects[projectId] || {
+      completedStages:[],evidenceByStage:{},updatedAt:new Date().toISOString()
+    };
+    if (completed === true && !prior.evidenceByStage[stageId]) {
+      throw new Error('请先保存该阶段的阶段证据，再执行阶段自检。');
+    }
+    const set = new Set(prior.completedStages);
+    if (completed === true) set.add(stageId); else set.delete(stageId);
+    prior.completedStages = Array.from(set);
+    prior.updatedAt = new Date().toISOString();
+    next.projects[projectId] = prior;
+    return commitProgress(storage,current,next);
   }
 
   function sourceHtml(project) {
