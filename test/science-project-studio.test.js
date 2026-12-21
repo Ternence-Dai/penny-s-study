@@ -48,6 +48,8 @@ test('project cards and course-specific panels expose their real workflows and r
     const panel=api.renderForTopic(project.topicId);
     assert.ok(panel.includes(project.title),project.id+' must be embedded in its parent course');
     assert.ok(panel.includes('data-skp-project-stage'),project.id+' must expose stage self-check');
+    assert.ok(panel.includes('data-skp-topic'),project.id+' must link to connected prerequisite courses');
+    assert.ok(panel.includes('实践成果'),project.id+' must explain how to transfer project work into the existing portfolio');
     assert.ok(panel.includes('sourceCheckedAt')===false,'rendered output must not leak implementation field names');
   }
   const fuelCell=api.renderForTopic('fuelcell');
@@ -77,6 +79,7 @@ test('corrupt progress is fail-closed and original bytes are retained',()=>{
   assert.equal(progress.ok,false);
   assert.equal(progress.locked,true);
   assert.equal(progress.raw,raw);
+  assert.equal(api.getRecoveryRaw(storage),raw,'recovery API must preserve the exact corrupt bytes');
   assert.throws(()=>api.saveStage('pem-fuel-cell-diagnostics','scope',true),/格式异常/);
   assert.equal(storage.getItem(api.storageKey),raw);
   assert.match(api.renderForTopic('fuelcell'),/disabled/);
