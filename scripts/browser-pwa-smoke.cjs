@@ -239,7 +239,16 @@ const fs = require('node:fs');
     // Use Playwright's real hit-tested pointer action. It scrolls the target
     // into view as part of the click, without a separate scroll/layout race.
     await closeSubject.click({ noWaitAfter:true, timeout:5000 });
-    await page.waitForFunction(() => !document.querySelector('#view .skp-subject-detail'), null, { timeout: 5000 });
+    const subjectCloseDebug = await page.evaluate(() => ({
+      close:window.__pennyScienceSubjectCloseDebug || null,
+      detailCount:document.querySelectorAll('#view .skp-subject-detail').length,
+      activeDetailConnected:!!document.querySelector('#view .skp-subject-detail')
+    }));
+    console.log('[PENNY_SUBJECT_CLOSE]', JSON.stringify(subjectCloseDebug));
+    if (!subjectCloseDebug.close || subjectCloseDebug.close.stage !== 'handler-removed' ||
+        subjectCloseDebug.close.countAfter !== 0 || subjectCloseDebug.detailCount !== 0) {
+      throw new Error('Subject close pointer action did not remove the active detail: ' + JSON.stringify(subjectCloseDebug));
+    }
     if (page.url() !== urlBeforeSubjectClose) throw new Error('Closing a science subject unexpectedly changed the page URL.');
     await page.setViewportSize({ width: 390, height: 844 });
     const scienceMobileShell = await page.evaluate(() => ({
