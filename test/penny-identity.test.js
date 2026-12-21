@@ -25,6 +25,13 @@ test('identity: today desk, cabin nav, strict child preserved', () => {
     'science/legacy handoff must be installed at the router boundary rather than on pointer handlers');
   assert.ok(platform.includes("if (page === 'science')"),
     'the router must treat science as a workspace destination');
+  const routerBodyStart = platform.indexOf('const wrappedGo = function (page, ...options) {');
+  const legacyHandoffStart = platform.indexOf('if (scienceViewActive) {', routerBodyStart);
+  const legacyHandoffEnd = platform.indexOf('return originalGo.apply', legacyHandoffStart);
+  assert.ok(legacyHandoffStart >= 0 && legacyHandoffEnd > legacyHandoffStart,
+    'router must expose a bounded legacy handoff branch');
+  assert.equal(platform.slice(legacyHandoffStart, legacyHandoffEnd).includes('scienceViewActive = false;'), false,
+    'keep science view ownership until the deferred restore callback, protecting the legacy shell mount guard');
   assert.ok(platform.includes('pendingLegacyNavigation = window.setTimeout(() => {'),
     'legacy route rendering must be deferred until after the native click');
   assert.ok(platform.includes('restoreTab(page, null, originalGo, routeContext, options);'),
@@ -59,7 +66,7 @@ test('identity: today desk, cabin nav, strict child preserved', () => {
     'never hide the group that contains the primary Today/Astronomy button');
   assert.match(html, /penny-identity-v1\.css\?v=20261221-identity-v1/);
   assert.match(html, /penny-identity-v1\.js\?v=20261221-identity-v3/);
-  assert.match(sw, /penny-study-shell-v144/);
+  assert.match(sw, /penny-study-shell-v145/);
   assert.match(sw, /penny-identity-v1\.css\?v=20261221-identity-v1/);
   assert.match(sw, /penny-identity-v1\.js\?v=20261221-identity-v3/);
 });
