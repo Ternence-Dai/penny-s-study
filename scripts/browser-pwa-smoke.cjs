@@ -235,14 +235,10 @@ const fs = require('node:fs');
     });
     console.log('[PENNY_MODAL_RETURN]', JSON.stringify(subjectReturnState));
     const closeSubject = page.locator('#view .skp-subject-detail [data-skp-close-subject]');
-    await closeSubject.evaluate(node => node.scrollIntoView({ behavior:'instant', block:'center' }));
-    const closeSubjectBox = await closeSubject.boundingBox();
     const urlBeforeSubjectClose = page.url();
-    if (!closeSubjectBox) throw new Error('Subject close control is not visible in the browser viewport.');
-    // Use Playwright's hit-tested pointer action so this catches overlays and
-    // non-interactive controls. noWaitAfter prevents an SPA control from
-    // holding the test open for an unrelated navigation wait.
-    await closeSubject.click({ noWaitAfter: true, timeout: 3000 });
+    // Use Playwright's real hit-tested pointer action. It scrolls the target
+    // into view as part of the click, without a separate scroll/layout race.
+    await closeSubject.click({ noWaitAfter:true, timeout:5000 });
     await page.waitForFunction(() => !document.querySelector('#view .skp-subject-detail'), null, { timeout: 5000 });
     if (page.url() !== urlBeforeSubjectClose) throw new Error('Closing a science subject unexpectedly changed the page URL.');
     await page.setViewportSize({ width: 390, height: 844 });
