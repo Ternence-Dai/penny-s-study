@@ -262,6 +262,7 @@
   }
 
   function diagnose(rows, options = {}) {
+    options = options && typeof options === 'object' ? options : {};
     const selectedTemperature = options.selectedTemperature || 'all';
     const currentTolerance = boundedNumber(options.currentTolerance, 0.001, 0, 0.1);
     const voltageRiseThresholdMv = boundedNumber(options.voltageRiseThresholdMv, 5, 0, 200);
@@ -387,13 +388,16 @@
   }
 
   function buildDiagnosticReport(payload = {}) {
+    payload = payload && typeof payload === 'object' ? payload : {};
     const diagnostics = payload.diagnostics || diagnose([], {});
     const audit = payload.audit && typeof payload.audit === 'object' ? payload.audit : {};
+    const safeText = (value, fallback, limit = 240) => String(value == null ? fallback : value)
+      .replace(/[\\r\\n\\t\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]/g, ' ').trim().slice(0, limit) || fallback;
     const lines = [
       '# PEM 燃料电池台架数据质量诊断报告',
       '',
-      '- 生成时间：' + String(payload.generatedAt || new Date().toISOString()),
-      '- 来源文件：' + String(payload.fileName || '未提供'),
+      '- 生成时间：' + safeText(payload.generatedAt, new Date().toISOString(), 80),
+      '- 来源文件：' + safeText(payload.fileName, '未提供', 240),
       '- 温度筛选：' + (diagnostics.selectedTemperature === 'all' ? '全部工况（各温度分别诊断）' : diagnostics.selectedTemperature + ' °C'),
       '- 有效测量点：' + diagnostics.pointCount,
       '- 原始数据行数：' + (Number.isFinite(audit.totalRows) ? audit.totalRows : '未记录'),
@@ -445,17 +449,20 @@
       '',
       '## 数据来源与处理',
       '',
-      '- 电流密度归一化列：' + String(audit.columns && audit.columns.currentDensity || '未记录') +
+      '- 电流密度归一化列：' + safeText(audit.columns && audit.columns.currentDensity, '未记录', 120) +
         ' → A/cm²。',
-      '- 电压归一化列：' + String(audit.columns && audit.columns.voltage || '未记录') + ' → V。',
-      '- 温度列：' + String(audit.columns && audit.columns.temperature || '未记录') + '。',
-      '- 跳过记录说明：' + (Array.isArray(audit.errors) && audit.errors.length ? audit.errors.join('；') : '无或未记录') + '。',
+      '- 电压归一化列：' + safeText(audit.columns && audit.columns.voltage, '未记录', 120) + ' → V。',
+      '- 温度列：' + safeText(audit.columns && audit.columns.temperature, '未记录', 120) + '。',
+      '- 跳过记录说明：' + (Array.isArray(audit.errors) && audit.errors.length
+        ? audit.errors.slice(0, 8).map(message => safeText(message, '未记录', 200)).join('；')
+        : '无或未记录') + '。',
       '',
       '## 解释边界',
       '',
       '- 重复电流密度仅表示同一温度组内落入当前容差的多条测量记录，不自动等于错误或重复导入；报告保留源文件行号供复核。',
       '- 电压回升是相邻电流密度点之间的观测变化提示，可能与测试顺序、工况切换、稳定时间、测量不确定度或数据处理有关，不自动代表传感器故障。',
       '- 采样间隔缺口是相对该温度组中位间隔的统计提示，不代表该区段一定漏测。',
+      '- 曲线区段按归一化电流密度升序比较；重复点先在组内聚合，组内均值仅用于相邻点诊断，原始记录保持不变。',
       '- 本报告不进行活化/欧姆/传质损失的唯一分解，不辨识电化学机理参数，也不替代台架质量体系或工程审核。',
       '- 原始 CSV 不会被修改、上传或写入持久存储；图表与诊断均基于当前页面内存中的导入数据。'
     );
