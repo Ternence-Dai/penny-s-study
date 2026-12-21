@@ -938,6 +938,10 @@
     const lesson = LESSONS && LESSONS.get(topic.id);
     const duration = lesson ? lesson.duration : topic.time;
     const objective = lesson && lesson.objectives && lesson.objectives[0] ? lesson.objectives[0] : topic.question;
+    const firstSection = lesson && Array.isArray(lesson.sections) ? lesson.sections[0] : null;
+    const openingParagraph = firstSection && Array.isArray(firstSection.paragraphs) ? String(firstSection.paragraphs[0] || '') : '';
+    const openingCharacters = Array.from(openingParagraph);
+    const readingPreview = openingCharacters.length > 118 ? openingCharacters.slice(0,118).join('') + '…' : openingParagraph;
     const lessonProgress = lesson && LESSON_PROGRESS ? LESSON_PROGRESS.get(topic.id, lesson.sections.length) : null;
     const completedSections = lessonProgress && !lessonProgress.locked ? lessonProgress.completedSections.length : 0;
     const progressLabel = !lesson ? '课程待建设' : !lessonProgress ? '进度不可用' : lessonProgress.locked
@@ -965,6 +969,7 @@
         '<h4>'+escapeHtml(topic.name)+'</h4>'+
         '<p class="skp-topic-card__question">'+escapeHtml(topic.question)+'</p>'+
         '<div class="skp-topic-card__objective"><span>本课学习任务</span><p>'+escapeHtml(objective)+'</p></div>'+
+        (firstSection && readingPreview ? '<div class="skp-topic-card__objective skp-topic-card__reading-preview"><span>正文预览 · '+escapeHtml(firstSection.heading)+'</span><p>'+escapeHtml(readingPreview)+'</p></div>' : '<div class="skp-topic-card__objective skp-topic-card__reading-preview"><span>课程内容状态</span><p>本主题的完整课程正文尚未配置。</p></div>')+
         '<div class="skp-topic-card__metrics" aria-label="课程内容统计">'+
           '<div><strong>'+sectionCount+'</strong><span>学习单元</span></div>'+
           '<div><strong>'+objectiveCount+'</strong><span>学习目标</span></div>'+
