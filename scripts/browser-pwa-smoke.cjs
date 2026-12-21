@@ -279,7 +279,7 @@ const fs = require('node:fs');
       throw new Error('Unified science mobile shell is clipped or has incorrect primary navigation: ' +
         JSON.stringify(scienceMobileShell));
     }
-    await page.screenshot({ path: 'artifacts/penny-unified-science-mobile.png', fullPage: true });
+    await page.screenshot({ path:'artifacts/penny-unified-science-mobile.png', fullPage:false, timeout:10000, animations:'disabled' });
 
     // Verify the project-based-learning handoff in a real course modal:
     // a project action must focus the existing learner artifact form without
