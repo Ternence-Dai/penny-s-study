@@ -32,7 +32,7 @@ test("evidence aggregates and NASA panel not rendered in child mode", () => {
 
 test("age-encryption precached for offline first install", () => {
   const worker = read("service-worker.js");
-  assert.match(worker, /penny-study-shell-v143/);
+  assert.match(worker, /penny-study-shell-v144/);
   assert.ok(worker.includes("'./assets/js/vendor/age-encryption.js'"));
   assert.ok(fs.existsSync(new URL("../assets/js/vendor/age-encryption.js", import.meta.url)));
 });
