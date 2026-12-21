@@ -330,7 +330,11 @@
     const prior = next.projects[projectId] || {
       completedStages:[],evidenceByStage:{},updatedAt:new Date().toISOString()
     };
+    const completedBeforeEvidenceUpdate = prior.completedStages.includes(stageId);
     prior.evidenceByStage[stageId] = evidence;
+    if (completedBeforeEvidenceUpdate) {
+      prior.completedStages = prior.completedStages.filter(id => id !== stageId);
+    }
     prior.updatedAt = evidence.updatedAt;
     next.projects[projectId] = prior;
     return commitProgress(storage,current,next);
@@ -636,6 +640,8 @@
         const projectStatus = panel && panel.querySelector('[data-skp-project-status]');
         const field = selector => phase && phase.querySelector(selector);
         const status = field('[data-skp-project-evidence-status]');
+        const checkbox = field('[data-skp-project-stage]');
+        const wasCheckedBeforeEvidenceUpdate = !!(checkbox && checkbox.checked);
         try {
           const progress = saveEvidence(projectId,stageId,{
             summary:field('[data-skp-project-evidence-summary]')?.value || '',
@@ -644,20 +650,37 @@
             evidenceUrl:field('[data-skp-project-evidence-url]')?.value || ''
           });
           const evidence = progress.records[projectId].evidenceByStage[stageId];
-          if (status) status.textContent = '已保存阶段证据 · ' + new Date(evidence.updatedAt).toLocaleString();
+          const wasSelfCheckReset = wasCheckedBeforeEvidenceUpdate &&
+            !progress.records[projectId].completedStages.includes(stageId);
+          if (status) status.textContent = '已保存阶段证据 · ' + new Date(evidence.updatedAt).toLocaleString() +
+            (wasSelfCheckReset ? ' · 证据更新后已重置自检' : '');
           evidenceButton.textContent = '更新阶段证据';
           phase?.classList.add('has-evidence');
-          const checkbox = field('[data-skp-project-stage]');
+          if (wasSelfCheckReset && checkbox) {
+            checkbox.checked = false;
+            phase?.classList.remove('is-complete');
+          }
           if (checkbox) checkbox.disabled = false;
+          const project = PROJECTS.find(item => item.id === projectId);
+          const completedCount = progress.records[projectId].completedStages.length;
+          const completedCounter = panel && panel.querySelector('[data-skp-project-count]');
+          const progressBar = panel && panel.querySelector('[data-skp-project-bar]');
+          if (completedCounter && project) completedCounter.textContent = completedCount + ' / ' + project.phases.length;
+          if (progressBar && project) progressBar.style.width =
+            Math.round(completedCount / project.phases.length * 100) + '%';
           const phaseState = field('.skp-project-phase__state');
-          if (phaseState) phaseState.textContent = checkbox && checkbox.checked ? '已自检 · 证据已更新' : '证据已保存 · 待自检';
+          if (phaseState) phaseState.textContent = wasSelfCheckReset
+            ? '证据已更新 · 请重新自检'
+            : (checkbox && checkbox.checked ? '已自检' : '证据已保存 · 待自检');
           const linkWrap = field('[data-skp-project-evidence-link]');
           if (linkWrap) linkWrap.innerHTML = evidence.evidenceUrl
             ? '<a href="' + escapeHtml(evidence.evidenceUrl) + '" target="_blank" rel="noopener noreferrer">打开阶段证据来源 ↗</a>'
             : '';
           const count = panel && panel.querySelector('[data-skp-project-evidence-count]');
           if (count) count.textContent = Object.keys(progress.records[projectId].evidenceByStage).length;
-          if (projectStatus) projectStatus.textContent = '阶段证据已保存到当前设备；请核对内容后再执行个人自检。';
+          if (projectStatus) projectStatus.textContent = wasSelfCheckReset
+            ? '阶段证据已更新并保存到当前设备；旧自检已撤销，请重新核对内容并执行个人自检。'
+            : '阶段证据已保存到当前设备；请核对内容后再执行个人自检。';
         } catch(error) {
           if (status) status.textContent = String(error && error.message || error);
           else if (projectStatus) projectStatus.textContent = String(error && error.message || error);
