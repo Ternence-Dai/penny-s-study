@@ -15,8 +15,8 @@ test('identity: today desk, cabin nav, strict child preserved', () => {
   assert.match(js, /isChildSafeQuestion/);
   assert.match(js, /FSRS 仅影子对照/);
   assert.match(js, /近似/);
-  assert.match(platform, /window\.setTimeout\(\(\) => \{/,
-    'legacy route render must be deferred until after the native click dispatch');
+  assert.match(platform, /window\.setTimeout\(\(\) => \{[\s\S]*?\}, 50\);/ ,
+    'legacy route render must wait 50 ms so the native pointer/click action can finish before the DOM owner changes');
   assert.doesNotMatch(js, /nextReviewAt\s*=/); // 不改调度
 
   assert.match(css, /penny-cabin-nav/);
