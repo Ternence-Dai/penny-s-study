@@ -143,7 +143,7 @@ assert.ok(inquiryStudioRuntime.includes('PennyScienceInquiryStudio') && inquiryS
 assert.ok(coursePlatformRuntime.includes('PennyScienceInquiryStudio.render(topicId)') && coursePlatformRuntime.includes('PennyScienceInquiryStudio.mount(modal)'),
   'inquiry studio must be rendered and mounted by the actual course modal');
 const fuelCellLabScriptPosition = html.indexOf('./assets/js/science-fuelcell-data-lab-v1.js?v=20261221-fuelcell-diagnostics-v1');
-const fuelCellCoursePosition = html.indexOf('./assets/js/science-knowledge-platform-v1.js?v=20261221-strict-child-v1');
+const fuelCellCoursePosition = html.indexOf('./assets/js/science-knowledge-platform-v1.js?v=20261221-modal-context-rebuild-v1');
 assert.ok(fuelCellLabScriptPosition >= 0 && fuelCellCoursePosition > fuelCellLabScriptPosition,
   'fuel-cell data lab must load before the course renderer mounts it');
 assert.doesNotThrow(() => new vm.Script(worker, { filename: 'service-worker.js' }),
@@ -241,7 +241,7 @@ const requiredAssets = [
   './assets/js/science-research-federation-v1.js?v=20261218-federated-research-v1',
   './assets/js/science-pid-control-lab-v1.js?v=20261218-pid-control-lab-v1',
   './assets/js/science-inquiry-studio-v1.js?v=20261218-inquiry-studio-v1',
-  './assets/js/science-knowledge-platform-v1.js?v=20261221-strict-child-v1',
+  './assets/js/science-knowledge-platform-v1.js?v=20261221-modal-context-rebuild-v1',
   './assets/css/science-immersive-studio-v2.css?v=20261217-immersive-studio-v2',
   './assets/css/unified-science-workspace-v1.css?v=20261217-unified-shell-v1',
   './assets/css/science-human-audio-v1.css?v=20261217-human-audio-v1',
