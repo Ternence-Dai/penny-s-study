@@ -2431,22 +2431,18 @@ let researchRequestId = 0;
       event.stopImmediatePropagation();
       activate();
     };
-    // When science is active, restore legacy routes at Window capture, before
-    // the legacy tabbar's bubble listener can render over the science workspace.
-    window.addEventListener('click', event => {
-      if (!scienceViewActive) return;
-      const target = event.target && typeof event.target.closest === 'function'
-        ? event.target.closest('#tabbar button[data-tab]') : null;
-      if (!target || target.dataset.tab === 'science') return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      // Let the browser finish the native pointer/click action before the legacy
-      // renderer replaces the science workspace DOM. This short handoff avoids
-      // intercepting Playwright/touch click completion while keeping navigation immediate.
-      window.setTimeout(() => {
-        if (target.isConnected) restoreTab(target);
-      }, 50);
-    }, true);
+    // When science owns the workspace, bind legacy navigation at each button.
+    // The button remains in the shared navigation DOM while only #view is replaced;
+    // stopping propagation here prevents a second legacy tabbar render.
+    nav.querySelectorAll('button[data-tab]').forEach(button => {
+      if (button.dataset.tab === 'science') return;
+      button.addEventListener('click', event => {
+        if (!scienceViewActive) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        restoreTab(button);
+      });
+    });
     document.addEventListener('click', event => {
       const evidenceAction=event.target.closest('[data-skp-evidence-action]');
       if(evidenceAction){event.preventDefault();handleEvidenceFileAction(evidenceAction);return;}
