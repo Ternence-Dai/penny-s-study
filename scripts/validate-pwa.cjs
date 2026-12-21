@@ -140,7 +140,7 @@ assert.ok(inquiryStudioRuntime.includes('PennyScienceInquiryStudio') && inquiryS
   'inquiry studio must expose auditable energy, stoichiometry, Faraday and PEM stack calculations');
 assert.ok(coursePlatformRuntime.includes('PennyScienceInquiryStudio.render(topicId)') && coursePlatformRuntime.includes('PennyScienceInquiryStudio.mount(modal)'),
   'inquiry studio must be rendered and mounted by the actual course modal');
-const fuelCellLabScriptPosition = html.indexOf('./assets/js/science-fuelcell-data-lab-v1.js?v=20261218-fuelcell-data-lab-v1-1');
+const fuelCellLabScriptPosition = html.indexOf('./assets/js/science-fuelcell-data-lab-v1.js?v=20261221-fuelcell-diagnostics-v1');
 const fuelCellCoursePosition = html.indexOf('./assets/js/science-knowledge-platform-v1.js?v=20261221-strict-child-v1');
 assert.ok(fuelCellLabScriptPosition >= 0 && fuelCellCoursePosition > fuelCellLabScriptPosition,
   'fuel-cell data lab must load before the course renderer mounts it');
@@ -192,9 +192,9 @@ const requiredAssets = [
   './assets/css/science-time-series-analysis-v1.css?v=20261217-time-series-lab-v1',
   './assets/css/science-observatory-visual-system-v1.css?v=20261217-observatory-visual-v1',
   './assets/css/science-course-cockpit-v1.css?v=20261221-mobile-subject-actions-v1',
-  './assets/css/science-fuelcell-data-lab-v1.css?v=20261218-fuelcell-data-lab-v1-1',
+  './assets/css/science-fuelcell-data-lab-v1.css?v=20261221-fuelcell-diagnostics-v1',
   './assets/js/science-dynamic-visual-engine-v1.js?v=20261217-live-models-v1',
-  './assets/js/science-fuelcell-data-lab-v1.js?v=20261218-fuelcell-data-lab-v1-1',
+  './assets/js/science-fuelcell-data-lab-v1.js?v=20261221-fuelcell-diagnostics-v1',
   './assets/js/science-inquiry-studio-v1.js?v=20261218-inquiry-studio-v1',
   './assets/js/science-workbench-layout-v3.js?v=20261217-workbench-v3',
   './assets/js/question-bank.js',
