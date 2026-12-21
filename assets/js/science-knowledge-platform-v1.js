@@ -2440,7 +2440,10 @@ let researchRequestId = 0;
         if (!scienceViewActive) return;
         event.preventDefault();
         event.stopImmediatePropagation();
-        restoreTab(button);
+        // Complete the browser's native pointer/click sequence before replacing #view.
+        window.setTimeout(() => {
+          if (button.isConnected) restoreTab(button);
+        }, 50);
       });
     });
     document.addEventListener('click', event => {
