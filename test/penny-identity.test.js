@@ -16,11 +16,18 @@ test('identity: today desk, cabin nav, strict child preserved', () => {
   assert.match(js, /isChildSafeQuestion/);
   assert.match(js, /FSRS 仅影子对照/);
   assert.match(js, /近似/);
-  assert.ok(platform.includes("nav.querySelectorAll('button[data-tab]').forEach(button => {"),
-    'legacy route navigation must be bound to each persistent tab button instead of window capture');
-  assert.ok(platform.includes('const targetPage = button.dataset.tab;\n        window.setTimeout(() => restoreTab(targetPage, button), 200);'),
-    'legacy route rendering must be deferred until the native click action completes and use the captured destination');
-  assert.ok(platform.includes('const workspace = window.PennyScienceHub;\n    const activeBeforeDeactivate = !!(workspace && typeof workspace.isActive === \'function\' && workspace.isActive());\n    if (workspace && typeof workspace.deactivate === \'function\') workspace.deactivate();'),
+  assert.ok(platform.includes('const originalGo = window.go;'),
+    'science/legacy handoff must be installed at the router boundary rather than on pointer handlers');
+  assert.ok(platform.includes("if (page === 'science')"),
+    'the router must treat science as a workspace destination');
+  assert.ok(platform.includes('pendingLegacyNavigation = window.setTimeout(() => {'),
+    'legacy route rendering must be deferred until after the native click');
+  assert.ok(platform.includes('restoreTab(page, null, originalGo, routeContext, options);'),
+    'the scheduled handoff must retain the original router and destination');
+  assert.ok(platform.includes('}, 600);'),
+    'the handoff must wait for native click completion and remain within the navigation timeout');
+  assert.ok(platform.includes('window.go = wrappedGo;'),
+    'the global router must own workspace handoff');
     'route restoration must deactivate the published science workspace before calling the legacy router');
   assert.ok(platform.includes('const navigationResult = window.go(page);'),
     'legacy route restoration must use the captured destination independently of button connection');
@@ -34,9 +41,10 @@ test('identity: today desk, cabin nav, strict child preserved', () => {
     'opening a course modal must be deferred until the native click completes');
   assert.ok(unified.includes('if (button.isConnected) window.go(route);'),
     'astronomy context route navigation must not replace the view during pointer click completion');
-  assert.ok(platform.includes('if (scienceViewActive) return;\n      window.setTimeout(() => {\n        if (button.isConnected && !scienceViewActive) activate();\n      }, 200);'),
-    'clicking the already-active science tab must not re-render the view; entering science is deferred');
+  assert.equal(platform.includes("button.addEventListener('click', event => {\\n        if (scienceViewActive) return;"), false,
+    'navigation buttons must not intercept native pointer clicks');
   assert.equal(platform.includes("window.addEventListener('click', event => {"), false,
+    'navigation must not replace the view from a window-capture handler');
     'navigation must not replace the view from a window-capture handler');
 
   assert.match(css, /penny-cabin-nav/);
@@ -46,7 +54,7 @@ test('identity: today desk, cabin nav, strict child preserved', () => {
     'never hide the group that contains the primary Today/Astronomy button');
   assert.match(html, /penny-identity-v1\.css\?v=20261221-identity-v1/);
   assert.match(html, /penny-identity-v1\.js\?v=20261221-identity-v3/);
-  assert.match(sw, /penny-study-shell-v142/);
+  assert.match(sw, /penny-study-shell-v143/);
   assert.match(sw, /penny-identity-v1\.css\?v=20261221-identity-v1/);
   assert.match(sw, /penny-identity-v1\.js\?v=20261221-identity-v3/);
 });
