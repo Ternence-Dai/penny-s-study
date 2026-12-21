@@ -225,15 +225,15 @@ test('fuel-cell diagnostic Markdown report preserves source traceability and exp
       }
     }
   });
-  assert.match(report, /bench-2026-12-21\\.csv/);
+  assert.ok(report.includes('bench-2026-12-21.csv'));
   assert.match(report, /^## 诊断参数$/m);
   assert.match(report, /^## 解释边界$/m);
   assert.match(report, /原始数据行数：8/);
   assert.match(report, /跳过行数：2/);
-  assert.match(report, /j_mA_cm2 → A\\/cm²/);
+  assert.ok(report.includes('j_mA_cm2 → A/cm²'));
   assert.match(report, /源文件行 3, 4/);
   assert.match(report, /不自动等于错误/);
-  assert.match(report, /不进行活化\\/欧姆\\/传质损失的唯一分解/);
+  assert.ok(report.includes('不进行活化/欧姆/传质损失的唯一分解'));
   assert.match(report, /不会被修改、上传或写入持久存储/);
 });
 
@@ -244,7 +244,7 @@ test('fuel-cell diagnostic interface renders configurable thresholds and a repor
   assert.match(html, /data-fuelcell-diagnostic-gap/);
   assert.match(html, /data-fuelcell-diagnostic-export/);
   assert.match(html, /采样完整性与异常变化诊断/);
-  assert.doesNotMatch(html, /0\\.91|0\\.82|0\\.72/);
+  assert.equal(['0.91', '0.82', '0.72'].some(value => html.includes(value)), false);
 });
 
 test('fuel-cell diagnostics remain touch-friendly and readable on narrow screens', () => {
