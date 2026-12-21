@@ -296,7 +296,28 @@ const fs = require('node:fs');
     await page.setViewportSize({ width: 1365, height: 900 });
     await page.locator('#view [data-skp-subject="engineering"]').click();
     await page.waitForSelector('#view .skp-subject-detail[data-skp-subject-id="engineering"]');
-    await page.locator('#view .skp-subject-detail [data-skp-topic="fuelcell"]').click();
+    const fuelCellCourseButton = page.locator(
+      '#view .skp-subject-detail .skp-topic-card[data-course-unit="fuelcell"] .skp-topic-foot [data-skp-topic="fuelcell"]'
+    );
+    await fuelCellCourseButton.scrollIntoViewIfNeeded();
+    const fuelCellCourseBox = await fuelCellCourseButton.boundingBox();
+    if (!fuelCellCourseBox) {
+      const courseVisibility = await page.locator('#view .skp-subject-detail').evaluate(detail =>
+        Array.from(detail.querySelectorAll('[data-skp-topic]')).map(button => ({
+          topic: button.dataset.skpTopic,
+          parent: button.closest('.skp-topic-card')?.dataset.courseUnit || 'subject-command',
+          display: getComputedStyle(button).display,
+          visibility: getComputedStyle(button).visibility,
+          opacity: getComputedStyle(button).opacity,
+          rect: (() => { const r = button.getBoundingClientRect(); return { x:r.x, y:r.y, width:r.width, height:r.height }; })()
+        }))
+      );
+      throw new Error('Fuel-cell course action is not visible: ' + JSON.stringify(courseVisibility));
+    }
+    await page.mouse.click(
+      fuelCellCourseBox.x + fuelCellCourseBox.width / 2,
+      fuelCellCourseBox.y + fuelCellCourseBox.height / 2
+    );
     await page.waitForSelector('.skp-modal [data-skp-project-panel="pem-fuel-cell-diagnostics"]');
     const projectArtifactAction = page.locator('.skp-modal [data-skp-project-artifact="pem-fuel-cell-diagnostics"]');
     await projectArtifactAction.scrollIntoViewIfNeeded();
@@ -332,7 +353,7 @@ const fs = require('node:fs');
     await page.setViewportSize({ width: 1365, height: 900 });
     await page.locator('#tabbar [data-tab="home"]').click();
     await page.waitForSelector('.astronomy-classroom');
-    await page.locator('#tabbar [data-unified-astronomy-route="news"]').click();
+    await page.locator('#view .unified-context-nav [data-unified-route="news"]').click();
     await page.waitForSelector('.science-news-page .science-news-player');
     const newsBriefSummary = await page.evaluate(() => ({
       title: document.querySelector('.science-news-header h2')?.textContent,
