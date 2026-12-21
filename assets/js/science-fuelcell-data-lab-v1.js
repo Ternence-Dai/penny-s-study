@@ -764,7 +764,7 @@
 
       lab.addEventListener('click', event => {
         const button = event.target && typeof event.target.closest === 'function'
-          ? event.target.closest('[data-fuelcell-template], [data-fuelcell-export], [data-fuelcell-reset]')
+          ? event.target.closest('[data-fuelcell-template], [data-fuelcell-export], [data-fuelcell-reset], [data-fuelcell-diagnostic-export]')
           : null;
         if (!button || !lab.contains(button)) return;
         if (button.hasAttribute('data-fuelcell-template')) {
@@ -786,6 +786,8 @@
         } else if (button.hasAttribute('data-fuelcell-reset')) {
           state.rows = [];
           state.fileName = '';
+          state.audit = null;
+          state.lastDiagnostics = null;
           state.selectedTemperature = 'all';
           updateTemperatureOptions();
           if (source) source.textContent = '尚未载入测量文件';
@@ -798,9 +800,11 @@
   }
 
   root.PennyFuelCellDataLab = Object.freeze({
-    version:'1.1.0',
+    version:'1.2.0',
     parseCsv,
     analyze,
+    diagnose,
+    buildDiagnosticReport,
     render,
     mount
   });
