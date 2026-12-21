@@ -2200,7 +2200,21 @@
       event.preventDefault();
       event.stopPropagation();
       const activeDetail = event.currentTarget.closest('.skp-subject-detail');
+      const rootView = document.getElementById('view');
+      const countBefore = rootView ? rootView.querySelectorAll('.skp-subject-detail').length : 0;
+      window.__pennyScienceSubjectCloseDebug = {
+        stage:'handler-enter',
+        targetConnected:!!(event.currentTarget && event.currentTarget.isConnected),
+        detailConnected:!!(activeDetail && activeDetail.isConnected),
+        subjectId:activeDetail && activeDetail.dataset.skpSubjectId || null,
+        countBefore
+      };
       if (activeDetail) activeDetail.remove();
+      window.__pennyScienceSubjectCloseDebug = Object.assign({}, window.__pennyScienceSubjectCloseDebug, {
+        stage:'handler-removed',
+        detailConnectedAfter:!!(activeDetail && activeDetail.isConnected),
+        countAfter:rootView ? rootView.querySelectorAll('.skp-subject-detail').length : 0
+      });
     };
     const renderedCourseCount = detail.querySelectorAll('.skp-topic-grid [data-skp-topic]').length;
     if (renderedCourseCount !== subject.topics.length) {
