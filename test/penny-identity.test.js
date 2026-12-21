@@ -18,7 +18,11 @@ test('identity: today desk, cabin nav, strict child preserved', () => {
   assert.ok(platform.includes("nav.querySelectorAll('button[data-tab]').forEach(button => {"),
     'legacy route navigation must be bound to each persistent tab button instead of window capture');
   assert.ok(platform.includes('event.stopImmediatePropagation();\n        // Complete the browser\'s native pointer/click sequence before replacing #view.\n        window.setTimeout(() => {\n          if (button.isConnected) restoreTab(button);\n        }, 200);'),
-    'the button handler must defer route rendering until the native click action completes');
+    'legacy route rendering must be deferred until the native click action completes');
+  assert.ok(platform.includes('const workspace = window.PennyScienceHub;\n    if (workspace && typeof workspace.deactivate === \'function\') workspace.deactivate();'),
+    'route restoration must deactivate the published science workspace before calling the legacy router');
+  assert.ok(platform.includes('if (scienceViewActive) return;\n      window.setTimeout(() => {\n        if (button.isConnected && !scienceViewActive) activate();\n      }, 200);'),
+    'clicking the already-active science tab must not re-render the view; entering science is deferred');
   assert.equal(platform.includes("window.addEventListener('click', event => {"), false,
     'navigation must not replace the view from a window-capture handler');
 
