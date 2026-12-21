@@ -40,6 +40,7 @@
   const CLIMATE_CASE = window.PennyClimateCase;
   const NOAA_CO2_CASE = window.PennyScienceNoaaCo2Case;
   const USGS_WATER = window.PennyScienceUsgsWaterData;
+  const PROJECT_STUDIO = window.PennyScienceProjects;
   const MAX_TOPIC_QUIZ_ATTEMPTS = 500;
   const REVIEW_DOMAIN_URL = '../../src/domain/index.js?v=20261215-science-review-v1';
   let reviewDomainPromise = null;
@@ -1005,13 +1006,15 @@
       '<section class="skp-section studio-visual-atlas" id="skp-visual-atlas"><div class="skp-section-heading"><div><span class="skp-eyebrow">01 / VISUAL SCIENCE WORLDS</span><h3>先探索图像，再进入课程</h3><p>八大学科的原创互动图解直接呈现在首页。选择一幅图，进入对应课程、实验与练习。</p></div><span class="skp-section-index">8 VISUAL LESSONS</span></div><div class="studio-visual-grid">'+visualHighlights+'</div></section>'+
       '<section class="skp-section" id="skp-subjects"><div class="skp-section-heading"><div><span class="skp-eyebrow">01 / KNOWLEDGE ATLAS</span><h3>跨学科知识地图</h3><p>从基础概念出发，连接数学方法、自然规律、工程应用和前沿研究。</p></div><span class="skp-section-index">8 DOMAINS</span></div>'+
       '<div class="skp-subject-grid">'+subjects.map(subject=>'<article class="skp-subject skp-'+subject.color+'"><div class="skp-subject-top"><span class="skp-subject-icon">'+subject.icon+'</span><span>'+escapeHtml(subject.group)+'</span></div><h4>'+escapeHtml(subject.name)+'</h4><p>'+escapeHtml(subject.summary)+'</p><div class="skp-subject-bottom"><span>'+subject.topics.length+' 个入门主题</span><button type="button" data-skp-subject="'+subject.id+'">打开知识路径 →</button></div></article>').join('')+'</div></section>'+
+      (PROJECT_STUDIO && typeof PROJECT_STUDIO.renderCards === 'function' ? PROJECT_STUDIO.renderCards() : '')+
       '<section class="skp-section" id="skp-research"><div class="skp-section-heading"><div><span class="skp-eyebrow">04 / RESEARCH DISCOVERY</span><h3>连接全球科研知识</h3><p>一次检索 OpenAlex、Crossref、Europe PMC；自动合并重复 DOI，保留来源和原始记录链接。</p></div><span class="skp-open-label">3 SCHOLARLY SOURCES · METADATA ONLY</span></div>'+
       '<form class="skp-research-form" id="skp-research-form"><label for="skp-research-query">搜索研究主题、论文关键词或科学问题</label><div><input id="skp-research-query" type="search" maxlength="160" placeholder="例如：solid state batteries / climate change / cell biology" required><button type="submit">三库联合检索 ↗</button></div><fieldset class="skp-research-sources"><legend>参与检索的数据库（默认全部选择）</legend><label><input type="checkbox" data-skp-research-provider="openalex" checked> OpenAlex</label><label><input type="checkbox" data-skp-research-provider="crossref" checked> Crossref</label><label><input type="checkbox" data-skp-research-provider="europepmc" checked> Europe PMC</label></fieldset><small>并行检索公开书目元数据，无需 API 密钥；不会下载全文或上传学习者数据。各来源独立显示成功状态。</small></form><div id="skp-research-results" class="skp-research-results" aria-live="polite"><div class="skp-empty">输入一个科学问题，开始发现相关研究。</div></div></section>'+
       '<section class="skp-section"><div class="skp-section-heading"><div><span class="skp-eyebrow">05 / OPEN DATA & VIRTUAL LABS</span><h3>从数据到实验</h3><p>不是只读知识：连接可下载、可分析、可重复验证的开放科学资源。</p></div></div>'+
       '<div class="skp-source-grid">'+sources.map(source=>'<a class="skp-source" href="'+escapeHtml(source.url)+'" target="_blank" rel="noopener noreferrer"><span>'+escapeHtml(source.kind)+'</span><strong>'+escapeHtml(source.name)+'</strong><p>'+escapeHtml(source.desc)+'</p><small>'+escapeHtml(source.license)+'</small><b>访问资源 ↗</b></a>').join('')+'</div></section>'+
-      '<section class="skp-section skp-integrity"><div><span class="skp-eyebrow">06 / EVIDENCE & INTEGRITY</span><h3>科学学习，必须尊重证据。</h3><p>16 个入门主题已登记学习目标、参考来源、内容版本与来源检查日期；当前全部明确标记为“待人工审核”。来源链接不代表本平台正文和练习已经逐条核验。生成式 AI 的建议与已审校知识分开呈现；模型答案不自动成为标准答案。</p></div><ul><li>区分事实、假设、模型与观点</li><li>数据保留原始出处和许可信息</li><li>动态数据标注时间、单位和口径</li><li>实验结论报告误差与可重复性</li></ul></section>'+
+      '<section class="skp-section skp-integrity"><div><span class="skp-eyebrow">06 / EVIDENCE & INTEGRITY</span><h3>科学学习，必须尊重证据。</h3><p>24 个课程主题已登记学习目标、参考来源、内容版本与来源检查日期；当前全部明确标记为“待人工审核”。来源链接不代表本平台正文和练习已经逐条核验。生成式 AI 的建议与已审校知识分开呈现；模型答案不自动成为标准答案。</p></div><ul><li>区分事实、假设、模型与观点</li><li>数据保留原始出处和许可信息</li><li>动态数据标注时间、单位和口径</li><li>实验结论报告误差与可重复性</li></ul></section>'+
       '<footer class="skp-footer">PENNY SCIENCE LAB · 本地学习进度保存在当前浏览器设备 · 外部数据按来源许可使用</footer></div>';
     if (window.PennyScienceSourceAtlas && typeof window.PennyScienceSourceAtlas.mount === 'function') window.PennyScienceSourceAtlas.mount(root);
+    if (PROJECT_STUDIO && typeof PROJECT_STUDIO.mount === 'function') PROJECT_STUDIO.mount(root);
     const heroFigure = root.querySelector('.studio-hero-exhibit .skp-visual-lesson');
     if (heroFigure && VISUAL_LESSONS && typeof VISUAL_LESSONS.mount === 'function') VISUAL_LESSONS.mount(heroFigure);
     if (window.PennyScienceDynamicVisuals && typeof window.PennyScienceDynamicVisuals.mount === 'function') {
@@ -1563,6 +1566,8 @@
     const example = lesson.example;
     const activity = lesson.activity;
     const artifactUi = renderLearningArtifact(topicId, lesson);
+    const projectUi = PROJECT_STUDIO && typeof PROJECT_STUDIO.renderForTopic === 'function'
+      ? PROJECT_STUDIO.renderForTopic(topicId) : '';
     const motionLabUi = topicId === 'mechanics' && MOTION_LAB ? MOTION_LAB.render() : '';
     const statisticsLabUi = topicId === 'statistics' && STATISTICS_LAB ? STATISTICS_LAB.render() : '';
     const stoichLabUi = topicId === 'reactions' && STOICH_LAB ? STOICH_LAB.render() : '';
@@ -1625,6 +1630,7 @@
       fuelCellDataLabUi+
       climateCaseUi+
       noaaCo2CaseUi+
+      projectUi+
       artifactUi+
       '<details class="skp-lesson-summary skp-lesson-extra"><summary><span class="skp-eyebrow">RECALL LOOP / 复习核对</span><strong>文字版知识回顾</strong><small>先自己复述，再展开核对关键结论</small></summary><div class="skp-lesson-extra-content"><ol class="skp-lesson-recall-list">'+lesson.summary.map((item,index)=>'<li><b>CHECK / '+String(index+1).padStart(2,'0')+'</b><p>'+escapeHtml(item)+'</p></li>').join('')+'</ol></div></details>'+
       '</div></div>'+
@@ -1736,6 +1742,7 @@
     modal.className = 'skp-modal-backdrop';
     modal.innerHTML = '<section class="skp-modal" role="dialog" aria-modal="true" aria-labelledby="skp-modal-title"><button class="skp-modal-close" type="button" data-skp-close aria-label="关闭">×</button><span class="skp-eyebrow">'+escapeHtml(subject.name)+' / '+escapeHtml(topic.level)+'</span><h3 id="skp-modal-title">'+escapeHtml(topic.name)+'</h3><p class="skp-modal-question">'+escapeHtml(topic.question)+'</p><details class="skp-topic-brief"><summary>主题背景 · 展开文字介绍</summary><div class="skp-modal-body">'+escapeHtml(topic.body)+'</div></details>'+lessonUi+quizUi+learningEvidenceUi+evidenceUi+relatedHtml+reviewUi+'<div class="skp-modal-actions"><button type="button" class="skp-secondary" data-skp-close>稍后学习</button><button type="button" class="skp-primary" data-skp-complete="'+escapeHtml(id)+'">'+(done?'取消完成标记':'标记已学完')+'</button></div><small>学习完成标记仅表示你主动记录了本主题，不代表通过考试或获得知识认证。</small></section>';
     document.body.appendChild(modal);
+    if (PROJECT_STUDIO && typeof PROJECT_STUDIO.mount === 'function') PROJECT_STUDIO.mount(modal);
     if (window.PennyScienceHumanAudio && typeof window.PennyScienceHumanAudio.mount === 'function') window.PennyScienceHumanAudio.mount(modal);
     if (VISUAL_LESSONS && typeof VISUAL_LESSONS.mount === 'function') VISUAL_LESSONS.mount(modal);
     if (window.PennyScienceDynamicVisuals && typeof window.PennyScienceDynamicVisuals.mount === 'function') {
