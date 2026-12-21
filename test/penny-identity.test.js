@@ -16,7 +16,7 @@ test('identity: today desk, cabin nav, strict child preserved', () => {
   assert.match(css, /penny-cabin-nav/);
   assert.match(html, /penny-identity-v1\.css\?v=20261221-identity-v1/);
   assert.match(html, /penny-identity-v1\.js\?v=20261221-identity-v1/);
-  assert.match(sw, /penny-study-shell-v140/);
+  assert.match(sw, /penny-study-shell-v141/);
   assert.match(sw, /penny-identity-v1\.css\?v=20261221-identity-v1/);
   assert.match(sw, /penny-identity-v1\.js\?v=20261221-identity-v1/);
 });
