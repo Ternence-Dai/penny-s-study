@@ -208,11 +208,32 @@ const fs = require('node:fs');
       throw new Error('Mathematics function lab overflows the mobile viewport: ' + JSON.stringify(functionMobile));
     }
     await page.locator('.skp-modal [data-skp-close]').first().click();
+    const subjectCloseLocator = page.locator('#view .skp-subject-detail [data-skp-close-subject]');
     const subjectCloseUrlBefore = page.url();
-    await page.locator('#view .skp-subject-detail [data-skp-close-subject]').click({ noWaitAfter: true });
-    await page.waitForFunction(() => !document.querySelector('#view .skp-subject-detail'));
-    if (page.url() !== subjectCloseUrlBefore) {
-      throw new Error('Closing the subject detail must dismiss the panel without navigating away');
+    const subjectCloseBefore = await subjectCloseLocator.evaluate(button => {
+      const rect = button.getBoundingClientRect();
+      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      return {
+        connected: button.isConnected,
+        disabled: button.disabled,
+        pointerEvents: getComputedStyle(button).pointerEvents,
+        handler: typeof button.onclick === 'function' ? String(button.onclick).slice(0, 700) : null,
+        hitTag: hit?.tagName || null,
+        hitClass: hit?.className?.toString?.() || '',
+        detailCount: document.querySelectorAll('#view .skp-subject-detail').length
+      };
+    });
+    await subjectCloseLocator.click({ noWaitAfter: true });
+    await page.waitForTimeout(100);
+    const subjectCloseAfter = await page.evaluate(() => ({
+      detailCount: document.querySelectorAll('#view .skp-subject-detail').length,
+      detailStillConnected: !!document.querySelector('#view .skp-subject-detail'),
+      debug: window.__pennyScienceSubjectDebug || null,
+      pageUrl: location.href
+    }));
+    if (subjectCloseAfter.detailCount !== 0 || page.url() !== subjectCloseUrlBefore) {
+      throw new Error('Subject detail close did not remove the panel without navigation: ' +
+        JSON.stringify({ before: subjectCloseBefore, after: subjectCloseAfter }));
     }
     await page.setViewportSize({ width: 390, height: 844 });
     const scienceMobileShell = await page.evaluate(() => ({
