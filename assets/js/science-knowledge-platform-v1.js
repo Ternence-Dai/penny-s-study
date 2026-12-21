@@ -1798,7 +1798,10 @@
         const liveMap = liveRoot && liveRoot.querySelector('#skp-subjects');
         let liveDetail = liveRoot && liveRoot.querySelector('.skp-subject-detail');
         if (scienceViewActive && subjectIdBeforeModal && liveMap) {
-          if (liveDetail) liveDetail.remove();
+          // Remove every stale detail surface before rebuilding, not just the
+          // first match. A legacy duplicate may retain a handler bound to an
+          // earlier detached node.
+          liveRoot.querySelectorAll('.skp-subject-detail').forEach(detail => detail.remove());
           showSubject(subjectIdBeforeModal, { scroll:false });
           liveDetail = liveRoot.querySelector('.skp-subject-detail[data-skp-subject-id="' + subjectIdBeforeModal + '"]');
         }
@@ -1814,6 +1817,7 @@
           mapConnected: !!(liveMap && liveMap.isConnected),
           closeControlPresent: !!(liveDetail && liveDetail.querySelector('[data-skp-close-subject]')),
           topicControlPresent: !!(liveDetail && liveDetail.querySelector('[data-skp-topic="' + topicIdBeforeModal + '"]')),
+          detailCount: liveRoot ? liveRoot.querySelectorAll('.skp-subject-detail').length : 0,
           detailParentClass: liveDetail && liveDetail.parentElement && liveDetail.parentElement.className || null,
           restoreMode: 'reconstructed-from-current-route'
         };
@@ -2195,7 +2199,8 @@
     if (closeSubject) closeSubject.onclick = event => {
       event.preventDefault();
       event.stopPropagation();
-      detail.remove();
+      const activeDetail = event.currentTarget.closest('.skp-subject-detail');
+      if (activeDetail) activeDetail.remove();
     };
     const renderedCourseCount = detail.querySelectorAll('.skp-topic-grid [data-skp-topic]').length;
     if (renderedCourseCount !== subject.topics.length) {
