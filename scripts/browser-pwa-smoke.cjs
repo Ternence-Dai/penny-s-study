@@ -208,7 +208,20 @@ const fs = require('node:fs');
       throw new Error('Mathematics function lab overflows the mobile viewport: ' + JSON.stringify(functionMobile));
     }
     await page.locator('.skp-modal [data-skp-close]').first().click();
-    await page.locator('#view .skp-subject-detail [data-skp-close-subject]').click();
+    const closeSubject = page.locator('#view .skp-subject-detail [data-skp-close-subject]');
+    await closeSubject.scrollIntoViewIfNeeded();
+    const closeSubjectBox = await closeSubject.boundingBox();
+    const urlBeforeSubjectClose = page.url();
+    if (!closeSubjectBox) throw new Error('Subject close control is not visible in the browser viewport.');
+    // This is a same-document DOM action, not a navigation. Use a real pointer
+    // click and assert the detail panel disappears while the URL remains stable;
+    // locator.click() incorrectly waits for a scheduled navigation on this SPA control.
+    await page.mouse.click(
+      closeSubjectBox.x + closeSubjectBox.width / 2,
+      closeSubjectBox.y + closeSubjectBox.height / 2
+    );
+    await page.waitForFunction(() => !document.querySelector('#view .skp-subject-detail'), null, { timeout: 5000 });
+    if (page.url() !== urlBeforeSubjectClose) throw new Error('Closing a science subject unexpectedly changed the page URL.');
     await page.setViewportSize({ width: 390, height: 844 });
     const scienceMobileShell = await page.evaluate(() => ({
       viewport: innerWidth,
