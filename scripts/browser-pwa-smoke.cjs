@@ -288,7 +288,7 @@ const fs = require('node:fs');
       throw new Error('Unified science mobile shell is clipped or has incorrect primary navigation: ' +
         JSON.stringify(scienceMobileShell));
     }
-    await page.locator('.science-studio-v1 .studio-local-nav').screenshot({ path:'artifacts/penny-unified-science-mobile.png', timeout:5000 });
+    // Mobile navigation and overflow are asserted through DOM geometry above; avoid a costly screenshot of the graph-heavy workspace.
 
     // Verify the project-based-learning handoff in a real course modal:
     // a project action must focus the existing learner artifact form without
