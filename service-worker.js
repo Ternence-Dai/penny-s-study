@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'penny-study-shell-v139';
+const CACHE_NAME = 'penny-study-shell-v140';
 const APP_SHELL = [
   './',
   './index.html',
@@ -10,6 +10,7 @@ const APP_SHELL = [
   './assets/icons/icon-512.png',
   './assets/icons/maskable-512.png',
   './assets/css/legacy-app.css',
+  './assets/css/penny-identity-v1.css?v=20261221-identity-v1',
   './assets/css/science-light-tech-v1.css?v=20261218-light-tech-v1',
   './assets/css/science-learning-cockpit-v3.css?v=20261218-learning-cockpit-v3',
   './assets/css/science-inquiry-studio-v1.css?v=20261218-inquiry-studio-v1',
@@ -120,6 +121,7 @@ const APP_SHELL = [
   './assets/js/science-news-brief-v1.js?v=20261217-news-brief-v1',
   './assets/js/science-solar-system-3d-v1.js?v=20261217-solar-system-3d-v1',
   './assets/js/unified-science-workspace-v1.js?v=20261221-strict-child-v1',
+  './assets/js/penny-identity-v1.js?v=20261221-identity-v1',
   './assets/js/science-workbench-layout-v3.js?v=20261217-workbench-v3',
   './assets/css/science-studio-shell-v1.css?v=20261216-studio-rebuild-v1',
   './assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v6',
