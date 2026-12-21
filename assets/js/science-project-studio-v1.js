@@ -304,7 +304,8 @@
       '<div class="skp-project-resources"><section><strong>可用工具</strong><ul>' + tools + '</ul></section>' +
       '<section><strong>方法与安全边界</strong><ul>' + boundaries + '</ul></section></div>' +
       sourceHtml(project) +
-      '<footer class="skp-project-actions"><button type="button" data-skp-project-export="' + escapeHtml(project.id) + '">导出项目任务书</button>' +
+      '<footer class="skp-project-actions"><button type="button" data-skp-project-artifact="' + escapeHtml(project.id) + '">记录项目成果 →</button>' +
+      '<button type="button" data-skp-project-export="' + escapeHtml(project.id) + '">导出项目任务书</button>' +
       '<span data-skp-project-status role="status" aria-live="polite">' + (progress.locked ? escapeHtml(progress.error) : (record ? '最近更新：' + escapeHtml(new Date(record.updatedAt).toLocaleString()) : '尚无阶段记录；完成一步后会保存在当前设备。')) +
       '</span>' + (progress.locked && progress.raw !== null ? '<button type="button" data-skp-project-export-recovery>导出原始进度</button>' : '') +
       '</footer><small class="skp-project-privacy">项目阶段记录仅保存在当前浏览器设备，不会上传或跨设备同步。</small></section>';
@@ -463,6 +464,25 @@
       }
     });
     host.addEventListener('click',event => {
+      const artifactButton = event.target && event.target.closest
+        ? event.target.closest('[data-skp-project-artifact]') : null;
+      if (artifactButton && host.contains(artifactButton)) {
+        event.preventDefault();
+        const project = PROJECTS.find(item => item.id === artifactButton.dataset.skpProjectArtifact);
+        const panel = artifactButton.closest('[data-skp-project-panel]');
+        const status = panel && panel.querySelector('[data-skp-project-status]');
+        const form = project && host.querySelector('form[data-skp-artifact-topic="' + project.topicId + '"]');
+        const section = form && form.closest('[data-skp-artifact-section]');
+        if (!section || !form) {
+          if (status) status.textContent = '当前课程的实践成果表单尚不可用；请先检查课程是否完整加载。';
+          return;
+        }
+        section.scrollIntoView({behavior:'auto',block:'start'});
+        const summary = form.querySelector('[name="workSummary"]');
+        if (summary) summary.focus({preventScroll:true});
+        if (status) status.textContent = '已定位到课程成果表单。请填写真实工作、证据与反思，再由你主动保存或提交。';
+        return;
+      }
       const recoveryButton = event.target && event.target.closest
         ? event.target.closest('[data-skp-project-export-recovery]') : null;
       if (recoveryButton && host.contains(recoveryButton)) {
