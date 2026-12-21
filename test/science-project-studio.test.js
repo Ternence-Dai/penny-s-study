@@ -26,7 +26,7 @@ function load(storage = memoryStorage()) {
 test('project catalog contains four cross-disciplinary briefs with testable stage contracts',()=>{
   const {api}=load();
   const validation=api.validate();
-  assert.equal(api.version,'1.0.0');
+  assert.equal(api.version,'2.0.0');
   assert.equal(validation.valid,true,validation.errors.join(', '));
   assert.equal(validation.count,4);
   for(const project of api.projects){
@@ -48,6 +48,8 @@ test('project cards and course-specific panels expose their real workflows and r
     const panel=api.renderForTopic(project.topicId);
     assert.ok(panel.includes(project.title),project.id+' must be embedded in its parent course');
     assert.ok(panel.includes('data-skp-project-stage'),project.id+' must expose stage self-check');
+    assert.ok(panel.includes('data-skp-project-evidence-summary'),project.id+' must capture phase evidence before self-check completion');
+    assert.ok(panel.includes('data-skp-project-save-evidence'),project.id+' must provide a deliberate evidence save action');
     assert.ok(panel.includes('data-skp-topic'),project.id+' must link to connected prerequisite courses');
     assert.ok(panel.includes('实践成果'),project.id+' must explain how to transfer project work into the existing portfolio');
     assert.ok(panel.includes('data-skp-project-artifact'),project.id+' must provide a direct handoff to the course artifact form');
@@ -62,7 +64,11 @@ test('stage checklist is saved locally and can be reversed without claiming proj
   const {api,storage}=load();
   const project=api.get('pem-fuel-cell-diagnostics');
   const stage=project.phases[0];
-  let progress=api.saveStage(project.id,stage.id,true);
+  assert.throws(()=>api.saveStage(project.id,stage.id,true),/阶段证据/,'a stage cannot be self-checked complete before evidence is recorded');
+  let progress=api.saveEvidence(project.id,stage.id,{summary:'原始 CSV 字段映射已完成，记录中识别出三列单位不一致，需要先统一单位后再比较。',method:'保留原始文件副本，逐列核对表头、单位、缺失值与批次标识。',limitations:'尚未完成第二批数据复核。',evidenceUrl:'https://example.org/project-evidence/data-audit'});
+  assert.equal(progress.ok,true);
+  assert.equal(progress.records[project.id].evidenceByStage[stage.id].summary.startsWith('原始 CSV'),true);
+  progress=api.saveStage(project.id,stage.id,true);
   assert.equal(progress.ok,true);
   assert.deepEqual(Array.from(progress.records[project.id].completedStages),[stage.id]);
   progress=api.readProgress(storage);
@@ -70,6 +76,8 @@ test('stage checklist is saved locally and can be reversed without claiming proj
   progress=api.saveStage(project.id,stage.id,false);
   assert.deepEqual(Array.from(progress.records[project.id].completedStages),[]);
   assert.match(api.toMarkdown(project.id),/未勾选/);
+  assert.match(api.toMarkdown(project.id),/原始 CSV 字段映射已完成/);
+  assert.match(api.toMarkdown(project.id),/阶段证据记录/);
 });
 
 test('corrupt progress is fail-closed and original bytes are retained',()=>{
@@ -144,4 +152,110 @@ test('project catalog contains no fabricated measured values or automatic comple
   assert.doesNotMatch(text,/实测结果为|测试结果证明|已达到目标|自动判定完成/);
   assert.match(text,/当前数据无法区分/);
   assert.match(text,/合成教学样例/);
+});
+
+
+test('legacy v1 project progress migrates to v2 without losing earlier self-checks',()=>{
+  const raw=JSON.stringify({version:1,projects:{'pem-fuel-cell-diagnostics':{
+    completedStages:['scope'],updatedAt:'2026-12-21T10:00:00.000Z'
+  }}});
+  const storage=memoryStorage(raw);
+  const {api}=load(storage);
+  const before=api.readProgress();
+  assert.equal(before.ok,true);
+  assert.deepEqual(Array.from(before.records['pem-fuel-cell-diagnostics'].completedStages),['scope']);
+  const project=api.get('pem-fuel-cell-diagnostics');
+  api.saveEvidence(project.id,project.phases[1].id,{
+    summary:'字段映射表已建立，保留原始列名并为电压、电流密度补充统一单位。',
+    method:'逐列检查 CSV 表头、单位、重复点与批次编号。',
+    limitations:'目前只有一个测试批次，暂不能比较批次间差异。',
+    evidenceUrl:'https://example.org/fuel-cell/data-dictionary'
+  });
+  const saved=JSON.parse(storage.getItem(api.storageKey));
+  assert.equal(saved.version,2);
+  assert.deepEqual(saved.projects[project.id].completedStages,['scope']);
+  assert.equal(saved.projects[project.id].evidenceByStage[project.phases[1].id].summary.includes('字段映射表'),true);
+});
+
+test('phase evidence requires a substantive summary and method and permits only HTTPS evidence links',()=>{
+  const {api,storage}=load();
+  const project=api.get('ml-threshold-cost-study');
+  const phase=project.phases[0];
+  assert.throws(()=>api.saveEvidence(project.id,phase.id,{summary:'太短',method:'方法内容足够长'},storage),/摘要/);
+  assert.throws(()=>api.saveEvidence(project.id,phase.id,{summary:'已经记录了阈值任务的真实分析结果和适用范围。',method:'固定样例并对比三个阈值',evidenceUrl:'javascript:alert(1)'},storage),/HTTPS/);
+  assert.equal(storage.getItem(api.storageKey),null,'invalid evidence must not write to local storage');
+  const result=api.saveEvidence(project.id,phase.id,{
+    summary:'记录了三种阈值下的混淆矩阵变化，并注明该数据仅为固定合成教学样例。',
+    method:'固定教学样本，逐个调整阈值并导出 TP、FP、FN、TN 与加权成本。',
+    limitations:'未覆盖类别比例漂移、概率校准或真实业务成本。',
+    evidenceUrl:'https://example.org/ml/threshold-run'
+  });
+  assert.equal(result.ok,true);
+  assert.equal(result.records[project.id].evidenceByStage[phase.id].evidenceUrl,'https://example.org/ml/threshold-run');
+});
+
+test('stage completion is evidence-gated but remains a learner self-check, not external approval',()=>{
+  const {api,storage}=load();
+  const project=api.get('climate-evidence-investigation');
+  const stage=project.phases[0];
+  assert.throws(()=>api.saveStage(project.id,stage.id,true),/阶段证据/);
+  assert.equal(storage.getItem(api.storageKey),null);
+  api.saveEvidence(project.id,stage.id,{
+    summary:'已限定研究指标为全球温度异常，并记录时间范围、单位及基线期。',
+    method:'对照数据集元数据，明确空间范围、时间跨度与异常值定义。',
+    limitations:'仍需核对所选数据产品的历史版本与修订说明。'
+  });
+  const progress=api.saveStage(project.id,stage.id,true);
+  assert.deepEqual(Array.from(progress.records[project.id].completedStages),[stage.id]);
+  assert.match(api.toMarkdown(project.id),/学习者自检/);
+  assert.doesNotMatch(api.toMarkdown(project.id),/专家审核通过|获得认证/);
+});
+
+test('v2 evidence records reject unknown phases, malformed shapes and cross-tab overwrite attempts',()=>{
+  const projectId='gbif-biodiversity-sampling';
+  const {api,storage}=load();
+  assert.throws(()=>api.saveEvidence(projectId,'unknown-stage',{
+    summary:'已完成一条真实记录。',method:'按查询条件筛选并保留原始记录编号。'
+  }),/未知项目阶段/);
+  const tampered=JSON.stringify({version:2,projects:{[projectId]:{
+    completedStages:[],
+    evidenceByStage:{fake:{summary:'伪造阶段记录',method:'未知方法',limitations:'',evidenceUrl:''}},
+    updatedAt:'2026-12-21T10:00:00.000Z'
+  }}});
+  const locked=load(memoryStorage(tampered)).api.readProgress();
+  assert.equal(locked.ok,false);
+  assert.equal(locked.raw,tampered);
+  assert.match(locked.error,/证据记录/);
+  let reads=0,writes=0,current=JSON.stringify({version:1,projects:{}});
+  const peer=JSON.stringify({version:1,projects:{'climate-evidence-investigation':{
+    completedStages:['question'],updatedAt:'2026-12-21T10:00:00.000Z'
+  }}});
+  const racingStorage={
+    getItem(){reads+=1;if(reads===3)current=peer;return current;},
+    setItem(){writes+=1;}
+  };
+  const racing=load(racingStorage).api;
+  assert.throws(()=>racing.saveEvidence('pem-fuel-cell-diagnostics','scope',{
+    summary:'原始数据的实际字段映射已经逐项记录，待第二次复核。',
+    method:'保留原始文件并按列检查单位和缺失值。'
+  }),/并发变化/);
+  assert.equal(writes,0);
+  assert.equal(current,peer);
+});
+
+test('Markdown project report exports each phase evidence record and labels missing evidence honestly',()=>{
+  const {api}=load();
+  const project=api.get('gbif-biodiversity-sampling');
+  const first=project.phases[0],second=project.phases[1];
+  api.saveEvidence(project.id,first.id,{
+    summary:'限定研究对象为一种物种的出现记录，并定义研究区域和时间范围。',
+    method:'使用接受的学名，明确行政区边界与起止年份。',
+    limitations:'出现记录不能直接代表个体数量或总体丰度。'
+  });
+  const markdown=api.toMarkdown(project.id);
+  assert.match(markdown,/阶段证据记录/);
+  assert.match(markdown,/限定研究对象为一种物种/);
+  assert.match(markdown,/尚未记录阶段证据/);
+  assert.match(markdown,/出现记录不能直接代表个体数量/);
+  assert.match(markdown,new RegExp(second.title));
 });
