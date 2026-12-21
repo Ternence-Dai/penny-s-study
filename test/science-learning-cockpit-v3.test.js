@@ -68,6 +68,11 @@ test('lesson sequence is generated from the actual sections and reuses the exist
   assert.match(platform, /const navigationStateNode=navigationItem\.closest\('li'\)\|\|navigationItem/);
 });
 
+test('PWA browser smoke scrolls animated course cards without waiting on continuous visual stability', () => {
+  assert.match(browserSmoke, /fuelCellCourseButton\\.evaluate\\(button => button\\.scrollIntoView\\(\\{block:'center',inline:'nearest',behavior:'instant'\\}\\)\\)/);
+  assert.doesNotMatch(browserSmoke, /fuelCellCourseButton\\.scrollIntoViewIfNeeded\\(\\)/);
+});
+
 test('the course modal is a large visual learning workbench with a mobile full-screen fallback', () => {
   assert.match(css, /width:min\(1480px,calc\(100vw - 28px\)\)/);
   assert.match(css, /height:calc\(100dvh - 24px\)/);
