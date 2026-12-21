@@ -19,8 +19,20 @@ test('identity: today desk, cabin nav, strict child preserved', () => {
     'legacy route navigation must be bound to each persistent tab button instead of window capture');
   assert.ok(platform.includes('event.stopImmediatePropagation();\n        // Complete the browser\'s native pointer/click sequence before replacing #view.\n        window.setTimeout(() => {\n          if (button.isConnected) restoreTab(button);\n        }, 200);'),
     'legacy route rendering must be deferred until the native click action completes');
-  assert.ok(platform.includes('const workspace = window.PennyScienceHub;\n    if (workspace && typeof workspace.deactivate === \'function\') workspace.deactivate();'),
+  assert.ok(platform.includes('const workspace = window.PennyScienceHub;\n    const activeBeforeDeactivate = !!(workspace && typeof workspace.isActive === \'function\' && workspace.isActive());\n    if (workspace && typeof workspace.deactivate === \'function\') workspace.deactivate();'),
     'route restoration must deactivate the published science workspace before calling the legacy router');
+  assert.ok(platform.includes('const navigationResult = window.go(page);'),
+    'legacy route restoration must use the captured destination independently of button connection');
+  assert.ok(platform.includes('astronomyClassroomMounted: !!document.querySelector(\'#view .astronomy-classroom\')'),
+    'route handoff must record whether the target classroom mounted after render');
+  assert.ok(platform.includes('if (portfolioOpen.isConnected) renderPortfolioPage();'),
+    'portfolio navigation must wait for the native click before replacing the main view');
+  assert.ok(platform.includes('if (portfolioBack.isConnected) activate();'),
+    'portfolio back navigation must wait for the native click before restoring the workspace');
+  assert.ok(platform.includes('if (button.isConnected) showTopic(topicId);'),
+    'opening a course modal must be deferred until the native click completes');
+  assert.ok(unified.includes('if (button.isConnected) window.go(route);'),
+    'astronomy context route navigation must not replace the view during pointer click completion');
   assert.ok(platform.includes('if (scienceViewActive) return;\n      window.setTimeout(() => {\n        if (button.isConnected && !scienceViewActive) activate();\n      }, 200);'),
     'clicking the already-active science tab must not re-render the view; entering science is deferred');
   assert.equal(platform.includes("window.addEventListener('click', event => {"), false,
