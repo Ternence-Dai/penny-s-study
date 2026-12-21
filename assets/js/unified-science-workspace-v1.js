@@ -148,7 +148,10 @@
       const route = button.dataset.unifiedRoute;
       if (!ASTRONOMY_ROUTES.some(item => item.id === route) || typeof window.go !== 'function') return;
       event.preventDefault();
-      window.go(route);
+      event.stopPropagation();
+      window.setTimeout(() => {
+        if (button.isConnected) window.go(route);
+      }, 200);
     });
     observer = new MutationObserver(() => sync());
     observer.observe(view, { childList: true, subtree: false });
