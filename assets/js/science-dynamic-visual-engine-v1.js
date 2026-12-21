@@ -100,21 +100,29 @@
       insight:'当前位置的斜率为 '+fmt(s,3)+'；切线越陡，函数在该点的瞬时变化率绝对值越大。'};
   }
   function sceneStatistics(v){
-    const n=clamp(v.n,10,500),c=clamp(v.confidence,90,99);
-    const z=c>=98?2.576:c>=95?1.96:1.645+(c-90)*(1.96-1.645)/5;
+    const n=clamp(v.n,10,500);
+    const c=Math.round(clamp(v.confidence,90,99));
+    // Two-sided central normal quantiles for the selectable 90%–99% levels.
+    // The model assumes a known population standard deviation sigma = 15.
+    const zScores=[
+      1.6448536269514722,1.6953977102721358,1.7506860712521692,
+      1.8119106729525973,1.8807936081512509,1.959963984540054,
+      2.053748910631823,2.17009037758456,2.3263478740408408,
+      2.5758293035489004
+    ];
+    const z=zScores[c-90];
     const se=15/Math.sqrt(n),margin=z*se;
     const bell=[];
     for(let i=0;i<=100;i++){const x=-3.5+i*7/100;bell.push([80+i*6,245-145*Math.exp(-x*x/2)]);}
     const band=clamp(margin/15,0.2,1.8)*77;
-    const bandX=380-band;
-    const extra='<path d="'+plotPath([[bandX,245],[380-band,245],[380+band,245],[380+band,245]])+'" fill="none"/>'+
-      '<path class="dv-band" d="M'+(380-band)+' 245 '+bell.filter((p,i)=>p[0]>=380-band&&p[0]<=380+band).map(p=>'L'+p[0]+' '+p[1]).join(' ')+' L'+(380+band)+' 245Z"/>'+
+    const extra='<path d="'+plotPath([[380-band,245],[380-band,245],[380+band,245],[380+band,245]])+'" fill="none"/>'+
+      '<path class="dv-band" d="M'+(380-band)+' 245 '+bell.filter(p=>p[0]>=380-band&&p[0]<=380+band).map(p=>'L'+p[0]+' '+p[1]).join(' ')+' L'+(380+band)+' 245Z"/>'+
       '<path class="dv-guide" d="M380 72V253 M'+(380-band)+' 205V260 M'+(380+band)+' 205V260"/>';
     const body='<path class="dv-axis" d="M54 245H726"/><path class="dv-curve" d="'+plotPath(bell)+'"/>'+extra+
-      '<g class="dv-label"><text x="80" y="26">重复抽样的均值分布（示意）</text><text x="380" y="294" text-anchor="middle">估计值 ± '+fmt(margin,2)+'（95%?）</text><text x="90" y="270">低</text><text x="675" y="270">高</text></g>';
+      '<g class="dv-label"><text x="80" y="26">重复抽样的均值分布（示意）</text><text x="380" y="294" text-anchor="middle">估计值 ± '+fmt(margin,2)+'（'+c+'% 置信区间）</text><text x="90" y="270">低</text><text x="675" y="270">高</text></g>';
     return {svg:svgBase('抽样分布与置信区间',body),
       metrics:[['样本量',String(n)],['标准误',fmt(se,2)],['区间半宽',fmt(margin,2)]],
-      insight:'样本量从 n = '+n+' 增大时，标准误按 1/√n 缩小；当前区间采用 '+c+'% 置信水平。'};
+      insight:'本模型假设总体标准差 σ = 15 已知；样本量 n = '+n+' 时，标准误按 σ/√n 计算，当前区间采用 '+c+'% 双侧置信水平。'};
   }
   function sceneMechanics(v){
     const speed=clamp(v.speed,8,40),angle=clamp(v.angle,15,75),g=9.81,rad=angle*Math.PI/180;

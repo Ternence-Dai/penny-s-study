@@ -65,3 +65,31 @@ test('the live engine is local-first and has no runtime CDN or API dependency', 
   assert.match(source, /data-dv-field/);
   assert.match(source, /PennyScienceDynamicVisuals/);
 });
+
+test('statistics confidence intervals use the selected 90%-99% two-sided normal quantiles', () => {
+  const api = load();
+  const zScores = [
+    1.6448536269514722,1.6953977102721358,1.7506860712521692,
+    1.8119106729525973,1.8807936081512509,1.959963984540054,
+    2.053748910631823,2.17009037758456,2.3263478740408408,
+    2.5758293035489004
+  ];
+  for (let confidence = 90; confidence <= 99; confidence += 1) {
+    const result = api.compute('statistics', { n: 100, confidence });
+    const expectedHalfWidth = (zScores[confidence - 90] * 1.5).toFixed(2);
+    assert.equal(result.metrics[2][1], expectedHalfWidth,
+      confidence + '% interval must use its standard normal quantile');
+    assert.ok(result.svg.includes('（' + confidence + '% 置信区间）'),
+      confidence + '% must be displayed on the confidence-band graphic');
+    assert.ok(!result.svg.includes('95%?'), 'the placeholder confidence label must be removed');
+    assert.match(result.insight, /总体标准差 σ = 15 已知/);
+  }
+});
+
+test('statistics confidence level is clamped to the supported integer range', () => {
+  const api = load();
+  const low = api.compute('statistics', { n: 100, confidence: 89.4 });
+  const high = api.compute('statistics', { n: 100, confidence: 100 });
+  assert.ok(low.svg.includes('（90% 置信区间）'));
+  assert.ok(high.svg.includes('（99% 置信区间）'));
+});
