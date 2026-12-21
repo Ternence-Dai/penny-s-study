@@ -7,7 +7,9 @@ A cross-disciplinary scientific learning environment combining a knowledge atlas
 ## Product modules
 
 - Eight-domain science atlas and a prerequisite-aware graph with typed cross-disciplinary and engineering-application relationships
-- Structured learning topics, self-recall ratings, due-review queue, and local progress records
+- 24 structured learning topics with three-part lessons, worked examples, practical activities, original visual explanations, and local progress records
+- 96 formative questions across recall, understanding, application, and analysis; all course content remains visibly pending subject review until genuinely verified
+- 24 topic evidence records, 24 guided visual lessons, 24 local dynamic teaching models, and a 25-edge prerequisite/cross-disciplinary/application graph
 - Shared live review scheduling through the repository's existing domain module, with FSRS-6 shadow estimates clearly separated from live scheduling
 - OpenAlex research discovery and a scientific data lab with PubChem compound-property and GBIF occurrence queries, six-hour local caches, safe text rendering, and CSV export; NASA Exoplanet Archive TAP queries open through the official endpoint because a static site cannot assume cross-origin response access
 - 13 open-education, Notebook, research, simulation, and scientific-data resource entry points
