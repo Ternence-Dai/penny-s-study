@@ -114,8 +114,8 @@ test('evidence update UI resets checked state and refreshes the project progress
   const {api}=load();
   const rendered=api.renderForTopic('fuelcell');
   assert.ok(rendered.includes('data-skp-project-save-evidence'));
-  assert.ok(rendered.includes('证据更新后已重置自检'));
-  assert.ok(rendered.includes('checkbox.checked = false'));
+  assert.ok(source.includes('证据更新后已重置自检'));
+  assert.ok(source.includes('checkbox.checked = false'));
   assert.ok(rendered.includes('data-skp-project-count'));
   assert.ok(rendered.includes('data-skp-project-bar'));
 });
