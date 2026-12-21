@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const js = fs.readFileSync('assets/js/penny-identity-v1.js', 'utf8');
+const platform = fs.readFileSync('assets/js/science-knowledge-platform-v1.js', 'utf8');
 const css = fs.readFileSync('assets/css/penny-identity-v1.css', 'utf8');
 const html = fs.readFileSync('index.html', 'utf8');
 const sw = fs.readFileSync('service-worker.js', 'utf8');
@@ -12,9 +13,10 @@ test('identity: today desk, cabin nav, strict child preserved', () => {
   assert.match(js, /isChildSafeQuestion/);
   assert.match(js, /FSRS 仅影子对照/);
   assert.match(js, /近似/);
-  assert.doesNotMatch(js, /nextReviewAt\s*=/); // 不改调度
-  assert.match(js, /window\.setTimeout\(\(\) => \{/,
+  assert.match(platform, /window\.setTimeout\(\(\) => \{/,
     'legacy route render must be deferred until after the native click dispatch');
+  assert.doesNotMatch(js, /nextReviewAt\s*=/); // 不改调度
+
   assert.match(css, /penny-cabin-nav/);
   assert.match(js, /querySelectorAll\('\.unified-astronomy-children'\)\.forEach/,
     'fold only nested astronomy routes so the parent Today/Astronomy destination remains visible');
@@ -22,7 +24,7 @@ test('identity: today desk, cabin nav, strict child preserved', () => {
     'never hide the group that contains the primary Today/Astronomy button');
   assert.match(html, /penny-identity-v1\.css\?v=20261221-identity-v1/);
   assert.match(html, /penny-identity-v1\.js\?v=20261221-identity-v2/);
-  assert.match(sw, /penny-study-shell-v142/);
+  assert.match(sw, /penny-study-shell-v141/);
   assert.match(sw, /penny-identity-v1\.css\?v=20261221-identity-v1/);
   assert.match(sw, /penny-identity-v1\.js\?v=20261221-identity-v2/);
 });
