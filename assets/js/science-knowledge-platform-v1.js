@@ -1782,25 +1782,49 @@
     if (id === 'exoplanets' && window.PennyScienceExoplanetInvestigation) window.PennyScienceExoplanetInvestigation.mount(modal);
     refreshEvidenceFileManagers(modal);
     modal.querySelector('.skp-modal-close').focus();
+    const subjectIdBeforeModal = subjectContext && subjectContext.dataset.skpSubjectId || null;
+    const topicIdBeforeModal = id;
     const closeTopicModal = () => {
       if (!modal.isConnected) return;
       modal.remove();
       const currentRoot = document.getElementById('view');
-      const currentSubjectMap = currentRoot && currentRoot.querySelector('#skp-subjects');
-      if (scienceViewActive && subjectContext && !subjectContext.isConnected && currentSubjectMap) {
-        currentSubjectMap.after(subjectContext);
-      }
-      window.__pennyScienceModalReturnDebug = {
-        scienceActive: scienceViewActive,
-        subjectContextRestored: !!(subjectContext && subjectContext.isConnected),
-        subjectId: subjectContext && subjectContext.dataset.skpSubjectId || null,
-        mapConnected: !!currentSubjectMap
-      };
       renderWrongAnswerReview(currentRoot);
-      const fallbackFocus = document.querySelector('.skp-subject-detail [data-skp-topic], #skp-subjects [data-skp-subject]');
-      const returnTarget = focusReturnTarget && focusReturnTarget.isConnected ? focusReturnTarget : fallbackFocus;
-      if (returnTarget && typeof returnTarget.focus === 'function') returnTarget.focus();
+
+      // Rebuild the subject detail from the current science route instead of
+      // reattaching a possibly stale detached DOM node. This guarantees that
+      // its delegated actions and close control belong to the live workspace.
+      const restoreSubject = () => {
+        const liveRoot = document.getElementById('view');
+        const liveMap = liveRoot && liveRoot.querySelector('#skp-subjects');
+        let liveDetail = liveRoot && liveRoot.querySelector('.skp-subject-detail');
+        if (scienceViewActive && subjectIdBeforeModal && liveMap) {
+          if (liveDetail) liveDetail.remove();
+          showSubject(subjectIdBeforeModal);
+          liveDetail = liveRoot.querySelector('.skp-subject-detail[data-skp-subject-id="' + subjectIdBeforeModal + '"]');
+        }
+        const returnTarget = liveDetail && liveDetail.querySelector('[data-skp-topic="' + topicIdBeforeModal + '"]')
+          || (liveDetail && liveDetail.querySelector('[data-skp-close-subject]'))
+          || (focusReturnTarget && focusReturnTarget.isConnected ? focusReturnTarget : null)
+          || document.querySelector('#skp-subjects [data-skp-subject]');
+        if (returnTarget && typeof returnTarget.focus === 'function') returnTarget.focus();
+        window.__pennyScienceModalReturnDebug = {
+          scienceActive: scienceViewActive,
+          subjectContextRestored: !!(liveDetail && liveDetail.isConnected),
+          subjectId: liveDetail && liveDetail.dataset.skpSubjectId || subjectIdBeforeModal,
+          mapConnected: !!(liveMap && liveMap.isConnected),
+          closeControlPresent: !!(liveDetail && liveDetail.querySelector('[data-skp-close-subject]')),
+          topicControlPresent: !!(liveDetail && liveDetail.querySelector('[data-skp-topic="' + topicIdBeforeModal + '"]')),
+          detailParentClass: liveDetail && liveDetail.parentElement && liveDetail.parentElement.className || null,
+          restoreMode: 'reconstructed-from-current-route'
+        };
+      };
+      if (typeof window.requestAnimationFrame === 'function') {
+        window.requestAnimationFrame(restoreSubject);
+      } else {
+        restoreSubject();
+      }
     };
+    modal.__pennyScienceCloseTopicModal = closeTopicModal;
     // Keep the current dialog's focus-return target outside the modal. Some
     // embedded lesson controls intercept synthetic clicks, so Escape closes
     // the active overlay directly rather than depending on delegated clicks.
@@ -1813,13 +1837,18 @@
         if (!activeModal) return;
         event.preventDefault();
         event.stopPropagation();
-        activeModal.remove();
-        renderWrongAnswerReview(document.getElementById('view'));
-        const returnTarget = window.__pennyScienceModalFocusReturn;
-        window.__pennyScienceModalFocusReturn = null;
-        const fallbackFocus = document.querySelector('.skp-subject-detail [data-skp-topic], #skp-subjects [data-skp-subject]');
-        const target = returnTarget && returnTarget.isConnected ? returnTarget : fallbackFocus;
-        if (target && typeof target.focus === 'function') target.focus();
+        const closeActiveModal = activeModal.__pennyScienceCloseTopicModal;
+        if (typeof closeActiveModal === 'function') {
+          closeActiveModal();
+        } else {
+          activeModal.remove();
+          renderWrongAnswerReview(document.getElementById('view'));
+          const returnTarget = window.__pennyScienceModalFocusReturn;
+          window.__pennyScienceModalFocusReturn = null;
+          const fallbackFocus = document.querySelector('.skp-subject-detail [data-skp-topic], #skp-subjects [data-skp-subject]');
+          const target = returnTarget && returnTarget.isConnected ? returnTarget : fallbackFocus;
+          if (target && typeof target.focus === 'function') target.focus();
+        }
       }, true);
       window.__pennyScienceEscapeCloseInstalled = true;
     }
