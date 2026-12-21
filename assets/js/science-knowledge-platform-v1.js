@@ -2435,7 +2435,11 @@ let researchRequestId = 0;
       if (!target || target.dataset.tab === 'science') return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      restoreTab(target);
+      // Let the native click dispatch finish before legacy render replaces the
+      // science workspace DOM; this prevents a blocked pointer action in browsers.
+      window.setTimeout(() => {
+        if (target.isConnected) restoreTab(target);
+      }, 0);
     }, true);
     document.addEventListener('click', event => {
       const evidenceAction=event.target.closest('[data-skp-evidence-action]');
