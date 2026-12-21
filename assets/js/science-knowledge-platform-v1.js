@@ -2197,7 +2197,10 @@
       button.onclick = event => {
         event.preventDefault();
         event.stopImmediatePropagation();
-        showTopic(button.dataset.skpTopic);
+        const topicId = button.dataset.skpTopic;
+        window.setTimeout(() => {
+          if (button.isConnected) showTopic(topicId);
+        }, 200);
       };
     });
     const closeSubject = detail.querySelector('[data-skp-close-subject]');
@@ -2400,20 +2403,27 @@ let researchRequestId = 0;
     if (title) title.textContent = 'Penny Science Lab';
     render();
   }
-  function restoreTab(button) {
+  function restoreTab(page, button) {
     scienceViewActive = false;
-    // Deactivate the currently published workspace as well as this module's
-    // closure. This keeps route restoration safe if another script refreshed
-    // the public API object during initialization.
     const workspace = window.PennyScienceHub;
+    const activeBeforeDeactivate = !!(workspace && typeof workspace.isActive === 'function' && workspace.isActive());
     if (workspace && typeof workspace.deactivate === 'function') workspace.deactivate();
     if (typeof window.go === 'function') {
-      window.go(button.dataset.tab);
+      const navigationResult = window.go(page);
+      window.__pennyNavigationHandoffDebug = {
+        page,
+        navigationResult,
+        activeBeforeDeactivate,
+        activeAfterRender: !!(workspace && typeof workspace.isActive === 'function' && workspace.isActive()),
+        statePage: window.state && window.state.page || null,
+        astronomyClassroomMounted: !!document.querySelector('#view .astronomy-classroom'),
+        scienceRootMounted: !!document.querySelector('#view .science-knowledge-platform')
+      };
       return;
     }
-    updateActiveTab(button);
+    if (button) updateActiveTab(button);
     const title = document.getElementById('navTitle');
-    if (title) title.textContent = button.textContent.trim();
+    if (title) title.textContent = button ? button.textContent.trim() : String(page);
   }
   let navigationInitialized = false;
   function init() {
@@ -2451,18 +2461,31 @@ let researchRequestId = 0;
         event.preventDefault();
         event.stopImmediatePropagation();
         // Complete the browser's native pointer/click sequence before replacing #view.
-        window.setTimeout(() => {
-          if (button.isConnected) restoreTab(button);
-        }, 200);
+        const targetPage = button.dataset.tab;
+        window.setTimeout(() => restoreTab(targetPage, button), 200);
       });
     });
     document.addEventListener('click', event => {
       const evidenceAction=event.target.closest('[data-skp-evidence-action]');
       if(evidenceAction){event.preventDefault();handleEvidenceFileAction(evidenceAction);return;}
       const portfolioOpen = event.target.closest('[data-skp-open-portfolio]');
-      if (portfolioOpen) { renderPortfolioPage(); return; }
+      if (portfolioOpen) {
+        event.preventDefault();
+        event.stopPropagation();
+        window.setTimeout(() => {
+          if (portfolioOpen.isConnected) renderPortfolioPage();
+        }, 200);
+        return;
+      }
       const portfolioBack = event.target.closest('[data-skp-back-portfolio]');
-      if (portfolioBack) { activate(); return; }
+      if (portfolioBack) {
+        event.preventDefault();
+        event.stopPropagation();
+        window.setTimeout(() => {
+          if (portfolioBack.isConnected) activate();
+        }, 200);
+        return;
+      }
       const backupExport=event.target.closest('[data-skp-export-backup]');
       if(backupExport){
         const status=document.querySelector('.skp-portfolio-disclaimer');
@@ -2514,11 +2537,35 @@ let researchRequestId = 0;
         return;
       }
       const topic = event.target.closest('[data-skp-topic]');
-      if (topic) { showTopic(topic.dataset.skpTopic); return; }
+      if (topic) {
+        const topicId = topic.dataset.skpTopic;
+        event.preventDefault();
+        event.stopPropagation();
+        window.setTimeout(() => {
+          if (topic.isConnected) showTopic(topicId);
+        }, 200);
+        return;
+      }
       const subject = event.target.closest('[data-skp-subject]');
-      if (subject) { showSubject(subject.dataset.skpSubject); return; }
+      if (subject) {
+        const subjectId = subject.dataset.skpSubject;
+        event.preventDefault();
+        event.stopPropagation();
+        window.setTimeout(() => {
+          if (subject.isConnected) showSubject(subjectId);
+        }, 200);
+        return;
+      }
       const close = event.target.closest('[data-skp-close-subject]');
-      if (close) { const detail=close.closest('.skp-subject-detail'); if(detail)detail.remove(); return; }
+      if (close) {
+        event.preventDefault();
+        event.stopPropagation();
+        window.setTimeout(() => {
+          const detail = close.closest('.skp-subject-detail');
+          if (detail) detail.remove();
+        }, 200);
+        return;
+      }
       const pathButton=event.target.closest('[data-skp-build-path]');
       if(pathButton){
         const select=document.getElementById('skp-path-target');
