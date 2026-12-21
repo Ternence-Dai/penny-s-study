@@ -61,13 +61,13 @@ test('course reader inner panels use the bright theme rather than dark legacy su
 });
 
 test('course cockpit is responsive, touch friendly and respects reduced motion', () => {
-  for (const token of ['.skp-course-visual-deck__grid', '.skp-subject-command__visual', '.skp-lesson-progress-ring', '.skp-lesson-toc li.is-current', '@media(max-width:980px)', '@media(max-width:620px)', ':focus-visible', 'prefers-reduced-motion']) {
+  for (const token of ['.skp-course-visual-deck__grid', '.skp-subject-command__visual', '.skp-subject-command__actions button{min-height:44px', 'touch-action:manipulation', '.skp-subject-command__actions button:focus-visible', '.skp-lesson-progress-ring', '.skp-lesson-toc li.is-current', '@media(max-width:980px)', '@media(max-width:620px)', ':focus-visible', 'prefers-reduced-motion']) {
     assert.ok(css.includes(token), 'course cockpit style must include ' + token);
   }
 });
 
 test('course cockpit stylesheet is versioned and included in the offline PWA shell', () => {
-  const asset = './assets/css/science-course-cockpit-v1.css?v=20261217-course-cockpit-v1';
+  const asset = './assets/css/science-course-cockpit-v1.css?v=20261221-mobile-subject-actions-v1';
   assert.ok(html.includes(asset));
   assert.ok(worker.includes("'" + asset + "'"));
   assert.ok(validator.includes("'" + asset + "'"));
