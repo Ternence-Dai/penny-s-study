@@ -219,13 +219,10 @@ const fs = require('node:fs');
     const closeSubjectBox = await closeSubject.boundingBox();
     const urlBeforeSubjectClose = page.url();
     if (!closeSubjectBox) throw new Error('Subject close control is not visible in the browser viewport.');
-    // This is a same-document DOM action, not a navigation. Use a real pointer
-    // click and assert the detail panel disappears while the URL remains stable;
-    // locator.click() incorrectly waits for a scheduled navigation on this SPA control.
-    await page.mouse.click(
-      closeSubjectBox.x + closeSubjectBox.width / 2,
-      closeSubjectBox.y + closeSubjectBox.height / 2
-    );
+    // Use Playwright's hit-tested pointer action so this catches overlays and
+    // non-interactive controls. noWaitAfter prevents an SPA control from
+    // holding the test open for an unrelated navigation wait.
+    await closeSubject.click({ noWaitAfter: true, timeout: 3000 });
     await page.waitForFunction(() => !document.querySelector('#view .skp-subject-detail'), null, { timeout: 5000 });
     if (page.url() !== urlBeforeSubjectClose) throw new Error('Closing a science subject unexpectedly changed the page URL.');
     await page.setViewportSize({ width: 390, height: 844 });
