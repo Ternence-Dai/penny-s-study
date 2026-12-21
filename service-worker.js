@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'penny-study-shell-v140';
+const CACHE_NAME = 'penny-study-shell-v141';
 const APP_SHELL = [
   './',
   './index.html',
@@ -29,7 +29,7 @@ const APP_SHELL = [
   './assets/css/topic-mastery-map-v1.css?v=20261023-topic-map-v1',
   './assets/css/learning-workflow-v1.css?v=20261211-workflow-v1',
   './assets/css/science-knowledge-platform-v1.css?v=20261216-visual-first-v1',
-  './assets/css/science-project-studio-v1.css?v=20261221-project-studio-v1',
+  './assets/css/science-project-studio-v1.css?v=20261221-project-evidence-v2',
   './assets/css/science-knowledge-network-v1.css?v=20261217-knowledge-network-v1',
   './assets/css/science-immersive-studio-v2.css?v=20261217-immersive-studio-v2',
   './assets/css/science-visual-first-home-v2.css?v=20261217-visual-home-v2',
@@ -116,7 +116,7 @@ const APP_SHELL = [
   './assets/css/science-source-atlas-v1.css?v=20261218-source-atlas-v1',
   './assets/js/science-research-federation-v1.js?v=20261218-federated-research-v1',
   './assets/js/science-inquiry-studio-v1.js?v=20261218-inquiry-studio-v1',
-  './assets/js/science-project-studio-v1.js?v=20261221-project-studio-v1',
+  './assets/js/science-project-studio-v1.js?v=20261221-project-evidence-v2',
   './assets/js/science-knowledge-platform-v1.js?v=20261221-strict-child-v1',
   './assets/js/science-studio-shell-v1.js?v=20261217-immersive-studio-v2',
   './assets/js/science-human-audio-v1.js?v=20261217-human-audio-v1',
