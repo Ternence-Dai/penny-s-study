@@ -15,8 +15,12 @@ test('identity: today desk, cabin nav, strict child preserved', () => {
   assert.match(js, /isChildSafeQuestion/);
   assert.match(js, /FSRS 仅影子对照/);
   assert.match(js, /近似/);
-  assert.match(platform, /window\.setTimeout\(\(\) => \{[\s\S]*?\}, 50\);/ ,
-    'legacy route render must wait 50 ms so the native pointer/click action can finish before the DOM owner changes');
+  assert.match(platform, /nav\.querySelectorAll\('button\\[data-tab\\]'\)\.forEach\(button => \{/ ,
+    'legacy route navigation must be bound to each persistent tab button instead of window capture');
+  assert.match(platform, /event\.stopImmediatePropagation\(\);[\\s\\S]*?restoreTab\(button\);/ ,
+    'the button handler must stop the legacy duplicate render and restore the selected route directly');
+  assert.doesNotMatch(platform, /window\.addEventListener\('click', event => \{[\\s\\S]*?restoreTab\(target\)/,
+    'navigation must not replace the view from a window-capture handler');
   assert.doesNotMatch(js, /nextReviewAt\s*=/); // 不改调度
 
   assert.match(css, /penny-cabin-nav/);
