@@ -309,6 +309,7 @@
     const serialized = JSON.stringify(next);
     try {
       if (storage.getItem(STORAGE_KEY) !== current.raw) throw new Error('项目进度发生并发变化，本次写入已取消。');
+      if (storage.getItem(STORAGE_KEY) !== current.raw) throw new Error('项目进度刚被另一个页面更新，本次写入已取消。');
       storage.setItem(STORAGE_KEY,serialized);
       if (storage.getItem(STORAGE_KEY) !== serialized) throw new Error('项目进度写入后校验失败。');
     } catch (error) {
@@ -431,7 +432,7 @@
         '<div class="skp-project-evidence__actions"><button type="button" data-skp-project-save-evidence data-skp-project-id="' + escapeHtml(project.id) +
         '" data-skp-project-stage-id="' + escapeHtml(phase.id) + '"' + (progress.locked ? ' disabled' : '') + '>保存阶段证据</button>' +
         '<small data-skp-project-evidence-status role="status" aria-live="polite">' + escapeHtml(evidenceStatus) + '</small></div>' +
-        (savedEvidenceLink ? '<div class="skp-project-evidence__link">' + savedEvidenceLink + '</div>' : '') +
+        '<div class="skp-project-evidence__link" data-skp-project-evidence-link>' + savedEvidenceLink + '</div>' +
         '</div></details></li>';
     }).join('');
     const tools = project.tools.map(item => '<li>' + escapeHtml(item) + '</li>').join('');
