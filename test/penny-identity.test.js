@@ -28,10 +28,11 @@ test('identity: today desk, cabin nav, strict child preserved', () => {
     'the handoff must wait for native click completion and remain within the navigation timeout');
   assert.ok(platform.includes('window.go = wrappedGo;'),
     'the global router must own workspace handoff');
-    'route restoration must deactivate the published science workspace before calling the legacy router');
-  assert.ok(platform.includes('const navigationResult = window.go(page);'),
-    'legacy route restoration must use the captured destination independently of button connection');
-  assert.ok(platform.includes('astronomyClassroomMounted: !!document.querySelector(\'#view .astronomy-classroom\')'),
+  assert.ok(platform.includes("const router = typeof originalGo === 'function' ? originalGo : window.go;"),
+    'route restoration must use the captured original router when the handoff timer fires');
+  assert.ok(platform.includes('const navigationResult = router.apply(routeContext || window, [page, ...options]);'),
+    'legacy route restoration must preserve the original call context and route options');
+  assert.ok(platform.includes("astronomyClassroomMounted: !!document.querySelector('#view .astronomy-classroom')"),
     'route handoff must record whether the target classroom mounted after render');
   assert.ok(platform.includes('if (portfolioOpen.isConnected) renderPortfolioPage();'),
     'portfolio navigation must wait for the native click before replacing the main view');
@@ -41,10 +42,9 @@ test('identity: today desk, cabin nav, strict child preserved', () => {
     'opening a course modal must be deferred until the native click completes');
   assert.ok(unified.includes('if (button.isConnected) window.go(route);'),
     'astronomy context route navigation must not replace the view during pointer click completion');
-  assert.equal(platform.includes("button.addEventListener('click', event => {\\n        if (scienceViewActive) return;"), false,
-    'navigation buttons must not intercept native pointer clicks');
+  assert.equal(platform.includes("nav.querySelectorAll('button[data-tab]').forEach(button => {"), false,
+    'legacy route buttons must not install pointer-intercepting listeners');
   assert.equal(platform.includes("window.addEventListener('click', event => {"), false,
-    'navigation must not replace the view from a window-capture handler');
     'navigation must not replace the view from a window-capture handler');
 
   assert.match(css, /penny-cabin-nav/);
