@@ -247,6 +247,221 @@
     };
   }
 
+
+  function boundedNumber(value, fallback, minimum, maximum) {
+    const parsed = Number(value);
+    if (!Number.isFinite(parsed)) return fallback;
+    return Math.max(minimum, Math.min(maximum, parsed));
+  }
+
+  function median(values) {
+    if (!values.length) return null;
+    const sorted = values.slice().sort((left,right)=>left-right);
+    const middle = Math.floor(sorted.length / 2);
+    return sorted.length % 2 ? sorted[middle] : (sorted[middle-1] + sorted[middle]) / 2;
+  }
+
+  function diagnose(rows, options = {}) {
+    const selectedTemperature = options.selectedTemperature || 'all';
+    const currentTolerance = boundedNumber(options.currentTolerance, 0.001, 0, 0.1);
+    const voltageRiseThresholdMv = boundedNumber(options.voltageRiseThresholdMv, 5, 0, 200);
+    const gapMultiplier = boundedNumber(options.gapMultiplier, 3, 1.5, 10);
+    const filtered = (Array.isArray(rows) ? rows : []).filter(row => {
+      if (!row || !Number.isFinite(Number(row.currentDensity)) || !Number.isFinite(Number(row.voltage))) return false;
+      if (selectedTemperature === 'all') return true;
+      return Number.isFinite(row.temperatureC) && temperatureKey(row.temperatureC) === selectedTemperature;
+    });
+    const grouped = new Map();
+    filtered.forEach(row => {
+      const key = Number.isFinite(row.temperatureC) ? temperatureKey(row.temperatureC) : 'unreported';
+      if (!grouped.has(key)) grouped.set(key, []);
+      grouped.get(key).push(row);
+    });
+
+    const groups = [];
+    const repeatedPointGroups = [];
+    const largeSamplingGaps = [];
+    const voltageRiseSegments = [];
+    grouped.forEach((groupRows, key) => {
+      const ordered = groupRows.slice().sort((left,right) =>
+        Number(left.currentDensity) - Number(right.currentDensity) ||
+        Number(left.sourceRow || 0) - Number(right.sourceRow || 0)
+      );
+      const clusters = [];
+      ordered.forEach(row => {
+        const currentDensity = Number(row.currentDensity);
+        const last = clusters[clusters.length - 1];
+        if (last && Math.abs(currentDensity - last.anchorCurrentDensity) <= currentTolerance) {
+          last.currentDensitySum += currentDensity;
+          last.voltageSum += Number(row.voltage);
+          last.count += 1;
+          if (Number.isFinite(row.sourceRow)) last.sourceRows.push(row.sourceRow);
+        } else {
+          clusters.push({
+            anchorCurrentDensity:currentDensity,
+            currentDensitySum:currentDensity,
+            voltageSum:Number(row.voltage),
+            count:1,
+            sourceRows:Number.isFinite(row.sourceRow) ? [row.sourceRow] : []
+          });
+        }
+      });
+      const points = clusters.map(cluster => ({
+        currentDensity:cluster.currentDensitySum / cluster.count,
+        voltage:cluster.voltageSum / cluster.count,
+        count:cluster.count,
+        sourceRows:cluster.sourceRows.slice()
+      }));
+      const groupLabel = key === 'unreported' ? '未记录温度' : key + ' °C';
+      points.forEach(point => {
+        if (point.count > 1) {
+          repeatedPointGroups.push({
+            group:groupLabel,
+            temperatureC:key === 'unreported' ? null : Number(key),
+            currentDensity:point.currentDensity,
+            repeatCount:point.count,
+            additionalPoints:point.count - 1,
+            sourceRows:point.sourceRows
+          });
+        }
+      });
+
+      const intervals = [];
+      for (let index = 1; index < points.length; index += 1) {
+        const previous = points[index - 1];
+        const current = points[index];
+        const gap = current.currentDensity - previous.currentDensity;
+        if (gap > 0) intervals.push({from:previous,to:current,gap});
+        const voltageRise = current.voltage - previous.voltage;
+        if (voltageRise * 1000 > voltageRiseThresholdMv) {
+          voltageRiseSegments.push({
+            group:groupLabel,
+            fromCurrentDensity:previous.currentDensity,
+            toCurrentDensity:current.currentDensity,
+            voltageRise,
+            voltageRiseMv:voltageRise * 1000,
+            fromSourceRows:previous.sourceRows,
+            toSourceRows:current.sourceRows
+          });
+        }
+      }
+      const medianGap = median(intervals.map(item=>item.gap));
+      if (medianGap !== null && medianGap > 0) {
+        intervals.forEach(item => {
+          if (item.gap > medianGap * gapMultiplier) {
+            largeSamplingGaps.push({
+              group:groupLabel,
+              fromCurrentDensity:item.from.currentDensity,
+              toCurrentDensity:item.to.currentDensity,
+              gap:item.gap,
+              medianGap,
+              ratio:item.gap / medianGap,
+              fromSourceRows:item.from.sourceRows,
+              toSourceRows:item.to.sourceRows
+            });
+          }
+        });
+      }
+      groups.push({
+        label:groupLabel,
+        temperatureC:key === 'unreported' ? null : Number(key),
+        rawPointCount:groupRows.length,
+        uniqueOperatingPointCount:points.length,
+        medianSamplingGap:medianGap
+      });
+    });
+
+    return {
+      selectedTemperature,
+      currentTolerance,
+      voltageRiseThresholdMv,
+      gapMultiplier,
+      pointCount:filtered.length,
+      groupCount:groups.length,
+      groups,
+      repeatedPointGroups,
+      repeatedPointCount:repeatedPointGroups.reduce((sum,item)=>sum+item.additionalPoints,0),
+      largeSamplingGaps,
+      voltageRiseSegments
+    };
+  }
+
+  function buildDiagnosticReport(payload = {}) {
+    const diagnostics = payload.diagnostics || diagnose([], {});
+    const audit = payload.audit && typeof payload.audit === 'object' ? payload.audit : {};
+    const lines = [
+      '# PEM 燃料电池台架数据质量诊断报告',
+      '',
+      '- 生成时间：' + String(payload.generatedAt || new Date().toISOString()),
+      '- 来源文件：' + String(payload.fileName || '未提供'),
+      '- 温度筛选：' + (diagnostics.selectedTemperature === 'all' ? '全部工况（各温度分别诊断）' : diagnostics.selectedTemperature + ' °C'),
+      '- 有效测量点：' + diagnostics.pointCount,
+      '- 原始数据行数：' + (Number.isFinite(audit.totalRows) ? audit.totalRows : '未记录'),
+      '- 跳过行数：' + (Number.isFinite(audit.skippedRows) ? audit.skippedRows : 0),
+      '',
+      '## 诊断参数',
+      '',
+      '- 重复电流密度容差：' + diagnostics.currentTolerance + ' A/cm²',
+      '- 电压回升阈值：' + diagnostics.voltageRiseThresholdMv + ' mV',
+      '- 大采样间隔阈值：该温度组中位间隔 × ' + diagnostics.gapMultiplier,
+      '',
+      '## 汇总',
+      '',
+      '- 温度/工况分组：' + diagnostics.groupCount,
+      '- 重复电流密度工况点组：' + diagnostics.repeatedPointGroups.length,
+      '- 重复点额外记录：' + diagnostics.repeatedPointCount,
+      '- 超阈值电压回升区段：' + diagnostics.voltageRiseSegments.length,
+      '- 疑似采样间隔缺口：' + diagnostics.largeSamplingGaps.length,
+      '',
+      '## 工况分组'
+    ];
+    diagnostics.groups.forEach(group => {
+      lines.push('- ' + group.label + '：' + group.rawPointCount + ' 条记录，' +
+        group.uniqueOperatingPointCount + ' 个不同电流密度点，中位采样间隔 ' +
+        (Number.isFinite(group.medianSamplingGap) ? group.medianSamplingGap.toFixed(6) + ' A/cm²' : '不可计算'));
+    });
+    lines.push('', '## 重复电流密度记录');
+    if (!diagnostics.repeatedPointGroups.length) lines.push('- 未发现超过当前容差的重复工况点组。');
+    diagnostics.repeatedPointGroups.forEach(item => {
+      lines.push('- ' + item.group + '，' + item.currentDensity.toFixed(6) + ' A/cm²：' +
+        item.repeatCount + ' 条记录（源文件行 ' + item.sourceRows.join(', ') + '）。');
+    });
+    lines.push('', '## 电压回升区段');
+    if (!diagnostics.voltageRiseSegments.length) lines.push('- 当前阈值下未发现电压回升区段。');
+    diagnostics.voltageRiseSegments.forEach(item => {
+      lines.push('- ' + item.group + '，' + item.fromCurrentDensity.toFixed(6) + ' → ' +
+        item.toCurrentDensity.toFixed(6) + ' A/cm²，平均电压变化 +' +
+        item.voltageRiseMv.toFixed(2) + ' mV。源文件行 ' +
+        item.fromSourceRows.join(', ') + ' → ' + item.toSourceRows.join(', ') + '。');
+    });
+    lines.push('', '## 采样间隔缺口');
+    if (!diagnostics.largeSamplingGaps.length) lines.push('- 当前阈值下未发现明显偏大的相邻采样间隔。');
+    diagnostics.largeSamplingGaps.forEach(item => {
+      lines.push('- ' + item.group + '，' + item.fromCurrentDensity.toFixed(6) + ' → ' +
+        item.toCurrentDensity.toFixed(6) + ' A/cm²，间隔 ' + item.gap.toFixed(6) +
+        ' A/cm²（该组中位间隔的 ' + item.ratio.toFixed(2) + ' 倍）。');
+    });
+    lines.push(
+      '',
+      '## 数据来源与处理',
+      '',
+      '- 电流密度归一化列：' + String(audit.columns && audit.columns.currentDensity || '未记录') +
+        ' → A/cm²。',
+      '- 电压归一化列：' + String(audit.columns && audit.columns.voltage || '未记录') + ' → V。',
+      '- 温度列：' + String(audit.columns && audit.columns.temperature || '未记录') + '。',
+      '- 跳过记录说明：' + (Array.isArray(audit.errors) && audit.errors.length ? audit.errors.join('；') : '无或未记录') + '。',
+      '',
+      '## 解释边界',
+      '',
+      '- 重复电流密度仅表示同一温度组内落入当前容差的多条测量记录，不自动等于错误或重复导入；报告保留源文件行号供复核。',
+      '- 电压回升是相邻电流密度点之间的观测变化提示，可能与测试顺序、工况切换、稳定时间、测量不确定度或数据处理有关，不自动代表传感器故障。',
+      '- 采样间隔缺口是相对该温度组中位间隔的统计提示，不代表该区段一定漏测。',
+      '- 本报告不进行活化/欧姆/传质损失的唯一分解，不辨识电化学机理参数，也不替代台架质量体系或工程审核。',
+      '- 原始 CSV 不会被修改、上传或写入持久存储；图表与诊断均基于当前页面内存中的导入数据。'
+    );
+    return lines.join('\n') + '\n';
+  }
+
   function emptyChart(title, xLabel, yLabel) {
     return '<svg class="fcdl-chart" viewBox="0 0 760 320" role="img" aria-label="' + escapeHtml(title) + '">' +
       '<rect width="760" height="320" rx="14" class="fcdl-chart-bg"/>' +
@@ -318,6 +533,21 @@
       '<article><span>采样点最大功率密度</span><strong data-fuelcell-metric="peak-power">—</strong></article>' +
       '<article><span>峰值对应电流密度</span><strong data-fuelcell-metric="peak-current">—</strong></article>' +
       '<article><span>扫描首末点电压差</span><strong data-fuelcell-metric="voltage-drop">—</strong></article></div>' +
+      '<section class="fcdl-diagnostics" aria-label="数据质量与工况诊断">' +
+      '<div class="fcdl-diagnostics__heading"><div><span>DATA QUALITY / 04</span><strong>采样完整性与异常变化诊断</strong><small>分温度工况检查重复电流密度、采样间隔和电压回升；仅生成复核线索，不自动判错。</small></div>' +
+      '<button type="button" class="fcdl-action" data-fuelcell-diagnostic-export disabled>导出诊断报告 Markdown</button></div>' +
+      '<div class="fcdl-diagnostic-controls">' +
+      '<label>重复点容差 (A/cm²)<input type="number" min="0" max="0.1" step="0.001" value="0.001" data-fuelcell-diagnostic-tolerance></label>' +
+      '<label>电压回升阈值 (mV)<input type="number" min="0" max="200" step="1" value="5" data-fuelcell-diagnostic-rise></label>' +
+      '<label>采样间隔告警倍数<input type="number" min="1.5" max="10" step="0.5" value="3" data-fuelcell-diagnostic-gap></label>' +
+      '</div>' +
+      '<div class="fcdl-diagnostic-metrics">' +
+      '<article><strong data-fuelcell-diagnostic-metric="repeat-groups">—</strong><span>重复工况点组</span></article>' +
+      '<article><strong data-fuelcell-diagnostic-metric="voltage-rises">—</strong><span>电压回升区段</span></article>' +
+      '<article><strong data-fuelcell-diagnostic-metric="sampling-gaps">—</strong><span>疑似采样缺口</span></article>' +
+      '<article><strong data-fuelcell-diagnostic-metric="conditions">—</strong><span>工况分组</span></article></div>' +
+      '<div class="fcdl-diagnostic-findings" data-fuelcell-diagnostic-findings role="status" aria-live="polite">导入至少 3 个有效点后生成诊断线索。</div>' +
+      '</section>' +
       '<div class="fcdl-table-wrap"><div class="fcdl-table-heading"><div><span>MEASUREMENT TRACE / 03</span><strong>原始测量点与派生功率</strong></div>' +
       '<small>最多预览 8 行；导出文件包含当前筛选下的全部有效记录。</small></div>' +
       '<table class="fcdl-table"><thead><tr><th>电流密度<br>(A/cm²)</th><th>单电池电压<br>(V)</th><th>温度<br>(°C)</th><th>派生功率密度<br>(W/cm²)</th><th>源文件行号</th></tr></thead>' +
@@ -364,7 +594,7 @@
     labs.forEach(lab => {
       if (lab.dataset.fcdlBound === 'true') return;
       lab.dataset.fcdlBound = 'true';
-      const state = { rows:[], selectedTemperature:'all', fileName:'' };
+      const state = { rows:[], selectedTemperature:'all', fileName:'', audit:null, lastDiagnostics:null };
       const status = lab.querySelector('[data-fuelcell-status]');
       const source = lab.querySelector('[data-fuelcell-source]');
       const temperatureSelect = lab.querySelector('[data-fuelcell-temperature]');
@@ -382,6 +612,16 @@
       function updateAnalysis() {
         const analysis = analyze(state.rows, state.selectedTemperature);
         const points = analysis.points;
+        const toleranceInput = lab.querySelector('[data-fuelcell-diagnostic-tolerance]');
+        const riseInput = lab.querySelector('[data-fuelcell-diagnostic-rise]');
+        const gapInput = lab.querySelector('[data-fuelcell-diagnostic-gap]');
+        const diagnostics = diagnose(state.rows, {
+          selectedTemperature:state.selectedTemperature,
+          currentTolerance:toleranceInput ? toleranceInput.value : 0.001,
+          voltageRiseThresholdMv:riseInput ? riseInput.value : 5,
+          gapMultiplier:gapInput ? gapInput.value : 3
+        });
+        state.lastDiagnostics = diagnostics;
         const voltageChart = lab.querySelector('[data-fuelcell-voltage-chart]');
         const powerChart = lab.querySelector('[data-fuelcell-power-chart]');
         const count = lab.querySelector('[data-fuelcell-metric="count"]');
@@ -405,6 +645,47 @@
           ).join('') : '<tr><td colspan="5">当前温度筛选下没有记录</td></tr>';
         }
         if (exportButton) exportButton.disabled = points.length === 0;
+        const diagnosticExport = lab.querySelector('[data-fuelcell-diagnostic-export]');
+        if (diagnosticExport) diagnosticExport.disabled = points.length === 0;
+        const diagnosticMetric = name => lab.querySelector('[data-fuelcell-diagnostic-metric="' + name + '"]');
+        const repeatMetric = diagnosticMetric('repeat-groups');
+        const riseMetric = diagnosticMetric('voltage-rises');
+        const gapMetric = diagnosticMetric('sampling-gaps');
+        const conditionMetric = diagnosticMetric('conditions');
+        if (repeatMetric) repeatMetric.textContent = String(diagnostics.repeatedPointGroups.length);
+        if (riseMetric) riseMetric.textContent = String(diagnostics.voltageRiseSegments.length);
+        if (gapMetric) gapMetric.textContent = String(diagnostics.largeSamplingGaps.length);
+        if (conditionMetric) conditionMetric.textContent = String(diagnostics.groupCount);
+        const findings = lab.querySelector('[data-fuelcell-diagnostic-findings]');
+        if (findings) {
+          if (!points.length) {
+            findings.textContent = '导入至少 3 个有效点后生成诊断线索；不同温度将分组分析，不会混在同一条扫描序列中。';
+          } else {
+            const notes = [
+              '当前筛选：' + (state.selectedTemperature === 'all' ? '全部工况（分温度诊断）' : state.selectedTemperature + ' °C') +
+                '；有效点 ' + diagnostics.pointCount + '；工况组 ' + diagnostics.groupCount + '。',
+              diagnostics.repeatedPointGroups.length
+                ? '重复工况点：' + diagnostics.repeatedPointGroups.slice(0,4).map(item =>
+                    item.group + ' · ' + format(item.currentDensity,3) + ' A/cm² × ' + item.repeatCount + ' 条'
+                  ).join('；') + '。'
+                : '未发现超过当前容差的重复工况点组。',
+              diagnostics.voltageRiseSegments.length
+                ? '电压回升：' + diagnostics.voltageRiseSegments.slice(0,4).map(item =>
+                    item.group + ' · ' + format(item.fromCurrentDensity,3) + ' → ' +
+                    format(item.toCurrentDensity,3) + ' A/cm²（+' + format(item.voltageRiseMv,1) + ' mV）'
+                  ).join('；') + '。'
+                : '当前阈值下未发现电压回升区段。',
+              diagnostics.largeSamplingGaps.length
+                ? '采样间隔：' + diagnostics.largeSamplingGaps.slice(0,4).map(item =>
+                    item.group + ' · ' + format(item.fromCurrentDensity,3) + ' → ' +
+                    format(item.toCurrentDensity,3) + ' A/cm²（' + format(item.ratio,1) + '× 中位间隔）'
+                  ).join('；') + '。'
+                : '当前阈值下未发现明显偏大的相邻采样间隔。',
+              '提示：这些是待复核的统计信号，不自动等同于坏数据、故障或某种极化损失机理。'
+            ];
+            findings.textContent = notes.join('\n');
+          }
+        }
       }
 
       function updateTemperatureOptions() {
@@ -448,6 +729,12 @@
             }
             state.rows = parsed.rows;
             state.fileName = file.name || 'bench-data.csv';
+            state.audit = {
+              totalRows:parsed.totalRows,
+              skippedRows:parsed.skippedRows,
+              errors:Array.isArray(parsed.errors) ? parsed.errors.slice() : [],
+              columns:parsed.columns || null
+            };
             updateTemperatureOptions();
             if (source) source.textContent = state.fileName;
             if (resetButton) resetButton.disabled = false;
@@ -468,6 +755,12 @@
         state.selectedTemperature = temperatureSelect.value || 'all';
         updateAnalysis();
       });
+      ['[data-fuelcell-diagnostic-tolerance]','[data-fuelcell-diagnostic-rise]','[data-fuelcell-diagnostic-gap]']
+        .forEach(selector => {
+          const input = lab.querySelector(selector);
+          if (input) input.addEventListener('input', updateAnalysis);
+          if (input) input.addEventListener('change', updateAnalysis);
+        });
 
       lab.addEventListener('click', event => {
         const button = event.target && typeof event.target.closest === 'function'
@@ -482,6 +775,14 @@
         } else if (button.hasAttribute('data-fuelcell-export')) {
           const points = analyze(state.rows, state.selectedTemperature).points;
           if (points.length) downloadText(exportRows(points), 'fuel-cell-bench-analysis.csv');
+        } else if (button.hasAttribute('data-fuelcell-diagnostic-export')) {
+          const report = buildDiagnosticReport({
+            fileName:state.fileName,
+            audit:state.audit,
+            diagnostics:state.lastDiagnostics || diagnose(state.rows,{selectedTemperature:state.selectedTemperature}),
+            generatedAt:new Date().toISOString()
+          });
+          downloadText(report, 'fuel-cell-diagnostic-report.md', 'text/markdown;charset=utf-8');
         } else if (button.hasAttribute('data-fuelcell-reset')) {
           state.rows = [];
           state.fileName = '';
