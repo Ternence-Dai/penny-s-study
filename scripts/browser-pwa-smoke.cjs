@@ -208,6 +208,12 @@ const fs = require('node:fs');
       throw new Error('Mathematics function lab overflows the mobile viewport: ' + JSON.stringify(functionMobile));
     }
     await page.locator('.skp-modal [data-skp-close]').first().click();
+    await page.waitForFunction(() => !!document.querySelector('#view .skp-subject-detail'));
+    const modalReturnContext = await page.evaluate(() => window.__pennyScienceModalReturnDebug || null);
+    if (!modalReturnContext || !modalReturnContext.scienceActive || !modalReturnContext.subjectContextRestored ||
+        modalReturnContext.subjectId !== 'math') {
+      throw new Error('Closing the lesson modal must preserve the active subject context: ' + JSON.stringify(modalReturnContext));
+    }
     const closeSubject = page.locator('#view .skp-subject-detail [data-skp-close-subject]');
     await closeSubject.scrollIntoViewIfNeeded();
     const closeSubjectBox = await closeSubject.boundingBox();
