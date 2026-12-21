@@ -17,7 +17,7 @@ test('identity: today desk, cabin nav, strict child preserved', () => {
   assert.match(js, /近似/);
   assert.ok(platform.includes("nav.querySelectorAll('button[data-tab]').forEach(button => {"),
     'legacy route navigation must be bound to each persistent tab button instead of window capture');
-  assert.ok(platform.includes('event.stopImmediatePropagation();\n        // Complete the browser\'s native pointer/click sequence before replacing #view.\n        window.setTimeout(() => {\n          if (button.isConnected) restoreTab(button);\n        }, 50);'),
+  assert.ok(platform.includes('event.stopImmediatePropagation();\n        // Complete the browser\'s native pointer/click sequence before replacing #view.\n        window.setTimeout(() => {\n          if (button.isConnected) restoreTab(button);\n        }, 200);'),
     'the button handler must defer route rendering until the native click action completes');
   assert.equal(platform.includes("window.addEventListener('click', event => {"), false,
     'navigation must not replace the view from a window-capture handler');
