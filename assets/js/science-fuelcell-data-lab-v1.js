@@ -75,7 +75,7 @@
 
   function normalizeHeader(value) {
     return String(value == null ? '' : value).replace(/^\uFEFF/, '').normalize('NFKC').toLowerCase()
-      .replace(/[\r\n\t]/g, ' ').trim().slice(0, limit) || fallback;
+      .replace(/[\s_\-()[\]{}]/g, '');
   }
 
   function currentDensityScale(header) {
