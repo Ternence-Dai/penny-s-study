@@ -74,7 +74,7 @@ test('media source discovery keeps metadata endpoints distinct from dataset APIs
 test('media catalog script URL is versioned consistently in the page and offline shell',()=>{
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
   const worker=fs.readFileSync(new URL('../service-worker.js',import.meta.url),'utf8');
-  const versionedUrl=/science-source-atlas-v1\\.js\\?v=20261221-media-source-atlas-v1/;
+  const versionedUrl=/science-source-atlas-v1\.js\?v=20261221-media-source-atlas-v1/;
   assert.match(html,versionedUrl);
   assert.match(worker,versionedUrl);
 });
