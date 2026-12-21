@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'penny-study-shell-v143';
+const CACHE_NAME = 'penny-study-shell-v144';
 const APP_SHELL = [
   './',
   './index.html',
@@ -71,7 +71,7 @@ const APP_SHELL = [
   './assets/data/question-evidence.json?v=20261106-evidence-index-v5',
   './assets/js/question-grading.js',
   './assets/js/pwa-install-prompt.js',
-  './assets/js/legacy-app.js?v=20261221-strict-child-v1',
+  './assets/js/legacy-app.js?v=20261221-science-return-v1',
   './assets/js/astronomy-classroom-v3.js?v=20261221-strict-child-v1',
   './assets/js/reference-shell-v4-boot.js?v=20261216-science-workspace-guard-v1',
   './assets/js/nasa-exoplanet-explorer-v1.js?v=20261022-nasa-tap-v1',
