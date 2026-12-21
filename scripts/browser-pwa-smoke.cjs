@@ -229,7 +229,6 @@ const fs = require('node:fs');
       };
     });
     console.log('[PENNY_MODAL_RETURN]', JSON.stringify(subjectReturnState));
-    await page.screenshot({ path:'artifacts/penny-modal-return-mobile.png', fullPage:true });
     const closeSubject = page.locator('#view .skp-subject-detail [data-skp-close-subject]');
     await closeSubject.scrollIntoViewIfNeeded();
     const closeSubjectBox = await closeSubject.boundingBox();
