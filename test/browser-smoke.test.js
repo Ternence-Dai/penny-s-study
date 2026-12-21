@@ -165,6 +165,10 @@ test('learning centre first screen renders its shell', async (t) => {
     assert.equal(await page.locator('#tabbar > button, #tabbar > .unified-astronomy-group > .unified-astronomy-heading > button').count(), 3);
     assert.equal(await page.locator('#tabbar .unified-astronomy-children [data-unified-astronomy-route]').count(), 6);
     assert.equal(await page.evaluate(() => window.PennyScienceHub.isActive()), true);
+    assert.equal(await page.locator('#tabbar').evaluate(node => node.classList.contains('hidden')), false,
+      'the science workspace must retain its shared cabin navigation');
+    assert.equal(await page.locator('#tabbar [data-tab="home"]').isVisible(), true,
+      'the Today destination must remain available while the science workspace is active');
     assertClean(session);
   } finally {
     await context.close();
