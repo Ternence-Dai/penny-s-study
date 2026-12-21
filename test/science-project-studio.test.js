@@ -50,6 +50,7 @@ test('project cards and course-specific panels expose their real workflows and r
     assert.ok(panel.includes('data-skp-project-stage'),project.id+' must expose stage self-check');
     assert.ok(panel.includes('data-skp-topic'),project.id+' must link to connected prerequisite courses');
     assert.ok(panel.includes('实践成果'),project.id+' must explain how to transfer project work into the existing portfolio');
+    assert.ok(panel.includes('data-skp-project-artifact'),project.id+' must provide a direct handoff to the course artifact form');
     assert.ok(panel.includes('sourceCheckedAt')===false,'rendered output must not leak implementation field names');
   }
   const fuelCell=api.renderForTopic('fuelcell');
