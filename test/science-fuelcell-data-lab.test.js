@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import fs from 'node:fs';
 
 const source = fs.readFileSync(new URL('../assets/js/science-fuelcell-data-lab-v1.js', import.meta.url), 'utf8');
+const stylesheet = fs.readFileSync(new URL('../assets/css/science-fuelcell-data-lab-v1.css', import.meta.url), 'utf8');
 
 function load() {
   const sandbox = { window: {} };
@@ -225,6 +226,8 @@ test('fuel-cell diagnostic Markdown report preserves source traceability and exp
     }
   });
   assert.match(report, /bench-2026-12-21\\.csv/);
+  assert.match(report, /^## 诊断参数$/m);
+  assert.match(report, /^## 解释边界$/m);
   assert.match(report, /原始数据行数：8/);
   assert.match(report, /跳过行数：2/);
   assert.match(report, /j_mA_cm2 → A\\/cm²/);
@@ -242,4 +245,18 @@ test('fuel-cell diagnostic interface renders configurable thresholds and a repor
   assert.match(html, /data-fuelcell-diagnostic-export/);
   assert.match(html, /采样完整性与异常变化诊断/);
   assert.doesNotMatch(html, /0\\.91|0\\.82|0\\.72/);
+});
+
+test('fuel-cell diagnostics remain touch-friendly and readable on narrow screens', () => {
+  for (const token of [
+    '.fcdl-diagnostics__heading',
+    '.fcdl-diagnostic-controls',
+    '.fcdl-diagnostic-metrics',
+    '.fcdl-diagnostic-findings',
+    '@media(max-width:560px)',
+    '.fcdl-diagnostic-controls input{min-height:44px',
+    'white-space:pre-line'
+  ]) {
+    assert.ok(stylesheet.includes(token), 'diagnostic styles must include ' + token);
+  }
 });
