@@ -207,12 +207,34 @@ const fs = require('node:fs');
         functionMobile.graphWidth > functionMobile.width + 1) {
       throw new Error('Mathematics function lab overflows the mobile viewport: ' + JSON.stringify(functionMobile));
     }
+    await page.evaluate(() => {
+      const view = document.getElementById('view');
+      window.__pennySubjectReturnTrace = [];
+      window.__pennySubjectReturnObserver = new MutationObserver(records => {
+        for (const record of records) {
+          const removed = Array.from(record.removedNodes || []).filter(node => node.nodeType === 1);
+          const added = Array.from(record.addedNodes || []).filter(node => node.nodeType === 1);
+          if (removed.some(node => node.matches?.('.skp-subject-detail') || node.querySelector?.('.skp-subject-detail')) ||
+              added.some(node => node.matches?.('.skp-subject-detail') || node.querySelector?.('.skp-subject-detail'))) {
+            window.__pennySubjectReturnTrace.push({
+              removed: removed.map(node => ({ tag: node.tagName, id: node.id, className: String(node.className || '').slice(0, 160) })),
+              added: added.map(node => ({ tag: node.tagName, id: node.id, className: String(node.className || '').slice(0, 160) })),
+              currentDetailCount: view.querySelectorAll('.skp-subject-detail').length,
+              currentRootConnected: !!view.querySelector('.science-knowledge-platform')
+            });
+          }
+        }
+      });
+      window.__pennySubjectReturnObserver.observe(view, { childList: true, subtree: true });
+    });
     await page.locator('.skp-modal [data-skp-close]').first().click();
     await page.waitForSelector('.skp-modal-backdrop', { state: 'detached', timeout: 5000 });
+    await page.waitForTimeout(150);
     const modalReturnState = await page.evaluate(() => ({
       subjectDetailCount: document.querySelectorAll('#view .skp-subject-detail').length,
       subjectCloseCount: document.querySelectorAll('#view .skp-subject-detail [data-skp-close-subject]').length,
       subjectDebug: window.__pennyScienceSubjectDebug || null,
+      subjectMutationTrace: window.__pennySubjectReturnTrace || [],
       scienceActive: !!(window.PennyScienceHub && window.PennyScienceHub.isActive()),
       currentPage: window.state?.page || null,
       viewHasScienceRoot: !!document.querySelector('#view .science-knowledge-platform'),
