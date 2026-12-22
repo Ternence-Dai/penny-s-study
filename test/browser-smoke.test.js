@@ -160,6 +160,10 @@ test('learning centre first screen renders its shell', async (t) => {
     assert.match(await page.title(), /Penny Science Lab|星赛通/);
     assert.match(await page.locator('h1').innerText(), /Penny Science Lab|星赛通/);
     await page.waitForSelector('.science-knowledge-platform');
+    assert.equal(await page.locator('#tabbar').isVisible(), true,
+      'shared primary navigation must remain visible while the science workspace owns #view');
+    assert.equal(await page.locator('#tabbar .unified-astronomy-heading > button[data-tab="home"]').isVisible(), true,
+      'the astronomy return destination must remain visible while science is active');
     assert.match(await page.locator('.science-studio-v1 .skp-hero h2').innerText(), /科学.*亲手探索/s);
     assert.equal(await page.locator('#skp-visual-atlas .studio-visual-card').count(), 8);
     assert.equal(await page.locator('#tabbar > button, #tabbar > .unified-astronomy-group > .unified-astronomy-heading > button').count(), 3);
