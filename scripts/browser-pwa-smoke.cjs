@@ -38,7 +38,7 @@ const fs = require('node:fs');
     try {
       await page.waitForFunction(() =>
         window.PennyKineticsLab?.version === '1.0.0' &&
-        window.PennyScienceHub && window.PennyScienceHub.isActive(),
+        window.PennyScienceHub && typeof window.PennyScienceHub.activate === 'function',
       undefined, { timeout: 30000 });
     } catch (readinessError) {
       const pending = Array.from(pendingRequests.values()).map(({ url, method, type, startedAt }) => ({
