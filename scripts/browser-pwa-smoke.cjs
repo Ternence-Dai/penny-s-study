@@ -10,11 +10,50 @@ const fs = require('node:fs');
   const page = await context.newPage();
   const pageErrors = [];
   const consoleMessages = [];
+  const requestTrace = [];
+  const pendingRequests = new Map();
   page.on('pageerror', error => pageErrors.push(error.message));
   page.on('console', message => { if (message.type() === 'warning' || message.type() === 'error') consoleMessages.push(message.text()); });
+  page.on('request', request => {
+    const entry = { url: request.url(), method: request.method(), type: request.resourceType(), startedAt: Date.now() };
+    pendingRequests.set(request, entry);
+    requestTrace.push({ event: 'start', ...entry });
+    if (requestTrace.length > 100) requestTrace.shift();
+  });
+  page.on('requestfinished', request => {
+    const entry = pendingRequests.get(request);
+    pendingRequests.delete(request);
+    if (entry) requestTrace.push({ event: 'finished', url: entry.url, type: entry.type });
+    if (requestTrace.length > 100) requestTrace.shift();
+  });
+  page.on('requestfailed', request => {
+    const entry = pendingRequests.get(request);
+    pendingRequests.delete(request);
+    requestTrace.push({ event: 'failed', url: request.url(), type: request.resourceType(), error: request.failure()?.errorText || 'unknown' });
+    if (requestTrace.length > 100) requestTrace.shift();
+  });
 
   try {
-    await page.goto('http://127.0.0.1:4173/', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    const initialResponse = await page.goto('http://127.0.0.1:4173/', { waitUntil: 'commit', timeout: 30000 });
+    try {
+      await page.waitForFunction(() =>
+        window.PennyKineticsLab?.version === '1.0.0' &&
+        window.PennyScienceHub && window.PennyScienceHub.isActive(),
+      undefined, { timeout: 30000 });
+    } catch (readinessError) {
+      const pending = Array.from(pendingRequests.values()).map(({ url, method, type, startedAt }) => ({
+        url, method, type, elapsedMs: Date.now() - startedAt
+      }));
+      throw new Error('Study app did not reach its core-ready state after the initial document response: ' +
+        JSON.stringify({
+          status: initialResponse?.status() || null,
+          pendingRequests: pending,
+          recentRequests: requestTrace.slice(-40),
+          pageErrors,
+          consoleMessages,
+          readinessError: readinessError.message
+        }));
+    }
     const kineticsModel = await page.evaluate(() => {
       const lab = window.PennyKineticsLab;
       if (!lab) return { available: false };
