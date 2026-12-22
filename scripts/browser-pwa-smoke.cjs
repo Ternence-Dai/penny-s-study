@@ -220,10 +220,19 @@ const fs = require('node:fs');
         handler: typeof button.onclick === 'function' ? String(button.onclick).slice(0, 700) : null,
         hitTag: hit?.tagName || null,
         hitClass: hit?.className?.toString?.() || '',
+        hitWithinButton: !!(hit && (hit === button || button.contains(hit))),
         detailCount: document.querySelectorAll('#view .skp-subject-detail').length
       };
     });
-    await subjectCloseLocator.click({ noWaitAfter: true });
+    if (!subjectCloseBefore.connected || subjectCloseBefore.disabled ||
+        subjectCloseBefore.pointerEvents === 'none' || !subjectCloseBefore.hitWithinButton) {
+      throw new Error('Subject detail close control is not pointer-reachable: ' + JSON.stringify(subjectCloseBefore));
+    }
+    // Continuous science-visual animation can prevent Playwright's stability
+    // heuristic from settling even when the button is visible and hit-tested.
+    // Keep the geometry/hit-target assertion above, then fire the same click
+    // event synchronously so the close handler can be regression-tested.
+    await subjectCloseLocator.evaluate(button => button.click());
     await page.waitForTimeout(100);
     const subjectCloseAfter = await page.evaluate(() => ({
       detailCount: document.querySelectorAll('#view .skp-subject-detail').length,
