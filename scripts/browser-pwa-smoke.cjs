@@ -7,6 +7,10 @@ const fs = require('node:fs');
 (async () => {
   const browser = await chromium.launch({ headless: true });
   const context = await browser.newContext({ viewport: { width: 1365, height: 900 }, ignoreHTTPSErrors: true });
+  // Cap the whole browser suite; specific data cases may opt into longer
+  // per-call timeouts, but a missing local selector must never hang the job.
+  context.setDefaultTimeout(10000);
+  context.setDefaultNavigationTimeout(15000);
   const page = await context.newPage();
   const pageErrors = [];
   const consoleMessages = [];
