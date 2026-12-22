@@ -152,30 +152,21 @@ async function createWindow() {
       if (settled) return;
       settled = true;
       clearTimeout(timeout);
-      mainWindow.removeListener('ready-to-show', onReadyToShow);
-      mainWindow.webContents.removeListener('did-frame-finish-load', onFrameFinished);
-      mainWindow.webContents.removeListener('dom-ready', onDomReady);
+      mainWindow.webContents.removeListener('did-finish-load', onDidFinishLoad);
       if (error) reject(error);
       else {
         startupReadySource = source;
         resolve(source);
       }
     }
-    function onReadyToShow() {
-      smokeLog('BrowserWindow ready-to-show');
-      finish(null, 'ready-to-show');
+    function onDidFinishLoad() {
+      smokeLog('webContents did-finish-load; waiting for route activation');
+      finish(null, 'did-finish-load');
     }
-    function onFrameFinished(_event, isMainFrame) {
-      smokeLog('webContents did-frame-finish-load main=' + isMainFrame);
-      if (isMainFrame) finish(null, 'did-frame-finish-load');
-    }
-    function onDomReady() {
-      smokeLog('webContents dom-ready');
-      finish(null, 'dom-ready');
-    }
-    mainWindow.once('ready-to-show', onReadyToShow);
-    mainWindow.webContents.on('did-frame-finish-load', onFrameFinished);
-    mainWindow.webContents.once('dom-ready', onDomReady);
+    // ready-to-show can fire after the first paint but before the document's
+    // synchronous scripts and DOMContentLoaded handlers finish. Do not run
+    // renderer smoke commands until the full document load event has completed.
+    mainWindow.webContents.once('did-finish-load', onDidFinishLoad);
     smokeLog('loadURL start');
     mainWindow.loadURL('http://127.0.0.1:' + port + '/').catch(error => {
       smokeLog('loadURL rejected: ' + error.stack);
@@ -200,13 +191,24 @@ async function createWindow() {
           const root = document.querySelector('#view .science-knowledge-platform');
           const nav = document.getElementById('tabbar');
           const hub = window.PennyScienceHub;
+          const scienceEntry = nav?.querySelector('button[data-tab="science"]');
+          // The real initial route is Astronomy. For a desktop science-home
+          // smoke, exercise the actual navigation entry before checking the
+          // science workspace rather than waiting for an activation that was
+          // never requested.
+          if (!window.__starraceSmokeScienceActivationRequested &&
+              scienceEntry && hub && typeof hub.activate === 'function') {
+            window.__starraceSmokeScienceActivationRequested = true;
+            scienceEntry.click();
+          }
+          const activeRoot = document.querySelector('#view .science-knowledge-platform');
           const snapshot = {
             title: document.title,
             pageTitle: document.getElementById('navTitle')?.textContent || '',
             scienceApi: !!(hub && typeof hub.isActive === 'function'),
             scienceActive: !!(hub && typeof hub.isActive === 'function' && hub.isActive()),
-            scienceRoot: !!root,
-            scienceHeading: root?.querySelector('.skp-hero h2')?.textContent?.trim() || '',
+            scienceRoot: !!activeRoot,
+            scienceHeading: activeRoot?.querySelector('.skp-hero h2')?.textContent?.trim() || '',
             unifiedNavigation: nav?.dataset.unifiedNavigation || '',
             scienceNavigation: !!nav?.querySelector('button[data-tab="science"]'),
             childMode: !!(window.state && window.state.childMode)
