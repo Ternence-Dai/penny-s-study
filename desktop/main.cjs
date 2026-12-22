@@ -186,9 +186,52 @@ async function createWindow() {
   smokeLog('desktop startup boundary=' + startupReadySource);
   if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) mainWindow.show();
 
-  // Optional smoke hook: capture a real first-render frame, then exit cleanly.
+  // Desktop smoke is complete only when the science learning home has
+  // actually activated and built its unified navigation. A generic first paint
+  // can still show the legacy astronomy shell while synchronous initialization
+  // is running, so it is not a sufficient product acceptance signal.
   if (smokeOutput) {
-    await new Promise(r => setTimeout(r, 3000));
+    smokeLog('waiting for science workspace readiness; first-render=' + startupReadySource);
+    let timeoutHandle;
+    const workspaceReady = await Promise.race([
+      mainWindow.webContents.executeJavaScript(`new Promise(resolve => {
+        const started = Date.now();
+        const inspect = () => {
+          const root = document.querySelector('#view .science-knowledge-platform');
+          const nav = document.getElementById('tabbar');
+          const hub = window.PennyScienceHub;
+          const snapshot = {
+            title: document.title,
+            pageTitle: document.getElementById('navTitle')?.textContent || '',
+            scienceApi: !!(hub && typeof hub.isActive === 'function'),
+            scienceActive: !!(hub && typeof hub.isActive === 'function' && hub.isActive()),
+            scienceRoot: !!root,
+            scienceHeading: root?.querySelector('.skp-hero h2')?.textContent?.trim() || '',
+            unifiedNavigation: nav?.dataset.unifiedNavigation || '',
+            scienceNavigation: !!nav?.querySelector('button[data-tab="science"]'),
+            childMode: !!(window.state && window.state.childMode)
+          };
+          if (snapshot.scienceActive && snapshot.scienceRoot &&
+              snapshot.unifiedNavigation === 'v1' && snapshot.scienceNavigation) {
+            resolve({ ready: true, elapsedMs: Date.now() - started, ...snapshot });
+          } else if (Date.now() - started >= 45000) {
+            resolve({ ready: false, elapsedMs: Date.now() - started, ...snapshot });
+          }
+        };
+        const timer = setInterval(inspect, 250);
+        inspect();
+      })` , true),
+      new Promise((_, reject) => {
+        timeoutHandle = setTimeout(() => reject(new Error('Timed out waiting for science workspace readiness in the renderer')), 50000);
+      })
+    ]).finally(() => clearTimeout(timeoutHandle));
+    smokeLog('science workspace readiness: ' + JSON.stringify(workspaceReady));
+    if (!workspaceReady.ready) {
+      throw new Error('Desktop smoke did not reach the science learning home: ' + JSON.stringify(workspaceReady));
+    }
+    await mainWindow.webContents.executeJavaScript(
+      'new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))'
+    );
     smokeLog('capturePage start; ready=' + startupReadySource);
     const image = await mainWindow.capturePage();
     if (!image || image.isEmpty()) throw new Error('Desktop smoke capture returned an empty image');
