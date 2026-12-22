@@ -110,8 +110,33 @@ jobs:
           Remove-Item @($log, $stdout, $stderr) -Force -ErrorAction SilentlyContinue
           $env:STARRACE_SMOKE = $shot
           $env:STARRACE_SMOKE_LOG = $log
-          $process = Start-Process -FilePath $exe -ArgumentList @('--enable-logging', '--v=1') -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
-          if (-not $process.WaitForExit(60000)) {
+          $arguments = @(
+            '--enable-logging',
+            '--v=1',
+            '--',
+            "--starrace-smoke=$shot",
+            "--starrace-smoke-log=$log"
+          )
+          $process = Start-Process -FilePath $exe -WorkingDirectory $stage -ArgumentList $arguments -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+          Start-Sleep -Seconds 8
+          $allProcesses = @(Get-CimInstance Win32_Process)
+          $trackedIds = @([int]$process.Id)
+          for ($depth = 0; $depth -lt 5; $depth++) {
+            $children = @($allProcesses | Where-Object { $trackedIds -contains [int]$_.ParentProcessId } | Select-Object -ExpandProperty ProcessId)
+            $newIds = @($children | Where-Object { $trackedIds -notcontains [int]$_ })
+            if (!$newIds.Count) { break }
+            $trackedIds += $newIds
+          }
+          $processTree = @($allProcesses | Where-Object { $trackedIds -contains [int]$_.ProcessId } | Select-Object ProcessId, ParentProcessId, Name, ExecutablePath, CommandLine)
+          $ports = @()
+          for ($port = 17365; $port -lt 17375; $port++) {
+            $listener = Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue
+            if ($listener) { $ports += $listener | Select-Object LocalAddress, LocalPort, OwningProcess }
+          }
+          Write-Host ("SMOKE PROCESS TREE: " + ($processTree | ConvertTo-Json -Depth 4 -Compress))
+          Write-Host ("SMOKE LISTENERS: " + ($ports | ConvertTo-Json -Depth 4 -Compress))
+          Write-Host ("SMOKE ENV: output=$env:STARRACE_SMOKE log=$env:STARRACE_SMOKE_LOG argv=" + ($arguments -join ' '))
+          if (-not $process.WaitForExit(52000)) {
             & taskkill.exe /PID $process.Id /T /F | Out-Null
             $mainLog = if (Test-Path $log) { Get-Content -LiteralPath $log -Raw } else { '(no Electron main-process log)' }
             $errorLog = if (Test-Path $stderr) { Get-Content -LiteralPath $stderr -Tail 80 | Out-String } else { '(no Electron stderr log)' }
