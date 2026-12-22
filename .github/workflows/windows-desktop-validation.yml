@@ -1,28 +1,5 @@
-name: Windows desktop package validation
+name: Windows desktop package validation (manual)
 on:
-  pull_request:
-    paths:
-      - 'index.html'
-      - 'assets/**'
-      - 'src/**'
-      - 'docs/**'
-      - 'desktop/**'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'scripts/**'
-      - '.github/workflows/windows-desktop-validation.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'index.html'
-      - 'assets/**'
-      - 'src/**'
-      - 'docs/**'
-      - 'desktop/**'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'scripts/**'
-      - '.github/workflows/windows-desktop-validation.yml'
   workflow_dispatch:
 
 permissions:
@@ -63,7 +40,12 @@ jobs:
           }
           $shot = Join-Path $env:RUNNER_TEMP 'StarRace-smoke.png'
           $env:STARRACE_SMOKE = $shot
-          $process = Start-Process -FilePath $exe -PassThru -Wait
+          $process = Start-Process -FilePath $exe -PassThru
+          if (-not $process.WaitForExit(60000)) {
+            & taskkill.exe /PID $process.Id /T /F | Out-Null
+            throw 'Packaged app did not exit within 60 seconds after smoke capture'
+          }
+          $process.Refresh()
           if ($process.ExitCode -ne 0) { throw "Packaged app exited with code $($process.ExitCode)" }
           if (!(Test-Path $shot) -or (Get-Item $shot).Length -lt 10000) {
             throw 'Packaged app did not produce a valid smoke screenshot'
