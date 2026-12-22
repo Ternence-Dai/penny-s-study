@@ -99,13 +99,37 @@ async function createWindow() {
     }
     return { action: 'deny' };
   });
-  await mainWindow.loadURL('http://127.0.0.1:' + port + '/');
+  // Wait for DOM readiness, not the full load event: optional remote fonts or
+  // embedded media must not block the local desktop shell's first render.
+  await new Promise((resolve, reject) => {
+    let settled = false;
+    const webContents = mainWindow.webContents;
+    const timeout = setTimeout(() => finish(new Error('Timed out waiting for desktop document DOM readiness')), 20000);
+    function finish(error) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeout);
+      webContents.removeListener('dom-ready', onReady);
+      webContents.removeListener('did-fail-load', onFailed);
+      if (error) reject(error);
+      else resolve();
+    }
+    function onReady() { finish(); }
+    function onFailed(_event, code, description, url, isMainFrame) {
+      if (isMainFrame) finish(new Error('Desktop document failed to load (' + code + '): ' + description + ' [' + url + ']'));
+    }
+    webContents.once('dom-ready', onReady);
+    webContents.on('did-fail-load', onFailed);
+    mainWindow.loadURL('http://127.0.0.1:' + port + '/').catch(finish);
+  });
 
-  // Optional smoke hook: <SLUG>_SMOKE=/path/shot.png captures the loaded UI and quits.
+  // Optional smoke hook: <SLUG>_SMOKE=/path/shot.png captures the DOM-ready UI and quits.
   const smokeEnv = SLUG.toUpperCase().replace(/[^A-Z0-9]/g, '_') + '_SMOKE';
   if (process.env[smokeEnv]) {
     await new Promise(r => setTimeout(r, 2500));
     const image = await mainWindow.capturePage();
+    if (!image || image.isEmpty()) throw new Error('Desktop smoke capture returned an empty image');
+    fs.mkdirSync(path.dirname(process.env[smokeEnv]), { recursive: true });
     fs.writeFileSync(process.env[smokeEnv], image.toPNG());
     app.quit();
   }
@@ -126,7 +150,8 @@ if (!gotLock) {
     app.quit();
   });
   app.on('before-quit', () => {
-    // Stop accepting requests and close keep-alive sockets before quitting.
+    // Tear down Chromium first, then the local server and any keep-alive sockets.
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.destroy();
     if (localServer?.listening) {
       localServer.closeAllConnections?.();
       localServer.close();
