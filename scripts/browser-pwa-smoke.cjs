@@ -245,10 +245,20 @@ const fs = require('node:fs');
     if (modalReturnState.subjectDetailCount !== 1 || modalReturnState.subjectCloseCount !== 1) {
       throw new Error('Closing the course modal must preserve the active subject detail panel: ' + JSON.stringify(modalReturnState));
     }
-    const subjectCloseLocator = page.locator('#view .skp-subject-detail [data-skp-close-subject]');
-    await subjectCloseLocator.scrollIntoViewIfNeeded();
     const subjectCloseUrlBefore = page.url();
-    const subjectCloseBefore = await subjectCloseLocator.evaluate(button => {
+    const subjectCloseBefore = await page.evaluate(() => {
+      const selector = '#view .skp-subject-detail [data-skp-close-subject]';
+      const button = document.querySelector(selector);
+      if (!button) {
+        return {
+          connected: false, disabled: true, pointerEvents: 'none',
+          handler: null, hitTag: null, hitClass: '', hitWithinButton: false,
+          detailCount: document.querySelectorAll('#view .skp-subject-detail').length,
+          subjectMutationTrace: window.__pennySubjectReturnTrace || [],
+          subjectDebug: window.__pennyScienceSubjectDebug || null
+        };
+      }
+      button.scrollIntoView({ behavior: 'auto', block: 'center' });
       const rect = button.getBoundingClientRect();
       const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
       return {
@@ -259,7 +269,9 @@ const fs = require('node:fs');
         hitTag: hit?.tagName || null,
         hitClass: hit?.className?.toString?.() || '',
         hitWithinButton: !!(hit && (hit === button || button.contains(hit))),
-        detailCount: document.querySelectorAll('#view .skp-subject-detail').length
+        detailCount: document.querySelectorAll('#view .skp-subject-detail').length,
+        subjectMutationTrace: window.__pennySubjectReturnTrace || [],
+        subjectDebug: window.__pennyScienceSubjectDebug || null
       };
     });
     if (!subjectCloseBefore.connected || subjectCloseBefore.disabled ||
@@ -270,7 +282,7 @@ const fs = require('node:fs');
     // heuristic from settling even when the button is visible and hit-tested.
     // Keep the geometry/hit-target assertion above, then fire the same click
     // event synchronously so the close handler can be regression-tested.
-    await subjectCloseLocator.evaluate(button => button.click());
+    await page.evaluate(() => document.querySelector('#view .skp-subject-detail [data-skp-close-subject]')?.click());
     await page.waitForTimeout(100);
     const subjectCloseAfter = await page.evaluate(() => ({
       detailCount: document.querySelectorAll('#view .skp-subject-detail').length,
