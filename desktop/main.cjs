@@ -74,10 +74,11 @@ async function listenOnStablePort() {
 }
 
 let mainWindow = null;
+let localServer = null;
 
 async function createWindow() {
-  const server = await listenOnStablePort();
-  const port = server.address().port;
+  localServer = await listenOnStablePort();
+  const port = localServer.address().port;
 
   mainWindow = new BrowserWindow({
     width: 1440,
@@ -124,5 +125,9 @@ if (!gotLock) {
     console.error(err);
     app.quit();
   });
-  app.on('window-all-closed', () => app.quit());
+  app.on('before-quit', () => {
+  // Close the embedded HTTP listener so smoke launches and normal exits can terminate.
+  if (localServer?.listening) localServer.close();
+});
+app.on('window-all-closed', () => app.quit());
 }
