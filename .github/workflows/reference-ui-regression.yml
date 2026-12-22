@@ -31,6 +31,9 @@ jobs:
         run: npm run check
       - name: Run domain regression tests
         run: npm test
+      - name: Run isolated Playwright browser smoke tests
+        run: node --test test/browser-smoke.test.js
+        timeout-minutes: 15
       - name: Start local application server
         run: |
           python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/reference-ui-http.log 2>&1 &
