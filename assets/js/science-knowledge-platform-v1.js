@@ -2313,18 +2313,44 @@ let researchRequestId = 0;
   function activate() {
     // 严格孩子模式（2026-12-21 Dai 裁决）：科学工作区孩子模式不可达。
     if (isChildMode()) return false;
+    const alreadyMounted = scienceViewActive &&
+      !!document.querySelector('#view .science-knowledge-platform');
     scienceViewActive = true;
-    // The legacy router may have hidden the tab bar before the science
-    // workspace claims #view (for example, when the initial route is not
-    // in the legacy TABS list). The science workspace still owns the shared
-    // navigation, so activation must restore it explicitly.
+
+    // The legacy router may have hidden the shared navigation before the
+    // science workspace claims #view. Restore both the nav and its astronomy
+    // return entry; CSS/layout changes must not leave the only route back hidden.
     const primaryNavigation = document.getElementById('tabbar');
-    if (primaryNavigation) primaryNavigation.classList.remove('hidden');
-    const scienceButton = document.querySelector('#tabbar button[data-tab="science"]');
+    if (primaryNavigation) {
+      primaryNavigation.hidden = false;
+      primaryNavigation.classList.remove('hidden');
+      primaryNavigation.removeAttribute('aria-hidden');
+    }
+    const astronomyGroup = primaryNavigation?.querySelector('.unified-astronomy-group');
+    if (astronomyGroup) {
+      astronomyGroup.hidden = false;
+      astronomyGroup.classList.remove('hidden');
+      astronomyGroup.removeAttribute('aria-hidden');
+    }
+    const astronomyHomeButton = primaryNavigation?.querySelector(
+      '.unified-astronomy-heading > button[data-tab="home"], button[data-tab="home"]'
+    );
+    if (astronomyHomeButton) {
+      astronomyHomeButton.hidden = false;
+      astronomyHomeButton.classList.remove('hidden');
+      astronomyHomeButton.removeAttribute('aria-hidden');
+    }
+    const scienceButton = primaryNavigation?.querySelector('button[data-tab="science]');
     if (scienceButton) updateActiveTab(scienceButton);
     const title = document.getElementById('navTitle');
     if (title) title.textContent = 'Penny Science Lab';
+
+    // Re-selecting the active science destination is a no-op. Re-rendering
+    // the whole learning workspace on every click blocks browser interaction
+    // and can discard an open subject/detail state.
+    if (alreadyMounted) return true;
     render();
+    return true;
   }
   function restoreTab(button) {
     scienceViewActive = false;
