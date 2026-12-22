@@ -209,6 +209,7 @@ const fs = require('node:fs');
     }
     await page.locator('.skp-modal [data-skp-close]').first().click();
     const subjectCloseLocator = page.locator('#view .skp-subject-detail [data-skp-close-subject]');
+    await subjectCloseLocator.scrollIntoViewIfNeeded();
     const subjectCloseUrlBefore = page.url();
     const subjectCloseBefore = await subjectCloseLocator.evaluate(button => {
       const rect = button.getBoundingClientRect();
