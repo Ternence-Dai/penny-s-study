@@ -65,15 +65,25 @@ function startServer(port) {
         if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
           filePath = path.join(filePath, 'index.html');
         }
-        fs.readFile(filePath, (err, data) => {
-          if (err) { smokeLog('HTTP 404 ' + filePath + ' ' + err.code); res.writeHead(404); res.end('Not found'); return; }
-          smokeLog('HTTP 200 ' + filePath + ' bytes=' + data.length);
-          res.writeHead(200, {
-            'Content-Type': MIME[path.extname(filePath).toLowerCase()] || 'application/octet-stream',
-            'Cache-Control': 'no-store'
-          });
-          res.end(data);
+        smokeLog('HTTP resolve ' + filePath + ' exists=' + fs.existsSync(filePath));
+        let data;
+        try {
+          // The packaged shell serves a finite set of local assets. Synchronous
+          // reads avoid libuv thread-pool starvation when Chromium requests many
+          // stylesheets and scripts at once during its first render.
+          data = fs.readFileSync(filePath);
+        } catch (err) {
+          smokeLog('HTTP 404 ' + filePath + ' ' + err.code);
+          res.writeHead(404);
+          res.end('Not found');
+          return;
+        }
+        smokeLog('HTTP 200 ' + filePath + ' bytes=' + data.length);
+        res.writeHead(200, {
+          'Content-Type': MIME[path.extname(filePath).toLowerCase()] || 'application/octet-stream',
+          'Cache-Control': 'no-store'
         });
+        res.end(data);
       } catch {
         res.writeHead(400); res.end();
       }
