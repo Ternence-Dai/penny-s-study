@@ -55,6 +55,9 @@ jobs:
         with:
           node-version: 22
 
+      - name: Validate Electron main-process syntax
+        run: node --check desktop/main.cjs
+
       - name: Run domain tests and static integrity checks
         shell: pwsh
         run: |
