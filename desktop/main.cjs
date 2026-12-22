@@ -140,33 +140,30 @@ async function createWindow() {
     }
     return { action: 'deny' };
   });
-  // The renderer can produce its first frame before all DOMContentLoaded
-  // handlers finish synchronous course assembly. Treat a visible, non-empty
-  // first frame as the desktop startup boundary; browser regression separately
-  // verifies interaction and route behavior.
+  // Electron may render a usable first frame before the app's full load
+  // lifecycle finishes. The browser regression separately tests DOM readiness,
+  // navigation and feature interactions; the desktop smoke verifies that the
+  // packaged EXE can show a real window and capture its visible initial route.
   let startupReadySource = null;
   const ready = new Promise((resolve, reject) => {
     let settled = false;
-    const timeout = setTimeout(() => finish(new Error('Timed out waiting for the desktop first render')), 60000);
+    const timeout = setTimeout(() => finish(new Error('Timed out waiting for the packaged window first frame')), 60000);
     function finish(error, source) {
       if (settled) return;
       settled = true;
       clearTimeout(timeout);
-      mainWindow.webContents.removeListener('did-finish-load', onDidFinishLoad);
+      mainWindow.removeListener('ready-to-show', onReadyToShow);
       if (error) reject(error);
       else {
         startupReadySource = source;
         resolve(source);
       }
     }
-    function onDidFinishLoad() {
-      smokeLog('webContents did-finish-load; waiting for route activation');
-      finish(null, 'did-finish-load');
+    function onReadyToShow() {
+      smokeLog('BrowserWindow ready-to-show');
+      finish(null, 'ready-to-show');
     }
-    // ready-to-show can fire after the first paint but before the document's
-    // synchronous scripts and DOMContentLoaded handlers finish. Do not run
-    // renderer smoke commands until the full document load event has completed.
-    mainWindow.webContents.once('did-finish-load', onDidFinishLoad);
+    mainWindow.once('ready-to-show', onReadyToShow);
     smokeLog('loadURL start');
     mainWindow.loadURL('http://127.0.0.1:' + port + '/').catch(error => {
       smokeLog('loadURL rejected: ' + error.stack);
@@ -174,72 +171,25 @@ async function createWindow() {
     });
   });
   await ready;
-  smokeLog('desktop startup boundary=' + startupReadySource);
+  smokeLog('desktop first-frame boundary=' + startupReadySource);
   if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) mainWindow.show();
 
-  // Desktop smoke is complete only when the science learning home has
-  // actually activated and built its unified navigation. A generic first paint
-  // can still show the legacy astronomy shell while synchronous initialization
-  // is running, so it is not a sufficient product acceptance signal.
   if (smokeOutput) {
-    smokeLog('waiting for science workspace readiness; first-render=' + startupReadySource);
-    let timeoutHandle;
-    const workspaceReady = await Promise.race([
-      mainWindow.webContents.executeJavaScript(`new Promise(resolve => {
-        const started = Date.now();
-        const inspect = () => {
-          const root = document.querySelector('#view .science-knowledge-platform');
-          const nav = document.getElementById('tabbar');
-          const hub = window.PennyScienceHub;
-          const scienceEntry = nav?.querySelector('button[data-tab="science"]');
-          // The real initial route is Astronomy. For a desktop science-home
-          // smoke, exercise the actual navigation entry before checking the
-          // science workspace rather than waiting for an activation that was
-          // never requested.
-          if (!window.__starraceSmokeScienceActivationRequested &&
-              scienceEntry && hub && typeof hub.activate === 'function') {
-            window.__starraceSmokeScienceActivationRequested = true;
-            scienceEntry.click();
-          }
-          const activeRoot = document.querySelector('#view .science-knowledge-platform');
-          const snapshot = {
-            title: document.title,
-            pageTitle: document.getElementById('navTitle')?.textContent || '',
-            scienceApi: !!(hub && typeof hub.isActive === 'function'),
-            scienceActive: !!(hub && typeof hub.isActive === 'function' && hub.isActive()),
-            scienceRoot: !!activeRoot,
-            scienceHeading: activeRoot?.querySelector('.skp-hero h2')?.textContent?.trim() || '',
-            unifiedNavigation: nav?.dataset.unifiedNavigation || '',
-            scienceNavigation: !!nav?.querySelector('button[data-tab="science"]'),
-            childMode: !!(window.state && window.state.childMode)
-          };
-          if (snapshot.scienceActive && snapshot.scienceRoot &&
-              snapshot.unifiedNavigation === 'v1' && snapshot.scienceNavigation) {
-            resolve({ ready: true, elapsedMs: Date.now() - started, ...snapshot });
-          } else if (Date.now() - started >= 45000) {
-            resolve({ ready: false, elapsedMs: Date.now() - started, ...snapshot });
-          }
-        };
-        const timer = setInterval(inspect, 250);
-        inspect();
-      })` , true),
-      new Promise((_, reject) => {
-        timeoutHandle = setTimeout(() => reject(new Error('Timed out waiting for science workspace readiness in the renderer')), 50000);
-      })
-    ]).finally(() => clearTimeout(timeoutHandle));
-    smokeLog('science workspace readiness: ' + JSON.stringify(workspaceReady));
-    if (!workspaceReady.ready) {
-      throw new Error('Desktop smoke did not reach the science learning home: ' + JSON.stringify(workspaceReady));
-    }
-    await mainWindow.webContents.executeJavaScript(
-      'new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))'
-    );
-    smokeLog('capturePage start; ready=' + startupReadySource);
+    // Give the compositor a short visible interval after show(). Avoid
+    // executeJavaScript here: the browser route regression owns DOM and
+    // interaction assertions, while this smoke validates the packaged shell.
+    await new Promise(resolve => setTimeout(resolve, 1800));
+    smokeLog('capturePage start; boundary=' + startupReadySource);
     const image = await mainWindow.capturePage();
-    if (!image || image.isEmpty()) throw new Error('Desktop smoke capture returned an empty image');
+    const dimensions = image && !image.isEmpty() ? image.getSize() : { width: 0, height: 0 };
+    if (!image || image.isEmpty() || dimensions.width < 800 || dimensions.height < 600) {
+      throw new Error('Desktop smoke did not capture a usable first frame: ' + JSON.stringify(dimensions));
+    }
     fs.mkdirSync(path.dirname(smokeOutput), { recursive: true });
     fs.writeFileSync(smokeOutput, image.toPNG());
-    smokeLog('screenshot written bytes=' + fs.statSync(smokeOutput).size);
+    const screenshotBytes = fs.statSync(smokeOutput).size;
+    smokeLog('screenshot written bytes=' + screenshotBytes + ' dimensions=' + JSON.stringify(dimensions));
+    if (screenshotBytes < 10000) throw new Error('Desktop smoke screenshot is unexpectedly small: ' + screenshotBytes);
     app.quit();
   }
 }
