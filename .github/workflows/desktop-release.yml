@@ -105,19 +105,24 @@ jobs:
           $exe = Join-Path $stage 'StarRace.exe'
           $shot = Join-Path $env:RUNNER_TEMP 'starrace-windows-smoke.png'
           $log = Join-Path $env:RUNNER_TEMP 'starrace-windows-smoke.log'
-          Remove-Item $log -Force -ErrorAction SilentlyContinue
+          $stdout = Join-Path $env:RUNNER_TEMP 'starrace-electron-stdout.log'
+          $stderr = Join-Path $env:RUNNER_TEMP 'starrace-electron-stderr.log'
+          Remove-Item @($log, $stdout, $stderr) -Force -ErrorAction SilentlyContinue
           $env:STARRACE_SMOKE = $shot
           $env:STARRACE_SMOKE_LOG = $log
-          $process = Start-Process -FilePath $exe -PassThru
+          $process = Start-Process -FilePath $exe -ArgumentList @('--enable-logging', '--v=1') -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
           if (-not $process.WaitForExit(60000)) {
             & taskkill.exe /PID $process.Id /T /F | Out-Null
-            throw 'Packaged app did not exit within 60 seconds after smoke capture'
+            $mainLog = if (Test-Path $log) { Get-Content -LiteralPath $log -Raw } else { '(no Electron main-process log)' }
+            $errorLog = if (Test-Path $stderr) { Get-Content -LiteralPath $stderr -Tail 80 | Out-String } else { '(no Electron stderr log)' }
+            throw "Packaged app did not exit within 60 seconds. Main log:`n$mainLog`nElectron stderr:`n$errorLog"
           }
           $process.Refresh()
           if ($process.ExitCode -ne 0) { throw "Packaged application exited with code $($process.ExitCode)" }
           if (!(Test-Path $shot) -or (Get-Item $shot).Length -lt 10000) {
-            $diagnostics = if (Test-Path $log) { Get-Content -LiteralPath $log -Raw } else { '(no Electron smoke log was created)' }
-            throw "Packaged application did not produce a valid screenshot. Electron diagnostics:`n$diagnostics"
+            $mainLog = if (Test-Path $log) { Get-Content -LiteralPath $log -Raw } else { '(no Electron main-process log)' }
+            $errorLog = if (Test-Path $stderr) { Get-Content -LiteralPath $stderr -Tail 80 | Out-String } else { '(no Electron stderr log)' }
+            throw "Packaged application did not produce a valid screenshot. Main log:`n$mainLog`nElectron stderr:`n$errorLog"
           }
           Remove-Item Env:STARRACE_SMOKE -ErrorAction SilentlyContinue
           Remove-Item Env:STARRACE_SMOKE_LOG -ErrorAction SilentlyContinue
@@ -140,6 +145,8 @@ jobs:
           path: |
             ${{ runner.temp }}/starrace-windows-smoke.png
             ${{ runner.temp }}/starrace-windows-smoke.log
+            ${{ runner.temp }}/starrace-electron-stdout.log
+            ${{ runner.temp }}/starrace-electron-stderr.log
           if-no-files-found: warn
           retention-days: 14
 
