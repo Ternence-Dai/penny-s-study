@@ -160,8 +160,7 @@ async function createWindow() {
     });
   });
 
-  // Optional smoke hook: <SLUG>_SMOKE=/path/shot.png captures the DOM-ready UI and quits.
-  const smokeOutput = smokePath('output');
+  // Optional smoke hook: the DOM-ready UI is captured and the app exits.
   if (smokeOutput) {
     await new Promise(r => setTimeout(r, 2500));
     smokeLog('capturePage start');
