@@ -14,7 +14,27 @@ const fs = require('node:fs');
   page.on('console', message => { if (message.type() === 'warning' || message.type() === 'error') consoleMessages.push(message.text()); });
 
   try {
-    await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle', timeout: 30000 });
+    const initialResponse = await page.goto('http://127.0.0.1:4173/', {
+      // Do not wait for networkidle: public data/media requests and browser
+      // keep-alive connections are unrelated to local app-shell readiness.
+      waitUntil: 'commit',
+      timeout: 30000
+    });
+    try {
+      await page.waitForFunction(() =>
+        window.PennyKineticsLab?.version === '1.0.0' &&
+        window.PennyScienceHub &&
+        typeof window.PennyScienceHub.activate === 'function',
+      undefined, { timeout: 30000 });
+    } catch (readinessError) {
+      throw new Error('PWA smoke app did not reach its core-ready state after the initial document response: ' +
+        JSON.stringify({
+          status: initialResponse?.status() || null,
+          pageErrors,
+          consoleMessages,
+          readinessError: readinessError.message
+        }));
+    }
     const kineticsModel = await page.evaluate(() => {
       const lab = window.PennyKineticsLab;
       if (!lab) return { available: false };
