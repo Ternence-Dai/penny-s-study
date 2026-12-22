@@ -56,9 +56,12 @@ jobs:
           node-version: 22
 
       - name: Run domain tests and static integrity checks
+        shell: pwsh
         run: |
           npm test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm run check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Read pinned Electron version
         id: version
