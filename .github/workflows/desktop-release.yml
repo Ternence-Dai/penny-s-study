@@ -104,7 +104,10 @@ jobs:
           $stage = Join-Path $env:RUNNER_TEMP 'starrace-package-inspect'
           $exe = Join-Path $stage 'StarRace.exe'
           $shot = Join-Path $env:RUNNER_TEMP 'starrace-windows-smoke.png'
+          $log = Join-Path $env:RUNNER_TEMP 'starrace-windows-smoke.log'
+          Remove-Item $log -Force -ErrorAction SilentlyContinue
           $env:STARRACE_SMOKE = $shot
+          $env:STARRACE_SMOKE_LOG = $log
           $process = Start-Process -FilePath $exe -PassThru
           if (-not $process.WaitForExit(60000)) {
             & taskkill.exe /PID $process.Id /T /F | Out-Null
@@ -113,9 +116,11 @@ jobs:
           $process.Refresh()
           if ($process.ExitCode -ne 0) { throw "Packaged application exited with code $($process.ExitCode)" }
           if (!(Test-Path $shot) -or (Get-Item $shot).Length -lt 10000) {
-            throw 'Packaged application did not produce a valid screenshot'
+            $diagnostics = if (Test-Path $log) { Get-Content -LiteralPath $log -Raw } else { '(no Electron smoke log was created)' }
+            throw "Packaged application did not produce a valid screenshot. Electron diagnostics:`n$diagnostics"
           }
           Remove-Item Env:STARRACE_SMOKE -ErrorAction SilentlyContinue
+          Remove-Item Env:STARRACE_SMOKE_LOG -ErrorAction SilentlyContinue
           "Packaged desktop launch smoke passed; screenshot bytes: $((Get-Item $shot).Length)"
 
       - name: Upload validated Windows package
@@ -132,7 +137,9 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: starrace-windows-desktop-smoke-evidence
-          path: ${{ runner.temp }}/starrace-windows-smoke.png
+          path: |
+            ${{ runner.temp }}/starrace-windows-smoke.png
+            ${{ runner.temp }}/starrace-windows-smoke.log
           if-no-files-found: warn
           retention-days: 14
 
