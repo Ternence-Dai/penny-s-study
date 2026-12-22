@@ -25,13 +25,16 @@ test('subject course nodes use the real curriculum, diagram, dynamic model, prac
     'data-course-order=',
     'skp-topic-card--mission',
     'skp-topic-card__metrics',
+    'firstSection.paragraphs',
+    'skp-topic-card__reading-preview',
+    'readingPreview',
     'studio-topic-progress__track'
   ]) assert.ok(source.includes(token), 'course node must use actual source data: ' + token);
   assert.match(source, /data-skp-topic=/, 'every visual node must open its actual topic lesson');
 });
 
 test('domain overview counts are derived from subject lessons and practice records, not hard-coded examples', () => {
-  const start = platform.indexOf('  function showSubject(id) {');
+  const start = platform.indexOf('  function showSubject(id, options = {}) {');
   const end = platform.indexOf('\nlet researchRequestId', start);
   assert.ok(start >= 0 && end > start, 'subject view renderer must exist');
   const source = platform.slice(start, end);
@@ -47,6 +50,12 @@ test('domain overview counts are derived from subject lessons and practice recor
     'data-skp-close-subject'
   ]) assert.ok(source.includes(token), 'domain board must expose curriculum-derived information: ' + token);
   assert.match(source, /renderedCourseCount !== subject\.topics\.length/, 'the visual route must preserve every curriculum topic');
+  assert.match(source, /if \(options\.scroll !== false\) detail\.scrollIntoView/,
+    'the normal subject route scrolls by default while modal restoration may suppress scroll animation');
+  assert.match(platform, /event\.currentTarget\.closest\('\.skp-subject-detail'\)/,
+    'the close action must remove the active detail, never a stale closure-captured node');
+  assert.match(platform, /querySelectorAll\('\.skp-subject-detail'\)\.forEach\(detail => detail\.remove\(\)\)/,
+    'modal restoration must clear duplicate stale detail surfaces before rebuilding');
 });
 
 test('lesson sequence is generated from the actual sections and reuses the existing chapter-jump action', () => {
@@ -57,6 +66,11 @@ test('lesson sequence is generated from the actual sections and reuses the exist
   assert.match(platform, /const navigationItems = Array\.from\(modal\.querySelectorAll\('\[data-skp-lesson-jump=/);
   assert.match(platform, /navigationItems\.forEach\(navigationItem/);
   assert.match(platform, /const navigationStateNode=navigationItem\.closest\('li'\)\|\|navigationItem/);
+});
+
+test('PWA browser smoke scrolls animated course cards without waiting on continuous visual stability', () => {
+  assert.ok(browserSmoke.includes("fuelCellCourseButton.evaluate(button => button.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'}));"));
+  assert.equal(browserSmoke.includes('fuelCellCourseButton.scrollIntoViewIfNeeded()'), false);
 });
 
 test('the course modal is a large visual learning workbench with a mobile full-screen fallback', () => {
@@ -79,5 +93,5 @@ test('the new cockpit stylesheet loads after the legacy theme and is available i
   assert.ok(pwa.includes("'" + href + "'"), 'PWA validation must require the cockpit stylesheet');
   assert.ok(browserSmoke.includes("'" + href + "'"), 'browser offline regression must verify the cockpit stylesheet');
   assert.ok(html.indexOf(href) > html.indexOf('science-light-tech-v1.css'), 'new layout must override the legacy theme');
-  assert.match(worker, /penny-study-shell-v140/);
+  assert.match(worker, /penny-study-shell-v145/);
 });

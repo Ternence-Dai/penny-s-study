@@ -208,7 +208,48 @@ const fs = require('node:fs');
       throw new Error('Mathematics function lab overflows the mobile viewport: ' + JSON.stringify(functionMobile));
     }
     await page.locator('.skp-modal [data-skp-close]').first().click();
-    await page.locator('#view .skp-subject-detail [data-skp-close-subject]').click();
+    await page.waitForFunction(() => {
+      const state = window.__pennyScienceModalReturnDebug;
+      return !!(state && state.restoreMode === 'reconstructed-from-current-route' &&
+        state.subjectContextRestored && state.closeControlPresent && state.topicControlPresent);
+    }, null, { timeout:5000 });
+    await page.waitForSelector('#view .skp-subject-detail[data-skp-subject-id="math"] [data-skp-close-subject]', {
+      state:'visible',
+      timeout:5000
+    });
+    const modalReturnContext = await page.evaluate(() => window.__pennyScienceModalReturnDebug || null);
+    if (!modalReturnContext || !modalReturnContext.scienceActive || !modalReturnContext.subjectContextRestored ||
+        modalReturnContext.subjectId !== 'math' || !modalReturnContext.closeControlPresent ||
+        !modalReturnContext.topicControlPresent) {
+      throw new Error('Closing the lesson modal must rebuild the live subject context and its controls: ' + JSON.stringify(modalReturnContext));
+    }
+    const subjectReturnState = await page.evaluate(() => {
+      const detail = document.querySelector('#view .skp-subject-detail[data-skp-subject-id="math"]');
+      return {
+        debug:window.__pennyScienceModalReturnDebug || null,
+        detailConnected:!!(detail && detail.isConnected),
+        closeControl:!!(detail && detail.querySelector('[data-skp-close-subject]')),
+        topicControl:!!(detail && detail.querySelector('[data-skp-topic="functions"]')),
+        detailParent:detail && detail.parentElement && detail.parentElement.className || null
+      };
+    });
+    console.log('[PENNY_MODAL_RETURN]', JSON.stringify(subjectReturnState));
+    const closeSubject = page.locator('#view .skp-subject-detail [data-skp-close-subject]');
+    const urlBeforeSubjectClose = page.url();
+    // Use Playwright's real hit-tested pointer action. It scrolls the target
+    // into view as part of the click, without a separate scroll/layout race.
+    await closeSubject.click({ noWaitAfter:true, timeout:5000 });
+    const subjectCloseDebug = await page.evaluate(() => ({
+      close:window.__pennyScienceSubjectCloseDebug || null,
+      detailCount:document.querySelectorAll('#view .skp-subject-detail').length,
+      activeDetailConnected:!!document.querySelector('#view .skp-subject-detail')
+    }));
+    console.log('[PENNY_SUBJECT_CLOSE]', JSON.stringify(subjectCloseDebug));
+    if (!subjectCloseDebug.close || subjectCloseDebug.close.stage !== 'handler-removed' ||
+        subjectCloseDebug.close.countAfter !== 0 || subjectCloseDebug.detailCount !== 0) {
+      throw new Error('Subject close pointer action did not remove the active detail: ' + JSON.stringify(subjectCloseDebug));
+    }
+    if (page.url() !== urlBeforeSubjectClose) throw new Error('Closing a science subject unexpectedly changed the page URL.');
     await page.setViewportSize({ width: 390, height: 844 });
     const scienceMobileShell = await page.evaluate(() => ({
       viewport: innerWidth,
@@ -247,11 +288,74 @@ const fs = require('node:fs');
       throw new Error('Unified science mobile shell is clipped or has incorrect primary navigation: ' +
         JSON.stringify(scienceMobileShell));
     }
-    await page.screenshot({ path: 'artifacts/penny-unified-science-mobile.png', fullPage: true });
+    // Mobile navigation and overflow are asserted through DOM geometry above; avoid a costly screenshot of the graph-heavy workspace.
+
+    // Verify the project-based-learning handoff in a real course modal:
+    // a project action must focus the existing learner artifact form without
+    // generating or submitting any learner content.
+    await page.setViewportSize({ width: 1365, height: 900 });
+    await page.locator('#view [data-skp-subject="engineering"]').click();
+    await page.waitForSelector('#view .skp-subject-detail[data-skp-subject-id="engineering"]');
+    const fuelCellCourseButton = page.locator(
+      '#view .skp-subject-detail .skp-topic-card[data-course-unit="fuelcell"] .skp-topic-foot [data-skp-topic="fuelcell"]'
+    );
+    // The course-card visual deck can animate continuously; instant DOM scrolling keeps this
+    // real coordinate click deterministic without disabling the learner-facing motion system.
+    await fuelCellCourseButton.evaluate(button => button.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'}));
+    const fuelCellCourseBox = await fuelCellCourseButton.boundingBox();
+    if (!fuelCellCourseBox) {
+      const courseVisibility = await page.locator('#view .skp-subject-detail').evaluate(detail =>
+        Array.from(detail.querySelectorAll('[data-skp-topic]')).map(button => ({
+          topic: button.dataset.skpTopic,
+          parent: button.closest('.skp-topic-card')?.dataset.courseUnit || 'subject-command',
+          display: getComputedStyle(button).display,
+          visibility: getComputedStyle(button).visibility,
+          opacity: getComputedStyle(button).opacity,
+          rect: (() => { const r = button.getBoundingClientRect(); return { x:r.x, y:r.y, width:r.width, height:r.height }; })()
+        }))
+      );
+      throw new Error('Fuel-cell course action is not visible: ' + JSON.stringify(courseVisibility));
+    }
+    await page.mouse.click(
+      fuelCellCourseBox.x + fuelCellCourseBox.width / 2,
+      fuelCellCourseBox.y + fuelCellCourseBox.height / 2
+    );
+    await page.waitForSelector('.skp-modal [data-skp-project-panel="pem-fuel-cell-diagnostics"]');
+    const projectArtifactAction = page.locator('.skp-modal [data-skp-project-artifact="pem-fuel-cell-diagnostics"]');
+    await projectArtifactAction.scrollIntoViewIfNeeded();
+    const projectArtifactBox = await projectArtifactAction.boundingBox();
+    if (!projectArtifactBox) throw new Error('Fuel-cell project artifact handoff is not visible.');
+    await page.mouse.click(
+      projectArtifactBox.x + projectArtifactBox.width / 2,
+      projectArtifactBox.y + projectArtifactBox.height / 2
+    );
+    await page.waitForFunction(() => {
+      const form = document.querySelector('.skp-modal form[data-skp-artifact-topic="fuelcell"]');
+      return !!form && document.activeElement?.name === 'workSummary';
+    }, null, { timeout: 5000 });
+    const projectArtifactHandoff = await page.evaluate(() => ({
+      formCount: document.querySelectorAll('.skp-modal form[data-skp-artifact-topic="fuelcell"]').length,
+      activeField: document.activeElement?.name || '',
+      status: document.querySelector('.skp-modal [data-skp-project-panel="pem-fuel-cell-diagnostics"] [data-skp-project-status]')?.textContent || ''
+    }));
+    if (projectArtifactHandoff.formCount !== 1 || projectArtifactHandoff.activeField !== 'workSummary' ||
+        !projectArtifactHandoff.status.includes('已定位到课程成果表单')) {
+      throw new Error('Project-to-portfolio handoff failed: ' + JSON.stringify(projectArtifactHandoff));
+    }
+    await page.locator('.skp-modal [data-skp-close]').first().click();
+    const closeEngineering = page.locator('#view .skp-subject-detail [data-skp-close-subject]');
+    await closeEngineering.scrollIntoViewIfNeeded();
+    const closeEngineeringBox = await closeEngineering.boundingBox();
+    if (!closeEngineeringBox) throw new Error('Engineering subject close control is not visible after project handoff.');
+    await page.mouse.click(
+      closeEngineeringBox.x + closeEngineeringBox.width / 2,
+      closeEngineeringBox.y + closeEngineeringBox.height / 2
+    );
+    await page.waitForFunction(() => !document.querySelector('#view .skp-subject-detail'), null, { timeout: 5000 });
     await page.setViewportSize({ width: 1365, height: 900 });
     await page.locator('#tabbar [data-tab="home"]').click();
     await page.waitForSelector('.astronomy-classroom');
-    await page.locator('#tabbar [data-unified-astronomy-route="news"]').click();
+    await page.locator('#view .unified-context-nav [data-unified-route="news"]').click();
     await page.waitForSelector('.science-news-page .science-news-player');
     const newsBriefSummary = await page.evaluate(() => ({
       title: document.querySelector('.science-news-header h2')?.textContent,

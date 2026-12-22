@@ -40,6 +40,7 @@
   const CLIMATE_CASE = window.PennyClimateCase;
   const NOAA_CO2_CASE = window.PennyScienceNoaaCo2Case;
   const USGS_WATER = window.PennyScienceUsgsWaterData;
+  const PROJECT_STUDIO = window.PennyScienceProjects;
   const MAX_TOPIC_QUIZ_ATTEMPTS = 500;
   const REVIEW_DOMAIN_URL = '../../src/domain/index.js?v=20261215-science-review-v1';
   let reviewDomainPromise = null;
@@ -937,6 +938,10 @@
     const lesson = LESSONS && LESSONS.get(topic.id);
     const duration = lesson ? lesson.duration : topic.time;
     const objective = lesson && lesson.objectives && lesson.objectives[0] ? lesson.objectives[0] : topic.question;
+    const firstSection = lesson && Array.isArray(lesson.sections) ? lesson.sections[0] : null;
+    const openingParagraph = firstSection && Array.isArray(firstSection.paragraphs) ? String(firstSection.paragraphs[0] || '') : '';
+    const openingCharacters = Array.from(openingParagraph);
+    const readingPreview = openingCharacters.length > 118 ? openingCharacters.slice(0,118).join('') + '…' : openingParagraph;
     const lessonProgress = lesson && LESSON_PROGRESS ? LESSON_PROGRESS.get(topic.id, lesson.sections.length) : null;
     const completedSections = lessonProgress && !lessonProgress.locked ? lessonProgress.completedSections.length : 0;
     const progressLabel = !lesson ? '课程待建设' : !lessonProgress ? '进度不可用' : lessonProgress.locked
@@ -964,6 +969,7 @@
         '<h4>'+escapeHtml(topic.name)+'</h4>'+
         '<p class="skp-topic-card__question">'+escapeHtml(topic.question)+'</p>'+
         '<div class="skp-topic-card__objective"><span>本课学习任务</span><p>'+escapeHtml(objective)+'</p></div>'+
+        (firstSection && readingPreview ? '<div class="skp-topic-card__objective skp-topic-card__reading-preview"><span>正文预览 · '+escapeHtml(firstSection.heading)+'</span><p>'+escapeHtml(readingPreview)+'</p></div>' : '<div class="skp-topic-card__objective skp-topic-card__reading-preview"><span>课程内容状态</span><p>本主题的完整课程正文尚未配置。</p></div>')+
         '<div class="skp-topic-card__metrics" aria-label="课程内容统计">'+
           '<div><strong>'+sectionCount+'</strong><span>学习单元</span></div>'+
           '<div><strong>'+objectiveCount+'</strong><span>学习目标</span></div>'+
@@ -1005,13 +1011,15 @@
       '<section class="skp-section studio-visual-atlas" id="skp-visual-atlas"><div class="skp-section-heading"><div><span class="skp-eyebrow">01 / VISUAL SCIENCE WORLDS</span><h3>先探索图像，再进入课程</h3><p>八大学科的原创互动图解直接呈现在首页。选择一幅图，进入对应课程、实验与练习。</p></div><span class="skp-section-index">8 VISUAL LESSONS</span></div><div class="studio-visual-grid">'+visualHighlights+'</div></section>'+
       '<section class="skp-section" id="skp-subjects"><div class="skp-section-heading"><div><span class="skp-eyebrow">01 / KNOWLEDGE ATLAS</span><h3>跨学科知识地图</h3><p>从基础概念出发，连接数学方法、自然规律、工程应用和前沿研究。</p></div><span class="skp-section-index">8 DOMAINS</span></div>'+
       '<div class="skp-subject-grid">'+subjects.map(subject=>'<article class="skp-subject skp-'+subject.color+'"><div class="skp-subject-top"><span class="skp-subject-icon">'+subject.icon+'</span><span>'+escapeHtml(subject.group)+'</span></div><h4>'+escapeHtml(subject.name)+'</h4><p>'+escapeHtml(subject.summary)+'</p><div class="skp-subject-bottom"><span>'+subject.topics.length+' 个入门主题</span><button type="button" data-skp-subject="'+subject.id+'">打开知识路径 →</button></div></article>').join('')+'</div></section>'+
+      (PROJECT_STUDIO && typeof PROJECT_STUDIO.renderCards === 'function' ? PROJECT_STUDIO.renderCards() : '')+
       '<section class="skp-section" id="skp-research"><div class="skp-section-heading"><div><span class="skp-eyebrow">04 / RESEARCH DISCOVERY</span><h3>连接全球科研知识</h3><p>一次检索 OpenAlex、Crossref、Europe PMC；自动合并重复 DOI，保留来源和原始记录链接。</p></div><span class="skp-open-label">3 SCHOLARLY SOURCES · METADATA ONLY</span></div>'+
       '<form class="skp-research-form" id="skp-research-form"><label for="skp-research-query">搜索研究主题、论文关键词或科学问题</label><div><input id="skp-research-query" type="search" maxlength="160" placeholder="例如：solid state batteries / climate change / cell biology" required><button type="submit">三库联合检索 ↗</button></div><fieldset class="skp-research-sources"><legend>参与检索的数据库（默认全部选择）</legend><label><input type="checkbox" data-skp-research-provider="openalex" checked> OpenAlex</label><label><input type="checkbox" data-skp-research-provider="crossref" checked> Crossref</label><label><input type="checkbox" data-skp-research-provider="europepmc" checked> Europe PMC</label></fieldset><small>并行检索公开书目元数据，无需 API 密钥；不会下载全文或上传学习者数据。各来源独立显示成功状态。</small></form><div id="skp-research-results" class="skp-research-results" aria-live="polite"><div class="skp-empty">输入一个科学问题，开始发现相关研究。</div></div></section>'+
       '<section class="skp-section"><div class="skp-section-heading"><div><span class="skp-eyebrow">05 / OPEN DATA & VIRTUAL LABS</span><h3>从数据到实验</h3><p>不是只读知识：连接可下载、可分析、可重复验证的开放科学资源。</p></div></div>'+
       '<div class="skp-source-grid">'+sources.map(source=>'<a class="skp-source" href="'+escapeHtml(source.url)+'" target="_blank" rel="noopener noreferrer"><span>'+escapeHtml(source.kind)+'</span><strong>'+escapeHtml(source.name)+'</strong><p>'+escapeHtml(source.desc)+'</p><small>'+escapeHtml(source.license)+'</small><b>访问资源 ↗</b></a>').join('')+'</div></section>'+
-      '<section class="skp-section skp-integrity"><div><span class="skp-eyebrow">06 / EVIDENCE & INTEGRITY</span><h3>科学学习，必须尊重证据。</h3><p>16 个入门主题已登记学习目标、参考来源、内容版本与来源检查日期；当前全部明确标记为“待人工审核”。来源链接不代表本平台正文和练习已经逐条核验。生成式 AI 的建议与已审校知识分开呈现；模型答案不自动成为标准答案。</p></div><ul><li>区分事实、假设、模型与观点</li><li>数据保留原始出处和许可信息</li><li>动态数据标注时间、单位和口径</li><li>实验结论报告误差与可重复性</li></ul></section>'+
+      '<section class="skp-section skp-integrity"><div><span class="skp-eyebrow">06 / EVIDENCE & INTEGRITY</span><h3>科学学习，必须尊重证据。</h3><p>24 个课程主题已登记学习目标、参考来源、内容版本与来源检查日期；当前全部明确标记为“待人工审核”。来源链接不代表本平台正文和练习已经逐条核验。生成式 AI 的建议与已审校知识分开呈现；模型答案不自动成为标准答案。</p></div><ul><li>区分事实、假设、模型与观点</li><li>数据保留原始出处和许可信息</li><li>动态数据标注时间、单位和口径</li><li>实验结论报告误差与可重复性</li></ul></section>'+
       '<footer class="skp-footer">PENNY SCIENCE LAB · 本地学习进度保存在当前浏览器设备 · 外部数据按来源许可使用</footer></div>';
     if (window.PennyScienceSourceAtlas && typeof window.PennyScienceSourceAtlas.mount === 'function') window.PennyScienceSourceAtlas.mount(root);
+    if (PROJECT_STUDIO && typeof PROJECT_STUDIO.mount === 'function') PROJECT_STUDIO.mount(root);
     const heroFigure = root.querySelector('.studio-hero-exhibit .skp-visual-lesson');
     if (heroFigure && VISUAL_LESSONS && typeof VISUAL_LESSONS.mount === 'function') VISUAL_LESSONS.mount(heroFigure);
     if (window.PennyScienceDynamicVisuals && typeof window.PennyScienceDynamicVisuals.mount === 'function') {
@@ -1563,6 +1571,8 @@
     const example = lesson.example;
     const activity = lesson.activity;
     const artifactUi = renderLearningArtifact(topicId, lesson);
+    const projectUi = PROJECT_STUDIO && typeof PROJECT_STUDIO.renderForTopic === 'function'
+      ? PROJECT_STUDIO.renderForTopic(topicId) : '';
     const motionLabUi = topicId === 'mechanics' && MOTION_LAB ? MOTION_LAB.render() : '';
     const statisticsLabUi = topicId === 'statistics' && STATISTICS_LAB ? STATISTICS_LAB.render() : '';
     const stoichLabUi = topicId === 'reactions' && STOICH_LAB ? STOICH_LAB.render() : '';
@@ -1625,6 +1635,7 @@
       fuelCellDataLabUi+
       climateCaseUi+
       noaaCo2CaseUi+
+      projectUi+
       artifactUi+
       '<details class="skp-lesson-summary skp-lesson-extra"><summary><span class="skp-eyebrow">RECALL LOOP / 复习核对</span><strong>文字版知识回顾</strong><small>先自己复述，再展开核对关键结论</small></summary><div class="skp-lesson-extra-content"><ol class="skp-lesson-recall-list">'+lesson.summary.map((item,index)=>'<li><b>CHECK / '+String(index+1).padStart(2,'0')+'</b><p>'+escapeHtml(item)+'</p></li>').join('')+'</ol></div></details>'+
       '</div></div>'+
@@ -1700,6 +1711,10 @@
 
   function showTopic(id) {
     const focusReturnTarget = document.activeElement;
+    // Closing a lesson must return to the same subject context. Keep the
+    // detached node reference so a concurrent home-shell refresh cannot strand
+    // the learner outside the subject map while the modal is open.
+    const subjectContext = document.querySelector('#view .skp-subject-detail');
     const topic = allTopics().find(item => item.id === id);
     if (!topic) return;
     const subject = subjects.find(item => item.id === topic.subjectId);
@@ -1736,6 +1751,7 @@
     modal.className = 'skp-modal-backdrop';
     modal.innerHTML = '<section class="skp-modal" role="dialog" aria-modal="true" aria-labelledby="skp-modal-title"><button class="skp-modal-close" type="button" data-skp-close aria-label="关闭">×</button><span class="skp-eyebrow">'+escapeHtml(subject.name)+' / '+escapeHtml(topic.level)+'</span><h3 id="skp-modal-title">'+escapeHtml(topic.name)+'</h3><p class="skp-modal-question">'+escapeHtml(topic.question)+'</p><details class="skp-topic-brief"><summary>主题背景 · 展开文字介绍</summary><div class="skp-modal-body">'+escapeHtml(topic.body)+'</div></details>'+lessonUi+quizUi+learningEvidenceUi+evidenceUi+relatedHtml+reviewUi+'<div class="skp-modal-actions"><button type="button" class="skp-secondary" data-skp-close>稍后学习</button><button type="button" class="skp-primary" data-skp-complete="'+escapeHtml(id)+'">'+(done?'取消完成标记':'标记已学完')+'</button></div><small>学习完成标记仅表示你主动记录了本主题，不代表通过考试或获得知识认证。</small></section>';
     document.body.appendChild(modal);
+    if (PROJECT_STUDIO && typeof PROJECT_STUDIO.mount === 'function') PROJECT_STUDIO.mount(modal);
     if (window.PennyScienceHumanAudio && typeof window.PennyScienceHumanAudio.mount === 'function') window.PennyScienceHumanAudio.mount(modal);
     if (VISUAL_LESSONS && typeof VISUAL_LESSONS.mount === 'function') VISUAL_LESSONS.mount(modal);
     if (window.PennyScienceDynamicVisuals && typeof window.PennyScienceDynamicVisuals.mount === 'function') {
@@ -1771,14 +1787,53 @@
     if (id === 'exoplanets' && window.PennyScienceExoplanetInvestigation) window.PennyScienceExoplanetInvestigation.mount(modal);
     refreshEvidenceFileManagers(modal);
     modal.querySelector('.skp-modal-close').focus();
+    const subjectIdBeforeModal = subjectContext && subjectContext.dataset.skpSubjectId || null;
+    const topicIdBeforeModal = id;
     const closeTopicModal = () => {
       if (!modal.isConnected) return;
       modal.remove();
-      renderWrongAnswerReview(document.getElementById('view'));
-      const fallbackFocus = document.querySelector('.skp-subject-detail [data-skp-topic], #skp-subjects [data-skp-subject]');
-      const returnTarget = focusReturnTarget && focusReturnTarget.isConnected ? focusReturnTarget : fallbackFocus;
-      if (returnTarget && typeof returnTarget.focus === 'function') returnTarget.focus();
+      const currentRoot = document.getElementById('view');
+      renderWrongAnswerReview(currentRoot);
+
+      // Rebuild the subject detail from the current science route instead of
+      // reattaching a possibly stale detached DOM node. This guarantees that
+      // its delegated actions and close control belong to the live workspace.
+      const restoreSubject = () => {
+        const liveRoot = document.getElementById('view');
+        const liveMap = liveRoot && liveRoot.querySelector('#skp-subjects');
+        let liveDetail = liveRoot && liveRoot.querySelector('.skp-subject-detail');
+        if (scienceViewActive && subjectIdBeforeModal && liveMap) {
+          // Remove every stale detail surface before rebuilding, not just the
+          // first match. A legacy duplicate may retain a handler bound to an
+          // earlier detached node.
+          liveRoot.querySelectorAll('.skp-subject-detail').forEach(detail => detail.remove());
+          showSubject(subjectIdBeforeModal, { scroll:false });
+          liveDetail = liveRoot.querySelector('.skp-subject-detail[data-skp-subject-id="' + subjectIdBeforeModal + '"]');
+        }
+        const returnTarget = liveDetail && liveDetail.querySelector('[data-skp-topic="' + topicIdBeforeModal + '"]')
+          || (liveDetail && liveDetail.querySelector('[data-skp-close-subject]'))
+          || (focusReturnTarget && focusReturnTarget.isConnected ? focusReturnTarget : null)
+          || document.querySelector('#skp-subjects [data-skp-subject]');
+        if (returnTarget && typeof returnTarget.focus === 'function') returnTarget.focus({ preventScroll:true });
+        window.__pennyScienceModalReturnDebug = {
+          scienceActive: scienceViewActive,
+          subjectContextRestored: !!(liveDetail && liveDetail.isConnected),
+          subjectId: liveDetail && liveDetail.dataset.skpSubjectId || subjectIdBeforeModal,
+          mapConnected: !!(liveMap && liveMap.isConnected),
+          closeControlPresent: !!(liveDetail && liveDetail.querySelector('[data-skp-close-subject]')),
+          topicControlPresent: !!(liveDetail && liveDetail.querySelector('[data-skp-topic="' + topicIdBeforeModal + '"]')),
+          detailCount: liveRoot ? liveRoot.querySelectorAll('.skp-subject-detail').length : 0,
+          detailParentClass: liveDetail && liveDetail.parentElement && liveDetail.parentElement.className || null,
+          restoreMode: 'reconstructed-from-current-route'
+        };
+      };
+      if (typeof window.requestAnimationFrame === 'function') {
+        window.requestAnimationFrame(restoreSubject);
+      } else {
+        restoreSubject();
+      }
     };
+    modal.__pennyScienceCloseTopicModal = closeTopicModal;
     // Keep the current dialog's focus-return target outside the modal. Some
     // embedded lesson controls intercept synthetic clicks, so Escape closes
     // the active overlay directly rather than depending on delegated clicks.
@@ -1791,13 +1846,18 @@
         if (!activeModal) return;
         event.preventDefault();
         event.stopPropagation();
-        activeModal.remove();
-        renderWrongAnswerReview(document.getElementById('view'));
-        const returnTarget = window.__pennyScienceModalFocusReturn;
-        window.__pennyScienceModalFocusReturn = null;
-        const fallbackFocus = document.querySelector('.skp-subject-detail [data-skp-topic], #skp-subjects [data-skp-subject]');
-        const target = returnTarget && returnTarget.isConnected ? returnTarget : fallbackFocus;
-        if (target && typeof target.focus === 'function') target.focus();
+        const closeActiveModal = activeModal.__pennyScienceCloseTopicModal;
+        if (typeof closeActiveModal === 'function') {
+          closeActiveModal();
+        } else {
+          activeModal.remove();
+          renderWrongAnswerReview(document.getElementById('view'));
+          const returnTarget = window.__pennyScienceModalFocusReturn;
+          window.__pennyScienceModalFocusReturn = null;
+          const fallbackFocus = document.querySelector('.skp-subject-detail [data-skp-topic], #skp-subjects [data-skp-subject]');
+          const target = returnTarget && returnTarget.isConnected ? returnTarget : fallbackFocus;
+          if (target && typeof target.focus === 'function') target.focus();
+        }
       }, true);
       window.__pennyScienceEscapeCloseInstalled = true;
     }
@@ -2055,7 +2115,7 @@
       }
     });
   }
-  function showSubject(id) {
+  function showSubject(id, options = {}) {
     const subject = subjects.find(item=>item.id===id);
     const root = document.getElementById('view');
     window.__pennyScienceSubjectDebug = Object.assign({}, window.__pennyScienceSubjectDebug, {
@@ -2072,7 +2132,7 @@
     if (!section) throw new Error('Science subject map #skp-subjects is missing from the active view.');
     const old = root.querySelector('.skp-subject-detail');
     if (old && old.dataset.skpSubjectId === id) {
-      old.scrollIntoView({behavior:'auto',block:'start'});
+      if (options.scroll !== false) old.scrollIntoView({behavior:'auto',block:'start'});
       return;
     }
     if (old) old.remove();
@@ -2137,14 +2197,32 @@
       button.onclick = event => {
         event.preventDefault();
         event.stopImmediatePropagation();
-        showTopic(button.dataset.skpTopic);
+        const topicId = button.dataset.skpTopic;
+        window.setTimeout(() => {
+          if (button.isConnected) showTopic(topicId);
+        }, 200);
       };
     });
     const closeSubject = detail.querySelector('[data-skp-close-subject]');
     if (closeSubject) closeSubject.onclick = event => {
       event.preventDefault();
       event.stopPropagation();
-      detail.remove();
+      const activeDetail = event.currentTarget.closest('.skp-subject-detail');
+      const rootView = document.getElementById('view');
+      const countBefore = rootView ? rootView.querySelectorAll('.skp-subject-detail').length : 0;
+      window.__pennyScienceSubjectCloseDebug = {
+        stage:'handler-enter',
+        targetConnected:!!(event.currentTarget && event.currentTarget.isConnected),
+        detailConnected:!!(activeDetail && activeDetail.isConnected),
+        subjectId:activeDetail && activeDetail.dataset.skpSubjectId || null,
+        countBefore
+      };
+      if (activeDetail) activeDetail.remove();
+      window.__pennyScienceSubjectCloseDebug = Object.assign({}, window.__pennyScienceSubjectCloseDebug, {
+        stage:'handler-removed',
+        detailConnectedAfter:!!(activeDetail && activeDetail.isConnected),
+        countAfter:rootView ? rootView.querySelectorAll('.skp-subject-detail').length : 0
+      });
     };
     const renderedCourseCount = detail.querySelectorAll('.skp-topic-grid [data-skp-topic]').length;
     if (renderedCourseCount !== subject.topics.length) {
@@ -2156,7 +2234,7 @@
       detailPresentInCurrentRoot: !!document.querySelector('#view .skp-subject-detail[data-skp-subject-id="'+id+'"]'),
       rootSame: document.getElementById('view') === root
     });
-    detail.scrollIntoView({behavior:'auto',block:'start'});
+    if (options.scroll !== false) detail.scrollIntoView({behavior:'auto',block:'start'});
   }
 let researchRequestId = 0;
   async function searchResearch(query, selectedProviders) {
@@ -2314,21 +2392,39 @@ let researchRequestId = 0;
     // 严格孩子模式（2026-12-21 Dai 裁决）：科学工作区孩子模式不可达。
     if (isChildMode()) return false;
     scienceViewActive = true;
+    // The science workspace owns #view, but it still needs the shared cabin
+    // navigation. A previous legacy detail route may have left .hidden on it
+    // before the science workspace took ownership of rendering.
+    const sharedNavigation = document.getElementById('tabbar');
+    if (sharedNavigation) sharedNavigation.classList.remove('hidden');
     const scienceButton = document.querySelector('#tabbar button[data-tab="science"]');
     if (scienceButton) updateActiveTab(scienceButton);
     const title = document.getElementById('navTitle');
     if (title) title.textContent = 'Penny Science Lab';
     render();
   }
-  function restoreTab(button) {
+  function restoreTab(page, button, originalGo, routeContext, options = []) {
     scienceViewActive = false;
-    if (typeof window.go === 'function') {
-      window.go(button.dataset.tab);
+    const workspace = window.PennyScienceHub;
+    const activeBeforeDeactivate = !!(workspace && typeof workspace.isActive === 'function' && workspace.isActive());
+    if (workspace && typeof workspace.deactivate === 'function') workspace.deactivate();
+    const router = typeof originalGo === 'function' ? originalGo : window.go;
+    if (typeof router === 'function') {
+      const navigationResult = router.apply(routeContext || window, [page, ...options]);
+      window.__pennyNavigationHandoffDebug = {
+        page,
+        navigationResult,
+        activeBeforeDeactivate,
+        activeAfterRender: !!(workspace && typeof workspace.isActive === 'function' && workspace.isActive()),
+        statePage: window.state && window.state.page || null,
+        astronomyClassroomMounted: !!document.querySelector('#view .astronomy-classroom'),
+        scienceRootMounted: !!document.querySelector('#view .science-knowledge-platform')
+      };
       return;
     }
-    updateActiveTab(button);
+    if (button) updateActiveTab(button);
     const title = document.getElementById('navTitle');
-    if (title) title.textContent = button.textContent.trim();
+    if (title) title.textContent = button ? button.textContent.trim() : String(page);
   }
   let navigationInitialized = false;
   function init() {
@@ -2344,31 +2440,69 @@ let researchRequestId = 0;
     }
     const oldHome=nav.querySelector('button[data-tab="home"]');
     if(oldHome)oldHome.innerHTML='<span class="ico">🪐</span>天文';
-    // Bind the science tab at the target itself so the legacy tabbar delegate
-    // cannot consume the navigation event before the science workspace runs.
-    button.onclick = event => {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      activate();
-    };
-    // When science is active, restore legacy routes at Window capture, before
-    // the legacy tabbar's bubble listener can render over the science workspace.
-    window.addEventListener('click', event => {
-      if (!scienceViewActive) return;
-      const target = event.target && typeof event.target.closest === 'function'
-        ? event.target.closest('#tabbar button[data-tab]') : null;
-      if (!target || target.dataset.tab === 'science') return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      restoreTab(target);
-    }, true);
+    // Route ownership belongs at the router boundary, not in pointer handlers.
+    // Native button clicks finish normally; view changes run after the click action.
+    const originalGo = window.go;
+    if (typeof originalGo === 'function' && !originalGo.__pennyScienceWorkspaceHandoff) {
+      let pendingScienceActivation = null;
+      let pendingLegacyNavigation = null;
+      const wrappedGo = function (page, ...options) {
+        if (page === 'science') {
+          if (pendingLegacyNavigation !== null) {
+            window.clearTimeout(pendingLegacyNavigation);
+            pendingLegacyNavigation = null;
+          }
+          if (!scienceViewActive) {
+            if (pendingScienceActivation !== null) window.clearTimeout(pendingScienceActivation);
+            pendingScienceActivation = window.setTimeout(() => {
+              pendingScienceActivation = null;
+              if (!scienceViewActive) activate();
+            }, 600);
+          }
+          return true;
+        }
+        if (pendingScienceActivation !== null) {
+          window.clearTimeout(pendingScienceActivation);
+          pendingScienceActivation = null;
+        }
+        if (pendingLegacyNavigation !== null) {
+          window.clearTimeout(pendingLegacyNavigation);
+          pendingLegacyNavigation = null;
+        }
+        if (scienceViewActive) {
+          const routeContext = this;
+          pendingLegacyNavigation = window.setTimeout(() => {
+            pendingLegacyNavigation = null;
+            restoreTab(page, null, originalGo, routeContext, options);
+          }, 600);
+          return true;
+        }
+        return originalGo.apply(this, [page, ...options]);
+      };
+      Object.defineProperty(wrappedGo, '__pennyScienceWorkspaceHandoff', { value: true });
+      window.go = wrappedGo;
+    }
     document.addEventListener('click', event => {
       const evidenceAction=event.target.closest('[data-skp-evidence-action]');
       if(evidenceAction){event.preventDefault();handleEvidenceFileAction(evidenceAction);return;}
       const portfolioOpen = event.target.closest('[data-skp-open-portfolio]');
-      if (portfolioOpen) { renderPortfolioPage(); return; }
+      if (portfolioOpen) {
+        event.preventDefault();
+        event.stopPropagation();
+        window.setTimeout(() => {
+          if (portfolioOpen.isConnected) renderPortfolioPage();
+        }, 200);
+        return;
+      }
       const portfolioBack = event.target.closest('[data-skp-back-portfolio]');
-      if (portfolioBack) { activate(); return; }
+      if (portfolioBack) {
+        event.preventDefault();
+        event.stopPropagation();
+        window.setTimeout(() => {
+          if (portfolioBack.isConnected) activate();
+        }, 200);
+        return;
+      }
       const backupExport=event.target.closest('[data-skp-export-backup]');
       if(backupExport){
         const status=document.querySelector('.skp-portfolio-disclaimer');
@@ -2420,11 +2554,35 @@ let researchRequestId = 0;
         return;
       }
       const topic = event.target.closest('[data-skp-topic]');
-      if (topic) { showTopic(topic.dataset.skpTopic); return; }
+      if (topic) {
+        const topicId = topic.dataset.skpTopic;
+        event.preventDefault();
+        event.stopPropagation();
+        window.setTimeout(() => {
+          if (topic.isConnected) showTopic(topicId);
+        }, 200);
+        return;
+      }
       const subject = event.target.closest('[data-skp-subject]');
-      if (subject) { showSubject(subject.dataset.skpSubject); return; }
+      if (subject) {
+        const subjectId = subject.dataset.skpSubject;
+        event.preventDefault();
+        event.stopPropagation();
+        window.setTimeout(() => {
+          if (subject.isConnected) showSubject(subjectId);
+        }, 200);
+        return;
+      }
       const close = event.target.closest('[data-skp-close-subject]');
-      if (close) { const detail=close.closest('.skp-subject-detail'); if(detail)detail.remove(); return; }
+      if (close) {
+        event.preventDefault();
+        event.stopPropagation();
+        window.setTimeout(() => {
+          const detail = close.closest('.skp-subject-detail');
+          if (detail) detail.remove();
+        }, 200);
+        return;
+      }
       const pathButton=event.target.closest('[data-skp-build-path]');
       if(pathButton){
         const select=document.getElementById('skp-path-target');

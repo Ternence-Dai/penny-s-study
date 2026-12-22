@@ -38,7 +38,7 @@ test('USGS and time-series research workbench assets load and remain available o
     './assets/css/science-time-series-analysis-v1.css?v=20261217-time-series-lab-v1',
     './assets/js/science-time-series-analysis-v1.js?v=20261217-time-series-lab-v1',
     './assets/css/science-observatory-visual-system-v1.css?v=20261217-observatory-visual-v1',
-    './assets/css/science-course-cockpit-v1.css?v=20261217-course-cockpit-v1'
+    './assets/css/science-course-cockpit-v1.css?v=20261221-mobile-subject-actions-v1'
   ];
   for(const asset of assets){
     assert.ok(html.includes(asset),'index.html must load '+asset);

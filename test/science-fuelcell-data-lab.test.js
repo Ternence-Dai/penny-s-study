@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import fs from 'node:fs';
 
 const source = fs.readFileSync(new URL('../assets/js/science-fuelcell-data-lab-v1.js', import.meta.url), 'utf8');
+const stylesheet = fs.readFileSync(new URL('../assets/css/science-fuelcell-data-lab-v1.css', import.meta.url), 'utf8');
 
 function load() {
   const sandbox = { window: {} };
@@ -143,4 +144,133 @@ test('fuel-cell import rejects stack-voltage columns when the workspace promises
   ].join('\n'));
   assert.equal(parsed.valid, false);
   assert.equal(parsed.error, 'missing-required-columns');
+});
+
+test('fuel-cell CSV header normalization remains BOM-safe and case-insensitive', () => {
+  const api = load();
+  const parsed = api.parseCsv([
+    '\uFEFFCURRENT_DENSITY_A_CM2,CELL_VOLTAGE_V,TEMP_C',
+    '0.2,0.91,60',
+    '0.6,0.82,60',
+    '1.0,0.72,60'
+  ].join('\n'));
+  assert.equal(parsed.valid, true);
+  assert.equal(parsed.rows.length, 3);
+  assert.equal(parsed.rows[0].currentDensity, 0.2);
+  assert.equal(parsed.rows[0].voltage, 0.91);
+});
+
+test('fuel-cell diagnostics separate temperature groups and flag repeated operating points, voltage recovery and sparse intervals', () => {
+  const api = load();
+  assert.equal(api.version, '1.2.0');
+  const rows = [
+    { currentDensity:0.1, voltage:0.9, temperatureC:70, sourceRow:2 },
+    { currentDensity:0.2, voltage:0.8, temperatureC:70, sourceRow:3 },
+    { currentDensity:0.2, voltage:0.81, temperatureC:70, sourceRow:4 },
+    { currentDensity:0.3, voltage:0.84, temperatureC:70, sourceRow:5 },
+    { currentDensity:0.4, voltage:0.72, temperatureC:70, sourceRow:6 },
+    { currentDensity:0.9, voltage:0.65, temperatureC:70, sourceRow:7 },
+    { currentDensity:0.2, voltage:0.76, temperatureC:80, sourceRow:8 }
+  ];
+  const result = api.diagnose(rows);
+  assert.equal(result.pointCount, 7);
+  assert.equal(result.groupCount, 2);
+  assert.equal(result.repeatedPointGroups.length, 1);
+  assert.equal(result.repeatedPointCount, 1);
+  assert.deepEqual(Array.from(result.repeatedPointGroups[0].sourceRows), [3, 4]);
+  assert.equal(result.voltageRiseSegments.length, 1);
+  assert.equal(result.voltageRiseSegments[0].group, '70.0 °C');
+  assert.ok(result.voltageRiseSegments[0].voltageRiseMv > 5);
+  assert.equal(result.largeSamplingGaps.length, 1);
+  assert.equal(result.largeSamplingGaps[0].group, '70.0 °C');
+  assert.ok(result.largeSamplingGaps[0].ratio > 3);
+});
+
+test('fuel-cell diagnostic controls bound thresholds and temperature filtering isolates a single condition', () => {
+  const api = load();
+  const rows = [
+    { currentDensity:0.1, voltage:0.9, temperatureC:70, sourceRow:2 },
+    { currentDensity:0.2, voltage:0.8, temperatureC:70, sourceRow:3 },
+    { currentDensity:0.3, voltage:0.84, temperatureC:70, sourceRow:4 },
+    { currentDensity:0.4, voltage:0.72, temperatureC:70, sourceRow:5 },
+    { currentDensity:0.9, voltage:0.65, temperatureC:70, sourceRow:6 },
+    { currentDensity:0.2, voltage:0.76, temperatureC:80, sourceRow:7 }
+  ];
+  const strict = api.diagnose(rows, {
+    selectedTemperature:'80.0',
+    currentTolerance:-1,
+    voltageRiseThresholdMv:500,
+    gapMultiplier:0
+  });
+  assert.equal(strict.selectedTemperature, '80.0');
+  assert.equal(strict.pointCount, 1);
+  assert.equal(strict.groupCount, 1);
+  assert.equal(strict.groups[0].label, '80.0 °C');
+  assert.equal(strict.currentTolerance, 0);
+  assert.equal(strict.voltageRiseThresholdMv, 200);
+  assert.equal(strict.gapMultiplier, 1.5);
+  assert.equal(strict.voltageRiseSegments.length, 0);
+  assert.equal(strict.largeSamplingGaps.length, 0);
+});
+
+test('fuel-cell diagnostic Markdown report preserves source traceability and explicit interpretation boundaries', () => {
+  const api = load();
+  const rows = [
+    { currentDensity:0.1, voltage:0.9, temperatureC:70, sourceRow:2 },
+    { currentDensity:0.2, voltage:0.8, temperatureC:70, sourceRow:3 },
+    { currentDensity:0.2, voltage:0.81, temperatureC:70, sourceRow:4 },
+    { currentDensity:0.3, voltage:0.84, temperatureC:70, sourceRow:5 },
+    { currentDensity:0.4, voltage:0.72, temperatureC:70, sourceRow:6 },
+    { currentDensity:0.9, voltage:0.65, temperatureC:70, sourceRow:7 }
+  ];
+  const diagnostics = api.diagnose(rows);
+  const report = api.buildDiagnosticReport({
+    fileName:'bench-2026-12-21.csv',
+    generatedAt:'2026-12-21T03:00:00.000Z',
+    diagnostics,
+    audit:{
+      totalRows:8,
+      skippedRows:2,
+      errors:['第 8 行：温度不是有效数字'],
+      columns:{
+        currentDensity:'j_mA_cm2',
+        voltage:'cell_voltage_mV',
+        temperature:'temp_K'
+      }
+    }
+  });
+  assert.ok(report.includes('bench-2026-12-21.csv'));
+  assert.match(report, /^## 诊断参数$/m);
+  assert.match(report, /^## 解释边界$/m);
+  assert.match(report, /原始数据行数：8/);
+  assert.match(report, /跳过行数：2/);
+  assert.ok(report.includes('j_mA_cm2 → A/cm²'));
+  assert.match(report, /源文件行 3, 4/);
+  assert.match(report, /不自动等于错误/);
+  assert.ok(report.includes('不进行活化/欧姆/传质损失的唯一分解'));
+  assert.match(report, /不会被修改、上传或写入持久存储/);
+});
+
+test('fuel-cell diagnostic interface renders configurable thresholds and a report action without synthetic measurements', () => {
+  const html = load().render();
+  assert.match(html, /data-fuelcell-diagnostic-tolerance/);
+  assert.match(html, /data-fuelcell-diagnostic-rise/);
+  assert.match(html, /data-fuelcell-diagnostic-gap/);
+  assert.match(html, /data-fuelcell-diagnostic-export/);
+  assert.match(html, /采样完整性与异常变化诊断/);
+  assert.equal(['0.91', '0.82', '0.72'].some(value => html.includes(value)), false);
+});
+
+test('fuel-cell diagnostics remain touch-friendly and readable on narrow screens', () => {
+  for (const token of [
+    '.fcdl-diagnostics__heading',
+    '.fcdl-diagnostic-controls',
+    '.fcdl-diagnostic-metrics',
+    '.fcdl-diagnostic-findings',
+    '@media(max-width:560px)',
+    '.fcdl-diagnostic-controls input{min-height:44px',
+    'white-space:pre-line'
+  ]) {
+    assert.ok(stylesheet.includes(token), 'diagnostic styles must include ' + token);
+  }
 });

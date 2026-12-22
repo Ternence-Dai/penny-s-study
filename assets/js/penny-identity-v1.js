@@ -75,10 +75,14 @@
       var label = b.querySelector('.unified-nav-label');
       if (label && label.textContent !== item.label) label.textContent = item.label;
       else if (!label) b.innerHTML = '<span class="ico" aria-hidden="true">' + item.icon + '</span><span class="unified-nav-label">' + item.label + '</span>';
-      if (item.tab === 'science') b.hidden = childMode(); /* 严格孩子模式不回退 */
+      if (item.tab === 'science') {
+        /* Avoid writing the observed hidden attribute on every MutationObserver pass. */
+        var hideScience = childMode();
+        if (b.hidden !== hideScience) b.hidden = hideScience;
+      } /* 严格孩子模式不回退 */
     });
     /* 其余旧路由保留在 DOM（上下文导航与页内链接仍可达），主导航只留单行四项。 */
-    nav.querySelectorAll('.unified-astronomy-group,.unified-astronomy-children').forEach(function (el) { el.classList.add('penny-cabin-nav__folded'); });
+    nav.querySelectorAll('.unified-astronomy-children').forEach(function (el) { el.classList.add('penny-cabin-nav__folded'); });
     nav.querySelectorAll('button[data-tab]').forEach(function (b) {
       if (!NAV.some(function (i) { return i.tab === b.dataset.tab; })) b.classList.add('penny-cabin-nav__folded');
     });

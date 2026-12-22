@@ -139,7 +139,52 @@ async function openWorkbench(t) {
     }
   });
   await page.goto(baseUrl + '/', { waitUntil: 'networkidle', timeout: 30000 });
+  await page.evaluate(() => {
+    window.__pennyInteractionTrace = [];
+    document.addEventListener('click', event => {
+      const selector = '#tabbar button[data-tab], .unified-context-nav [data-unified-route], ' +
+        '.skp-subject-detail [data-skp-topic], [data-skp-open-portfolio], [data-skp-back-portfolio], ' +
+        '.skp-subject-detail [data-skp-close-subject]';
+      const target = event.target && typeof event.target.closest === 'function'
+        ? event.target.closest(selector) : null;
+      if (!target) return;
+      const snapshot = stage => ({
+        stage,
+        target: target.outerHTML.slice(0, 180),
+        connected: target.isConnected,
+        scienceActive: window.PennyScienceHub && window.PennyScienceHub.isActive(),
+        statePage: window.state && window.state.page || null,
+        goType: typeof window.go,
+        viewClass: document.querySelector('#view')?.firstElementChild?.className || '',
+        astronomyMounted: !!document.querySelector('#view .astronomy-classroom'),
+        scienceMounted: !!document.querySelector('#view .science-knowledge-platform'),
+        portfolioMounted: !!document.querySelector('#view .skp-portfolio-page'),
+        modalMounted: !!document.querySelector('.skp-modal-backdrop'),
+        navigationDebug: window.__pennyNavigationHandoffDebug || null,
+        subjectDebug: window.__pennyScienceSubjectDebug || null
+      });
+      window.__pennyInteractionTrace.push(snapshot('capture'));
+      window.setTimeout(() => window.__pennyInteractionTrace.push(snapshot('after-350ms')), 350);
+    }, true);
+  });
   return { context, page, pageErrors, consoleErrors, writeRequests };
+}
+
+// A navigation-button click should settle promptly in this local browser harness.
+ // Keep real Playwright pointer clicks, but cap these known handoff points so a
+ // single stuck route does not consume 30 seconds in every downstream test.
+async function clickNavigationTab(page, tab) {
+  const selector = '#tabbar [data-tab="' + tab + '"]';
+  await page.locator(selector).click({ timeout: 8000 });
+}
+
+async function waitForVisibleWithDiagnostics(page, selector, timeout = 8000) {
+  try {
+    await page.waitForSelector(selector, { timeout });
+  } catch (error) {
+    const trace = await page.evaluate(() => window.__pennyInteractionTrace || []);
+    throw new Error(error.message + ' | interaction trace: ' + JSON.stringify(trace.slice(-8)));
+  }
 }
 
 function assertClean({ pageErrors, consoleErrors, writeRequests }) {
@@ -165,6 +210,10 @@ test('learning centre first screen renders its shell', async (t) => {
     assert.equal(await page.locator('#tabbar > button, #tabbar > .unified-astronomy-group > .unified-astronomy-heading > button').count(), 3);
     assert.equal(await page.locator('#tabbar .unified-astronomy-children [data-unified-astronomy-route]').count(), 6);
     assert.equal(await page.evaluate(() => window.PennyScienceHub.isActive()), true);
+    assert.equal(await page.locator('#tabbar').evaluate(node => node.classList.contains('hidden')), false,
+      'the science workspace must retain its shared cabin navigation');
+    assert.equal(await page.locator('#tabbar [data-tab="home"]').isVisible(), true,
+      'the Today destination must remain available while the science workspace is active');
     assertClean(session);
   } finally {
     await context.close();
@@ -177,12 +226,12 @@ test('astronomy routes are grouped under one destination and remain reachable', 
   const { context, page } = session;
   try {
     await page.waitForSelector('.science-knowledge-platform');
-    await page.locator('#tabbar [data-tab="home"]').click();
-    await page.waitForSelector('.astronomy-classroom');
+    await clickNavigationTab(page, 'home');
+    await waitForVisibleWithDiagnostics(page, '.astronomy-classroom');
     const routes = ['learn','practice','exam','wrong','ai','news'];
     for (const route of routes) {
-      const button = page.locator('#tabbar [data-unified-astronomy-route="' + route + '"]');
-      assert.equal(await button.count(), 1, route + ' must have one nested astronomy destination');
+      const button = page.locator('#view .unified-context-nav [data-unified-route="' + route + '"]');
+      assert.equal(await button.count(), 1, route + ' must have one visible context destination');
       await button.click();
       await page.waitForFunction(expected => window.state && window.state.page === expected, route);
       assert.equal(await page.locator('#tabbar [data-tab="home"].active').count(), 1,
@@ -203,9 +252,9 @@ test('news uses one fixed narrator and solar-system fallback remains interactive
   if (!session) return;
   const { context, page, consoleErrors } = session;
   try {
-    await page.locator('#tabbar [data-tab="home"]').click();
-    await page.waitForSelector('.astronomy-classroom');
-    await page.locator('#tabbar [data-unified-astronomy-route="news"]').click();
+    await clickNavigationTab(page, 'home');
+    await waitForVisibleWithDiagnostics(page, '.astronomy-classroom');
+    await page.locator('#view .unified-context-nav [data-unified-route="news"]').click();
     await page.waitForSelector('.science-news-page .science-news-player');
     assert.equal(await page.locator('[data-news-digest-player]').count(), 1,
       'news page must use exactly one fixed issue audio track');
@@ -227,7 +276,7 @@ test('news uses one fixed narrator and solar-system fallback remains interactive
 
     // Simulate a blocked CDN so the 2D orbit view is exercised deterministically.
     await page.route('https://cdn.jsdelivr.net/npm/three@0.187.0/**', route => route.abort());
-    await page.locator('#tabbar [data-tab="home"]').click();
+    await clickNavigationTab(page, 'home');
     await page.waitForSelector('.solar3d-launch-card');
     await page.waitForFunction(() => {
       const button = document.querySelector('.solar3d-launch-card [data-solar3d-open]');
@@ -288,8 +337,8 @@ test('question bank evidence panel renders its review counts', async (t) => {
   if (!session) return;
   const { context, page } = session;
   try {
-    await page.locator('#tabbar [data-tab="home"]').click();
-    await page.waitForSelector('.astronomy-classroom');
+    await clickNavigationTab(page, 'home');
+    await waitForVisibleWithDiagnostics(page, '.astronomy-classroom');
     await page.waitForFunction(
       () =>
         document.querySelector('main') &&
@@ -311,8 +360,8 @@ test('NASA exoplanet panel is mounted without loading data', async (t) => {
   if (!session) return;
   const { context, page } = session;
   try {
-    await page.locator('#tabbar [data-tab="home"]').click();
-    await page.waitForSelector('.astronomy-classroom');
+    await clickNavigationTab(page, 'home');
+    await waitForVisibleWithDiagnostics(page, '.astronomy-classroom');
     assert.equal(
       await page.locator('#nasaExoplanetExplorer').count(),
       1,
@@ -332,7 +381,7 @@ test('science topic knowledge check renders and records formative feedback', asy
   if (!session) return;
   const { context, page } = session;
   try {
-    await page.locator('#tabbar button[data-tab="science"]').click();
+    await clickNavigationTab(page, 'science');
     await page.waitForSelector('.science-knowledge-platform');
     assert.equal(await page.locator('#skp-visual-atlas .studio-visual-card').count(), 8,
       'science home must show eight subject-specific illustrated lesson cards');
@@ -414,7 +463,7 @@ test('all eight science categories open three substantial local lessons', async 
     ['space','天文学与空间科学',['solar','stars','exoplanets']],
   ];
   try {
-    await page.locator('#tabbar button[data-tab="science"]').click();
+    await clickNavigationTab(page, 'science');
     await page.waitForSelector('.science-knowledge-platform');
     for (const [subjectId, subjectName, topicIds] of subjects) {
       await page.locator('[data-skp-subject="' + subjectId + '"]').click();
@@ -432,9 +481,10 @@ test('all eight science categories open three substantial local lessons', async 
           topicId+' course card must expose three guided visual stages');
         assert.equal(await visualCard.locator('[data-skp-course-progress]').count(), 1,
           topicId+' course card must preserve the saved chapter progress marker');
-        await subjectDetail.locator('.skp-topic-grid [data-skp-topic="' + topicId + '"]').click();
-        const lesson = page.locator('.skp-modal .skp-full-lesson[data-skp-lesson="' + topicId + '"]');
-        await lesson.waitFor();
+        await subjectDetail.locator('.skp-topic-grid [data-skp-topic="' + topicId + '"]').click({ timeout: 8000 });
+        const lessonSelector = '.skp-modal .skp-full-lesson[data-skp-lesson="' + topicId + '"]';
+        await waitForVisibleWithDiagnostics(page, lessonSelector);
+        const lesson = page.locator(lessonSelector);
         assert.equal(await lesson.locator('.skp-lesson-section').count(), 3, topicId+' course sections');
         assert.equal(await lesson.locator('.skp-human-audio').count(), 1,
           topicId+' must provide one shared human-voice workspace per course');
@@ -506,7 +556,7 @@ test('PEM fuel-cell bench imports, unit-normalizes, filters and exports local me
   if (!session) return;
   const { context, page } = session;
   try {
-    await page.locator('#tabbar button[data-tab="science"]').click();
+    await clickNavigationTab(page, 'science');
     await page.waitForSelector('.science-knowledge-platform');
     await page.locator('[data-skp-subject="engineering"]').click();
     const subject = page.locator('.skp-subject-detail');
@@ -578,7 +628,7 @@ test('all four mechanics practice levels can be completed and tracked independen
   if (!session) return;
   const { context, page } = session;
   try {
-    await page.locator('#tabbar button[data-tab="science"]').click();
+    await clickNavigationTab(page, 'science');
     await page.locator('[data-skp-subject="physics"]').click();
     await page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="mechanics"]').click();
     const section = page.locator('[data-skp-topic-quiz][data-skp-topic-id="mechanics"]');
@@ -629,7 +679,7 @@ test('practical learning artifacts persist as drafts, submit with self-review an
   if (!session) return;
   const { context, page } = session;
   try {
-    await page.locator('#tabbar button[data-tab="science"]').click();
+    await clickNavigationTab(page, 'science');
     await page.waitForSelector('.science-knowledge-platform');
     await page.locator('[data-skp-subject="physics"]').click();
     await page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="mechanics"]').click();
@@ -662,7 +712,7 @@ test('practical learning artifacts persist as drafts, submit with self-review an
     assert.equal(draft.selfAssessment.accuracy, 2);
 
     await page.reload({waitUntil:'networkidle'});
-    await page.locator('#tabbar button[data-tab="science"]').click();
+    await clickNavigationTab(page, 'science');
     await page.waitForSelector('.science-knowledge-platform');
     await page.locator('[data-skp-subject="physics"]').click();
     await page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="mechanics"]').click();
@@ -698,7 +748,7 @@ test('learning portfolio aggregates, filters, exports and reopens course artifac
   if (!session) return;
   const { context, page } = session;
   try {
-    await page.locator('#tabbar button[data-tab="science"]').click();
+    await clickNavigationTab(page, 'science');
     await page.waitForSelector('.science-knowledge-platform');
     await page.locator('[data-skp-subject="physics"]').click();
 
@@ -743,8 +793,8 @@ test('learning portfolio aggregates, filters, exports and reopens course artifac
     await page.keyboard.press('Escape');
     await page.locator('.skp-subject-detail [data-skp-close-subject]').click();
 
-    await page.locator('[data-skp-open-portfolio]').click();
-    await page.waitForSelector('.skp-portfolio-page');
+    await page.locator('[data-skp-open-portfolio]').click({ timeout: 8000 });
+    await waitForVisibleWithDiagnostics(page, '.skp-portfolio-page');
     assert.equal(await page.locator('.skp-portfolio-metrics article').count(), 4);
     assert.equal(await page.locator('[data-skp-portfolio-record]').count(), 2);
     assert.match(await page.locator('.skp-portfolio-metrics').innerText(), /2/);
@@ -783,8 +833,8 @@ test('learning portfolio aggregates, filters, exports and reopens course artifac
     );
     await page.keyboard.press('Escape');
     await page.locator('[data-skp-back-portfolio]').click();
-    await page.locator('[data-skp-open-portfolio]').click();
-    await page.waitForSelector('.skp-portfolio-page');
+    await page.locator('[data-skp-open-portfolio]').click({ timeout: 8000 });
+    await waitForVisibleWithDiagnostics(page, '.skp-portfolio-page');
     assert.match(await page.locator('[data-skp-portfolio-record][data-subject="physics"]').first().innerText(), /更新：完成小车运动视频/);
     assertClean(session);
   } finally {
@@ -799,7 +849,7 @@ test('local evidence attachments persist in IndexedDB, download byte-for-byte an
   const { context, page } = session;
   const csv = 'time_s,position_m\n0,0.00\n1,0.42\n2,1.68\n';
   try {
-    await page.locator('#tabbar button[data-tab="science"]').click();
+    await clickNavigationTab(page, 'science');
     await page.waitForSelector('.science-knowledge-platform');
     await page.locator('[data-skp-subject="physics"]').click();
     await page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="mechanics"]').click();
@@ -840,7 +890,7 @@ test('local evidence attachments persist in IndexedDB, download byte-for-byte an
     assert.equal(stored.text,csv);
 
     await page.reload({waitUntil:'networkidle'});
-    await page.locator('#tabbar button[data-tab="science"]').click();
+    await clickNavigationTab(page, 'science');
     await page.waitForSelector('.science-knowledge-platform');
     await page.locator('[data-skp-subject="physics"]').click();
     await page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="mechanics"]').click();
@@ -875,7 +925,7 @@ test('complete ZIP backup packages portfolio metadata and original IndexedDB att
   const { context, page } = session;
   const csv = 'time_s,voltage_V,current_A\n0,0.91,0.10\n1,0.87,0.20\n';
   try {
-    await page.locator('#tabbar button[data-tab="science"]').click();
+    await clickNavigationTab(page, 'science');
     await page.waitForSelector('.science-knowledge-platform');
     await page.locator('[data-skp-subject="physics"]').click();
     await page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="mechanics"]').click();
@@ -889,8 +939,8 @@ test('complete ZIP backup packages portfolio metadata and original IndexedDB att
     await manager.locator('.skp-evidence-file-row').waitFor();
     await page.keyboard.press('Escape');
     await page.locator('.skp-subject-detail [data-skp-close-subject]').click();
-    await page.locator('[data-skp-open-portfolio]').click();
-    await page.waitForSelector('.skp-portfolio-page');
+    await page.locator('[data-skp-open-portfolio]').click({ timeout: 8000 });
+    await waitForVisibleWithDiagnostics(page, '.skp-portfolio-page');
 
     const downloadPromise = page.waitForEvent('download');
     await page.locator('[data-skp-export-backup]').click();
@@ -944,7 +994,7 @@ test('science concept labs recalculate from learner controls in the browser', as
   if (!session) return;
   const { context, page } = session;
   try {
-    await page.locator('#tabbar button[data-tab="science"]').click();
+    await clickNavigationTab(page, 'science');
     await page.waitForSelector('.science-knowledge-platform');
 
     await page.locator('[data-skp-subject="math"]').click();
@@ -1018,7 +1068,7 @@ test('NASA GISTEMP case loads a validated data response and keeps year selection
     body: rows.join('\n') + '\n'
   }));
   try {
-    await page.locator('#tabbar button[data-tab="science"]').click();
+    await clickNavigationTab(page, 'science');
     await page.waitForSelector('.science-knowledge-platform');
     await page.locator('[data-skp-subject="earth"]').click();
     await page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="climate"]').click();
@@ -1065,7 +1115,7 @@ test('NOAA global annual CO2 case loads official-shaped records and updates the 
     body: rows.join('\n') + '\n'
   }));
   try {
-    await page.locator('#tabbar button[data-tab="science"]').click();
+    await clickNavigationTab(page, 'science');
     await page.waitForSelector('.science-knowledge-platform');
     await page.locator('[data-skp-subject="earth"]').click();
     await page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="climate"]').click();
@@ -1099,7 +1149,7 @@ test('remote sensing, materials and stellar lessons respond to exploration contr
   if (!session) return;
   const { context, page } = session;
   try {
-    await page.locator('#tabbar button[data-tab="science"]').click();
+    await clickNavigationTab(page, 'science');
     await page.waitForSelector('.science-knowledge-platform');
 
     await page.locator('[data-skp-subject="earth"]').click();
@@ -1194,7 +1244,7 @@ test('seven science exploration missions verify experiment targets and persist X
   const { context, page } = session;
   try {
     await page.evaluate(() => localStorage.removeItem('penny-science-exploration-quests-v1'));
-    await page.locator('#tabbar button[data-tab="science"]').click();
+    await clickNavigationTab(page, 'science');
     await page.waitForSelector('.science-knowledge-platform');
 
     async function openLesson(subjectId, topicId) {
@@ -1335,7 +1385,7 @@ test('cell membrane transport lesson simulates diffusion conservation and osmosi
   if (!session) return;
   const { context, page } = session;
   try {
-    await page.locator('#tabbar button[data-tab="science"]').click();
+    await clickNavigationTab(page, 'science');
     await page.waitForSelector('.science-knowledge-platform');
     await page.locator('[data-skp-subject="biology"]').click();
     const subject = page.locator('.skp-subject-detail');
@@ -1381,7 +1431,7 @@ test('engineering PID control lab compares P, PI and PID under a thermal disturb
   if (!session) return;
   const { context, page } = session;
   try {
-    await page.locator('#tabbar button[data-tab="science"]').click();
+    await clickNavigationTab(page, 'science');
     await page.waitForSelector('.science-knowledge-platform');
     await page.locator('[data-skp-subject="engineering"]').click();
     const subject = page.locator('.skp-subject-detail');
