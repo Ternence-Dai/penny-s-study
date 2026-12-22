@@ -16,9 +16,18 @@ const SLUG = CONFIG.zipName.replace(/-Windows-x64\.zip$/, '');
 const WEB_ROOT = path.join(__dirname, 'web');
 const PREFERRED_PORT = CONFIG.port;
 const PORT_TRIES = 10;
-const SMOKE_LOG_ENV = SLUG.toUpperCase().replace(/[^A-Z0-9]/g, '_') + '_SMOKE_LOG';
+const SMOKE_NAME = SLUG.toUpperCase().replace(/[^A-Z0-9]/g, '_');
+function smokeArg(name) {
+  const prefix = '--' + name + '=';
+  const match = process.argv.find(value => value.startsWith(prefix));
+  return match ? match.slice(prefix.length) : null;
+}
+function smokePath(kind) {
+  const envName = SMOKE_NAME + '_SMOKE' + (kind === 'log' ? '_LOG' : '');
+  return process.env[envName] || smokeArg('starrace-smoke' + (kind === 'log' ? '-log' : ''));
+}
 function smokeLog(message) {
-  const target = process.env[SMOKE_LOG_ENV];
+  const target = smokePath('log');
   if (!target) return;
   try { fs.appendFileSync(target, new Date().toISOString() + ' ' + message + '\n'); }
   catch {}
@@ -86,8 +95,8 @@ let mainWindow = null;
 let localServer = null;
 
 async function createWindow() {
-  const smokeEnv = SLUG.toUpperCase().replace(/[^A-Z0-9]/g, '_') + '_SMOKE';
-  smokeLog('createWindow: starting local server; smoke=' + String(!!process.env[smokeEnv]));
+  const smokeOutput = smokePath('output');
+  smokeLog('createWindow: starting local server; smoke=' + String(!!smokeOutput));
   localServer = await listenOnStablePort();
   const port = localServer.address().port;
   smokeLog('local server listening on 127.0.0.1:' + port + '; root=' + WEB_ROOT);
@@ -152,15 +161,15 @@ async function createWindow() {
   });
 
   // Optional smoke hook: <SLUG>_SMOKE=/path/shot.png captures the DOM-ready UI and quits.
-  const smokeEnv = SLUG.toUpperCase().replace(/[^A-Z0-9]/g, '_') + '_SMOKE';
-  if (process.env[smokeEnv]) {
+  const smokeOutput = smokePath('output');
+  if (smokeOutput) {
     await new Promise(r => setTimeout(r, 2500));
     smokeLog('capturePage start');
     const image = await mainWindow.capturePage();
     if (!image || image.isEmpty()) throw new Error('Desktop smoke capture returned an empty image');
-    fs.mkdirSync(path.dirname(process.env[smokeEnv]), { recursive: true });
-    fs.writeFileSync(process.env[smokeEnv], image.toPNG());
-    smokeLog('screenshot written bytes=' + fs.statSync(process.env[smokeEnv]).size);
+    fs.mkdirSync(path.dirname(smokeOutput), { recursive: true });
+    fs.writeFileSync(smokeOutput, image.toPNG());
+    smokeLog('screenshot written bytes=' + fs.statSync(smokeOutput).size);
     app.quit();
   }
 }
