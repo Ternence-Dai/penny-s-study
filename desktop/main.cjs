@@ -16,6 +16,13 @@ const SLUG = CONFIG.zipName.replace(/-Windows-x64\.zip$/, '');
 const WEB_ROOT = path.join(__dirname, 'web');
 const PREFERRED_PORT = CONFIG.port;
 const PORT_TRIES = 10;
+const SMOKE_LOG_ENV = SLUG.toUpperCase().replace(/[^A-Z0-9]/g, '_') + '_SMOKE_LOG';
+function smokeLog(message) {
+  const target = process.env[SMOKE_LOG_ENV];
+  if (!target) return;
+  try { fs.appendFileSync(target, new Date().toISOString() + ' ' + message + '\n'); }
+  catch {}
+}
 
 // Keep this app's data in its own userData folder (named after the slug),
 // separate from the browser version and from the other desktop shells.
@@ -43,13 +50,15 @@ function startServer(port) {
     const server = http.createServer((req, res) => {
       try {
         const url = new URL(req.url, 'http://127.0.0.1');
+        smokeLog('HTTP ' + req.method + ' ' + url.pathname);
         let filePath = path.join(WEB_ROOT, decodeURIComponent(url.pathname));
         if (!filePath.startsWith(WEB_ROOT)) { res.writeHead(403); res.end(); return; }
         if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
           filePath = path.join(filePath, 'index.html');
         }
         fs.readFile(filePath, (err, data) => {
-          if (err) { res.writeHead(404); res.end('Not found'); return; }
+          if (err) { smokeLog('HTTP 404 ' + filePath + ' ' + err.code); res.writeHead(404); res.end('Not found'); return; }
+          smokeLog('HTTP 200 ' + filePath + ' bytes=' + data.length);
           res.writeHead(200, {
             'Content-Type': MIME[path.extname(filePath).toLowerCase()] || 'application/octet-stream',
             'Cache-Control': 'no-store'
@@ -77,8 +86,11 @@ let mainWindow = null;
 let localServer = null;
 
 async function createWindow() {
+  const smokeEnv = SLUG.toUpperCase().replace(/[^A-Z0-9]/g, '_') + '_SMOKE';
+  smokeLog('createWindow: starting local server; smoke=' + String(!!process.env[smokeEnv]));
   localServer = await listenOnStablePort();
   const port = localServer.address().port;
+  smokeLog('local server listening on 127.0.0.1:' + port + '; root=' + WEB_ROOT);
 
   mainWindow = new BrowserWindow({
     width: 1440,
@@ -93,6 +105,14 @@ async function createWindow() {
       sandbox: true
     }
   });
+  smokeLog('BrowserWindow created');
+  mainWindow.webContents.on('did-start-loading', () => smokeLog('webContents did-start-loading'));
+  mainWindow.webContents.on('dom-ready', () => smokeLog('webContents dom-ready'));
+  mainWindow.webContents.on('did-finish-load', () => smokeLog('webContents did-finish-load'));
+  mainWindow.webContents.on('did-fail-load', (_event, code, description, url, isMainFrame) =>
+    smokeLog('webContents did-fail-load main=' + isMainFrame + ' code=' + code + ' description=' + description + ' url=' + url));
+  mainWindow.webContents.on('render-process-gone', (_event, details) => smokeLog('render-process-gone ' + JSON.stringify(details)));
+  mainWindow.webContents.on('console-message', (_event, details) => smokeLog('renderer console ' + details.level + ': ' + details.message));
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//i.test(url) && !url.startsWith('http://127.0.0.1')) {
       shell.openExternal(url);
@@ -104,7 +124,10 @@ async function createWindow() {
   await new Promise((resolve, reject) => {
     let settled = false;
     const webContents = mainWindow.webContents;
-    const timeout = setTimeout(() => finish(new Error('Timed out waiting for desktop document DOM readiness')), 20000);
+    const timeout = setTimeout(() => {
+      smokeLog('DOM readiness timeout; isLoading=' + webContents.isLoading());
+      finish(new Error('Timed out waiting for desktop document DOM readiness'));
+    }, 20000);
     function finish(error) {
       if (settled) return;
       settled = true;
@@ -114,29 +137,37 @@ async function createWindow() {
       if (error) reject(error);
       else resolve();
     }
-    function onReady() { finish(); }
+    function onReady() { smokeLog('DOM readiness resolved'); finish(); }
     function onFailed(_event, code, description, url, isMainFrame) {
+      smokeLog('did-fail-load main=' + isMainFrame + ' code=' + code + ' description=' + description + ' url=' + url);
       if (isMainFrame) finish(new Error('Desktop document failed to load (' + code + '): ' + description + ' [' + url + ']'));
     }
     webContents.once('dom-ready', onReady);
     webContents.on('did-fail-load', onFailed);
-    mainWindow.loadURL('http://127.0.0.1:' + port + '/').catch(finish);
+    smokeLog('loadURL start');
+    mainWindow.loadURL('http://127.0.0.1:' + port + '/').catch(error => {
+      smokeLog('loadURL rejected: ' + error.stack);
+      finish(error);
+    });
   });
 
   // Optional smoke hook: <SLUG>_SMOKE=/path/shot.png captures the DOM-ready UI and quits.
   const smokeEnv = SLUG.toUpperCase().replace(/[^A-Z0-9]/g, '_') + '_SMOKE';
   if (process.env[smokeEnv]) {
     await new Promise(r => setTimeout(r, 2500));
+    smokeLog('capturePage start');
     const image = await mainWindow.capturePage();
     if (!image || image.isEmpty()) throw new Error('Desktop smoke capture returned an empty image');
     fs.mkdirSync(path.dirname(process.env[smokeEnv]), { recursive: true });
     fs.writeFileSync(process.env[smokeEnv], image.toPNG());
+    smokeLog('screenshot written bytes=' + fs.statSync(process.env[smokeEnv]).size);
     app.quit();
   }
 }
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
+  smokeLog('single-instance lock unavailable; quitting');
   app.quit();
 } else {
   app.on('second-instance', () => {
@@ -146,15 +177,18 @@ if (!gotLock) {
     }
   });
   app.whenReady().then(createWindow).catch(err => {
+    smokeLog('createWindow failed: ' + (err && err.stack || err));
     console.error(err);
     app.quit();
   });
   app.on('before-quit', () => {
+    smokeLog('before-quit');
     // Tear down Chromium first, then the local server and any keep-alive sockets.
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.destroy();
     if (localServer?.listening) {
       localServer.closeAllConnections?.();
       localServer.close();
+      smokeLog('local HTTP server closed');
     }
   });
   app.on('window-all-closed', () => app.quit());
