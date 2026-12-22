@@ -131,7 +131,8 @@ async function createWindow() {
   mainWindow.webContents.on('did-fail-load', (_event, code, description, url, isMainFrame) =>
     smokeLog('webContents did-fail-load main=' + isMainFrame + ' code=' + code + ' description=' + description + ' url=' + url));
   mainWindow.webContents.on('render-process-gone', (_event, details) => smokeLog('render-process-gone ' + JSON.stringify(details)));
-  mainWindow.webContents.on('console-message', (_event, details) => smokeLog('renderer console ' + details.level + ': ' + details.message));
+  mainWindow.webContents.on('console-message', (_event, level, message, line, sourceId) =>
+    smokeLog('renderer console level=' + level + ' line=' + line + ' source=' + sourceId + ': ' + message));
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//i.test(url) && !url.startsWith('http://127.0.0.1')) {
       shell.openExternal(url);
@@ -143,10 +144,26 @@ async function createWindow() {
   await new Promise((resolve, reject) => {
     let settled = false;
     const webContents = mainWindow.webContents;
+    const probeRenderer = label => {
+      smokeLog('renderer probe requested ' + label);
+      webContents.executeJavaScript(`(() => ({
+        readyState: document.readyState,
+        title: document.title,
+        bodyExists: !!document.body,
+        bodyLength: document.body?.innerHTML.length || 0,
+        viewChildren: document.querySelector('#view')?.children.length || 0,
+        viewTextLength: document.querySelector('#view')?.textContent.length || 0,
+        scienceRoot: !!document.querySelector('#view .science-knowledge-platform'),
+        scripts: document.scripts.length,
+        lastScript: document.scripts[document.scripts.length - 1]?.src || ''
+      }))()`).then(snapshot => smokeLog('renderer probe ' + label + ' ' + JSON.stringify(snapshot)))
+        .catch(error => smokeLog('renderer probe failed ' + label + ': ' + error.message));
+    };
+    [3000, 8000, 15000].forEach(delay => setTimeout(() => probeRenderer(delay + 'ms'), delay));
     const timeout = setTimeout(() => {
       smokeLog('DOM readiness timeout; isLoading=' + webContents.isLoading());
       finish(new Error('Timed out waiting for desktop document DOM readiness'));
-    }, 20000);
+    }, 60000);
     function finish(error) {
       if (settled) return;
       settled = true;
