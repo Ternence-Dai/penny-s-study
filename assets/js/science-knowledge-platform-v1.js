@@ -2340,7 +2340,7 @@ let researchRequestId = 0;
       astronomyHomeButton.classList.remove('hidden');
       astronomyHomeButton.removeAttribute('aria-hidden');
     }
-    const scienceButton = primaryNavigation?.querySelector('button[data-tab="science]');
+    const scienceButton = primaryNavigation?.querySelector('button[data-tab="science"]');
     if (scienceButton) updateActiveTab(scienceButton);
     const title = document.getElementById('navTitle');
     if (title) title.textContent = 'Penny Science Lab';
