@@ -14,6 +14,7 @@ on:
       - 'package-lock.json'
       - 'scripts/**'
       - '.github/workflows/desktop-release.yml'
+      - '.github/workflows/windows-desktop-validation.yml'
   push:
     branches: [main]
     paths:
@@ -101,7 +102,12 @@ jobs:
           $exe = Join-Path $stage 'StarRace.exe'
           $shot = Join-Path $env:RUNNER_TEMP 'starrace-windows-smoke.png'
           $env:STARRACE_SMOKE = $shot
-          $process = Start-Process -FilePath $exe -PassThru -Wait
+          $process = Start-Process -FilePath $exe -PassThru
+          if (-not $process.WaitForExit(60000)) {
+            & taskkill.exe /PID $process.Id /T /F | Out-Null
+            throw 'Packaged app did not exit within 60 seconds after smoke capture'
+          }
+          $process.Refresh()
           if ($process.ExitCode -ne 0) { throw "Packaged application exited with code $($process.ExitCode)" }
           if (!(Test-Path $shot) -or (Get-Item $shot).Length -lt 10000) {
             throw 'Packaged application did not produce a valid screenshot'
