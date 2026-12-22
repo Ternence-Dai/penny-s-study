@@ -14,7 +14,7 @@ const fs = require('node:fs');
   page.on('console', message => { if (message.type() === 'warning' || message.type() === 'error') consoleMessages.push(message.text()); });
 
   try {
-    await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle', timeout: 30000 });
+    await page.goto('http://127.0.0.1:4173/', { waitUntil: 'domcontentloaded', timeout: 30000 });
     const kineticsModel = await page.evaluate(() => {
       const lab = window.PennyKineticsLab;
       if (!lab) return { available: false };
