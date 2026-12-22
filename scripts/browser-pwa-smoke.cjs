@@ -258,14 +258,23 @@ const fs = require('node:fs');
           subjectDebug: window.__pennyScienceSubjectDebug || null
         };
       }
-      button.scrollIntoView({ behavior: 'auto', block: 'center' });
+      // Force an immediate scroll. "auto" can inherit global smooth scrolling,
+      // leaving the button outside the viewport during this same evaluation.
+      button.scrollIntoView({ behavior: 'instant', block: 'center' });
       const rect = button.getBoundingClientRect();
-      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+      const hit = document.elementFromPoint(centerX, centerY);
       return {
         connected: button.isConnected,
         disabled: button.disabled,
         pointerEvents: getComputedStyle(button).pointerEvents,
+        visibility: getComputedStyle(button).visibility,
+        display: getComputedStyle(button).display,
         handler: typeof button.onclick === 'function' ? String(button.onclick).slice(0, 700) : null,
+        rect: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom, width: rect.width, height: rect.height },
+        viewport: { width: innerWidth, height: innerHeight, scrollX, scrollY },
+        centerWithinViewport: centerX >= 0 && centerX < innerWidth && centerY >= 0 && centerY < innerHeight,
         hitTag: hit?.tagName || null,
         hitClass: hit?.className?.toString?.() || '',
         hitWithinButton: !!(hit && (hit === button || button.contains(hit))),
