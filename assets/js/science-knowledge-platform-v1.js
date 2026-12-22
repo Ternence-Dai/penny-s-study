@@ -2314,6 +2314,12 @@ let researchRequestId = 0;
     // 严格孩子模式（2026-12-21 Dai 裁决）：科学工作区孩子模式不可达。
     if (isChildMode()) return false;
     scienceViewActive = true;
+    // The legacy router may have hidden the tab bar before the science
+    // workspace claims #view (for example, when the initial route is not
+    // in the legacy TABS list). The science workspace still owns the shared
+    // navigation, so activation must restore it explicitly.
+    const primaryNavigation = document.getElementById('tabbar');
+    if (primaryNavigation) primaryNavigation.classList.remove('hidden');
     const scienceButton = document.querySelector('#tabbar button[data-tab="science"]');
     if (scienceButton) updateActiveTab(scienceButton);
     const title = document.getElementById('navTitle');
