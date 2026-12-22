@@ -126,8 +126,11 @@ if (!gotLock) {
     app.quit();
   });
   app.on('before-quit', () => {
-  // Close the embedded HTTP listener so smoke launches and normal exits can terminate.
-  if (localServer?.listening) localServer.close();
-});
-app.on('window-all-closed', () => app.quit());
+    // Stop accepting requests and close keep-alive sockets before quitting.
+    if (localServer?.listening) {
+      localServer.closeAllConnections?.();
+      localServer.close();
+    }
+  });
+  app.on('window-all-closed', () => app.quit());
 }
