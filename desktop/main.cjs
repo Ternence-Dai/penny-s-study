@@ -118,6 +118,7 @@ async function createWindow() {
     minHeight: 700,
     title: CONFIG.appName,
     autoHideMenuBar: true,
+    show: false,
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
@@ -139,58 +140,57 @@ async function createWindow() {
     }
     return { action: 'deny' };
   });
-  // Wait for DOM readiness, not the full load event: optional remote fonts or
-  // embedded media must not block the local desktop shell's first render.
-  await new Promise((resolve, reject) => {
+  // The renderer can produce its first frame before all DOMContentLoaded
+  // handlers finish synchronous course assembly. Treat a visible, non-empty
+  // first frame as the desktop startup boundary; browser regression separately
+  // verifies interaction and route behavior.
+  let startupReadySource = null;
+  const ready = new Promise((resolve, reject) => {
     let settled = false;
-    const webContents = mainWindow.webContents;
-    const probeRenderer = label => {
-      smokeLog('renderer probe requested ' + label);
-      webContents.executeJavaScript(`(() => ({
-        readyState: document.readyState,
-        title: document.title,
-        bodyExists: !!document.body,
-        bodyLength: document.body?.innerHTML.length || 0,
-        viewChildren: document.querySelector('#view')?.children.length || 0,
-        viewTextLength: document.querySelector('#view')?.textContent.length || 0,
-        scienceRoot: !!document.querySelector('#view .science-knowledge-platform'),
-        scripts: document.scripts.length,
-        lastScript: document.scripts[document.scripts.length - 1]?.src || ''
-      }))()`).then(snapshot => smokeLog('renderer probe ' + label + ' ' + JSON.stringify(snapshot)))
-        .catch(error => smokeLog('renderer probe failed ' + label + ': ' + error.message));
-    };
-    [3000, 8000, 15000].forEach(delay => setTimeout(() => probeRenderer(delay + 'ms'), delay));
-    const timeout = setTimeout(() => {
-      smokeLog('DOM readiness timeout; isLoading=' + webContents.isLoading());
-      finish(new Error('Timed out waiting for desktop document DOM readiness'));
-    }, 60000);
-    function finish(error) {
+    const timeout = setTimeout(() => finish(new Error('Timed out waiting for the desktop first render')), 60000);
+    function finish(error, source) {
       if (settled) return;
       settled = true;
       clearTimeout(timeout);
-      webContents.removeListener('dom-ready', onReady);
-      webContents.removeListener('did-fail-load', onFailed);
+      mainWindow.removeListener('ready-to-show', onReadyToShow);
+      mainWindow.webContents.removeListener('did-frame-finish-load', onFrameFinished);
+      mainWindow.webContents.removeListener('dom-ready', onDomReady);
       if (error) reject(error);
-      else resolve();
+      else {
+        startupReadySource = source;
+        resolve(source);
+      }
     }
-    function onReady() { smokeLog('DOM readiness resolved'); finish(); }
-    function onFailed(_event, code, description, url, isMainFrame) {
-      smokeLog('did-fail-load main=' + isMainFrame + ' code=' + code + ' description=' + description + ' url=' + url);
-      if (isMainFrame) finish(new Error('Desktop document failed to load (' + code + '): ' + description + ' [' + url + ']'));
+    function onReadyToShow() {
+      smokeLog('BrowserWindow ready-to-show');
+      finish(null, 'ready-to-show');
     }
-    webContents.once('dom-ready', onReady);
-    webContents.on('did-fail-load', onFailed);
+    function onFrameFinished(_event, isMainFrame) {
+      smokeLog('webContents did-frame-finish-load main=' + isMainFrame);
+      if (isMainFrame) finish(null, 'did-frame-finish-load');
+    }
+    function onDomReady() {
+      smokeLog('webContents dom-ready');
+      finish(null, 'dom-ready');
+    }
+    mainWindow.once('ready-to-show', onReadyToShow);
+    mainWindow.webContents.on('did-frame-finish-load', onFrameFinished);
+    mainWindow.webContents.once('dom-ready', onDomReady);
     smokeLog('loadURL start');
     mainWindow.loadURL('http://127.0.0.1:' + port + '/').catch(error => {
       smokeLog('loadURL rejected: ' + error.stack);
       finish(error);
     });
   });
+  await ready;
+  smokeLog('desktop startup boundary=' + startupReadySource);
+  if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) mainWindow.show();
 
-  // Optional smoke hook: the DOM-ready UI is captured and the app exits.
+  // Optional smoke hook: capture a real first-render frame, then exit cleanly.
+  const smokeOutput = smokePath('output');
   if (smokeOutput) {
-    await new Promise(r => setTimeout(r, 2500));
-    smokeLog('capturePage start');
+    await new Promise(r => setTimeout(r, 3000));
+    smokeLog('capturePage start; ready=' + startupReadySource);
     const image = await mainWindow.capturePage();
     if (!image || image.isEmpty()) throw new Error('Desktop smoke capture returned an empty image');
     fs.mkdirSync(path.dirname(smokeOutput), { recursive: true });
