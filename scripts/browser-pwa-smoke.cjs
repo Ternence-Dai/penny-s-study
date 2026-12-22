@@ -208,6 +208,21 @@ const fs = require('node:fs');
       throw new Error('Mathematics function lab overflows the mobile viewport: ' + JSON.stringify(functionMobile));
     }
     await page.locator('.skp-modal [data-skp-close]').first().click();
+    await page.waitForSelector('.skp-modal-backdrop', { state: 'detached', timeout: 5000 });
+    const modalReturnState = await page.evaluate(() => ({
+      subjectDetailCount: document.querySelectorAll('#view .skp-subject-detail').length,
+      subjectCloseCount: document.querySelectorAll('#view .skp-subject-detail [data-skp-close-subject]').length,
+      subjectDebug: window.__pennyScienceSubjectDebug || null,
+      scienceActive: !!(window.PennyScienceHub && window.PennyScienceHub.isActive()),
+      currentPage: window.state?.page || null,
+      viewHasScienceRoot: !!document.querySelector('#view .science-knowledge-platform'),
+      viewHasSubjectMap: !!document.querySelector('#view #skp-subjects'),
+      modalCount: document.querySelectorAll('.skp-modal-backdrop').length,
+      activeElement: document.activeElement?.outerHTML?.slice(0, 240) || null
+    }));
+    if (modalReturnState.subjectDetailCount !== 1 || modalReturnState.subjectCloseCount !== 1) {
+      throw new Error('Closing the course modal must preserve the active subject detail panel: ' + JSON.stringify(modalReturnState));
+    }
     const subjectCloseLocator = page.locator('#view .skp-subject-detail [data-skp-close-subject]');
     await subjectCloseLocator.scrollIntoViewIfNeeded();
     const subjectCloseUrlBefore = page.url();
