@@ -1672,7 +1672,7 @@ const fs = require('node:fs');
         record.reviewedFields = ['stem'];
         await route.fulfill({ response, body: JSON.stringify(manifest) });
       });
-      await tamperedPage.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle', timeout: 30000 });
+      await tamperedPage.goto('http://127.0.0.1:4173/', { waitUntil: 'domcontentloaded', timeout: 30000 });
       await tamperedPage.waitForFunction(() =>
         window.PennyScienceHub && window.PennyScienceHub.isActive());
       await tamperedPage.locator('#tabbar [data-tab="home"]').click();
@@ -1776,7 +1776,7 @@ const fs = require('node:fs');
     }
 
     // A full page reload must preserve the exact question IDs, index, answer and score.
-    await page.reload({ waitUntil: 'networkidle' });
+    await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() =>
       window.PennyUnifiedWorkspace && window.PennyScienceHub && window.PennyScienceHub.isActive());
     await page.locator('#tabbar [data-tab="home"]').click();
@@ -1882,8 +1882,8 @@ const fs = require('node:fs');
     try {
       const staleTab = await conflictContext.newPage();
       const writerTab = await conflictContext.newPage();
-      await staleTab.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle', timeout: 30000 });
-      await writerTab.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle', timeout: 30000 });
+      await staleTab.goto('http://127.0.0.1:4173/', { waitUntil: 'domcontentloaded', timeout: 30000 });
+      await writerTab.goto('http://127.0.0.1:4173/', { waitUntil: 'domcontentloaded', timeout: 30000 });
       await writerTab.evaluate(() => localStorage.setItem('a_attempts_v1', JSON.stringify([])));
       await staleTab.waitForFunction(() => window.attemptLogRecoveryRequired === true);
       const sidecarIsolation = await staleTab.evaluate(() => ({
@@ -1950,7 +1950,7 @@ const fs = require('node:fs');
       throw new Error('Service worker did not activate with an app-root scope: ' + JSON.stringify(registration) + '; console: ' + consoleMessages.join(' | '));
     }
 
-    await page.reload({ waitUntil: 'networkidle' });
+    await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => !!navigator.serviceWorker.controller, { timeout: 15000 });
     const cacheReport = await page.evaluate(async () => {
       const keys = await caches.keys();
