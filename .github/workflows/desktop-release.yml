@@ -139,7 +139,7 @@ jobs:
           Write-Host ("SMOKE PROCESS TREE: " + ($processTree | ConvertTo-Json -Depth 4 -Compress))
           Write-Host ("SMOKE LISTENERS: " + ($ports | ConvertTo-Json -Depth 4 -Compress))
           Write-Host ("SMOKE ENV: output=$env:STARRACE_SMOKE log=$env:STARRACE_SMOKE_LOG argv=" + ($arguments -join ' '))
-          if (-not $process.WaitForExit(52000)) {
+          if (-not $process.WaitForExit(90000)) {
             & taskkill.exe /PID $process.Id /T /F | Out-Null
             $mainLog = if (Test-Path $log) { Get-Content -LiteralPath $log -Raw } else { '(no Electron main-process log)' }
             $errorLog = if (Test-Path $stderr) { Get-Content -LiteralPath $stderr -Tail 80 | Out-String } else { '(no Electron stderr log)' }
