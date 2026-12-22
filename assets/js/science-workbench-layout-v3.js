@@ -65,6 +65,42 @@
     if (!view || !nav) return;
     ensureSidebarLinks();
     const scienceActive = !!view.querySelector('.science-knowledge-platform');
+
+    // The science workspace owns the shared navigation while its root is
+    // mounted. A legacy route or an earlier DOMContentLoaded callback can
+    // leave the nav/group/home button hidden after the hub's first activation.
+    // Reconcile those states after unified navigation has been constructed,
+    // while letting CSS continue to choose desktop sidebar vs mobile tabs.
+    if (scienceActive) {
+      nav.hidden = false;
+      nav.classList.remove('hidden');
+      nav.removeAttribute('aria-hidden');
+      nav.removeAttribute('inert');
+      nav.style.removeProperty('display');
+
+      const astronomyGroup = nav.querySelector('.unified-astronomy-group');
+      if (astronomyGroup) {
+        astronomyGroup.hidden = false;
+        astronomyGroup.classList.remove('hidden');
+        astronomyGroup.removeAttribute('aria-hidden');
+        astronomyGroup.style.removeProperty('display');
+      }
+      const astronomyHeading = astronomyGroup?.querySelector('.unified-astronomy-heading');
+      if (astronomyHeading) {
+        astronomyHeading.hidden = false;
+        astronomyHeading.classList.remove('hidden');
+        astronomyHeading.removeAttribute('aria-hidden');
+        astronomyHeading.style.removeProperty('display');
+      }
+      const astronomyHome = astronomyGroup?.querySelector('button[data-tab="home"]');
+      if (astronomyHome) {
+        astronomyHome.hidden = false;
+        astronomyHome.classList.remove('hidden');
+        astronomyHome.removeAttribute('aria-hidden');
+        astronomyHome.style.removeProperty('display');
+      }
+    }
+
     nav.classList.toggle('science-nav-active', scienceActive);
     document.body.classList.toggle('science-workbench-active', scienceActive);
     const links = nav.querySelector('.studio-sidebar-links');
