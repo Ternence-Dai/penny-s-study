@@ -19,9 +19,12 @@ jobs:
         with:
           node-version: 22
       - name: Run repository tests and checks
+        shell: pwsh
         run: |
           npm test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm run check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Build portable Windows package
         run: node desktop/build-windows.cjs
       - name: Inspect package and launch application
