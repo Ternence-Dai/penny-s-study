@@ -187,7 +187,6 @@ async function createWindow() {
   if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) mainWindow.show();
 
   // Optional smoke hook: capture a real first-render frame, then exit cleanly.
-  const smokeOutput = smokePath('output');
   if (smokeOutput) {
     await new Promise(r => setTimeout(r, 3000));
     smokeLog('capturePage start; ready=' + startupReadySource);
