@@ -4698,7 +4698,10 @@ tabbar.addEventListener('click', function(e){
   var b = e.target.closest('button');
   if (!b) return;
   var t = b.dataset.tab;
-  if (!t || t === state.page) return;
+  var scienceOwnsCurrentView = !!(window.PennyScienceHub &&
+    typeof window.PennyScienceHub.isActive === 'function' &&
+    window.PennyScienceHub.isActive());
+  if (!t || (t === state.page && !scienceOwnsCurrentView)) return;
   if (state.page === 'exam' && state.exam){
     if (!confirm('退出后本次答题记录不会保存，确定退出吗？')) return;
     clearTimers();
