@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 const source=fs.readFileSync(new URL('../assets/js/science-source-atlas-v1.js',import.meta.url),'utf8');
-const sandbox={window:{}};
+const sandbox={window:{URL,URLSearchParams,AbortController,setTimeout,clearTimeout,fetch:async()=>({ok:false,status:503,json:async()=>({})})}};
 vm.runInNewContext(source,sandbox,{filename:'science-source-atlas-v1.js'});
 const api=sandbox.window.PennyScienceSourceAtlas;
 test('source atlas provides a broad cross-disciplinary global catalog',()=>{
@@ -48,4 +48,89 @@ test('source atlas is wired into the science home and precached for offline acce
   assert.match(worker,/science-source-atlas-v1\.js/);
   assert.match(worker,/science-source-atlas-v1\.css/);
   assert.match(platform,/PennyScienceSourceAtlas\.mount\(root\)/);
+});
+
+
+test('media directory includes NASA and Wikimedia source records with distinct rights guidance',()=>{
+  assert.ok(api.categories.some(item=>item.id==='media'&&item.label==='图片与多媒体'));
+  const media=api.filterSources({category:'media'});
+  assert.deepEqual(Array.from(media,item=>item.id),['nasa-images','wikimedia-commons']);
+  assert.match(media[0].api,/images-api\.nasa\.gov\/search/);
+  assert.match(media[0].license,/第三方版权/);
+  assert.match(media[1].api,/commons\.wikimedia\.org\/w\/api\.php/);
+  assert.match(media[1].license,/逐文件/);
+});
+
+test('NASA live search maps previews and keeps the NASA detail page as the source of record',async()=>{
+  const requests=[];
+  sandbox.window.fetch=async url=>{
+    requests.push(String(url));
+    return {
+      ok:true,status:200,
+      json:async()=>({collection:{items:[{
+        data:[{nasa_id:'PIA123',title:'Mars rover panorama',description:'A rover image.',photographer:'NASA/JPL'}],
+        links:[{rel:'preview',href:'https://images-assets.nasa.gov/image/PIA123/PIA123~thumb.jpg'}]
+      }]}})
+    };
+  };
+  const result=await api.searchMedia('mars rover','nasa');
+  assert.equal(result.items.length,1);
+  assert.equal(result.items[0].provider,'NASA');
+  assert.equal(result.items[0].title,'Mars rover panorama');
+  assert.equal(result.items[0].attribution,'NASA/JPL');
+  assert.equal(result.items[0].sourceUrl,'https://images.nasa.gov/details/PIA123');
+  assert.match(requests[0],/media_type=image/);
+  assert.match(requests[0],/q=mars\+rover/);
+});
+
+test('Wikimedia search preserves per-file author, license, thumbnail and attribution URL',async()=>{
+  sandbox.window.fetch=async()=>({
+    ok:true,status:200,
+    json:async()=>({query:{pages:{
+      42:{
+        pageid:42,title:'File:Cell membrane diagram.svg',
+        imageinfo:[{
+          thumburl:'https://upload.wikimedia.org/thumb.jpg',
+          descriptionurl:'https://commons.wikimedia.org/wiki/File:Cell_membrane_diagram.svg',
+          extmetadata:{
+            Artist:{value:'<a href="https://example.org">Jane Example</a>'},
+            LicenseShortName:{value:'CC BY-SA 4.0'},
+            LicenseUrl:{value:'https://creativecommons.org/licenses/by-sa/4.0/'}
+          }
+        }]
+      }
+    }}})
+  });
+  const result=await api.searchMedia('cell membrane','wikimedia');
+  assert.equal(result.items.length,1);
+  assert.equal(result.items[0].title,'Cell membrane diagram.svg');
+  assert.equal(result.items[0].attribution,'Jane Example');
+  assert.equal(result.items[0].license,'CC BY-SA 4.0');
+  assert.equal(result.items[0].licenseUrl,'https://creativecommons.org/licenses/by-sa/4.0/');
+  assert.equal(result.items[0].sourceUrl,'https://commons.wikimedia.org/wiki/File:Cell_membrane_diagram.svg');
+});
+
+test('combined media search keeps successful results when one public provider fails',async()=>{
+  sandbox.window.fetch=async url=>{
+    if(String(url).includes('images-api.nasa.gov'))return {ok:false,status:503,json:async()=>({})};
+    return {ok:true,status:200,json:async()=>({query:{pages:{}}})};
+  };
+  const result=await api.searchMedia('fuel cell','all');
+  assert.equal(result.items.length,0);
+  assert.equal(result.errors.length,1);
+  assert.match(result.errors[0],/NASA/);
+});
+
+test('live media search rejects empty queries and unsupported providers',async()=>{
+  await assert.rejects(()=>api.searchMedia(' ','all'),/至少两个字符/);
+  await assert.rejects(()=>api.searchMedia('mars','unknown'),/筛选值无效/);
+});
+
+test('live media catalog is versioned consistently in the page and offline shell',()=>{
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  const worker=fs.readFileSync(new URL('../service-worker.js',import.meta.url),'utf8');
+  const asset=/science-source-atlas-v1\.(?:js|css)\?v=20261222-media-search-v1/;
+  assert.match(html,asset);
+  assert.match(worker,asset);
+  assert.match(worker,/penny-study-shell-v146/);
 });
