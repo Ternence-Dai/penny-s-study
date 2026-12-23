@@ -112,11 +112,39 @@ test('Wikimedia search preserves per-file author, license, thumbnail and attribu
 
 test('combined media search keeps successful results when one public provider fails',async()=>{
   sandbox.window.fetch=async url=>{
-    if(String(url).includes('images-api.nasa.gov'))return {ok:false,status:503,json:async()=>({})};
-    return {ok:true,status:200,json:async()=>({query:{pages:{}}})};
+    if(String(url).includes('images-api.nasa.gov')){
+      return {ok:false,status:503,json:async()=>({})};
+    }
+    return {
+      ok:true,
+      status:200,
+      json:async()=>({query:{pages:{
+        42:{
+          pageid:42,
+          title:'File:Fuel cell stack.jpg',
+          imageinfo:[{
+            thumburl:'https://upload.wikimedia.org/wikipedia/commons/thumb/fuel-cell-stack.jpg',
+            descriptionurl:'https://commons.wikimedia.org/wiki/File:Fuel_cell_stack.jpg',
+            extmetadata:{
+              Artist:{value:'Fuel Cell Research Team'},
+              LicenseShortName:{value:'CC BY 4.0'},
+              LicenseUrl:{value:'https://creativecommons.org/licenses/by/4.0/'}
+            }
+          }]
+        }
+      }}})
+    };
   };
   const result=await api.searchMedia('fuel cell','all');
-  assert.equal(result.items.length,0);
+  assert.equal(result.items.length,1);
+  assert.equal(result.items[0].id,'commons:42');
+  assert.equal(result.items[0].provider,'Wikimedia Commons');
+  assert.equal(result.items[0].title,'Fuel cell stack.jpg');
+  assert.equal(result.items[0].attribution,'Fuel Cell Research Team');
+  assert.equal(result.items[0].license,'CC BY 4.0');
+  assert.equal(result.items[0].imageUrl,'https://upload.wikimedia.org/wikipedia/commons/thumb/fuel-cell-stack.jpg');
+  assert.equal(result.items[0].sourceUrl,'https://commons.wikimedia.org/wiki/File:Fuel_cell_stack.jpg');
+  assert.equal(result.items[0].licenseUrl,'https://creativecommons.org/licenses/by/4.0/');
   assert.equal(result.errors.length,1);
   assert.match(result.errors[0],/NASA/);
 });
