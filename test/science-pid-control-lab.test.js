@@ -81,7 +81,7 @@ test('PID lab is mounted only in system modelling lesson and loaded before platf
 });
 
 test('PID lab is offline-preloaded, responsive, reduced-motion aware and isolated from device/network APIs',()=>{
-  assert.match(worker,/penny-study-shell-v146/);
+  assert.match(worker,/penny-study-shell-v147/);
   assert.match(worker,/science-pid-control-lab-v1\.js\?v=20261218-pid-control-lab-v1/);
   assert.match(worker,/science-pid-control-lab-v1\.css\?v=20261218-pid-control-lab-v1/);
   assert.doesNotMatch(source,/localStorage|indexedDB|fetch\s*\(|XMLHttpRequest|navigator\.|WebSocket/);

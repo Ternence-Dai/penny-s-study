@@ -7,7 +7,7 @@ const sandbox={window:{URL,URLSearchParams,AbortController,setTimeout,clearTimeo
 vm.runInNewContext(source,sandbox,{filename:'science-source-atlas-v1.js'});
 const api=sandbox.window.PennyScienceSourceAtlas;
 test('source atlas provides a broad cross-disciplinary global catalog',()=>{
-  assert.equal(api.version,'1.1.0');
+  assert.equal(api.version,'1.2.0');
   assert.ok(api.sources.length>=20);
   for(const id of ['openstax','phet','openalex','crossref','europepmc','nasa-exoplanet','nasa-earthdata','pubchem','gbif','noaa','usgs','worldbank','owid','uci','materials-project','github']){
     assert.ok(api.sources.some(item=>item.id===id),'missing '+id);
@@ -157,8 +157,64 @@ test('live media search rejects empty queries and unsupported providers',async()
 test('live media catalog is versioned consistently in the page and offline shell',()=>{
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
   const worker=fs.readFileSync(new URL('../service-worker.js',import.meta.url),'utf8');
-  const asset=/science-source-atlas-v1\.(?:js|css)\?v=20261222-media-search-v1/;
-  assert.match(html,asset);
-  assert.match(worker,asset);
-  assert.match(worker,/penny-study-shell-v146/);
+  assert.match(html,/science-source-atlas-v1\.js\?v=20261223-media-host-guard-v1/);
+  assert.match(html,/science-source-atlas-v1\.css\?v=20261222-media-search-v1/);
+  assert.match(worker,/science-source-atlas-v1\.js\?v=20261223-media-host-guard-v1/);
+  assert.match(worker,/science-source-atlas-v1\.css\?v=20261222-media-search-v1/);
+  assert.match(worker,/penny-study-shell-v147/);
+});
+
+
+test('NASA image mapper rejects untrusted preview hosts and malformed identifiers',async()=>{
+  sandbox.window.fetch=async()=>({
+    ok:true,status:200,
+    json:async()=>({collection:{items:[
+      {
+        data:[{nasa_id:'PIA-SAFE_123',title:'Trusted NASA image'}],
+        links:[{rel:'preview',href:'https://images-assets.nasa.gov/image/PIA-SAFE_123/thumb.jpg'}]
+      },
+      {
+        data:[{nasa_id:'PIA-EVIL',title:'Untrusted preview'}],
+        links:[{rel:'preview',href:'https://attacker.example/tracker.png'}]
+      },
+      {
+        data:[{nasa_id:'../redirect',title:'Malformed NASA identifier'}],
+        links:[{rel:'preview',href:'https://images-assets.nasa.gov/image/redirect/thumb.jpg'}]
+      }
+    ]}})
+  });
+  const result=await api.searchMedia('planet','nasa');
+  assert.equal(result.items.length,1);
+  assert.equal(result.items[0].id,'nasa:PIA-SAFE_123');
+  assert.equal(new URL(result.items[0].imageUrl).hostname,'images-assets.nasa.gov');
+});
+test('Wikimedia image mapper accepts only upload previews and official file pages',async()=>{
+  sandbox.window.fetch=async()=>({
+    ok:true,status:200,
+    json:async()=>({query:{pages:{
+      42:{pageid:42,title:'File:Trusted diagram.svg',imageinfo:[{
+        thumburl:'https://upload.wikimedia.org/wikipedia/commons/thumb/trusted.jpg',
+        descriptionurl:'https://commons.wikimedia.org/wiki/File:Trusted_diagram.svg',
+        extmetadata:{LicenseShortName:{value:'CC BY 4.0'}}
+      }]},
+      43:{pageid:43,title:'File:Remote tracker.jpg',imageinfo:[{
+        thumburl:'https://attacker.example/tracker.jpg',
+        descriptionurl:'https://commons.wikimedia.org/wiki/File:Remote_tracker.jpg',
+        extmetadata:{LicenseShortName:{value:'CC BY 4.0'}}
+      }]},
+      44:{pageid:44,title:'File:Fake source.jpg',imageinfo:[{
+        thumburl:'https://upload.wikimedia.org/wikipedia/commons/thumb/fake.jpg',
+        descriptionurl:'https://attacker.example/forged-file-page',
+        extmetadata:{LicenseShortName:{value:'CC BY 4.0'}}
+      }]}
+    }}})
+  });
+  const result=await api.searchMedia('diagram','wikimedia');
+  assert.equal(result.items.length,1);
+  assert.equal(result.items[0].id,'commons:42');
+  assert.equal(new URL(result.items[0].imageUrl).hostname,'upload.wikimedia.org');
+  assert.equal(new URL(result.items[0].sourceUrl).hostname,'commons.wikimedia.org');
+});
+test('live media search rejects oversized terms instead of silently truncating them',async()=>{
+  await assert.rejects(()=>api.searchMedia('x'.repeat(101),'nasa'),/不能超过 100/);
 });
