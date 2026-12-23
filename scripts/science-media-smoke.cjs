@@ -70,7 +70,7 @@ async function main() {
             title,
             imageinfo: [{
               thumburl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/example.jpg',
-              descriptionurl: 'https://commons.wikimedia.org/wiki/' + encodeURIComponent(title.replace(/ /g, '_')),
+              descriptionurl: 'https://commons.wikimedia.org/wiki/' + title.replace(/ /g, '_'),
               user: 'CommonsUploader',
               extmetadata: {
                 Artist: { value: '<a href="https://example.org">Jane Example</a>' },
