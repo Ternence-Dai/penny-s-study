@@ -7,7 +7,7 @@ const sandbox={window:{URL,URLSearchParams,AbortController,setTimeout,clearTimeo
 vm.runInNewContext(source,sandbox,{filename:'science-source-atlas-v1.js'});
 const api=sandbox.window.PennyScienceSourceAtlas;
 test('source atlas provides a broad cross-disciplinary global catalog',()=>{
-  assert.equal(api.version,'1.1.0');
+  assert.equal(api.version,'1.2.0');
   assert.ok(api.sources.length>=20);
   for(const id of ['openstax','phet','openalex','crossref','europepmc','nasa-exoplanet','nasa-earthdata','pubchem','gbif','noaa','usgs','worldbank','owid','uci','materials-project','github']){
     assert.ok(api.sources.some(item=>item.id===id),'missing '+id);
@@ -157,10 +157,11 @@ test('live media search rejects empty queries and unsupported providers',async()
 test('live media catalog is versioned consistently in the page and offline shell',()=>{
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
   const worker=fs.readFileSync(new URL('../service-worker.js',import.meta.url),'utf8');
-  const asset=/science-source-atlas-v1\.(?:js|css)\?v=20261222-media-search-v1/;
-  assert.match(html,asset);
-  assert.match(worker,asset);
-  assert.match(worker,/penny-study-shell-v146/);
+  assert.match(html,/science-source-atlas-v1\.js\?v=20261223-media-host-guard-v1/);
+  assert.match(html,/science-source-atlas-v1\.css\?v=20261222-media-search-v1/);
+  assert.match(worker,/science-source-atlas-v1\.js\?v=20261223-media-host-guard-v1/);
+  assert.match(worker,/science-source-atlas-v1\.css\?v=20261222-media-search-v1/);
+  assert.match(worker,/penny-study-shell-v147/);
 });
 
 
