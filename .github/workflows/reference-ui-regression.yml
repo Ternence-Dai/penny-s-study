@@ -43,6 +43,8 @@ jobs:
           --test-name-pattern="learning centre first screen renders its shell"
           test/browser-smoke.test.js
         timeout-minutes: 5
+      - name: Verify science media source safety and layout
+        run: node scripts/science-media-smoke.cjs
 
   deploy-pages:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
