@@ -190,7 +190,7 @@ const fs = require('node:fs');
       throw new Error('Unified science landing/navigation is incomplete: ' + JSON.stringify(firstWorkspace));
     }
     fs.mkdirSync('artifacts', { recursive: true });
-    await page.screenshot({ path: 'artifacts/penny-unified-science-desktop.png', fullPage: true });
+    await withTimeout(page.screenshot({ path: 'artifacts/penny-unified-science-desktop.png', fullPage: true }), 'screenshot #1', 15000);
 
     console.log('[PWA smoke] stage 1/8: mathematics lesson and browser-native parameter lab');
     // Exercise the mathematics/functions lesson's browser-native parameter lab.
@@ -1252,7 +1252,7 @@ const fs = require('node:fs');
       throw new Error('Evolution lab reset did not restore environmental shift generation');
     }
     await evolutionLab.evaluate(node=>node.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'}));
-    await page.screenshot({path:'artifacts/penny-evolution-selection-lab-mobile.png',fullPage:false});
+    await withTimeout(page.screenshot({path:'artifacts/penny-evolution-selection-lab-mobile.png',fullPage:false}), 'screenshot #2', 15000);
     await withTimeout(page.setViewportSize({width:1365,height:900}), 'viewport resize #16');
     await page.locator('.skp-modal [data-skp-close]').first().click();
     await enterScienceHome();
@@ -1363,7 +1363,7 @@ const fs = require('node:fs');
       throw new Error('Algorithm scale comparison did not update N=32 bubble count to 496: '+JSON.stringify(scale32));
     }
     await algorithmLab.evaluate(node=>node.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'}));
-    await page.screenshot({path:'artifacts/penny-algorithm-workbench-mobile.png',fullPage:false});
+    await withTimeout(page.screenshot({path:'artifacts/penny-algorithm-workbench-mobile.png',fullPage:false}), 'screenshot #3', 15000);
     await withTimeout(page.setViewportSize({width:1365,height:900}), 'viewport resize #18');
     await page.locator('.skp-modal [data-skp-close]').first().click();
     await enterScienceHome();
@@ -1522,7 +1522,7 @@ const fs = require('node:fs');
     const cleanEvidenceStyle = await page.addStyleTag({
       content: '#readerPanel{display:none!important} .toast,#toast,.skip-link:focus,#mobileNav,.bottomnav{display:none!important}'
     });
-    await page.screenshot({ path: 'artifacts/penny-topic-mastery-desktop.png', fullPage: true });
+    await withTimeout(page.screenshot({ path: 'artifacts/penny-topic-mastery-desktop.png', fullPage: true }), 'screenshot #4', 15000);
     await withTimeout(page.setViewportSize({ width: 390, height: 844 }), 'viewport resize #21');
     const mobileTopicMap = await page.evaluate(() => {
       const map = document.querySelector('.classroom-topic-map')?.getBoundingClientRect();
@@ -1544,7 +1544,7 @@ const fs = require('node:fs');
       document.activeElement?.blur();
       document.querySelector('.classroom-topic-map')?.scrollIntoView({block:'start'});
     });
-    await page.screenshot({ path: 'artifacts/penny-topic-mastery-mobile.png', fullPage: true });
+    await withTimeout(page.screenshot({ path: 'artifacts/penny-topic-mastery-mobile.png', fullPage: true }), 'screenshot #5', 15000);
     await cleanEvidenceStyle.evaluate(node => node.remove());
     await withTimeout(page.setViewportSize({ width: 1365, height: 900 }), 'viewport resize #22');
     await page.locator('.classroom-topic-card[data-topic-state="needs-work"] [data-classroom-topic]').click();
@@ -2075,7 +2075,7 @@ const fs = require('node:fs');
       throw new Error('Engineering subject runway is missing real visual lessons, curriculum metrics or responsive layout: ' +
         JSON.stringify(engineeringBoard));
     }
-    await page.screenshot({ path: 'artifacts/penny-learning-cockpit-subject-desktop.png', fullPage: true });
+    await withTimeout(page.screenshot({ path: 'artifacts/penny-learning-cockpit-subject-desktop.png', fullPage: true }), 'screenshot #6', 15000);
     await page.locator('#view .skp-domain-board [data-course-unit="systems"] [data-skp-topic="systems"]').click();
     await page.waitForSelector('.skp-modal .skp-course-sequence__track');
     const systemsLessonDesktop = await page.evaluate(() => {
@@ -2122,7 +2122,7 @@ const fs = require('node:fs');
     await page.waitForFunction(() => !!document.querySelector('.skp-modal .skp-course-sequence__track li:first-child.is-complete'));
     await firstSectionCheckbox.uncheck();
     await page.waitForFunction(() => !document.querySelector('.skp-modal .skp-course-sequence__track li:first-child.is-complete'));
-    await page.screenshot({ path: 'artifacts/penny-learning-cockpit-course-desktop.png', fullPage: true });
+    await withTimeout(page.screenshot({ path: 'artifacts/penny-learning-cockpit-course-desktop.png', fullPage: true }), 'screenshot #7', 15000);
     await page.locator('.skp-modal .skp-modal-close').click();
     await page.waitForSelector('#view .skp-domain-board[data-skp-subject-id="engineering"]');
     await withTimeout(page.setViewportSize({ width: 390, height: 844 }), 'viewport resize #23');
@@ -2154,7 +2154,7 @@ const fs = require('node:fs');
       throw new Error('Mobile subject runway must be a single full-width visual learning column: ' +
         JSON.stringify(engineeringBoardMobile));
     }
-    await page.screenshot({ path: 'artifacts/penny-learning-cockpit-subject-mobile.png', fullPage: true });
+    await withTimeout(page.screenshot({ path: 'artifacts/penny-learning-cockpit-subject-mobile.png', fullPage: true }), 'screenshot #8', 15000);
     await page.locator('#view .skp-domain-board [data-course-unit="systems"] [data-skp-topic="systems"]').click();
     await page.waitForSelector('.skp-modal .skp-course-sequence__track');
     const systemsLessonMobile = await page.evaluate(() => {
@@ -2177,7 +2177,7 @@ const fs = require('node:fs');
       throw new Error('Mobile lesson cockpit did not become a full-screen, single-column learning workspace: ' +
         JSON.stringify(systemsLessonMobile));
     }
-    await page.screenshot({ path: 'artifacts/penny-learning-cockpit-course-mobile.png', fullPage: true });
+    await withTimeout(page.screenshot({ path: 'artifacts/penny-learning-cockpit-course-mobile.png', fullPage: true }), 'screenshot #9', 15000);
     await page.locator('.skp-modal .skp-modal-close').click();
 
     console.log('[PWA smoke] stage 7/8: quantitative inquiry and interactive labs');
@@ -2232,7 +2232,7 @@ const fs = require('node:fs');
       throw new Error('Inquiry studio desktop layout did not use the paired control/visual workbench: '+JSON.stringify(inquiryDesktopGeometry));
     }
     await inquiryLab.evaluate(node=>node.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'}));
-    await page.screenshot({path:'artifacts/penny-inquiry-studio-energy-desktop.png',fullPage:false});
+    await withTimeout(page.screenshot({path:'artifacts/penny-inquiry-studio-energy-desktop.png',fullPage:false}), 'screenshot #10', 15000);
     await withTimeout(page.setViewportSize({width:390,height:844}), 'viewport resize #25');
     const inquiryMobile=await inquiryLab.evaluate(node=>{
       const r=node.getBoundingClientRect();
@@ -2247,7 +2247,7 @@ const fs = require('node:fs');
       throw new Error('Inquiry studio must reflow into a single-column mobile experiment: '+JSON.stringify(inquiryMobile));
     }
     await inquiryLab.evaluate(node=>node.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'}));
-    await page.screenshot({path:'artifacts/penny-inquiry-studio-energy-mobile.png',fullPage:false});
+    await withTimeout(page.screenshot({path:'artifacts/penny-inquiry-studio-energy-mobile.png',fullPage:false}), 'screenshot #11', 15000);
     await page.locator('.skp-modal .skp-modal-close').click();
 
 
@@ -2302,7 +2302,7 @@ const fs = require('node:fs');
       throw new Error('Sampling lab must reflow to a readable mobile two-column metric grid: '+JSON.stringify(samplingMobile));
     }
     await samplingLab.evaluate(node=>node.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'}));
-    await page.screenshot({path:'artifacts/penny-statistics-sampling-lab-mobile.png',fullPage:false});
+    await withTimeout(page.screenshot({path:'artifacts/penny-statistics-sampling-lab-mobile.png',fullPage:false}), 'screenshot #12', 15000);
     await withTimeout(page.setViewportSize({width:1365,height:900}), 'viewport resize #27');
     await page.locator('.skp-modal .skp-modal-close').click();
 
@@ -2356,7 +2356,7 @@ const fs = require('node:fs');
     const resetH = await calculusLab.locator('[data-calculus-label="h"]').textContent();
     if(resetH.trim()!=='1.00') throw new Error('Calculus lab reset did not restore the default h');
     await calculusLab.evaluate(node=>node.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'}));
-    await page.screenshot({path:'artifacts/penny-calculus-tangent-lab-mobile.png',fullPage:false});
+    await withTimeout(page.screenshot({path:'artifacts/penny-calculus-tangent-lab-mobile.png',fullPage:false}), 'screenshot #13', 15000);
     await withTimeout(page.setViewportSize({width:1365,height:900}), 'viewport resize #29');
     await page.locator('.skp-modal .skp-modal-close').click();
 
@@ -2412,7 +2412,7 @@ const fs = require('node:fs');
     const mlReset = await mlLab.locator('[data-ml-value="threshold"]').textContent();
     if (mlReset.trim()!=='0.50') throw new Error('ML decision lab reset did not restore threshold defaults');
     await mlLab.evaluate(node=>node.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'}));
-    await page.screenshot({path:'artifacts/penny-ml-decision-lab-mobile.png',fullPage:false});
+    await withTimeout(page.screenshot({path:'artifacts/penny-ml-decision-lab-mobile.png',fullPage:false}), 'screenshot #14', 15000);
     await withTimeout(page.setViewportSize({width:1365,height:900}), 'viewport resize #31');
     await page.locator('.skp-modal .skp-modal-close').click();
 
