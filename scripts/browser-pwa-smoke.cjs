@@ -362,12 +362,52 @@ const fs = require('node:fs');
       throw new Error('Expected one fuel-cell course action in the engineering board; found ' +
         fuelCellCourseCount + '. Available course nodes: ' + JSON.stringify(engineeringCourseInventory));
     }
-    // The course-card visual deck can animate continuously; instant DOM scrolling keeps this
-    // real coordinate click deterministic without disabling the learner-facing motion system.
-    await withTimeout(
-      fuelCellCourseButton.evaluate(button => button.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})),
-      'scroll fuel-cell course action into view'
+    // Do not call Element.scrollIntoView in this continuously animated
+    // course deck: Chromium can stall during its nested smooth-scroll/layout
+    // reconciliation. Move the nearest real scroll container directly instead.
+    const fuelCellScrollState = await withTimeout(
+      fuelCellCourseButton.evaluate(button => {
+        const target = button.getBoundingClientRect();
+        let scrollContainer = null;
+        for (let node = button.parentElement; node && node !== document.body; node = node.parentElement) {
+          const style = getComputedStyle(node);
+          const scrollable = /(auto|scroll|overlay)/.test(style.overflowY) &&
+            node.scrollHeight > node.clientHeight + 2;
+          if (scrollable) {
+            scrollContainer = node;
+            break;
+          }
+        }
+        if (scrollContainer) {
+          const containerRect = scrollContainer.getBoundingClientRect();
+          const delta = target.top - containerRect.top -
+            (scrollContainer.clientHeight - target.height) / 2;
+          scrollContainer.scrollTop += delta;
+        } else {
+          const root = document.scrollingElement || document.documentElement;
+          const delta = target.top - (innerHeight - target.height) / 2;
+          root.scrollTop += delta;
+        }
+        const after = button.getBoundingClientRect();
+        return {
+          scrollOwner:scrollContainer
+            ? (scrollContainer.id || scrollContainer.className || scrollContainer.tagName)
+            : 'document',
+          targetTop:after.top,
+          targetBottom:after.bottom,
+          viewportHeight:innerHeight,
+          scrollTop:scrollContainer
+            ? scrollContainer.scrollTop
+            : (document.scrollingElement || document.documentElement).scrollTop
+        };
+      }),
+      'scroll fuel-cell course action by direct container offset'
     );
+    console.log('[PWA smoke] fuel-cell direct scroll state ' + JSON.stringify(fuelCellScrollState));
+    if (fuelCellScrollState.targetBottom <= 0 || fuelCellScrollState.targetTop >= fuelCellScrollState.viewportHeight) {
+      throw new Error('Fuel-cell course action remained outside the viewport after direct scroll: ' +
+        JSON.stringify(fuelCellScrollState));
+    }
     const fuelCellCourseBox = await withTimeout(fuelCellCourseButton.boundingBox(), 'measure fuel-cell course action');
     if (!fuelCellCourseBox) {
       const courseVisibility = await page.locator('#view .skp-subject-detail').evaluate(detail =>
