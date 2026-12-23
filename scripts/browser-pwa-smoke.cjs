@@ -26,7 +26,7 @@ const fs = require('node:fs');
   // scrollIntoView / Locator.scrollIntoViewIfNeeded can wait forever for
   // animation-heavy course cards to become "stable" even when they are visible.
   const scrollLocatorIntoView = async (locator, label, alignment = "center") => withTimeout(
-    locator.evaluate(node => {
+    locator.evaluate((node, align) => {
       if (!node || !node.isConnected) throw new Error("Scroll target is detached");
       const before = node.getBoundingClientRect();
       let owner = null;
@@ -38,7 +38,7 @@ const fs = require('node:fs');
           break;
         }
       }
-      const desiredTop = alignment === "start"
+      const desiredTop = align === "start"
         ? 0
         : Math.max(0, ((owner ? owner.clientHeight : innerHeight) - before.height) / 2);
       if (owner) {
@@ -57,7 +57,7 @@ const fs = require('node:fs');
         viewportHeight:innerHeight,
         visible:after.bottom > 0 && after.top < innerHeight
       };
-    }),
+    }, alignment),
     label,
     5000
   );
