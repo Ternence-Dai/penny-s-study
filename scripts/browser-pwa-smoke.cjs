@@ -185,6 +185,7 @@ const fs = require('node:fs');
     fs.mkdirSync('artifacts', { recursive: true });
     await page.screenshot({ path: 'artifacts/penny-unified-science-desktop.png', fullPage: true });
 
+    console.log('[PWA smoke] stage 1/8: mathematics lesson and browser-native parameter lab');
     // Exercise the mathematics/functions lesson's browser-native parameter lab.
     await page.locator('#view [data-skp-subject="math"]').click();
     await page.waitForSelector('#view .skp-subject-detail[data-skp-subject-id="math"]');
@@ -611,6 +612,7 @@ const fs = require('node:fs');
       throw new Error('Study homepage is not a dedicated observatory command center: ' + JSON.stringify(studyHome));
     }
 
+    console.log('[PWA smoke] stage 2/8: mechanics course interactions');
     // Exercise the actual mechanics course UI rather than testing the calculation module alone.
     const scienceTab = page.locator('#tabbar [data-tab="science"]');
     if (await scienceTab.count() !== 1) throw new Error('Penny Science Lab navigation entry is missing');
@@ -1104,6 +1106,7 @@ const fs = require('node:fs');
     await page.locator('#tabbar [data-tab="science"]').evaluate(node => node.click());
     await page.waitForSelector('#view .science-knowledge-platform');
 
+    console.log('[PWA smoke] stage 3/8: chemistry lesson and topic labs');
     // Exercise the actual chemistry course UI, including limiting-reagent and measured-yield analysis.
     await page.waitForFunction(() => !!document.querySelector('#view [data-skp-subject="chemistry"]'));
     await page.locator('#view [data-skp-subject="chemistry"]').click({ force: true });
@@ -1373,6 +1376,7 @@ const fs = require('node:fs');
     await page.locator('#tabbar [data-tab="home"]').click();
     await page.waitForSelector('#view .w9-study-command');
 
+    console.log('[PWA smoke] stage 4/8: study command center and local ledgers');
     // Verify the study command center reads the same local question and interval-review ledgers as the rest of the app.
     const commandFixture = await page.evaluate(() => {
       const levelQuestions = window.Q.filter(question => question.level === window.state.level);
@@ -1706,6 +1710,7 @@ const fs = require('node:fs');
       await tamperedContext.close();
     }
 
+    console.log('[PWA smoke] stage 5/8: practice, review queue and timed exam');
     // Exercise the complete practice path with a deterministic two-question fixture.
     // All records live in this isolated Playwright browser context.
     page.on('dialog', dialog => dialog.accept());
@@ -2022,6 +2027,7 @@ const fs = require('node:fs');
       throw new Error('Incomplete offline app shell: ' + JSON.stringify(cacheReport));
     }
 
+    console.log('[PWA smoke] stage 6/8: subject map and course journey');
     // Exercise the actual learning journey: subject -> visual course node -> wide lesson -> chapter route.
     await page.locator('#view #skp-subjects [data-skp-subject="engineering"]').click();
     await page.waitForSelector('#view .skp-domain-board[data-skp-subject-id="engineering"]');
@@ -2151,6 +2157,7 @@ const fs = require('node:fs');
     await page.screenshot({ path: 'artifacts/penny-learning-cockpit-course-mobile.png', fullPage: true });
     await page.locator('.skp-modal .skp-modal-close').click();
 
+    console.log('[PWA smoke] stage 7/8: quantitative inquiry and interactive labs');
     // Exercise the new four-stage quantitative inquiry loop in the real course modal.
     await page.locator('#view .skp-domain-board [data-skp-close-subject]').click();
     await page.locator('#view [data-skp-subject="physics"]').click();
@@ -2386,6 +2393,7 @@ const fs = require('node:fs');
     await page.setViewportSize({width:1365,height:900});
     await page.locator('.skp-modal .skp-modal-close').click();
 
+    console.log('[PWA smoke] stage 8/8: cache refill, offline launch and deep-link recovery');
 // Evict one precached asset and force the network-to-cache path.
     // The cache entry must exist as soon as the fetch response resolves.
     const runtimeCacheRefill = await page.evaluate(async () => {
