@@ -2477,7 +2477,7 @@ const fs = require('node:fs');
         './assets/css/nasa-exoplanet-explorer-v1.css?v=20261022-nasa-tap-v1',
         './assets/js/nasa-exoplanet-explorer-v1.js?v=20261022-nasa-tap-v1',
         './assets/js/question-bank.js',
-        './assets/js/legacy-app.js?v=20261221-strict-child-v1',
+        './assets/js/legacy-app.js?v=20261221-science-return-v1',
         './assets/js/workspace-v5.js?v=20261019-v52',
         './assets/css/science-knowledge-platform-v1.css?v=20261216-visual-first-v1',
         './assets/css/science-learning-cockpit-v3.css?v=20261218-learning-cockpit-v3',
@@ -2514,12 +2514,34 @@ const fs = require('node:fs');
         './assets/css/science-research-workbench-v1.css?v=20261218-federated-research-ui-v2',
         './assets/css/science-pid-control-lab-v1.css?v=20261218-pid-control-lab-v1',
         './assets/js/science-pid-control-lab-v1.js?v=20261218-pid-control-lab-v1',
-        './assets/js/science-source-atlas-v1.js?v=20261218-source-atlas-v1',
+        './assets/js/science-source-atlas-v1.js?v=20261222-media-search-v1',
         './assets/js/science-research-federation-v1.js?v=20261218-federated-research-v1',
-        './assets/js/science-knowledge-platform-v1.js?v=20261221-strict-child-v1',
+        './assets/js/science-knowledge-platform-v1.js?v=20261221-router-boundary-v2',
         './assets/js/science-studio-shell-v1.js?v=20261217-immersive-studio-v2',
         './assets/css/science-studio-shell-v1.css?v=20261216-studio-rebuild-v1'
       ];
+      // Keep this browser-level contract aligned with the actual HTML URL
+      // tokens. A filename may remain unchanged while its query-version moves;
+      // checking a stale token would report an offline failure even when the
+      // current page asset is precached correctly.
+      const pageReferences = Array.from(document.querySelectorAll('script[src], link[rel="stylesheet"][href]'))
+        .map(node => node.getAttribute('src') || node.getAttribute('href'))
+        .filter(value => typeof value === 'string' && value.startsWith('./'));
+      const currentByPath = new Map(pageReferences.map(value => {
+        const url = new URL(value, location.href);
+        return [url.pathname, value];
+      }));
+      const staleReferences = required.filter(value => {
+        const url = new URL(value, location.href);
+        const current = currentByPath.get(url.pathname);
+        return current && current !== value;
+      });
+      if (staleReferences.length) {
+        throw new Error('Offline smoke fixture contains stale HTML asset versions: ' +
+          JSON.stringify(staleReferences.map(value => ({
+            expected:value,current:currentByPath.get(new URL(value, location.href).pathname)
+          }))));
+      }
       const assets = await Promise.all(required.map(async path => ({
         path,
         cached: !!(await cache.match(new URL(path, location.href).href))
