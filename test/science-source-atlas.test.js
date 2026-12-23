@@ -7,7 +7,7 @@ const sandbox={window:{}};
 vm.runInNewContext(source,sandbox,{filename:'science-source-atlas-v1.js'});
 const api=sandbox.window.PennyScienceSourceAtlas;
 test('source atlas provides a broad cross-disciplinary global catalog',()=>{
-  assert.equal(api.version,'1.1.0');
+  assert.equal(api.version,'1.2.0');
   assert.ok(api.sources.length>=20);
   for(const id of ['openstax','phet','openalex','crossref','europepmc','nasa-exoplanet','nasa-earthdata','pubchem','gbif','noaa','usgs','worldbank','owid','uci','materials-project','github']){
     assert.ok(api.sources.some(item=>item.id===id),'missing '+id);
@@ -77,4 +77,88 @@ test('media catalog script URL is versioned consistently in the page and offline
   const versionedUrl=/science-source-atlas-v1\.js\?v=20261221-media-source-atlas-v1/;
   assert.match(html,versionedUrl);
   assert.match(worker,versionedUrl);
+});
+
+
+test('NASA image search returns HTTPS preview cards with source and rights guidance',async()=>{
+  const calls=[];
+  sandbox.window.URL=URL;
+  sandbox.window.URLSearchParams=URLSearchParams;
+  sandbox.window.fetch=async url=>{
+    calls.push(new URL(url));
+    return {ok:true,status:200,json:async()=>({collection:{items:[{
+      data:[{nasa_id:'PIA123',title:'Mars rover panorama',description:'Rover on Mars.',photographer:'NASA/JPL'}],
+      links:[{rel:'preview',href:'https://images-assets.nasa.gov/image/PIA123/PIA123~thumb.jpg'}]
+    }]}})};
+  };
+  const result=await api.searchMedia('mars rover','nasa');
+  assert.equal(result.items.length,1);
+  assert.equal(result.items[0].provider,'NASA');
+  assert.equal(result.items[0].title,'Mars rover panorama');
+  assert.equal(result.items[0].attribution,'NASA/JPL');
+  assert.equal(result.items[0].sourceUrl,'https://images.nasa.gov/details/PIA123');
+  assert.match(result.items[0].license,/核对/);
+  assert.equal(calls[0].origin,'https://images-api.nasa.gov');
+  assert.equal(calls[0].searchParams.get('media_type'),'image');
+  assert.equal(calls[0].searchParams.get('q'),'mars rover');
+});
+test('Wikimedia discovery retains the file page, author and per-file license metadata',async()=>{
+  sandbox.window.fetch=async url=>{
+    const parsed=new URL(url);
+    assert.equal(parsed.origin,'https://commons.wikimedia.org');
+    assert.equal(parsed.searchParams.get('origin'),' *'.trim());
+    assert.equal(parsed.searchParams.get('gsrnamespace'),'6');
+    assert.match(parsed.searchParams.get('iiprop'),/extmetadata/);
+    return {ok:true,status:200,json:async()=>({query:{pages:{
+      42:{pageid:42,title:'File:Cell membrane.svg',imageinfo:[{
+        thumburl:'https://upload.wikimedia.org/thumb.jpg',
+        descriptionurl:'https://commons.wikimedia.org/wiki/File:Cell_membrane.svg',
+        timestamp:'2026-12-20T10:00:00Z',
+        extmetadata:{
+          Artist:{value:'<a href="https://example.org">Jane Example</a>'},
+          LicenseShortName:{value:'CC BY-SA 4.0'},
+          LicenseUrl:{value:'https://creativecommons.org/licenses/by-sa/4.0/'},
+          ImageDescription:{value:'A cell membrane diagram.'}
+        }
+      }]}
+    }}})};
+  };
+  const result=await api.searchMedia('cell membrane','wikimedia');
+  assert.equal(result.items.length,1);
+  assert.equal(result.items[0].title,'Cell membrane.svg');
+  assert.equal(result.items[0].attribution,'Jane Example');
+  assert.equal(result.items[0].license,'CC BY-SA 4.0');
+  assert.equal(result.items[0].licenseUrl,'https://creativecommons.org/licenses/by-sa/4.0/');
+  assert.equal(result.items[0].sourceUrl,'https://commons.wikimedia.org/wiki/File:Cell_membrane.svg');
+  assert.equal(result.items[0].description,'A cell membrane diagram.');
+});
+test('combined image search preserves one provider when the other is unavailable',async()=>{
+  sandbox.window.fetch=async url=>{
+    if(new URL(url).hostname==='images-api.nasa.gov')return {ok:false,status:503};
+    return {ok:true,status:200,json:async()=>({query:{pages:{
+      7:{pageid:7,title:'File:Fuel cell.jpg',imageinfo:[{
+        thumburl:'https://upload.wikimedia.org/fuel-cell.jpg',
+        descriptionurl:'https://commons.wikimedia.org/wiki/File:Fuel_cell.jpg',
+        extmetadata:{Artist:{value:'Research Group'},LicenseShortName:{value:'CC BY 4.0'},LicenseUrl:{value:'https://creativecommons.org/licenses/by/4.0/'}}
+      }]}
+    }}})};
+  };
+  const result=await api.searchMedia('fuel cell','all');
+  assert.equal(result.items.length,1);
+  assert.equal(result.items[0].provider,'Wikimedia Commons');
+  assert.equal(result.errors.length,1);
+  assert.match(result.errors[0],/NASA/);
+});
+test('media search validates query length and provider selection',async()=>{
+  await assert.rejects(()=>api.searchMedia(' ','all'),/至少两个字符/);
+  await assert.rejects(()=>api.searchMedia('x','all'),/至少两个字符/);
+  await assert.rejects(()=>api.searchMedia('x'.repeat(101),'all'),/不能超过 100/);
+  await assert.rejects(()=>api.searchMedia('mars','google-images'),/来源筛选值无效/);
+});
+test('media previews reject untrusted image hosts and use safe metadata rendering helpers',()=>{
+  assert.match(source,/MEDIA_IMAGE_HOSTS=new Set\(\['images-assets\.nasa\.gov','upload\.wikimedia\.org'\]\)/);
+  assert.match(source,/escapeHtml\(item\.title\)/);
+  assert.match(source,/referrerpolicy="no-referrer"/);
+  assert.match(source,/rel="noopener noreferrer"/);
+  assert.match(source,/function plainMetadata/);
 });
