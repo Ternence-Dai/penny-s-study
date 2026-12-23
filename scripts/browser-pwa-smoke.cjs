@@ -63,13 +63,43 @@ const fs = require('node:fs');
       error => { clearTimeout(timer); reject(error); }
     );
   });
+  const browserStep = async (label, operation, timeoutMs = 12000) => {
+    console.log('[PWA smoke] ' + label + ': start');
+    try {
+      const result = await withTimeout(operation, label, timeoutMs);
+      console.log('[PWA smoke] ' + label + ': complete');
+      return result;
+    } catch (error) {
+      let snapshot = null;
+      try {
+        snapshot = await withTimeout(page.evaluate(() => ({
+          page:window.state?.page || null,
+          scienceActive:window.PennyScienceHub?.isActive?.() ?? null,
+          mathButton:!!document.querySelector('#view [data-skp-subject="math"]'),
+          mathDetail:!!document.querySelector('#view .skp-subject-detail[data-skp-subject-id="math"]'),
+          functionButton:!!document.querySelector('#view .skp-subject-detail [data-skp-topic="functions"]'),
+          functionLab:!!document.querySelector('.skp-modal [data-penny-function-lab]'),
+          modalCount:document.querySelectorAll('.skp-modal-backdrop').length,
+          mutationLoop:window.__pennyMutationLoopDetected || null,
+          observerCount:window.__pennyMutationObservers?.length || 0
+        })), label + ' diagnostic snapshot', 3000);
+      } catch (diagnosticError) {
+        snapshot = { diagnosticError:String(diagnosticError) };
+      }
+      throw new Error(label + ' failed: ' + String(error) +
+        '; browserSnapshot=' + JSON.stringify(snapshot) +
+        '; pageErrors=' + pageErrors.join(' | ') +
+        '; console=' + consoleMessages.join(' | ') +
+        '; traces=' + navigationTraceMessages.join(' | '));
+    }
+  };
   const closeTopicModalAndRestoreSubject = async () => {
     const expectedSubjectId = await page.evaluate(() => {
       const current = document.querySelector('#view .skp-subject-detail');
       window.__pennyScienceModalReturnDebug = null;
       return current?.dataset.skpSubjectId || null;
     });
-    await closeTopicModalAndRestoreSubject();
+    await browserStep('close math lesson and restore subject', closeTopicModalAndRestoreSubject());
     await page.waitForFunction(expected => {
       const debug = window.__pennyScienceModalReturnDebug;
       if (document.querySelector('.skp-modal-backdrop') || !debug ||
@@ -123,7 +153,9 @@ const fs = require('node:fs');
   page.on('pageerror', error => pageErrors.push(error.message));
   page.on('console', message => {
     const text = message.text();
-    if (text.includes('[PENNY_ROUTE_TRACE]') || text.includes('[PENNY_CHEM_TRACE]') || text.includes('[PENNY_BIO_TRACE]')) navigationTraceMessages.push(text);
+    if (text.includes('[PENNY_ROUTE_TRACE]') || text.includes('[PENNY_CHEM_TRACE]') ||
+        text.includes('[PENNY_BIO_TRACE]') || text.includes('[PENNY_MO_TRACE]') ||
+        text.includes('[PENNY_MO_LOOP_GUARD]')) navigationTraceMessages.push(text);
     if (message.type() === 'warning' || message.type() === 'error') consoleMessages.push(text);
   });
 
@@ -296,20 +328,31 @@ const fs = require('node:fs');
     await withTimeout(page.screenshot({ path: 'artifacts/penny-unified-science-desktop.png', fullPage: true }), 'screenshot #1', 15000);
 
     console.log('[PWA smoke] stage 1/8: mathematics lesson and browser-native parameter lab');
+    // Trace observer delivery during the first lesson interaction too. The
+    // previous 25-minute cancellation produced only this stage banner, so
+    // every transition now has a Node-side timeout and a browser snapshot.
+    await browserStep('enable math-stage MutationObserver trace',
+      page.evaluate(() => { window.__pennyTraceMutations = true; }));
     // Exercise the mathematics/functions lesson's browser-native parameter lab.
-    await page.locator('#view [data-skp-subject="math"]').click();
-    await page.waitForSelector('#view .skp-subject-detail[data-skp-subject-id="math"]');
-    await page.locator('#view .skp-subject-detail .skp-topic-grid [data-skp-topic="functions"]').click();
-    await page.waitForSelector('.skp-modal [data-penny-function-lab]');
+    await browserStep('math subject click',
+      page.locator('#view [data-skp-subject="math"]').click());
+    await browserStep('math subject detail mount',
+      page.waitForSelector('#view .skp-subject-detail[data-skp-subject-id="math"]'));
+    await browserStep('functions course click',
+      page.locator('#view .skp-subject-detail .skp-topic-grid [data-skp-topic="functions"]').click());
+    await browserStep('functions lesson lab mount',
+      page.waitForSelector('.skp-modal [data-penny-function-lab]'));
     const functionLab = page.locator('.skp-modal [data-penny-function-lab]');
-    await functionLab.locator('[data-function-a]').evaluate(node => {
-      node.value = '2';
-      node.dispatchEvent(new Event('input', { bubbles: true }));
-    });
-    await functionLab.locator('[data-function-b]').evaluate(node => {
-      node.value = '1';
-      node.dispatchEvent(new Event('input', { bubbles: true }));
-    });
+    await browserStep('set linear coefficient a',
+      functionLab.locator('[data-function-a]').evaluate(node => {
+        node.value = '2';
+        node.dispatchEvent(new Event('input', { bubbles: true }));
+      }));
+    await browserStep('set linear coefficient b',
+      functionLab.locator('[data-function-b]').evaluate(node => {
+        node.value = '1';
+        node.dispatchEvent(new Event('input', { bubbles: true }));
+      }));
     const linearState = await functionLab.evaluate(node => ({
       equation: node.querySelector('[data-function-equation]')?.textContent || '',
       sampleAtTwo: node.querySelector('[data-function-sample="2"]')?.textContent || '',
@@ -320,7 +363,7 @@ const fs = require('node:fs');
         linearState.slope !== '2.0' || !linearState.path) {
       throw new Error('Linear function lab did not recompute equation, table and graph: ' + JSON.stringify(linearState));
     }
-    await functionLab.locator('[data-function-model]').selectOption('quadratic');
+    await browserStep('switch function model to quadratic', functionLab.locator('[data-function-model]').selectOption('quadratic'));
     const quadraticState = await functionLab.evaluate(node => ({
       equation: node.querySelector('[data-function-equation]')?.textContent || '',
       sampleAtTwo: node.querySelector('[data-function-sample="2"]')?.textContent || '',
@@ -331,7 +374,7 @@ const fs = require('node:fs');
         quadraticState.slope !== '0.0' || quadraticState.path === linearState.path) {
       throw new Error('Quadratic function lab did not update its curve and derived values: ' + JSON.stringify(quadraticState));
     }
-    await withTimeout(page.setViewportSize({ width: 390, height: 844 }), 'viewport resize #2');
+    await browserStep('resize math function lab to mobile', withTimeout(page.setViewportSize({ width: 390, height: 844 }), 'viewport resize #2'));
     const functionMobile = await functionLab.evaluate(node => ({
       width: node.getBoundingClientRect().width,
       clientWidth: node.clientWidth,
@@ -343,11 +386,11 @@ const fs = require('node:fs');
       throw new Error('Mathematics function lab overflows the mobile viewport: ' + JSON.stringify(functionMobile));
     }
     await closeTopicModalAndRestoreSubject();
-    await page.waitForFunction(() => {
+    await browserStep('confirm math subject context restored', page.waitForFunction(() => {
       const state = window.__pennyScienceModalReturnDebug;
       return !!(state && state.restoreMode === 'reconstructed-from-current-route' &&
         state.subjectContextRestored && state.closeControlPresent && state.topicControlPresent);
-    }, null, { timeout:5000 });
+    }, null, { timeout:5000 }));
     await page.waitForSelector('#view .skp-subject-detail[data-skp-subject-id="math"] [data-skp-close-subject]', {
       state:'visible',
       timeout:5000
@@ -369,6 +412,10 @@ const fs = require('node:fs');
       };
     });
     console.log('[PENNY_MODAL_RETURN]', JSON.stringify(subjectReturnState));
+    const mathMutationLoop = await page.evaluate(() => window.__pennyMutationLoopDetected || null);
+    if (mathMutationLoop) throw new Error('Math lesson triggered a MutationObserver loop: ' + JSON.stringify(mathMutationLoop));
+    await browserStep('disable math-stage MutationObserver trace',
+      page.evaluate(() => { window.__pennyTraceMutations = false; }));
     const closeSubject = page.locator('#view .skp-subject-detail [data-skp-close-subject]');
     const urlBeforeSubjectClose = page.url();
     // This is a state-transition assertion, not a hit-target geometry test.
