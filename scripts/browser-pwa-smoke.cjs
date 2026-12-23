@@ -1344,6 +1344,18 @@ const fs = require('node:fs');
     // Re-enter the science workspace after closing the full-screen course modal.
     await page.locator('#tabbar [data-tab="science"]').evaluate(node => node.click());
     await page.waitForSelector('#view .science-knowledge-platform');
+    const closeCurrentSubjectDetail = async () => {
+      const closeControl = page.locator('.skp-subject-detail [data-skp-close-subject]');
+      if (await closeControl.count()) {
+        await closeControl.first().evaluate(node => node.click());
+      }
+      await page.waitForFunction(() =>
+        !document.querySelector('#view .skp-subject-detail')
+      , null, { timeout:5000 });
+    };
+    // Topic modals restore their parent subject detail on the next animation
+    // frame. Close that detail before choosing a different domain from the map.
+    await closeCurrentSubjectDetail();
 
     console.log('[PWA smoke] stage 3/8: chemistry lesson and topic labs');
     // Exercise the actual chemistry course UI, including limiting-reagent and measured-yield analysis.
@@ -1477,6 +1489,7 @@ const fs = require('node:fs');
         !!document.querySelector('#view .science-knowledge-platform') &&
         window.PennyScienceHub?.isActive?.() === true
       );
+      await closeCurrentSubjectDetail();
     };
     await enterScienceHome();
     await page.evaluate(() => {
