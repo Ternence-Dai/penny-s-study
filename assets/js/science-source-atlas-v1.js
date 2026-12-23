@@ -42,6 +42,160 @@
     const q=String(query).trim().toLocaleLowerCase();
     return SOURCES.filter(item=>(category==='all'||item.category===category)&&(!q||[item.name,item.scope,item.kind,item.description].join(' ').toLocaleLowerCase().includes(q)));
   }
+
+  const NASA_SEARCH_ENDPOINT='https://images-api.nasa.gov/search';
+  const WIKIMEDIA_API_ENDPOINT='https://commons.wikimedia.org/w/api.php';
+  const MEDIA_IMAGE_HOSTS=new Set(['images-assets.nasa.gov','upload.wikimedia.org']);
+  function safeHttpsUrl(value){
+    if(typeof value!=='string'||!value.trim())return '';
+    try{
+      const url=new root.URL(value.trim());
+      if(url.protocol!=='https:')return '';
+      return url.href;
+    }catch{return '';}
+  }
+  function safeMediaImageUrl(value){
+    if(typeof value!=='string'||!value.trim())return '';
+    try{
+      const url=new root.URL(value.trim());
+      if(url.protocol==='http:'&&MEDIA_IMAGE_HOSTS.has(url.hostname))url.protocol='https:';
+      if(url.protocol!=='https:'||!MEDIA_IMAGE_HOSTS.has(url.hostname))return '';
+      return url.href;
+    }catch{return '';}
+  }
+  function plainMetadata(value){
+    return String(value==null?'':value)
+      .replace(/<[^>]*>/g,' ')
+      .replace(/&nbsp;/gi,' ')
+      .replace(/&amp;/gi,'&')
+      .replace(/&quot;/gi,'"')
+      .replace(/&#39;|&apos;/gi,"'")
+      .replace(/&lt;/gi,'<')
+      .replace(/&gt;/gi,'>')
+      .replace(/\s+/g,' ')
+      .trim()
+      .slice(0,360);
+  }
+  function nasaItems(payload){
+    const items=payload&&payload.collection&&Array.isArray(payload.collection.items)?payload.collection.items:[];
+    return items.map(item=>{
+      const data=Array.isArray(item.data)?item.data[0]:null;
+      if(!data||typeof data.nasa_id!=='string'||! /^[A-Za-z0-9_-]{1,80}$/.test(data.nasa_id))return null;
+      const links=Array.isArray(item.links)?item.links:[];
+      const preview=links.find(link=>link&&link.rel==='preview'&&safeMediaImageUrl(link.href));
+      if(!preview)return null;
+      const id=data.nasa_id;
+      const creator=plainMetadata(data.photographer||data.secondary_creator||data.center||'NASA');
+      return {
+        id:'nasa:'+id,
+        provider:'NASA',
+        title:plainMetadata(data.title||id)||id,
+        description:plainMetadata(data.description||''),
+        imageUrl:safeMediaImageUrl(preview.href),
+        sourceUrl:'https://images.nasa.gov/details/'+encodeURIComponent(id),
+        attribution:creator||'NASA',
+        license:'核对 NASA 媒体页面及第三方权利说明',
+        licenseUrl:'https://www.nasa.gov/nasa-brand-center/images-and-media/',
+        date:plainMetadata(data.date_created||'')
+      };
+    }).filter(Boolean);
+  }
+  function commonsItems(payload){
+    const pages=payload&&payload.query&&payload.query.pages;
+    if(!pages||typeof pages!=='object')return [];
+    return Object.values(pages).map(page=>{
+      const info=Array.isArray(page.imageinfo)?page.imageinfo[0]:null;
+      if(!info)return null;
+      const imageUrl=safeMediaImageUrl(info.thumburl||info.url);
+      const sourceUrl=safeHttpsUrl(info.descriptionurl);
+      if(!imageUrl||!sourceUrl)return null;
+      const metadata=info.extmetadata&&typeof info.extmetadata==='object'?info.extmetadata:{};
+      const read=value=>value&&typeof value.value==='string'?plainMetadata(value.value):'';
+      const license=read(metadata.LicenseShortName)||'许可信息未提供，请勿据此复用';
+      const licenseUrl=safeHttpsUrl(metadata.LicenseUrl&&metadata.LicenseUrl.value);
+      return {
+        id:'commons:'+String(page.pageid||page.title||sourceUrl),
+        provider:'Wikimedia Commons',
+        title:plainMetadata(String(page.title||'').replace(/^File:/i,''))||'Untitled image',
+        description:read(metadata.ImageDescription),
+        imageUrl,
+        sourceUrl,
+        attribution:read(metadata.Artist)||read(metadata.Credit)||plainMetadata(info.user||'作者信息未提供'),
+        license,
+        licenseUrl,
+        date:plainMetadata(info.timestamp||'')
+      };
+    }).filter(Boolean);
+  }
+  async function fetchJson(url){
+    if(typeof root.fetch!=='function')throw new Error('当前环境不支持在线媒体检索。');
+    const response=await root.fetch(url,{headers:{Accept:'application/json'}});
+    if(!response||!response.ok)throw new Error('媒体服务返回 HTTP '+String(response&&response.status||'error'));
+    return response.json();
+  }
+  async function searchNasa(query){
+    const url=new root.URL(NASA_SEARCH_ENDPOINT);
+    url.searchParams.set('q',query);
+    url.searchParams.set('media_type','image');
+    url.searchParams.set('page_size','12');
+    return nasaItems(await fetchJson(url.href));
+  }
+  async function searchWikimedia(query){
+    const url=new root.URL(WIKIMEDIA_API_ENDPOINT);
+    const params={
+      action:'query',
+      format:'json',
+      origin:'*',
+      generator:'search',
+      gsrsearch:query,
+      gsrnamespace:'6',
+      gsrlimit:'12',
+      prop:'imageinfo',
+      iiprop:'url|extmetadata',
+      iiurlwidth:'480'
+    };
+    Object.entries(params).forEach(([key,value])=>url.searchParams.set(key,value));
+    return commonsItems(await fetchJson(url.href));
+  }
+  async function searchMedia(query,provider='all'){
+    const term=String(query==null?'':query).trim();
+    if(term.length<2)throw new Error('请输入至少两个字符的图片搜索词。');
+    if(term.length>100)throw new Error('图片搜索词不能超过 100 个字符。');
+    if(!['all','nasa','wikimedia'].includes(provider))throw new Error('图片来源筛选值无效。');
+    const selected=provider==='all'
+      ? [['NASA',searchNasa],['Wikimedia Commons',searchWikimedia]]
+      : provider==='nasa'?[['NASA',searchNasa]]:[['Wikimedia Commons',searchWikimedia]];
+    const settled=await Promise.allSettled(selected.map(([,search])=>search(term)));
+    const items=[],errors=[];
+    settled.forEach((result,index)=>{
+      if(result.status==='fulfilled')items.push(...result.value);
+      else errors.push(selected[index][0]+': '+String(result.reason&&result.reason.message||result.reason||'检索失败'));
+    });
+    return {items,errors};
+  }
+
+  function renderMediaCards(items){
+    if(!items.length)return '<div class="psa-media-empty">没有找到可显示的图片。可以换一个关键词，或检查来源服务是否可用。</div>';
+    return items.map(item=>{
+      const imageUrl=safeMediaImageUrl(item.imageUrl);
+      const sourceUrl=safeHttpsUrl(item.sourceUrl);
+      const licenseUrl=safeHttpsUrl(item.licenseUrl);
+      if(!imageUrl||!sourceUrl)return '';
+      return '<article class="psa-media-card">'+
+        '<a class="psa-media-image" href="'+escapeHtml(sourceUrl)+'" target="_blank" rel="noopener noreferrer">'+
+          '<img src="'+escapeHtml(imageUrl)+'" alt="'+escapeHtml(item.title)+'" loading="lazy" decoding="async" referrerpolicy="no-referrer">'+
+        '</a>'+
+        '<div class="psa-media-copy">'+
+          '<div class="psa-media-meta"><span>'+escapeHtml(item.provider)+'</span>'+(item.date?'<span>'+escapeHtml(item.date.slice(0,10))+'</span>':'')+'</div>'+
+          '<h4>'+escapeHtml(item.title)+'</h4>'+
+          (item.description?'<p>'+escapeHtml(item.description)+'</p>':'')+
+          '<dl><div><dt>作者 / 摄影</dt><dd>'+escapeHtml(item.attribution||'来源未注明')+'</dd></div>'+
+          '<div><dt>许可</dt><dd>'+escapeHtml(item.license||'许可未核验')+(licenseUrl?' · <a href="'+escapeHtml(licenseUrl)+'" target="_blank" rel="noopener noreferrer">许可说明 ↗</a>':'')+'</dd></div></dl>'+
+          '<a class="psa-media-source" href="'+escapeHtml(sourceUrl)+'" target="_blank" rel="noopener noreferrer">查看原始来源与完整说明 ↗</a>'+
+        '</div></article>';
+    }).join('');
+  }
+
   function renderCards(items){
     if(!items.length)return '<div class="psa-empty">没有找到匹配资源。试试其他关键词或切换学科范围。</div>';
     return items.map(item=>'<article class="psa-card" data-source-id="'+escapeHtml(item.id)+'"><div class="psa-card-top"><span>'+escapeHtml(item.kind)+'</span><span>'+escapeHtml(item.scope)+'</span></div><h4>'+escapeHtml(item.name)+'</h4><p>'+escapeHtml(item.description)+'</p><div class="psa-endpoint"><small>'+(item.category==='media'?'媒体检索 / 元数据入口':'数据 / API 入口')+'</small><code>'+escapeHtml(item.api)+'</code></div><div class="psa-meta"><span>'+escapeHtml(item.access)+'</span><span>'+escapeHtml(item.license)+'</span></div><a href="'+escapeHtml(item.url)+'" target="_blank" rel="noopener noreferrer">打开官方资源 ↗</a></article>').join('');
@@ -58,14 +212,32 @@
     const toolbar=document.createElement('div');
     toolbar.className='psa-toolbar';
     toolbar.innerHTML='<label class="psa-search"><span>检索全球资源</span><input type="search" maxlength="100" placeholder="输入学科、数据库、数据类型或关键词" aria-label="检索全球开放资源"></label><div class="psa-filters" role="group" aria-label="按资源类型筛选">'+CATEGORIES.map((c,i)=>'<button type="button" data-psa-filter="'+c.id+'" aria-pressed="'+(i===0?'true':'false')+'">'+c.label+'</button>').join('')+'</div><div class="psa-count" aria-live="polite"><strong>'+total+'</strong> 个资源目录 · 许可逐项核验</div>';
+    const mediaPanel=document.createElement('section');
+    mediaPanel.className='psa-media-panel';
+    mediaPanel.hidden=true;
+    mediaPanel.innerHTML='<div class="psa-media-heading"><div><span>LIVE IMAGE DISCOVERY / NASA + COMMONS</span><h4>为课程寻找真实科学图像</h4><p>直接检索 NASA 与 Wikimedia Commons。每张图都保留来源、作者和许可信息；请在复用前打开原始页面核对权利。</p></div></div>'+
+      '<form class="psa-media-form"><label for="psa-media-query">图片关键词</label><div class="psa-media-controls"><input id="psa-media-query" type="search" maxlength="100" minlength="2" required placeholder="例如：Mars rover、cell membrane、fuel cell stack"><select aria-label="图片来源"><option value="all">NASA + Wikimedia</option><option value="nasa">仅 NASA</option><option value="wikimedia">仅 Wikimedia Commons</option></select><button type="submit">搜索图片 ↗</button></div></form>'+
+      '<p class="psa-media-status" role="status" aria-live="polite">输入关键词，搜索公开科学图片。</p><div class="psa-media-results" aria-live="polite"></div>';
     const results=document.createElement('div');
     results.className='psa-grid';
     results.setAttribute('aria-live','polite');
     results.innerHTML=renderCards(SOURCES);
-    grid.replaceWith(toolbar,results);
+    grid.replaceWith(toolbar,mediaPanel,results);
     let category='all';
+    let mediaRequestId=0;
     const input=toolbar.querySelector('input');
-    function update(){const rows=filterSources({category,query:input.value});results.innerHTML=renderCards(rows);toolbar.querySelector('.psa-count').innerHTML='<strong>'+rows.length+'</strong> / '+total+' 个资源';}
+    const mediaForm=mediaPanel.querySelector('form');
+    const mediaQuery=mediaPanel.querySelector('#psa-media-query');
+    const mediaProvider=mediaPanel.querySelector('select');
+    const mediaStatus=mediaPanel.querySelector('.psa-media-status');
+    const mediaResults=mediaPanel.querySelector('.psa-media-results');
+    const mediaSubmit=mediaForm.querySelector('button[type="submit"]');
+    function update(){
+      const rows=filterSources({category,query:input.value});
+      results.innerHTML=renderCards(rows);
+      toolbar.querySelector('.psa-count').innerHTML='<strong>'+rows.length+'</strong> / '+total+' 个资源';
+      mediaPanel.hidden=category!=='media';
+    }
     toolbar.addEventListener('click',event=>{
       const button=event.target.closest('[data-psa-filter]');
       if(!button)return;
@@ -74,8 +246,33 @@
       update();
     });
     input.addEventListener('input',update);
+    mediaForm.addEventListener('submit',async event=>{
+      event.preventDefault();
+      if(!mediaForm.reportValidity())return;
+      const requestId=++mediaRequestId;
+      mediaSubmit.disabled=true;
+      mediaForm.setAttribute('aria-busy','true');
+      mediaStatus.textContent='正在检索公开媒体目录…';
+      mediaResults.innerHTML='';
+      try{
+        const response=await searchMedia(mediaQuery.value,mediaProvider.value);
+        if(requestId!==mediaRequestId)return;
+        mediaResults.innerHTML=renderMediaCards(response.items);
+        const errorText=response.errors.length?' 部分来源暂不可用：'+response.errors.join('；'):'';
+        mediaStatus.textContent='找到 '+response.items.length+' 张可显示的图片。'+errorText;
+      }catch(error){
+        if(requestId!==mediaRequestId)return;
+        mediaStatus.textContent=String(error&&error.message||'图片检索失败，请稍后重试。');
+      }finally{
+        if(requestId===mediaRequestId){
+          mediaSubmit.disabled=false;
+          mediaForm.removeAttribute('aria-busy');
+        }
+      }
+    });
     container.dataset.psaMounted='true';
     return true;
   }
-  root.PennyScienceSourceAtlas=Object.freeze({version:'1.1.0',categories:CATEGORIES,sources:SOURCES,filterSources,mount});
+
+  root.PennyScienceSourceAtlas=Object.freeze({version:'1.2.0',categories:CATEGORIES,sources:SOURCES,filterSources,searchMedia,mount});
 })(window);
