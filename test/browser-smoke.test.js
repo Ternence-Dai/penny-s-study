@@ -86,7 +86,7 @@ before(async () => {
     return;
   }
   try {
-    browser = await playwright.chromium.launch({ headless: true });
+    browser = await playwright.chromium.launch({ headless: true, timeout: 15000 });
   } catch (error) {
     browserUnavailableReason = `Chromium is unavailable for Playwright: ${error.message}`;
   }
@@ -126,6 +126,8 @@ async function openWorkbench(t) {
     }
   });
   const page = await context.newPage();
+  page.setDefaultTimeout(10000);
+  page.setDefaultNavigationTimeout(15000);
   const pageErrors = [];
   const consoleErrors = [];
   const writeRequests = [];
@@ -138,7 +140,11 @@ async function openWorkbench(t) {
       writeRequests.push(`${request.method()} ${request.url()}`);
     }
   });
-  await page.goto(baseUrl + '/', { waitUntil: 'networkidle', timeout: 30000 });
+  await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded', timeout: 15000 });
+  await page.waitForFunction(() =>
+    !!document.querySelector('#tabbar') &&
+    !!document.querySelector('#view')?.firstElementChild,
+  undefined, { timeout: 12000 });
   await page.evaluate(() => {
     window.__pennyInteractionTrace = [];
     document.addEventListener('click', event => {
@@ -711,7 +717,7 @@ test('practical learning artifacts persist as drafts, submit with self-review an
     assert.equal(draft.reviewerStatus, 'not-reviewed');
     assert.equal(draft.selfAssessment.accuracy, 2);
 
-    await page.reload({waitUntil:'networkidle'});
+    await page.reload({waitUntil:'domcontentloaded'});
     await clickNavigationTab(page, 'science');
     await page.waitForSelector('.science-knowledge-platform');
     await page.locator('[data-skp-subject="physics"]').click();
@@ -889,7 +895,7 @@ test('local evidence attachments persist in IndexedDB, download byte-for-byte an
     assert.equal(stored.topicId,'mechanics');
     assert.equal(stored.text,csv);
 
-    await page.reload({waitUntil:'networkidle'});
+    await page.reload({waitUntil:'domcontentloaded'});
     await clickNavigationTab(page, 'science');
     await page.waitForSelector('.science-knowledge-platform');
     await page.locator('[data-skp-subject="physics"]').click();

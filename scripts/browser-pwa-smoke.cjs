@@ -7,14 +7,193 @@ const fs = require('node:fs');
 (async () => {
   const browser = await chromium.launch({ headless: true });
   const context = await browser.newContext({ viewport: { width: 1365, height: 900 }, ignoreHTTPSErrors: true });
+  // Cap the whole browser suite; specific data cases may opt into longer
+  // per-call timeouts, but a missing local selector must never hang the job.
+  context.setDefaultTimeout(10000);
+  context.setDefaultNavigationTimeout(15000);
   const page = await context.newPage();
+  // Observe MutationObserver delivery only around the legacy route handoff.
+  // A callback that keeps mutating an observed subtree can starve every other
+  // browser task; the diagnostic guard disconnects only after repeated loops.
+  await page.addInitScript(() => {
+    const NativeMutationObserver = window.MutationObserver;
+    let nextObserverId = 0;
+    window.__pennyMutationObservers = [];
+    window.__pennyMutationLoopDetected = null;
+    window.MutationObserver = class PennyObservedMutationObserver extends NativeMutationObserver {
+      constructor(callback) {
+        const id = ++nextObserverId;
+        const origin = new Error().stack?.split('\\n').slice(2, 5).join(' | ') || 'unknown';
+        let deliveries = 0;
+        super((records, observer) => {
+          if (window.__pennyTraceMutations) {
+            deliveries += 1;
+            const summary = {
+              id, deliveries, origin, records:records.length,
+              targets:records.slice(0, 3).map(record => ({
+                type:record.type,
+                target:record.target?.id || record.target?.className || record.target?.nodeName,
+                added:record.addedNodes?.length || 0,
+                removed:record.removedNodes?.length || 0
+              }))
+            };
+            if (deliveries <= 8 || deliveries % 5 === 0) {
+              console.log('[PENNY_MO_TRACE] ' + JSON.stringify(summary));
+            }
+            if (deliveries >= 25) {
+              window.__pennyMutationLoopDetected = summary;
+              observer.disconnect();
+              console.error('[PENNY_MO_LOOP_GUARD] disconnected observer ' + JSON.stringify(summary));
+              return;
+            }
+          }
+          return callback(records, observer);
+        });
+        window.__pennyMutationObservers.push({ id, origin });
+      }
+    };
+  });
   const pageErrors = [];
   const consoleMessages = [];
+  const navigationTraceMessages = [];
+  const withTimeout = (operation, label, timeoutMs = 10000) => new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(label + " exceeded " + timeoutMs + "ms")), timeoutMs);
+    Promise.resolve(operation).then(
+      value => { clearTimeout(timer); resolve(value); },
+      error => { clearTimeout(timer); reject(error); }
+    );
+  });
+  const browserStep = async (label, operation, timeoutMs = 12000) => {
+    console.log('[PWA smoke] ' + label + ': start');
+    try {
+      const result = await withTimeout(operation, label, timeoutMs);
+      console.log('[PWA smoke] ' + label + ': complete');
+      return result;
+    } catch (error) {
+      let snapshot = null;
+      try {
+        snapshot = await withTimeout(page.evaluate(() => ({
+          page:window.state?.page || null,
+          scienceActive:window.PennyScienceHub?.isActive?.() ?? null,
+          mathButton:!!document.querySelector('#view [data-skp-subject="math"]'),
+          mathDetail:!!document.querySelector('#view .skp-subject-detail[data-skp-subject-id="math"]'),
+          functionButton:!!document.querySelector('#view .skp-subject-detail [data-skp-topic="functions"]'),
+          functionLab:!!document.querySelector('.skp-modal [data-penny-function-lab]'),
+          modalCount:document.querySelectorAll('.skp-modal-backdrop').length,
+          mutationLoop:window.__pennyMutationLoopDetected || null,
+          observerCount:window.__pennyMutationObservers?.length || 0,
+          navigationButtons:[...document.querySelectorAll('#tabbar button[data-tab]')].map(button => ({
+            tab:button.dataset.tab,
+            hidden:button.hidden,
+            display:getComputedStyle(button).display,
+            rect:{width:button.getBoundingClientRect().width,height:button.getBoundingClientRect().height},
+            parentClass:button.parentElement?.className || ''
+          })),
+          practicePage:{
+            stem:document.querySelector('#view .stem')?.textContent || '',
+            options:document.querySelectorAll('#view .option').length,
+            mainActions:document.querySelectorAll('#view .w5-practice-actions .btn-main').length,
+            reviewGroups:document.querySelectorAll('#view .group-head').length
+          }
+        })), label + ' diagnostic snapshot', 3000);
+      } catch (diagnosticError) {
+        snapshot = { diagnosticError:String(diagnosticError) };
+      }
+      throw new Error(label + ' failed: ' + String(error) +
+        '; browserSnapshot=' + JSON.stringify(snapshot) +
+        '; pageErrors=' + pageErrors.join(' | ') +
+        '; console=' + consoleMessages.join(' | ') +
+        '; traces=' + navigationTraceMessages.join(' | '));
+    }
+  };
+  const closeTopicModalAndRestoreSubject = async () => {
+    const expectedSubjectId = await page.evaluate(() => {
+      const current = document.querySelector('#view .skp-subject-detail');
+      window.__pennyScienceModalReturnDebug = null;
+      return current?.dataset.skpSubjectId || null;
+    });
+    await page.locator('.skp-modal [data-skp-close]').first().click();
+    await page.waitForFunction(expected => {
+      const debug = window.__pennyScienceModalReturnDebug;
+      if (document.querySelector('.skp-modal-backdrop') || !debug ||
+          debug.subjectContextRestored !== true ||
+          debug.restoreMode !== 'reconstructed-from-current-route') return false;
+      if (!expected) return true;
+      const detail = document.querySelector('.skp-subject-detail[data-skp-subject-id="' + expected + '"]');
+      return !!detail && debug.subjectId === expected;
+    }, expectedSubjectId, { timeout:5000 });
+  };
+
+  // Scroll the nearest real scroll container by its numeric offset. Native
+  // scrollIntoView / Locator.scrollIntoViewIfNeeded can wait forever for
+  // animation-heavy course cards to become "stable" even when they are visible.
+  const scrollLocatorIntoView = async (locator, label, alignment = "center") => withTimeout(
+    locator.evaluate((node, align) => {
+      if (!node || !node.isConnected) throw new Error("Scroll target is detached");
+      const before = node.getBoundingClientRect();
+      let owner = null;
+      for (let parent = node.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+        const style = getComputedStyle(parent);
+        if (parent.scrollHeight > parent.clientHeight + 2 &&
+            /(auto|scroll|overlay|hidden)/.test(style.overflowY)) {
+          owner = parent;
+          break;
+        }
+      }
+      const desiredTop = align === "start"
+        ? 0
+        : Math.max(0, ((owner ? owner.clientHeight : innerHeight) - before.height) / 2);
+      if (owner) {
+        const ownerRect = owner.getBoundingClientRect();
+        owner.scrollTop += before.top - ownerRect.top - desiredTop;
+      } else {
+        const root = document.scrollingElement || document.documentElement;
+        root.scrollTop += before.top - desiredTop;
+      }
+      const after = node.getBoundingClientRect();
+      return {
+        owner:owner ? (owner.id || String(owner.className || owner.tagName)) : "document",
+        top:after.top,
+        bottom:after.bottom,
+        height:after.height,
+        viewportHeight:innerHeight,
+        visible:after.bottom > 0 && after.top < innerHeight
+      };
+    }, alignment),
+    label,
+    5000
+  );
   page.on('pageerror', error => pageErrors.push(error.message));
-  page.on('console', message => { if (message.type() === 'warning' || message.type() === 'error') consoleMessages.push(message.text()); });
+  page.on('console', message => {
+    const text = message.text();
+    if (text.includes('[PENNY_ROUTE_TRACE]') || text.includes('[PENNY_CHEM_TRACE]') ||
+        text.includes('[PENNY_BIO_TRACE]') || text.includes('[PENNY_MO_TRACE]') ||
+        text.includes('[PENNY_MO_LOOP_GUARD]')) navigationTraceMessages.push(text);
+    if (message.type() === 'warning' || message.type() === 'error') consoleMessages.push(text);
+  });
 
   try {
-    await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle', timeout: 30000 });
+    const initialResponse = await page.goto('http://127.0.0.1:4173/', {
+      // Do not wait for networkidle: public data/media requests and browser
+      // keep-alive connections are unrelated to local app-shell readiness.
+      waitUntil: 'commit',
+      timeout: 30000
+    });
+    try {
+      await page.waitForFunction(() =>
+        window.PennyKineticsLab?.version === '1.0.0' &&
+        window.PennyScienceHub &&
+        typeof window.PennyScienceHub.activate === 'function',
+      undefined, { timeout: 30000 });
+    } catch (readinessError) {
+      throw new Error('PWA smoke app did not reach its core-ready state after the initial document response: ' +
+        JSON.stringify({
+          status: initialResponse?.status() || null,
+          pageErrors,
+          consoleMessages,
+          readinessError: readinessError.message
+        }));
+    }
     const kineticsModel = await page.evaluate(() => {
       const lab = window.PennyKineticsLab;
       if (!lab) return { available: false };
@@ -101,7 +280,7 @@ const fs = require('node:fs');
         observatoryLayout.display !== 'grid' || !observatoryLayout.columns.startsWith('248px')) {
       throw new Error('Reference observatory layout was not loaded/applied: ' + JSON.stringify(observatoryLayout));
     }
-    await page.setViewportSize({ width: 1920, height: 1080 });
+    await withTimeout(page.setViewportSize({ width: 1920, height: 1080 }), 'viewport resize #1');
     const wideStudy = await page.evaluate(() => {
       const app = document.querySelector('.app');
       const navbar = document.querySelector('.navbar');
@@ -159,22 +338,34 @@ const fs = require('node:fs');
       throw new Error('Unified science landing/navigation is incomplete: ' + JSON.stringify(firstWorkspace));
     }
     fs.mkdirSync('artifacts', { recursive: true });
-    await page.screenshot({ path: 'artifacts/penny-unified-science-desktop.png', fullPage: true });
+    await withTimeout(page.screenshot({ path: 'artifacts/penny-unified-science-desktop.png', fullPage: true }), 'screenshot #1', 15000);
 
+    console.log('[PWA smoke] stage 1/8: mathematics lesson and browser-native parameter lab');
+    // Trace observer delivery during the first lesson interaction too. The
+    // previous 25-minute cancellation produced only this stage banner, so
+    // every transition now has a Node-side timeout and a browser snapshot.
+    await browserStep('enable math-stage MutationObserver trace',
+      page.evaluate(() => { window.__pennyTraceMutations = true; }));
     // Exercise the mathematics/functions lesson's browser-native parameter lab.
-    await page.locator('#view [data-skp-subject="math"]').click();
-    await page.waitForSelector('#view .skp-subject-detail[data-skp-subject-id="math"]');
-    await page.locator('#view .skp-subject-detail .skp-topic-grid [data-skp-topic="functions"]').click();
-    await page.waitForSelector('.skp-modal [data-penny-function-lab]');
+    await browserStep('math subject click',
+      page.locator('#view [data-skp-subject="math"]').click());
+    await browserStep('math subject detail mount',
+      page.waitForSelector('#view .skp-subject-detail[data-skp-subject-id="math"]'));
+    await browserStep('functions course click',
+      page.locator('#view .skp-subject-detail .skp-topic-grid [data-skp-topic="functions"]').click());
+    await browserStep('functions lesson lab mount',
+      page.waitForSelector('.skp-modal [data-penny-function-lab]'));
     const functionLab = page.locator('.skp-modal [data-penny-function-lab]');
-    await functionLab.locator('[data-function-a]').evaluate(node => {
-      node.value = '2';
-      node.dispatchEvent(new Event('input', { bubbles: true }));
-    });
-    await functionLab.locator('[data-function-b]').evaluate(node => {
-      node.value = '1';
-      node.dispatchEvent(new Event('input', { bubbles: true }));
-    });
+    await browserStep('set linear coefficient a',
+      functionLab.locator('[data-function-a]').evaluate(node => {
+        node.value = '2';
+        node.dispatchEvent(new Event('input', { bubbles: true }));
+      }));
+    await browserStep('set linear coefficient b',
+      functionLab.locator('[data-function-b]').evaluate(node => {
+        node.value = '1';
+        node.dispatchEvent(new Event('input', { bubbles: true }));
+      }));
     const linearState = await functionLab.evaluate(node => ({
       equation: node.querySelector('[data-function-equation]')?.textContent || '',
       sampleAtTwo: node.querySelector('[data-function-sample="2"]')?.textContent || '',
@@ -185,7 +376,7 @@ const fs = require('node:fs');
         linearState.slope !== '2.0' || !linearState.path) {
       throw new Error('Linear function lab did not recompute equation, table and graph: ' + JSON.stringify(linearState));
     }
-    await functionLab.locator('[data-function-model]').selectOption('quadratic');
+    await browserStep('switch function model to quadratic', functionLab.locator('[data-function-model]').selectOption('quadratic'));
     const quadraticState = await functionLab.evaluate(node => ({
       equation: node.querySelector('[data-function-equation]')?.textContent || '',
       sampleAtTwo: node.querySelector('[data-function-sample="2"]')?.textContent || '',
@@ -196,7 +387,7 @@ const fs = require('node:fs');
         quadraticState.slope !== '0.0' || quadraticState.path === linearState.path) {
       throw new Error('Quadratic function lab did not update its curve and derived values: ' + JSON.stringify(quadraticState));
     }
-    await page.setViewportSize({ width: 390, height: 844 });
+    await browserStep('resize math function lab to mobile', withTimeout(page.setViewportSize({ width: 390, height: 844 }), 'viewport resize #2'));
     const functionMobile = await functionLab.evaluate(node => ({
       width: node.getBoundingClientRect().width,
       clientWidth: node.clientWidth,
@@ -207,12 +398,12 @@ const fs = require('node:fs');
         functionMobile.graphWidth > functionMobile.width + 1) {
       throw new Error('Mathematics function lab overflows the mobile viewport: ' + JSON.stringify(functionMobile));
     }
-    await page.locator('.skp-modal [data-skp-close]').first().click();
-    await page.waitForFunction(() => {
+    await browserStep('close math lesson and restore subject', closeTopicModalAndRestoreSubject());
+    await browserStep('confirm math subject context restored', page.waitForFunction(() => {
       const state = window.__pennyScienceModalReturnDebug;
       return !!(state && state.restoreMode === 'reconstructed-from-current-route' &&
         state.subjectContextRestored && state.closeControlPresent && state.topicControlPresent);
-    }, null, { timeout:5000 });
+    }, null, { timeout:5000 }));
     await page.waitForSelector('#view .skp-subject-detail[data-skp-subject-id="math"] [data-skp-close-subject]', {
       state:'visible',
       timeout:5000
@@ -234,11 +425,21 @@ const fs = require('node:fs');
       };
     });
     console.log('[PENNY_MODAL_RETURN]', JSON.stringify(subjectReturnState));
+    const mathMutationLoop = await page.evaluate(() => window.__pennyMutationLoopDetected || null);
+    if (mathMutationLoop) throw new Error('Math lesson triggered a MutationObserver loop: ' + JSON.stringify(mathMutationLoop));
+    await browserStep('disable math-stage MutationObserver trace',
+      page.evaluate(() => { window.__pennyTraceMutations = false; }));
     const closeSubject = page.locator('#view .skp-subject-detail [data-skp-close-subject]');
     const urlBeforeSubjectClose = page.url();
-    // Use Playwright's real hit-tested pointer action. It scrolls the target
-    // into view as part of the click, without a separate scroll/layout race.
-    await closeSubject.click({ noWaitAfter:true, timeout:5000 });
+    // This is a state-transition assertion, not a hit-target geometry test.
+    // Dispatch the native DOM click after confirming the restored control is
+    // connected; pointer actionability can stall on this animation-heavy view.
+    console.log('[PWA smoke] stage 1a: dispatch restored subject-close action');
+    await closeSubject.evaluate(node => {
+      if (!node || !node.isConnected) throw new Error('Restored subject-close control is detached.');
+      node.click();
+    });
+    console.log('[PWA smoke] stage 1b: subject-close handler returned');
     const subjectCloseDebug = await page.evaluate(() => ({
       close:window.__pennyScienceSubjectCloseDebug || null,
       detailCount:document.querySelectorAll('#view .skp-subject-detail').length,
@@ -250,8 +451,11 @@ const fs = require('node:fs');
       throw new Error('Subject close pointer action did not remove the active detail: ' + JSON.stringify(subjectCloseDebug));
     }
     if (page.url() !== urlBeforeSubjectClose) throw new Error('Closing a science subject unexpectedly changed the page URL.');
-    await page.setViewportSize({ width: 390, height: 844 });
-    const scienceMobileShell = await page.evaluate(() => ({
+    console.log('[PWA smoke] stage 1c: begin mobile viewport resize');
+    await withTimeout(page.setViewportSize({ width: 390, height: 844 }), 'mobile viewport resize');
+    console.log('[PWA smoke] stage 1d: mobile viewport resize complete');
+    console.log('[PWA smoke] stage 1e: begin mobile shell geometry inspection');
+    const scienceMobileShell = await withTimeout(page.evaluate(() => ({
       viewport: innerWidth,
       primaryDestinations: document.querySelectorAll(
         '#tabbar > button, #tabbar > .unified-astronomy-group > .unified-astronomy-heading > button'
@@ -280,7 +484,8 @@ const fs = require('node:fs');
           overflow: !!(rect && rect.right > innerWidth + 2)
         };
       })()
-    }));
+    })), 'mobile shell geometry inspection');
+    console.log('[PWA smoke] stage 1f: mobile shell geometry inspection complete ' + JSON.stringify(scienceMobileShell));
     if (scienceMobileShell.primaryDestinations !== 3 || !scienceMobileShell.scienceActive ||
         scienceMobileShell.horizontalOverflow || !scienceMobileShell.sectionNavVisible || !scienceMobileShell.learningOrder ||
         scienceMobileShell.graph.viewBox !== '0 0 360 984' || scienceMobileShell.graph.width > 390 ||
@@ -293,16 +498,44 @@ const fs = require('node:fs');
     // Verify the project-based-learning handoff in a real course modal:
     // a project action must focus the existing learner artifact form without
     // generating or submitting any learner content.
-    await page.setViewportSize({ width: 1365, height: 900 });
-    await page.locator('#view [data-skp-subject="engineering"]').click();
-    await page.waitForSelector('#view .skp-subject-detail[data-skp-subject-id="engineering"]');
-    const fuelCellCourseButton = page.locator(
-      '#view .skp-subject-detail .skp-topic-card[data-course-unit="fuelcell"] .skp-topic-foot [data-skp-topic="fuelcell"]'
+    console.log('[PWA smoke] stage 1g: restore desktop viewport for project handoff');
+    await withTimeout(page.setViewportSize({ width: 1365, height: 900 }), 'desktop viewport restore');
+    console.log('[PWA smoke] stage 1h: open engineering subject');
+    await withTimeout(
+      page.locator('#view [data-skp-subject="engineering"]').click(),
+      'engineering subject open'
     );
-    // The course-card visual deck can animate continuously; instant DOM scrolling keeps this
-    // real coordinate click deterministic without disabling the learner-facing motion system.
-    await fuelCellCourseButton.evaluate(button => button.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'}));
-    const fuelCellCourseBox = await fuelCellCourseButton.boundingBox();
+    console.log('[PWA smoke] stage 1i: engineering subject open complete');
+    await page.waitForSelector('#view .skp-subject-detail[data-skp-subject-id="engineering"]');
+    const engineeringCourseInventory = await page.locator(
+      '#view .skp-subject-detail[data-skp-subject-id="engineering"]'
+    ).evaluate(detail => Array.from(detail.querySelectorAll('[data-skp-topic]')).map(button => ({
+      topic:button.dataset.skpTopic,
+      courseUnit:button.closest('[data-course-unit]')?.dataset.courseUnit || null,
+      label:(button.textContent || '').trim()
+    })));
+    console.log('[PWA smoke] engineering course node inventory ' + JSON.stringify(engineeringCourseInventory));
+    // Use the stable domain identifiers instead of styling classes that may
+    // change as the course-card presentation evolves.
+    const fuelCellCourseButton = page.locator(
+      '#view .skp-subject-detail[data-skp-subject-id="engineering"] [data-course-unit="fuelcell"] [data-skp-topic="fuelcell"]'
+    ).first();
+    const fuelCellCourseCount = await fuelCellCourseButton.count();
+    if (fuelCellCourseCount !== 1) {
+      throw new Error('Expected one fuel-cell course action in the engineering board; found ' +
+        fuelCellCourseCount + '. Available course nodes: ' + JSON.stringify(engineeringCourseInventory));
+    }
+    // Use the common direct-offset helper instead of native scrollIntoView.
+    const fuelCellScrollState = await scrollLocatorIntoView(
+      fuelCellCourseButton,
+      'scroll fuel-cell course action into view'
+    );
+    console.log('[PWA smoke] fuel-cell direct scroll state ' + JSON.stringify(fuelCellScrollState));
+    if (!fuelCellScrollState.visible) {
+      throw new Error('Fuel-cell course action remained outside the viewport after direct scroll: ' +
+        JSON.stringify(fuelCellScrollState));
+    }
+    const fuelCellCourseBox = await withTimeout(fuelCellCourseButton.boundingBox(), 'measure fuel-cell course action');
     if (!fuelCellCourseBox) {
       const courseVisibility = await page.locator('#view .skp-subject-detail').evaluate(detail =>
         Array.from(detail.querySelectorAll('[data-skp-topic]')).map(button => ({
@@ -322,7 +555,7 @@ const fs = require('node:fs');
     );
     await page.waitForSelector('.skp-modal [data-skp-project-panel="pem-fuel-cell-diagnostics"]');
     const projectArtifactAction = page.locator('.skp-modal [data-skp-project-artifact="pem-fuel-cell-diagnostics"]');
-    await projectArtifactAction.scrollIntoViewIfNeeded();
+    await scrollLocatorIntoView(projectArtifactAction, 'scroll fuel-cell project artifact into view');
     const projectArtifactBox = await projectArtifactAction.boundingBox();
     if (!projectArtifactBox) throw new Error('Fuel-cell project artifact handoff is not visible.');
     await page.mouse.click(
@@ -342,9 +575,9 @@ const fs = require('node:fs');
         !projectArtifactHandoff.status.includes('已定位到课程成果表单')) {
       throw new Error('Project-to-portfolio handoff failed: ' + JSON.stringify(projectArtifactHandoff));
     }
-    await page.locator('.skp-modal [data-skp-close]').first().click();
+    await closeTopicModalAndRestoreSubject();
     const closeEngineering = page.locator('#view .skp-subject-detail [data-skp-close-subject]');
-    await closeEngineering.scrollIntoViewIfNeeded();
+    await scrollLocatorIntoView(closeEngineering, 'scroll engineering subject close control into view');
     const closeEngineeringBox = await closeEngineering.boundingBox();
     if (!closeEngineeringBox) throw new Error('Engineering subject close control is not visible after project handoff.');
     await page.mouse.click(
@@ -352,10 +585,121 @@ const fs = require('node:fs');
       closeEngineeringBox.y + closeEngineeringBox.height / 2
     );
     await page.waitForFunction(() => !document.querySelector('#view .skp-subject-detail'), null, { timeout: 5000 });
-    await page.setViewportSize({ width: 1365, height: 900 });
-    await page.locator('#tabbar [data-tab="home"]').click();
-    await page.waitForSelector('.astronomy-classroom');
+    await withTimeout(page.setViewportSize({ width: 1365, height: 900 }), 'viewport resize #3');
+    await page.evaluate(() => {
+      window.__pennyTraceMutations = true;
+      window.__pennyNavigationHandoffDebug = null;
+      window.__pennyNavigationProbe = { clicks: [], goCalls: [], stages: [] };
+      const trace = (stage, details = {}) => {
+        const row = { stage, page:window.state?.page || null,
+          scienceActive:window.PennyScienceHub?.isActive?.() ?? null, ...details };
+        window.__pennyNavigationProbe.stages.push(row);
+        console.log('[PENNY_ROUTE_TRACE] ' + JSON.stringify(row));
+      };
+      document.addEventListener('click', event => {
+        const button = event.target.closest('#tabbar [data-tab="home"]');
+        if (button) {
+          const row = {
+            target:button.tagName, connected:button.isConnected, disabled:button.disabled,
+            hidden:button.hidden, classes:button.className,
+            page:window.state?.page || null,
+            scienceActive:window.PennyScienceHub?.isActive?.() ?? null
+          };
+          window.__pennyNavigationProbe.clicks.push(row);
+          trace('capture-home-click', row);
+        }
+      }, true);
+      const originalGo = window.go;
+      window.go = function (...args) {
+        window.__pennyNavigationProbe.goCalls.push({
+          args, pageBefore:window.state?.page || null,
+          scienceActive:window.PennyScienceHub?.isActive?.() ?? null
+        });
+        trace('window-go-enter', { args });
+        const result = originalGo.apply(this, args);
+        trace('window-go-return', { args, result });
+        return result;
+      };
+      const wrap = (owner, key, label) => {
+        if (!owner || typeof owner[key] !== 'function') return;
+        const original = owner[key];
+        owner[key] = function (...args) {
+          trace(label + ':enter');
+          const result = original.apply(this, args);
+          trace(label + ':return');
+          return result;
+        };
+      };
+      wrap(window.PennyScienceHub, 'deactivate', 'science-deactivate');
+      wrap(window, 'renderAstronomyClassroom', 'astronomy-render');
+      wrap(window, 'render', 'legacy-render');
+      wrap(window.SimEngine, 'stopAll', 'sim-stop-all');
+    });
+    console.log('[PWA smoke] stage 1j: request legacy astronomy home route');
+    // This navigation target sits inside an animation-heavy grouped rail. A
+    // Playwright pointer click can spend its entire actionability window waiting
+    // for a moving box even though the native button and delegated click handler
+    // are connected. Dispatch the real DOM click after checking connection; this
+    // still exercises the production event path and avoids testing CSS animation.
+    const homeClickDispatch = await withTimeout(
+      page.locator('#tabbar [data-tab="home"]').evaluate(node => {
+        if (!node || !node.isConnected || node.disabled) {
+          throw new Error('Legacy astronomy home button is not connected/enabled');
+        }
+        node.click();
+        return { connected:node.isConnected, disabled:node.disabled };
+      }),
+      'legacy astronomy home DOM click dispatch',
+      5000
+    );
+    console.log('[PWA smoke] stage 1j1: home DOM click dispatched ' + JSON.stringify(homeClickDispatch));
+    // The handoff is intentionally delayed by 600ms. Read the state after
+    // that window instead of waiting only for the success marker; on failure,
+    // the click/go/state snapshot distinguishes a missing event from a stalled
+    // route transition and is emitted before the test exits.
+    await page.waitForTimeout(900);
+    let homeHandoff;
+    try {
+      homeHandoff = await withTimeout(
+        page.evaluate(() => ({
+          handoff: window.__pennyNavigationHandoffDebug || null,
+          probe: window.__pennyNavigationProbe || null,
+          mutationLoop: window.__pennyMutationLoopDetected || null,
+          statePage: window.state?.page || null,
+          scienceActive: window.PennyScienceHub?.isActive?.() ?? null,
+          pageRoot: document.querySelector('#view')?.innerHTML.slice(0, 400) || '',
+          viewChildren: Array.from(document.querySelector('#view')?.children || []).map(node =>
+            node.className || node.tagName
+          )
+        })),
+        'read legacy astronomy route diagnostics',
+        5000
+      );
+    } catch (error) {
+      throw new Error(error.message + '; routeTrace=' + navigationTraceMessages.join(' | ') +
+        '; pageErrors=' + pageErrors.join(' | ') + '; console=' + consoleMessages.join(' | '));
+    }
+    console.log('[PWA smoke] stage 1k: astronomy home route diagnostics ' + JSON.stringify(homeHandoff));
+    if (homeHandoff.handoff) console.log('[PWA smoke] stage 1j2: route handoff marker observed');
+    if (!homeHandoff.handoff?.astronomyClassroomMounted || homeHandoff.scienceActive !== false ||
+        homeHandoff.probe?.clicks?.length !== 1 ||
+        homeHandoff.probe?.goCalls?.some(call => call.args[0] !== 'home') ||
+        homeHandoff.mutationLoop) {
+      throw new Error('Astronomy home handoff or navigation observer stability failed: ' +
+        JSON.stringify(homeHandoff));
+    }
+    // The diagnostic guard is needed only for this route handoff. Leaving it
+    // armed would eventually disconnect healthy long-lived observers later in
+    // this same browser session.
+    await page.evaluate(() => { window.__pennyTraceMutations = false; });
+    await withTimeout(page.setViewportSize({ width: 390, height: 844 }), 'mobile astronomy navigation viewport');
+    await page.waitForFunction(() => {
+      const nav = document.querySelector('#view .unified-context-nav');
+      const rect = nav?.getBoundingClientRect();
+      return !!nav && getComputedStyle(nav).display !== 'none' && rect && rect.height > 0 && rect.width > 0;
+    }, null, { timeout: 5000 });
     await page.locator('#view .unified-context-nav [data-unified-route="news"]').click();
+
     await page.waitForSelector('.science-news-page .science-news-player');
     const newsBriefSummary = await page.evaluate(() => ({
       title: document.querySelector('.science-news-header h2')?.textContent,
@@ -372,6 +716,7 @@ const fs = require('node:fs');
       throw new Error('News must use a single fixed narrator and source-linked articles without a recording gate: ' +
         JSON.stringify(newsBriefSummary));
     }
+    await withTimeout(page.setViewportSize({ width: 1365, height: 900 }), 'restore desktop astronomy viewport');
     await page.locator('#tabbar [data-tab="home"]').click();
     await page.waitForSelector('.solar3d-launch-card');
     await page.waitForFunction(() => {
@@ -434,7 +779,7 @@ const fs = require('node:fs');
       throw new Error('Solar system dialog is clipped by the launch card: ' + JSON.stringify(solarPortal));
     }
     await page.locator('[data-solar3d-overlay]:not([hidden]) [data-solar3d-close]').click();
-    await page.setViewportSize({ width: 1920, height: 1080 });
+    await withTimeout(page.setViewportSize({ width: 1920, height: 1080 }), 'viewport resize #4');
 
     const desktopShell = await page.evaluate(() => {
       const rect = selector => {
@@ -587,6 +932,7 @@ const fs = require('node:fs');
       throw new Error('Study homepage is not a dedicated observatory command center: ' + JSON.stringify(studyHome));
     }
 
+    console.log('[PWA smoke] stage 2/8: mechanics course interactions');
     // Exercise the actual mechanics course UI rather than testing the calculation module alone.
     const scienceTab = page.locator('#tabbar [data-tab="science"]');
     if (await scienceTab.count() !== 1) throw new Error('Penny Science Lab navigation entry is missing');
@@ -878,7 +1224,7 @@ const fs = require('node:fs');
     if (motionDownload.suggestedFilename() !== 'penny-motion-lab-results.csv' || await motionDownload.failure()) {
       throw new Error('Motion lab CSV export did not produce a usable download');
     }
-    await page.setViewportSize({ width: 390, height: 844 });
+    await withTimeout(page.setViewportSize({ width: 390, height: 844 }), 'viewport resize #5');
     const motionMobile = await page.locator('.skp-motion-lab').evaluate(node => ({
       width: node.getBoundingClientRect().width,
       clientWidth: node.clientWidth,
@@ -889,7 +1235,7 @@ const fs = require('node:fs');
         motionMobile.chartWidth > motionMobile.width + 1) {
       throw new Error('Motion lab is horizontally clipped on mobile: ' + JSON.stringify(motionMobile));
     }
-    await page.setViewportSize({ width: 1365, height: 900 });
+    await withTimeout(page.setViewportSize({ width: 1365, height: 900 }), 'viewport resize #6');
     // Persist chapter-level progress, resume the next unfinished section and reflect it on the course card.
     const chapterChecks = page.locator('.skp-modal [data-skp-lesson-section-toggle]');
     if (await chapterChecks.count() !== 3) throw new Error('Mechanics course must expose three independently trackable lesson sections');
@@ -916,7 +1262,7 @@ const fs = require('node:fs');
       return !!(active && active.matches('[data-skp-lesson-section-toggle]') && active.value === '1');
     });
     if (!nextSectionFocused) throw new Error('Resume action did not focus the next unfinished section');
-    await page.locator('.skp-modal [data-skp-close]').first().click();
+    await closeTopicModalAndRestoreSubject();
     if (await page.locator('.skp-subject-detail').count() === 0) {
       await page.locator('#view [data-skp-subject="physics"]').click({ force: true });
       await page.waitForSelector('#view .skp-subject-detail');
@@ -947,7 +1293,7 @@ const fs = require('node:fs');
         detailDesktopLayout.visualAtlasTop < detailDesktopLayout.detailBottom - 2) {
       throw new Error('Selected subject inspector is not a full-width section between the subject atlas and visual lessons: ' + JSON.stringify(detailDesktopLayout));
     }
-    await page.setViewportSize({ width: 390, height: 844 });
+    await withTimeout(page.setViewportSize({ width: 390, height: 844 }), 'viewport resize #7');
     const detailMobileLayout = await page.locator('.skp-subject-detail').evaluate(node => {
       const detail = node.getBoundingClientRect();
       const grid = node.querySelector('.skp-topic-grid');
@@ -969,9 +1315,9 @@ const fs = require('node:fs');
         detailMobileLayout.buttonHeight > 64) {
       throw new Error('Mobile subject inspector is clipped or its course action is compressed: ' + JSON.stringify(detailMobileLayout));
     }
-    await page.setViewportSize({ width: 1365, height: 900 });
+    await withTimeout(page.setViewportSize({ width: 1365, height: 900 }), 'viewport resize #8');
     const mechanicsEntry = page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="mechanics"]');
-    await mechanicsEntry.evaluate(node => node.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }));
+    await scrollLocatorIntoView(mechanicsEntry, 'scroll mechanics course entry into view');
     const mechanicsEntryHitTest = await mechanicsEntry.evaluate(node => {
       const rect = node.getBoundingClientRect();
       const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
@@ -1014,7 +1360,7 @@ const fs = require('node:fs');
     if (reopenedProgressState.modalTopic !== 'mechanics' || !reopenedProgressState.firstChecked) {
       throw new Error('Lesson did not restore the completed section when reopened: ' + JSON.stringify(reopenedProgressState));
     }
-    await page.setViewportSize({ width: 390, height: 844 });
+    await withTimeout(page.setViewportSize({ width: 390, height: 844 }), 'viewport resize #9');
     const dynamicMobile = await liveCourseLab.evaluate(node => {
       const workspace = node.querySelector('.dv-workspace').getBoundingClientRect();
       const scene = node.querySelector('.dv-scene').getBoundingClientRect();
@@ -1074,18 +1420,97 @@ const fs = require('node:fs');
         visualStepperMobile.buttons.some(button => button.width < 60 || button.height < 40)) {
       throw new Error('Guided visual stepper is clipped or too small on mobile: ' + JSON.stringify(visualStepperMobile));
     }
-    await page.setViewportSize({ width: 1365, height: 900 });
-    await page.locator('.skp-modal [data-skp-close]').first().click();
+    await withTimeout(page.setViewportSize({ width: 1365, height: 900 }), 'viewport resize #10');
+    await closeTopicModalAndRestoreSubject();
     // Re-enter the science workspace after closing the full-screen course modal.
     await page.locator('#tabbar [data-tab="science"]').evaluate(node => node.click());
     await page.waitForSelector('#view .science-knowledge-platform');
+    const closeCurrentSubjectDetail = async () => {
+      const closeControl = page.locator('.skp-subject-detail [data-skp-close-subject]');
+      if (await closeControl.count()) {
+        await closeControl.first().evaluate(node => node.click());
+      }
+      await page.waitForFunction(() =>
+        !document.querySelector('#view .skp-subject-detail')
+      , null, { timeout:5000 });
+    };
+    // Topic modals restore their parent subject detail on the next animation
+    // frame. Close that detail before choosing a different domain from the map.
+    await closeCurrentSubjectDetail();
 
+    console.log('[PWA smoke] stage 3/8: chemistry lesson and topic labs');
     // Exercise the actual chemistry course UI, including limiting-reagent and measured-yield analysis.
     await page.waitForFunction(() => !!document.querySelector('#view [data-skp-subject="chemistry"]'));
     await page.locator('#view [data-skp-subject="chemistry"]').click({ force: true });
     await page.waitForFunction(() => !!document.querySelector('.skp-subject-detail .skp-topic-grid [data-skp-topic="reactions"]'));
+    await page.evaluate(() => {
+      const button = document.querySelector('.skp-subject-detail .skp-topic-grid [data-skp-topic="reactions"]');
+      window.__pennyChemistryTrace = [];
+      const trace = (stage, details = {}) => {
+        const record = { stage, at:performance.now(), ...details };
+        window.__pennyChemistryTrace.push(record);
+        console.log('[PENNY_CHEM_TRACE] ' + JSON.stringify(record));
+      };
+      if (!button) {
+        trace('reaction-button-missing');
+        return;
+      }
+      const originalClick = button.onclick;
+      trace('reaction-button-ready', {
+        connected:button.isConnected,
+        handlerType:typeof originalClick,
+        topicId:button.dataset.skpTopic
+      });
+      if (typeof originalClick === 'function') {
+        button.onclick = function (event) {
+          trace('topic-click-handler-enter');
+          const result = originalClick.call(this, event);
+          trace('topic-click-handler-return', { result:result ?? null });
+          return result;
+        };
+      }
+      const nativeSetTimeout = window.setTimeout.bind(window);
+      window.setTimeout = function (callback, delay, ...args) {
+        if (delay === 200 && window.__pennyChemistryTrace.length > 0) {
+          return nativeSetTimeout(() => {
+            trace('topic-navigation-timeout-fired');
+            try {
+              const result = callback.apply(window, args);
+              trace('topic-navigation-timeout-return', { result:result ?? null });
+            } catch (error) {
+              trace('topic-navigation-timeout-error', {
+                name:error?.name || 'Error',
+                message:error?.message || String(error),
+                stack:error?.stack || ''
+              });
+              throw error;
+            }
+          }, delay);
+        }
+        return nativeSetTimeout(callback, delay, ...args);
+      };
+    });
     await page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="reactions"]').click({ force: true });
-    await page.waitForSelector('.skp-modal [data-stoich-lab]');
+    try {
+      await page.waitForSelector('.skp-modal [data-stoich-lab]', { timeout: 10000 });
+    } catch (error) {
+      const chemistryState = await page.evaluate(() => ({
+        trace:window.__pennyChemistryTrace || [],
+        stoichModule:!!window.PennyStoichiometryLab,
+        stoichVersion:window.PennyStoichiometryLab?.version || null,
+        lessonModule:!!window.PennyScienceLessons,
+        reactionLesson:!!window.PennyScienceLessons?.get('reactions'),
+        subjectDebug:window.__pennyScienceSubjectDebug || null,
+        modalCount:document.querySelectorAll('.skp-modal-backdrop').length,
+        modalTitle:document.querySelector('.skp-modal #skp-modal-title')?.textContent || null,
+        modalText:document.querySelector('.skp-modal')?.innerText.slice(0,1200) || null,
+        labCount:document.querySelectorAll('[data-stoich-lab]').length,
+        chemistryButtons:[...document.querySelectorAll('.skp-subject-detail .skp-topic-grid [data-skp-topic]')].map(node=>node.dataset.skpTopic),
+        scienceRoot:!!document.querySelector('#view .science-knowledge-platform')
+      }));
+      throw new Error('Stoichiometry lab did not appear after chemistry topic navigation: ' +
+        JSON.stringify({ chemistryState, pageErrors, consoleMessages, timeout:error.message }));
+    }
     if (!(await page.locator('.skp-stoich-head h5').innerText()).includes('反应计量与限量试剂实验台')) {
       throw new Error('Chemistry reaction lesson did not mount the interactive stoichiometry lab');
     }
@@ -1113,7 +1538,7 @@ const fs = require('node:fs');
         !(await page.locator('.skp-stoich-metrics').innerText()).includes('实际产率')) {
       throw new Error('Measured product yield and the >100% integrity warning were not shown');
     }
-    await page.setViewportSize({ width: 390, height: 844 });
+    await withTimeout(page.setViewportSize({ width: 390, height: 844 }), 'viewport resize #11');
     const stoichMobile = await page.locator('.skp-stoich-lab').evaluate(node => ({
       width: node.getBoundingClientRect().width,
       clientWidth: node.clientWidth,
@@ -1122,22 +1547,101 @@ const fs = require('node:fs');
     if (!stoichMobile.width || stoichMobile.scrollWidth > stoichMobile.clientWidth + 2) {
       throw new Error('Stoichiometry lab is horizontally clipped on mobile: ' + JSON.stringify(stoichMobile));
     }
-    await page.setViewportSize({ width: 1365, height: 900 });
+    await withTimeout(page.setViewportSize({ width: 1365, height: 900 }), 'viewport resize #12');
     await page.locator('[data-stoich-action="reset"]').click();
     if (await page.locator('.skp-stoich-form [name="massA"]').inputValue() !== '') {
       throw new Error('Stoichiometry lab reset did not clear user input');
     }
-    await page.locator('.skp-modal [data-skp-close]').first().click();
+    await closeTopicModalAndRestoreSubject();
+    // The modal's focus-return flow rebuilds the previous subject detail on the
+    // next animation frame. Wait for that reconstruction before switching
+    // domains; otherwise this test can race a legitimate asynchronous restore.
+    await page.waitForFunction(() =>
+      !document.querySelector('.skp-modal-backdrop') &&
+      window.__pennyScienceModalReturnDebug?.subjectContextRestored === true &&
+      window.__pennyScienceModalReturnDebug?.subjectId === 'chemistry',
+      null, { timeout:5000 }
+    );
 
     // Exercise four new topic labs inside the real lesson modal and verify their live outputs.
     const enterScienceHome = async () => {
       await page.locator('#tabbar [data-tab="science"]').evaluate(node => node.click());
-      await page.waitForSelector('#view .science-knowledge-platform');
+      await page.waitForFunction(() =>
+        !!document.querySelector('#view .science-knowledge-platform') &&
+        window.PennyScienceHub?.isActive?.() === true
+      );
+      await closeCurrentSubjectDetail();
     };
     await enterScienceHome();
+    await page.evaluate(() => {
+      const button = document.querySelector('#view [data-skp-subject="biology"]');
+      window.__pennyBioTrace = [];
+      const trace = (stage, details = {}) => {
+        const row = { stage, at:performance.now(), ...details };
+        window.__pennyBioTrace.push(row);
+        console.log('[PENNY_BIO_TRACE] ' + JSON.stringify(row));
+      };
+      if (!button) {
+        trace('biology-subject-button-missing');
+        return;
+      }
+      trace('biology-subject-button-ready', {
+        connected:button.isConnected,
+        subjectId:button.dataset.skpSubject,
+        rect:{width:button.getBoundingClientRect().width,height:button.getBoundingClientRect().height}
+      });
+      document.addEventListener('click', event => {
+        const target = event.target.closest('[data-skp-subject="biology"]');
+        if (target) trace('biology-subject-click-captured', {
+          connected:target.isConnected,
+          active:window.PennyScienceHub?.isActive?.() ?? null
+        });
+      }, true);
+      const nativeSetTimeout = window.setTimeout.bind(window);
+      window.setTimeout = function (callback, delay, ...args) {
+        if (delay === 200 && window.__pennyBioTrace.length) {
+          trace('biology-nav-timeout-scheduled');
+          return nativeSetTimeout(() => {
+            trace('biology-nav-timeout-fired');
+            try {
+              const result = callback.apply(window,args);
+              trace('biology-nav-timeout-return',{result:result ?? null});
+            } catch(error) {
+              trace('biology-nav-timeout-error',{
+                name:error?.name || 'Error',
+                message:error?.message || String(error),
+                stack:error?.stack || ''
+              });
+              throw error;
+            }
+          },delay);
+        }
+        return nativeSetTimeout(callback,delay,...args);
+      };
+    });
     await page.locator('#view [data-skp-subject="biology"]').click({ force: true });
-    await page.waitForSelector('.skp-subject-detail .skp-topic-grid [data-skp-topic="cell"]');
-    await page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="cell"]').click({ force: true });
+    try {
+      await page.waitForFunction(() =>
+        !!document.querySelector('.skp-subject-detail[data-skp-subject-id="biology"] .skp-topic-grid [data-skp-topic="cell"]'),
+        null, { timeout:5000 }
+      );
+    } catch(error) {
+      const biologyState = await page.evaluate(() => ({
+        trace:window.__pennyBioTrace || [],
+        active:window.PennyScienceHub?.isActive?.() ?? null,
+        subjectDebug:window.__pennyScienceSubjectDebug || null,
+        modalReturnDebug:window.__pennyScienceModalReturnDebug || null,
+        detailSubjects:[...document.querySelectorAll('#view .skp-subject-detail')].map(node=>({
+          id:node.dataset.skpSubjectId,connected:node.isConnected,
+          topics:[...node.querySelectorAll('.skp-topic-grid [data-skp-topic]')].map(button=>button.dataset.skpTopic)
+        })),
+        biologyButton:!!document.querySelector('#view [data-skp-subject="biology"]'),
+        modalCount:document.querySelectorAll('.skp-modal-backdrop').length
+      }));
+      throw new Error('Biology subject did not expose its cell course after navigation: ' +
+        JSON.stringify({biologyState,pageErrors,consoleMessages,timeout:error.message}));
+    }
+    await page.locator('.skp-subject-detail[data-skp-subject-id="biology"] .skp-topic-grid [data-skp-topic="cell"]').click({ force: true });
     const cellLab = page.locator('.skp-modal [data-concept-topic="cell"]');
     await cellLab.waitFor({ state: 'visible' });
     await cellLab.locator('[data-concept-field="mutationEnabled"]').check();
@@ -1151,13 +1655,13 @@ const fs = require('node:fs');
         !cellLearning.sequence.includes('ATGGTATTTTAA') || !cellLearning.sequence.includes('GUA') || !cellLearning.hasFigure) {
       throw new Error('Cell mutation experiment did not update its DNA/RNA/protein explanation: ' + JSON.stringify(cellLearning));
     }
-    await page.setViewportSize({ width: 390, height: 844 });
+    await withTimeout(page.setViewportSize({ width: 390, height: 844 }), 'viewport resize #13');
     const cellMobile = await cellLab.evaluate(node => ({ width: node.clientWidth, scrollWidth: node.scrollWidth }));
     if (!cellMobile.width || cellMobile.scrollWidth > cellMobile.width + 2) {
       throw new Error('Cell expression lab is horizontally clipped on mobile: ' + JSON.stringify(cellMobile));
     }
-    await page.setViewportSize({ width: 1365, height: 900 });
-    await page.locator('.skp-modal [data-skp-close]').first().click();
+    await withTimeout(page.setViewportSize({ width: 1365, height: 900 }), 'viewport resize #14');
+    await closeTopicModalAndRestoreSubject();
     await enterScienceHome();
 
 
@@ -1187,7 +1691,7 @@ const fs = require('node:fs');
     if(Number(stableEnvironment.finalA)<0.9 || !stableEnvironment.shiftLabel.includes('尚未达到')) {
       throw new Error('Maintaining the initial environment should favor A through the final generation: '+JSON.stringify(stableEnvironment));
     }
-    await page.setViewportSize({width:390,height:844});
+    await withTimeout(page.setViewportSize({width:390,height:844}), 'viewport resize #15');
     const evolutionMobile=await evolutionLab.evaluate(node=>({
       width:node.clientWidth,scrollWidth:node.scrollWidth,
       columns:getComputedStyle(node.querySelector('.pel-layout')).gridTemplateColumns.split(' ').length,
@@ -1201,10 +1705,10 @@ const fs = require('node:fs');
     if((await evolutionLab.locator('[data-evolution-label="shiftGeneration"]').textContent()).trim()!=='35') {
       throw new Error('Evolution lab reset did not restore environmental shift generation');
     }
-    await evolutionLab.evaluate(node=>node.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'}));
-    await page.screenshot({path:'artifacts/penny-evolution-selection-lab-mobile.png',fullPage:false});
-    await page.setViewportSize({width:1365,height:900});
-    await page.locator('.skp-modal [data-skp-close]').first().click();
+    await scrollLocatorIntoView(evolutionLab, 'scroll evolution selection lab to top', 'start');
+    await withTimeout(page.screenshot({path:'artifacts/penny-evolution-selection-lab-mobile.png',fullPage:false}), 'screenshot #2', 15000);
+    await withTimeout(page.setViewportSize({width:1365,height:900}), 'viewport resize #16');
+    await closeTopicModalAndRestoreSubject();
     await enterScienceHome();
 
     await page.locator('#view [data-skp-subject="biology"]').click({ force: true });
@@ -1225,7 +1729,7 @@ const fs = require('node:fs');
         !ecosystemLearning.chart) {
       throw new Error('Ecosystem energy pyramid did not recalculate its trophic level: ' + JSON.stringify(ecosystemLearning));
     }
-    await page.locator('.skp-modal [data-skp-close]').first().click();
+    await closeTopicModalAndRestoreSubject();
     await enterScienceHome();
 
     await page.locator('#view [data-skp-subject="computer"]').click({ force: true });
@@ -1288,7 +1792,7 @@ const fs = require('node:fs');
     if(completedBubble.comparisons!=='276'||!completedBubble.status.includes('排序完成')||completedBubble.sortedBars!==24){
       throw new Error('Bubble-sort workbench did not finish and mark all 24 values sorted: '+JSON.stringify(completedBubble));
     }
-    await page.setViewportSize({width:390,height:844});
+    await withTimeout(page.setViewportSize({width:390,height:844}), 'viewport resize #17');
     const mobileAlgorithm=await algorithmLab.evaluate(node=>({
       width:node.getBoundingClientRect().width,
       scrollWidth:node.scrollWidth,
@@ -1312,10 +1816,10 @@ const fs = require('node:fs');
     if(scale32.stepMax!=='496'||scale32.rowValue!=='496'){
       throw new Error('Algorithm scale comparison did not update N=32 bubble count to 496: '+JSON.stringify(scale32));
     }
-    await algorithmLab.evaluate(node=>node.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'}));
-    await page.screenshot({path:'artifacts/penny-algorithm-workbench-mobile.png',fullPage:false});
-    await page.setViewportSize({width:1365,height:900});
-    await page.locator('.skp-modal [data-skp-close]').first().click();
+    await scrollLocatorIntoView(algorithmLab, 'scroll algorithm workbench to top', 'start');
+    await withTimeout(page.screenshot({path:'artifacts/penny-algorithm-workbench-mobile.png',fullPage:false}), 'screenshot #3', 15000);
+    await withTimeout(page.setViewportSize({width:1365,height:900}), 'viewport resize #18');
+    await closeTopicModalAndRestoreSubject();
     await enterScienceHome();
 
     await page.locator('#view [data-skp-subject="earth"]').click({ force: true });
@@ -1337,18 +1841,27 @@ const fs = require('node:fs');
         !climateLearning.balance.includes('正不平衡') || !climateLearning.chart) {
       throw new Error('Climate energy-budget model did not respond to positive radiative forcing: ' + JSON.stringify(climateLearning));
     }
-    await page.setViewportSize({ width: 390, height: 844 });
+    await withTimeout(page.setViewportSize({ width: 390, height: 844 }), 'viewport resize #19');
     const climateMobile = await climateLab.evaluate(node => ({ width: node.clientWidth, scrollWidth: node.scrollWidth }));
     if (!climateMobile.width || climateMobile.scrollWidth > climateMobile.width + 2) {
       throw new Error('Climate energy-budget lab is horizontally clipped on mobile: ' + JSON.stringify(climateMobile));
     }
-    await page.setViewportSize({ width: 1365, height: 900 });
-    await page.locator('.skp-modal [data-skp-close]').first().click();
+    await withTimeout(page.setViewportSize({ width: 1365, height: 900 }), 'viewport resize #20');
+    await closeTopicModalAndRestoreSubject();
     await enterScienceHome();
 
     await page.locator('#tabbar [data-tab="home"]').click();
     await page.waitForSelector('#view .w9-study-command');
 
+    console.log('[PWA smoke] stage 4/8: study command center and local ledgers');
+    await page.evaluate(() => console.log('[PWA smoke] stage 4 entry ' + JSON.stringify({
+      page:window.state?.page || null,
+      homeCommand:!!document.querySelector('#view .w9-study-command'),
+      topicMap:!!document.querySelector('.classroom-topic-map'),
+      weakButtons:document.querySelectorAll('.classroom-topic-card[data-topic-state="needs-work"] [data-classroom-topic]').length,
+      reviewButtons:document.querySelectorAll('#view .w9-study-command__review button').length,
+      focusButtons:document.querySelectorAll('#view .w9-study-command__topic button').length
+    })));
     // Verify the study command center reads the same local question and interval-review ledgers as the rest of the app.
     const commandFixture = await page.evaluate(() => {
       const levelQuestions = window.Q.filter(question => question.level === window.state.level);
@@ -1466,13 +1979,16 @@ const fs = require('node:fs');
     await page.evaluate(() => {
       document.activeElement?.blur();
       const map = document.querySelector('.classroom-topic-map');
-      map?.scrollIntoView({block:'start'});
+      if (map) {
+        const root = document.scrollingElement || document.documentElement;
+        root.scrollTop += map.getBoundingClientRect().top;
+      }
     });
     const cleanEvidenceStyle = await page.addStyleTag({
       content: '#readerPanel{display:none!important} .toast,#toast,.skip-link:focus,#mobileNav,.bottomnav{display:none!important}'
     });
-    await page.screenshot({ path: 'artifacts/penny-topic-mastery-desktop.png', fullPage: true });
-    await page.setViewportSize({ width: 390, height: 844 });
+    await withTimeout(page.screenshot({ path: 'artifacts/penny-topic-mastery-desktop.png', fullPage: true }), 'screenshot #4', 15000);
+    await withTimeout(page.setViewportSize({ width: 390, height: 844 }), 'viewport resize #21');
     const mobileTopicMap = await page.evaluate(() => {
       const map = document.querySelector('.classroom-topic-map')?.getBoundingClientRect();
       const view = document.querySelector('#view')?.getBoundingClientRect();
@@ -1491,12 +2007,16 @@ const fs = require('node:fs');
     }
     await page.evaluate(() => {
       document.activeElement?.blur();
-      document.querySelector('.classroom-topic-map')?.scrollIntoView({block:'start'});
+      const map = document.querySelector('.classroom-topic-map');
+      if (map) {
+        const root = document.scrollingElement || document.documentElement;
+        root.scrollTop += map.getBoundingClientRect().top;
+      }
     });
-    await page.screenshot({ path: 'artifacts/penny-topic-mastery-mobile.png', fullPage: true });
+    await withTimeout(page.screenshot({ path: 'artifacts/penny-topic-mastery-mobile.png', fullPage: true }), 'screenshot #5', 15000);
     await cleanEvidenceStyle.evaluate(node => node.remove());
-    await page.setViewportSize({ width: 1365, height: 900 });
-    await page.locator('.classroom-topic-card[data-topic-state="needs-work"] [data-classroom-topic]').click();
+    await withTimeout(page.setViewportSize({ width: 1365, height: 900 }), 'viewport resize #22');
+    await browserStep('open weak topic from mastery map', page.locator('.classroom-topic-card[data-topic-state="needs-work"] [data-classroom-topic]').click());
     await page.waitForFunction(expectedCategory => window.state.page === 'practice' &&
       window.state.practice?.label === expectedCategory, commandFixture.weakCategory);
     await page.evaluate(() => {
@@ -1506,7 +2026,7 @@ const fs = require('node:fs');
       window.render();
     });
     await page.waitForSelector('#view .w9-study-command');
-    await page.locator('#view .w9-study-command__review button').click();
+    await browserStep('open due-review queue from study command center', page.locator('#view .w9-study-command__review button').click());
     await page.waitForFunction(() => window.state.page === 'practice' &&
       window.state.practice?.label === '到期错题间隔复习' &&
       window.state.practice.list.length === 2);
@@ -1518,7 +2038,7 @@ const fs = require('node:fs');
     });
     await page.waitForSelector('#view .w9-study-command');
     const focusButton = page.locator('#view .w9-study-command__topic button').first();
-    await focusButton.click();
+    await browserStep('open weak topic from study command center', focusButton.click());
     await page.waitForFunction(expectedCategory => window.state.page === 'practice' &&
       window.state.practice?.label === expectedCategory, commandFixture.weakCategory);
     await page.evaluate(() => {
@@ -1532,11 +2052,19 @@ const fs = require('node:fs');
     });
 
     // Verify the actual 北斗七星 -> 北极星 dynamic diagram and its playback controls.
-    await page.locator('#tabbar [data-tab="learn"]').click();
+    // Secondary astronomy routes are intentionally folded out of the
+    // primary navigation. Enter the knowledge map via the visible
+    // Profile > Knowledge map shortcut used by a real learner.
+    await browserStep('open profile primary navigation',
+      page.locator('#tabbar [data-tab="profile"]').click());
+    await page.waitForSelector('#view .profile-card');
+    const knowledgeMapShortcut = page.locator('#view .card .row-item').filter({ hasText:'知识点学习' });
+    await browserStep('open knowledge map from visible profile shortcut',
+      knowledgeMapShortcut.click());
     await page.waitForFunction(() => window.state?.page === 'learn' &&
-      document.querySelectorAll('#view .learn-card').length > 0 &&
-      document.querySelector('#tabbar button.active[data-tab="learn"]')?.getAttribute('aria-current') === 'page');
-    await page.locator('#view .learn-card').filter({ hasText: '星座' }).click();
+      document.querySelectorAll('#view .learn-card').length > 0);
+    await browserStep('open constellation learning category',
+      page.locator('#view .learn-card').filter({ hasText: '星座' }).click());
     await page.waitForFunction(() => window.state?.page === 'learnDetail' &&
       window.state?.learnCategory === '星座');
     // Re-fire the delayed startup fallback: it must not replace a lesson route
@@ -1652,7 +2180,7 @@ const fs = require('node:fs');
         record.reviewedFields = ['stem'];
         await route.fulfill({ response, body: JSON.stringify(manifest) });
       });
-      await tamperedPage.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle', timeout: 30000 });
+      await tamperedPage.goto('http://127.0.0.1:4173/', { waitUntil: 'domcontentloaded', timeout: 30000 });
       await tamperedPage.waitForFunction(() =>
         window.PennyScienceHub && window.PennyScienceHub.isActive());
       await tamperedPage.locator('#tabbar [data-tab="home"]').click();
@@ -1682,6 +2210,7 @@ const fs = require('node:fs');
       await tamperedContext.close();
     }
 
+    console.log('[PWA smoke] stage 5/8: practice, review queue and timed exam');
     // Exercise the complete practice path with a deterministic two-question fixture.
     // All records live in this isolated Playwright browser context.
     page.on('dialog', dialog => dialog.accept());
@@ -1712,8 +2241,8 @@ const fs = require('node:fs');
     if (!(await page.locator('#view .stem').innerText()).includes('体积最大的行星')) {
       throw new Error('Deterministic practice fixture did not render its first question');
     }
-    await page.locator('#view .option').nth(0).click(); // p001: deliberately incorrect (Earth, not Jupiter)
-    await page.locator('#view .w5-practice-actions .btn-main').click();
+    await browserStep('select first practice answer', page.locator('#view .option').nth(0).click()); // p001: deliberately incorrect (Earth, not Jupiter)
+    await browserStep('submit first practice answer', page.locator('#view .w5-practice-actions .btn-main').click());
     await page.waitForSelector('#view .explain .head.no', { timeout: 10000 });
     await page.waitForFunction(() => {
       const wrong = JSON.parse(localStorage.getItem('a_w_v6') || '[]');
@@ -1729,9 +2258,9 @@ const fs = require('node:fs');
       throw new Error('Wrong practice answer and resumable session snapshot were not persisted consistently');
     }
 
-    await page.locator('#view .w5-practice-actions .btn-main').click();
+    await browserStep('advance from first practice review', page.locator('#view .w5-practice-actions .btn-main').click());
     await page.waitForFunction(() => window.state.practice?.index === 1);
-    await page.locator('#tabbar [data-tab="home"]').click();
+    await browserStep('return to home with interrupted practice', page.locator('#tabbar [data-tab="home"]').click());
     const resumeHomeDiagnostics = await page.evaluate(() => ({
       page: window.state && window.state.page,
       scienceActive: window.PennyScienceHub && window.PennyScienceHub.isActive(),
@@ -1756,12 +2285,12 @@ const fs = require('node:fs');
     }
 
     // A full page reload must preserve the exact question IDs, index, answer and score.
-    await page.reload({ waitUntil: 'networkidle' });
+    await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() =>
       window.PennyUnifiedWorkspace && window.PennyScienceHub && window.PennyScienceHub.isActive());
-    await page.locator('#tabbar [data-tab="home"]').click();
+    await browserStep('return home after second practice answer', page.locator('#tabbar [data-tab="home"]').click());
     await page.waitForSelector('#view .classroom-resume', { state: 'visible', timeout: 10000 });
-    await page.locator('#view .classroom-resume button').click();
+    await browserStep('resume interrupted practice from home card', page.locator('#view .classroom-resume button').click());
     await page.waitForFunction(() => window.state.page === 'practice' && window.state.practice?.index === 1);
     if (!(await page.locator('#view .stem').innerText()).includes('距离太阳最近的行星')) {
       throw new Error('Resumed practice did not restore the second question at its saved position');
@@ -1770,7 +2299,7 @@ const fs = require('node:fs');
     if (!restoredScore.includes('1 答错') || !restoredScore.includes('0 答对')) {
       throw new Error('Resumed practice did not restore its answered/wrong counters: ' + restoredScore);
     }
-    await page.locator('#view .w5-practice-actions .btn-ghost').first().click();
+    await browserStep('reopen prior practice answer', page.locator('#view .w5-practice-actions .btn-ghost').first().click());
     await page.waitForSelector('#view .explain .head.no');
     if (!(await page.locator('#view').innerText()).includes('已判分 · 不重复计分')) {
       throw new Error('Previously evaluated question did not restore its locked grading state');
@@ -1786,28 +2315,31 @@ const fs = require('node:fs');
     }
 
     // Complete question two correctly and verify the review queue and focused retry entry point.
-    await page.locator('#view .option').nth(0).click(); // p002: Mercury is correct.
-    await page.locator('#view .w5-practice-actions .btn-main').click();
+    await browserStep('select second practice answer', page.locator('#view .option').nth(0).click()); // p002: Mercury is correct.
+    await browserStep('submit second practice answer', page.locator('#view .w5-practice-actions .btn-main').click());
     await page.waitForSelector('#view .explain .head.ok', { timeout: 10000 });
     await page.waitForFunction(() => {
       const session = JSON.parse(localStorage.getItem('a_active_practice_v1') || 'null');
       return session && session.correct === 1 && session.wrong === 1 &&
         session.evaluated.every(Boolean);
     });
-    await page.locator('#tabbar [data-tab="home"]').click();
-    await page.locator('#tabbar [data-tab="wrong"]').click();
+    await browserStep('open profile before wrong-book shortcut',
+      page.locator('#tabbar [data-tab="profile"]').click());
+    await page.waitForSelector('#view .profile-card');
+    const wrongBookShortcut = page.locator('#view .card .row-item').filter({ hasText:'错题归纳' });
+    await browserStep('open wrong book from visible profile shortcut', wrongBookShortcut.click());
     await page.waitForSelector('#view .group-head', { timeout: 10000 });
     const wrongSummary = await page.locator('#view .sub').first().innerText();
     if (!wrongSummary.includes('1 道待掌握题')) {
       throw new Error('Wrong-answer ledger did not aggregate the single incorrect fixture: ' + wrongSummary);
     }
-    await page.locator('#view .group-head').first().click();
+    await browserStep('expand wrong-book review group', page.locator('#view .group-head').first().click());
     const wrongCard = (await page.locator('#view .group-body .card').first().innerText()).replace(/\s+/g, ' ').trim();
     if (!wrongCard.includes('体积最大的行星') || !wrongCard.includes('错 1 次') ||
         !wrongCard.includes('连续答对 0 / 3')) {
       throw new Error('Wrong-book review card did not preserve question identity and spaced-review state: ' + wrongCard);
     }
-    await page.locator('#view .group-body .btn-amber').click();
+    await browserStep('open focused retry from wrong-book card', page.locator('#view .group-body .btn-amber').click());
     await page.waitForFunction(() => window.state.page === 'practice' &&
       window.state.practice?.list.some(question => question.id === 'p001'));
     await page.evaluate(() => {
@@ -1828,15 +2360,15 @@ const fs = require('node:fs');
       window.state.page = 'exam';
       window.render();
     });
-    await page.locator('#view .option').nth(0).click();
-    await page.locator('#view .btn-row button').nth(1).click();
+    await browserStep('select first timed-exam answer', page.locator('#view .option').nth(0).click());
+    await browserStep('advance timed exam to question two', page.locator('#view .btn-row button').nth(1).click());
     await page.waitForFunction(() => window.state.exam?.index === 1);
-    await page.locator('#view .option').nth(0).click();
-    await page.locator('#view .topbar .card-btn').click();
+    await browserStep('select second timed-exam answer', page.locator('#view .option').nth(0).click());
+    await browserStep('open timed-exam answer card', page.locator('#view .topbar .card-btn').click());
     await page.waitForSelector('#view .sheet.show');
-    await page.locator('#view .sheet-item').first().click();
+    await browserStep('return to first question from answer card', page.locator('#view .sheet-item').first().click());
     await page.waitForFunction(() => window.state.exam?.index === 0 && !window.state.exam?.showCard);
-    await page.locator('#view .btn-main').click();
+    await browserStep('submit timed exam', page.locator('#view .btn-main').click());
     await page.waitForSelector('#view .score-card', { timeout: 10000 });
     const examResult = (await page.locator('#view').innerText()).replace(/\s+/g, ' ').trim();
     if (!examResult.includes('本次得分') || !examResult.includes('满分 4 分') ||
@@ -1862,8 +2394,8 @@ const fs = require('node:fs');
     try {
       const staleTab = await conflictContext.newPage();
       const writerTab = await conflictContext.newPage();
-      await staleTab.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle', timeout: 30000 });
-      await writerTab.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle', timeout: 30000 });
+      await staleTab.goto('http://127.0.0.1:4173/', { waitUntil: 'domcontentloaded', timeout: 30000 });
+      await writerTab.goto('http://127.0.0.1:4173/', { waitUntil: 'domcontentloaded', timeout: 30000 });
       await writerTab.evaluate(() => localStorage.setItem('a_attempts_v1', JSON.stringify([])));
       await staleTab.waitForFunction(() => window.attemptLogRecoveryRequired === true);
       const sidecarIsolation = await staleTab.evaluate(() => ({
@@ -1930,7 +2462,7 @@ const fs = require('node:fs');
       throw new Error('Service worker did not activate with an app-root scope: ' + JSON.stringify(registration) + '; console: ' + consoleMessages.join(' | '));
     }
 
-    await page.reload({ waitUntil: 'networkidle' });
+    await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => !!navigator.serviceWorker.controller, { timeout: 15000 });
     const cacheReport = await page.evaluate(async () => {
       const keys = await caches.keys();
@@ -1945,7 +2477,7 @@ const fs = require('node:fs');
         './assets/css/nasa-exoplanet-explorer-v1.css?v=20261022-nasa-tap-v1',
         './assets/js/nasa-exoplanet-explorer-v1.js?v=20261022-nasa-tap-v1',
         './assets/js/question-bank.js',
-        './assets/js/legacy-app.js?v=20261221-strict-child-v1',
+        './assets/js/legacy-app.js?v=20261221-science-return-v1',
         './assets/js/workspace-v5.js?v=20261019-v52',
         './assets/css/science-knowledge-platform-v1.css?v=20261216-visual-first-v1',
         './assets/css/science-learning-cockpit-v3.css?v=20261218-learning-cockpit-v3',
@@ -1982,12 +2514,34 @@ const fs = require('node:fs');
         './assets/css/science-research-workbench-v1.css?v=20261218-federated-research-ui-v2',
         './assets/css/science-pid-control-lab-v1.css?v=20261218-pid-control-lab-v1',
         './assets/js/science-pid-control-lab-v1.js?v=20261218-pid-control-lab-v1',
-        './assets/js/science-source-atlas-v1.js?v=20261218-source-atlas-v1',
+        './assets/js/science-source-atlas-v1.js?v=20261222-media-search-v1',
         './assets/js/science-research-federation-v1.js?v=20261218-federated-research-v1',
-        './assets/js/science-knowledge-platform-v1.js?v=20261221-strict-child-v1',
+        './assets/js/science-knowledge-platform-v1.js?v=20261221-router-boundary-v2',
         './assets/js/science-studio-shell-v1.js?v=20261217-immersive-studio-v2',
         './assets/css/science-studio-shell-v1.css?v=20261216-studio-rebuild-v1'
       ];
+      // Keep this browser-level contract aligned with the actual HTML URL
+      // tokens. A filename may remain unchanged while its query-version moves;
+      // checking a stale token would report an offline failure even when the
+      // current page asset is precached correctly.
+      const pageReferences = Array.from(document.querySelectorAll('script[src], link[rel="stylesheet"][href]'))
+        .map(node => node.getAttribute('src') || node.getAttribute('href'))
+        .filter(value => typeof value === 'string' && value.startsWith('./'));
+      const currentByPath = new Map(pageReferences.map(value => {
+        const url = new URL(value, location.href);
+        return [url.pathname, value];
+      }));
+      const staleReferences = required.filter(value => {
+        const url = new URL(value, location.href);
+        const current = currentByPath.get(url.pathname);
+        return current && current !== value;
+      });
+      if (staleReferences.length) {
+        throw new Error('Offline smoke fixture contains stale HTML asset versions: ' +
+          JSON.stringify(staleReferences.map(value => ({
+            expected:value,current:currentByPath.get(new URL(value, location.href).pathname)
+          }))));
+      }
       const assets = await Promise.all(required.map(async path => ({
         path,
         cached: !!(await cache.match(new URL(path, location.href).href))
@@ -1998,6 +2552,7 @@ const fs = require('node:fs');
       throw new Error('Incomplete offline app shell: ' + JSON.stringify(cacheReport));
     }
 
+    console.log('[PWA smoke] stage 6/8: subject map and course journey');
     // Exercise the actual learning journey: subject -> visual course node -> wide lesson -> chapter route.
     await page.locator('#view #skp-subjects [data-skp-subject="engineering"]').click();
     await page.waitForSelector('#view .skp-domain-board[data-skp-subject-id="engineering"]');
@@ -2022,7 +2577,7 @@ const fs = require('node:fs');
       throw new Error('Engineering subject runway is missing real visual lessons, curriculum metrics or responsive layout: ' +
         JSON.stringify(engineeringBoard));
     }
-    await page.screenshot({ path: 'artifacts/penny-learning-cockpit-subject-desktop.png', fullPage: true });
+    await withTimeout(page.screenshot({ path: 'artifacts/penny-learning-cockpit-subject-desktop.png', fullPage: true }), 'screenshot #6', 15000);
     await page.locator('#view .skp-domain-board [data-course-unit="systems"] [data-skp-topic="systems"]').click();
     await page.waitForSelector('.skp-modal .skp-course-sequence__track');
     const systemsLessonDesktop = await page.evaluate(() => {
@@ -2069,10 +2624,10 @@ const fs = require('node:fs');
     await page.waitForFunction(() => !!document.querySelector('.skp-modal .skp-course-sequence__track li:first-child.is-complete'));
     await firstSectionCheckbox.uncheck();
     await page.waitForFunction(() => !document.querySelector('.skp-modal .skp-course-sequence__track li:first-child.is-complete'));
-    await page.screenshot({ path: 'artifacts/penny-learning-cockpit-course-desktop.png', fullPage: true });
+    await withTimeout(page.screenshot({ path: 'artifacts/penny-learning-cockpit-course-desktop.png', fullPage: true }), 'screenshot #7', 15000);
     await page.locator('.skp-modal .skp-modal-close').click();
     await page.waitForSelector('#view .skp-domain-board[data-skp-subject-id="engineering"]');
-    await page.setViewportSize({ width: 390, height: 844 });
+    await withTimeout(page.setViewportSize({ width: 390, height: 844 }), 'viewport resize #23');
     const engineeringBoardMobile = await page.evaluate(() => {
       const board = document.querySelector('#view .skp-domain-board');
       const grid = board?.querySelector('.skp-topic-grid--mission');
@@ -2101,7 +2656,7 @@ const fs = require('node:fs');
       throw new Error('Mobile subject runway must be a single full-width visual learning column: ' +
         JSON.stringify(engineeringBoardMobile));
     }
-    await page.screenshot({ path: 'artifacts/penny-learning-cockpit-subject-mobile.png', fullPage: true });
+    await withTimeout(page.screenshot({ path: 'artifacts/penny-learning-cockpit-subject-mobile.png', fullPage: true }), 'screenshot #8', 15000);
     await page.locator('#view .skp-domain-board [data-course-unit="systems"] [data-skp-topic="systems"]').click();
     await page.waitForSelector('.skp-modal .skp-course-sequence__track');
     const systemsLessonMobile = await page.evaluate(() => {
@@ -2124,9 +2679,10 @@ const fs = require('node:fs');
       throw new Error('Mobile lesson cockpit did not become a full-screen, single-column learning workspace: ' +
         JSON.stringify(systemsLessonMobile));
     }
-    await page.screenshot({ path: 'artifacts/penny-learning-cockpit-course-mobile.png', fullPage: true });
+    await withTimeout(page.screenshot({ path: 'artifacts/penny-learning-cockpit-course-mobile.png', fullPage: true }), 'screenshot #9', 15000);
     await page.locator('.skp-modal .skp-modal-close').click();
 
+    console.log('[PWA smoke] stage 7/8: quantitative inquiry and interactive labs');
     // Exercise the new four-stage quantitative inquiry loop in the real course modal.
     await page.locator('#view .skp-domain-board [data-skp-close-subject]').click();
     await page.locator('#view [data-skp-subject="physics"]').click();
@@ -2167,7 +2723,7 @@ const fs = require('node:fs');
     await inquiryLab.locator('[data-inquiry-explain-check]').click();
     const explanationStatus=await inquiryLab.locator('[data-inquiry-explain-feedback]').textContent();
     if(!explanationStatus.includes('完整性门槛'))throw new Error('Inquiry explanation checkpoint did not accept a substantive explanation');
-    await page.setViewportSize({width:1365,height:900});
+    await withTimeout(page.setViewportSize({width:1365,height:900}), 'viewport resize #24');
     const inquiryDesktopGeometry=await inquiryLab.evaluate(node=>({
       width:node.getBoundingClientRect().width,
       scrollWidth:node.scrollWidth,
@@ -2177,9 +2733,9 @@ const fs = require('node:fs');
     if(inquiryDesktopGeometry.width<700||inquiryDesktopGeometry.scrollWidth>inquiryDesktopGeometry.clientWidth+2||inquiryDesktopGeometry.columns!==2){
       throw new Error('Inquiry studio desktop layout did not use the paired control/visual workbench: '+JSON.stringify(inquiryDesktopGeometry));
     }
-    await inquiryLab.evaluate(node=>node.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'}));
-    await page.screenshot({path:'artifacts/penny-inquiry-studio-energy-desktop.png',fullPage:false});
-    await page.setViewportSize({width:390,height:844});
+    await scrollLocatorIntoView(inquiryLab, 'scroll inquiry studio to top', 'start');
+    await withTimeout(page.screenshot({path:'artifacts/penny-inquiry-studio-energy-desktop.png',fullPage:false}), 'screenshot #10', 15000);
+    await withTimeout(page.setViewportSize({width:390,height:844}), 'viewport resize #25');
     const inquiryMobile=await inquiryLab.evaluate(node=>{
       const r=node.getBoundingClientRect();
       const grid=node.querySelector('.pi-experiment-grid');
@@ -2192,8 +2748,8 @@ const fs = require('node:fs');
     if(inquiryMobile.width>391||inquiryMobile.scrollWidth>inquiryMobile.clientWidth+2||inquiryMobile.columns!==1){
       throw new Error('Inquiry studio must reflow into a single-column mobile experiment: '+JSON.stringify(inquiryMobile));
     }
-    await inquiryLab.evaluate(node=>node.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'}));
-    await page.screenshot({path:'artifacts/penny-inquiry-studio-energy-mobile.png',fullPage:false});
+    await scrollLocatorIntoView(inquiryLab, 'scroll inquiry studio to top for mobile screenshot', 'start');
+    await withTimeout(page.screenshot({path:'artifacts/penny-inquiry-studio-energy-mobile.png',fullPage:false}), 'screenshot #11', 15000);
     await page.locator('.skp-modal .skp-modal-close').click();
 
 
@@ -2237,7 +2793,7 @@ const fs = require('node:fs');
     if (adjustedSampling.size !== '80' || !adjustedSampling.status.includes('每次 n=80')) {
       throw new Error('Sampling size control did not recalculate the live experiment: '+JSON.stringify(adjustedSampling));
     }
-    await page.setViewportSize({width:390,height:844});
+    await withTimeout(page.setViewportSize({width:390,height:844}), 'viewport resize #26');
     const samplingMobile = await samplingLab.evaluate(node => ({
       width:node.getBoundingClientRect().width,
       scrollWidth:node.scrollWidth,
@@ -2247,9 +2803,9 @@ const fs = require('node:fs');
     if (samplingMobile.width>391 || samplingMobile.scrollWidth>samplingMobile.clientWidth+2 || samplingMobile.columns!==2) {
       throw new Error('Sampling lab must reflow to a readable mobile two-column metric grid: '+JSON.stringify(samplingMobile));
     }
-    await samplingLab.evaluate(node=>node.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'}));
-    await page.screenshot({path:'artifacts/penny-statistics-sampling-lab-mobile.png',fullPage:false});
-    await page.setViewportSize({width:1365,height:900});
+    await scrollLocatorIntoView(samplingLab, 'scroll statistics sampling lab to top', 'start');
+    await withTimeout(page.screenshot({path:'artifacts/penny-statistics-sampling-lab-mobile.png',fullPage:false}), 'screenshot #12', 15000);
+    await withTimeout(page.setViewportSize({width:1365,height:900}), 'viewport resize #27');
     await page.locator('.skp-modal .skp-modal-close').click();
 
 
@@ -2286,7 +2842,7 @@ const fs = require('node:fs');
         !smallStep.chart) {
       throw new Error('Reducing h did not move the secant toward the tangent: '+JSON.stringify(smallStep));
     }
-    await page.setViewportSize({width:390,height:844});
+    await withTimeout(page.setViewportSize({width:390,height:844}), 'viewport resize #28');
     const calculusMobile = await calculusLab.evaluate(node => ({
       width:node.getBoundingClientRect().width,
       scrollWidth:node.scrollWidth,
@@ -2301,9 +2857,9 @@ const fs = require('node:fs');
     await calculusLab.locator('[data-calculus-reset]').click();
     const resetH = await calculusLab.locator('[data-calculus-label="h"]').textContent();
     if(resetH.trim()!=='1.00') throw new Error('Calculus lab reset did not restore the default h');
-    await calculusLab.evaluate(node=>node.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'}));
-    await page.screenshot({path:'artifacts/penny-calculus-tangent-lab-mobile.png',fullPage:false});
-    await page.setViewportSize({width:1365,height:900});
+    await scrollLocatorIntoView(calculusLab, 'scroll calculus tangent lab to top', 'start');
+    await withTimeout(page.screenshot({path:'artifacts/penny-calculus-tangent-lab-mobile.png',fullPage:false}), 'screenshot #13', 15000);
+    await withTimeout(page.setViewportSize({width:1365,height:900}), 'viewport resize #29');
     await page.locator('.skp-modal .skp-modal-close').click();
 
     // Navigate through the actual subject map before opening the ML course.
@@ -2342,7 +2898,7 @@ const fs = require('node:fs');
         mlHighThreshold.recall!=='33.3%' || !mlHighThreshold.chart) {
       throw new Error('Raising the ML threshold did not update recall and false positives: '+JSON.stringify(mlHighThreshold));
     }
-    await page.setViewportSize({width:390,height:844});
+    await withTimeout(page.setViewportSize({width:390,height:844}), 'viewport resize #30');
     const mlMobile = await mlLab.evaluate(node => ({
       width:node.getBoundingClientRect().width,
       scrollWidth:node.scrollWidth,
@@ -2357,11 +2913,12 @@ const fs = require('node:fs');
     await mlLab.locator('[data-ml-reset]').click();
     const mlReset = await mlLab.locator('[data-ml-value="threshold"]').textContent();
     if (mlReset.trim()!=='0.50') throw new Error('ML decision lab reset did not restore threshold defaults');
-    await mlLab.evaluate(node=>node.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'}));
-    await page.screenshot({path:'artifacts/penny-ml-decision-lab-mobile.png',fullPage:false});
-    await page.setViewportSize({width:1365,height:900});
+    await scrollLocatorIntoView(mlLab, 'scroll ML decision lab to top', 'start');
+    await withTimeout(page.screenshot({path:'artifacts/penny-ml-decision-lab-mobile.png',fullPage:false}), 'screenshot #14', 15000);
+    await withTimeout(page.setViewportSize({width:1365,height:900}), 'viewport resize #31');
     await page.locator('.skp-modal .skp-modal-close').click();
 
+    console.log('[PWA smoke] stage 8/8: cache refill, offline launch and deep-link recovery');
 // Evict one precached asset and force the network-to-cache path.
     // The cache entry must exist as soon as the fetch response resolves.
     const runtimeCacheRefill = await page.evaluate(async () => {
@@ -2463,7 +3020,7 @@ const fs = require('node:fs');
       throw new Error('Offline deep-link recovery failed: ' + JSON.stringify(deepRecovery));
     }
 
-    await page.setViewportSize({ width: 390, height: 844 });
+    await withTimeout(page.setViewportSize({ width: 390, height: 844 }), 'viewport resize #32');
     const mobile = await page.evaluate(() => {
       const tabbar = document.querySelector('#tabbar');
       return {

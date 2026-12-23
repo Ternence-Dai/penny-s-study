@@ -68,9 +68,24 @@ test('lesson sequence is generated from the actual sections and reuses the exist
   assert.match(platform, /const navigationStateNode=navigationItem\.closest\('li'\)\|\|navigationItem/);
 });
 
-test('PWA browser smoke scrolls animated course cards without waiting on continuous visual stability', () => {
-  assert.ok(browserSmoke.includes("fuelCellCourseButton.evaluate(button => button.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'}));"));
-  assert.equal(browserSmoke.includes('fuelCellCourseButton.scrollIntoViewIfNeeded()'), false);
+test('PWA browser smoke locates animated course cards by stable IDs with bounded scrolling', () => {
+  assert.ok(browserSmoke.includes(
+    '#view .skp-subject-detail[data-skp-subject-id="engineering"] [data-course-unit="fuelcell"] [data-skp-topic="fuelcell"]'
+  ), 'the browser smoke must locate the fuel-cell course from stable domain identifiers');
+  assert.ok(browserSmoke.includes('engineering course node inventory'),
+    'missing course actions must report the actual rendered topic inventory');
+  assert.ok(browserSmoke.includes("fuelCellCourseButton.boundingBox(), 'measure fuel-cell course action'"),
+    'the real click target must be measured after the bounded scroll operation');
+  assert.ok(browserSmoke.includes('const scrollLocatorIntoView = async'),
+    'animated course controls must share the bounded direct-offset scroll helper');
+  assert.ok(browserSmoke.includes('owner.scrollTop += before.top - ownerRect.top - desiredTop'),
+    'the helper must move the actual nearest scroll owner without animation polling');
+  assert.ok(browserSmoke.includes('locator.evaluate((node, align) =>') && browserSmoke.includes('}, alignment)'),
+    'scroll alignment must be passed explicitly into the browser evaluation context');
+  assert.ok(browserSmoke.includes('fuel-cell direct scroll state'),
+    'the viewport adjustment must emit inspectable geometry diagnostics');
+  assert.equal(browserSmoke.includes('.scrollIntoViewIfNeeded('), false);
+  assert.equal(browserSmoke.includes('.scrollIntoView('), false);
 });
 
 test('the course modal is a large visual learning workbench with a mobile full-screen fallback', () => {
@@ -93,5 +108,5 @@ test('the new cockpit stylesheet loads after the legacy theme and is available i
   assert.ok(pwa.includes("'" + href + "'"), 'PWA validation must require the cockpit stylesheet');
   assert.ok(browserSmoke.includes("'" + href + "'"), 'browser offline regression must verify the cockpit stylesheet');
   assert.ok(html.indexOf(href) > html.indexOf('science-light-tech-v1.css'), 'new layout must override the legacy theme');
-  assert.match(worker, /penny-study-shell-v145/);
+  assert.match(worker, /penny-study-shell-v146/);
 });

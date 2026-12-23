@@ -112,7 +112,10 @@
     var view = document.getElementById('view');
     if (view) new MutationObserver(function () { sync(); }).observe(view, { childList: true, subtree: false });
     var nav = document.getElementById('tabbar');
-    if (nav) new MutationObserver(function () { syncNav(); }).observe(nav, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
+    // Observe structural nav rebuilds, not class/hidden attributes.
+    // syncNav() normalizes those same attributes; observing them here creates
+    // a feedback loop with the router/workbench observers that own active state.
+    if (nav) new MutationObserver(function () { syncNav(); }).observe(nav, { childList: true, subtree: true });
   }
   window.PennyIdentity = { moonPhase: moonPhase, dueQueue: dueQueue, nav: NAV };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

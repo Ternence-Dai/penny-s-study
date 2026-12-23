@@ -30,6 +30,24 @@ if (uniqueFiles.length === 0) {
   process.exit(1);
 }
 
+// Guard the shared PWA modal-close helper against accidental self-recursion.
+const browserSmokePath = path.join(root, "scripts", "browser-pwa-smoke.cjs");
+if (fs.existsSync(browserSmokePath)) {
+  const browserSmoke = fs.readFileSync(browserSmokePath, "utf8");
+  const helperStart = browserSmoke.indexOf("const closeTopicModalAndRestoreSubject = async () => {");
+  const helperEnd = helperStart < 0 ? -1 : browserSmoke.indexOf("\n  };", helperStart);
+  if (helperStart < 0 || helperEnd < 0) {
+    throw new Error("PWA modal-close helper is missing or has an unreadable boundary.");
+  }
+  const helperBody = browserSmoke.slice(helperStart, helperEnd);
+  if (/closeTopicModalAndRestoreSubject\s*\(/.test(helperBody)) {
+    throw new Error("PWA modal-close helper must not recursively call itself.");
+  }
+  if (!/page\.locator\('\.skp-modal \[data-skp-close\]'\)\.first\(\)\.click\(\)/.test(helperBody)) {
+    throw new Error("PWA modal-close helper must dispatch the lesson close control.");
+  }
+}
+
 let failed = 0;
 for (const file of uniqueFiles) {
   const result = spawnSync(process.execPath, ["--check", file], {
