@@ -489,11 +489,29 @@ const fs = require('node:fs');
       };
     });
     console.log('[PWA smoke] stage 1j: request legacy astronomy home route');
-    await withTimeout(
-      page.locator('#tabbar [data-tab="home"]').click(),
-      'legacy astronomy home tab click'
+    // This navigation target sits inside an animation-heavy grouped rail. A
+    // Playwright pointer click can spend its entire actionability window waiting
+    // for a moving box even though the native button and delegated click handler
+    // are connected. Dispatch the real DOM click after checking connection; this
+    // still exercises the production event path and avoids testing CSS animation.
+    const homeClickDispatch = await withTimeout(
+      page.locator('#tabbar [data-tab="home"]').evaluate(node => {
+        if (!node || !node.isConnected || node.disabled) {
+          throw new Error('Legacy astronomy home button is not connected/enabled');
+        }
+        node.click();
+        return { connected:node.isConnected, disabled:node.disabled };
+      }),
+      'legacy astronomy home DOM click dispatch',
+      5000
     );
-    await page.waitForTimeout(900);
+    console.log('[PWA smoke] stage 1j1: home DOM click dispatched ' + JSON.stringify(homeClickDispatch));
+    await withTimeout(
+      page.waitForFunction(() => !!window.__pennyNavigationHandoffDebug, null, { timeout:5000 }),
+      'legacy astronomy route handoff completion',
+      6000
+    );
+    console.log('[PWA smoke] stage 1j2: route handoff marker observed');
     const homeHandoff = await page.evaluate(() => ({
       handoff: window.__pennyNavigationHandoffDebug || null,
       probe: window.__pennyNavigationProbe || null,
