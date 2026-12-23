@@ -1841,6 +1841,14 @@ const fs = require('node:fs');
     await page.waitForSelector('#view .w9-study-command');
 
     console.log('[PWA smoke] stage 4/8: study command center and local ledgers');
+    await page.evaluate(() => console.log('[PWA smoke] stage 4 entry ' + JSON.stringify({
+      page:window.state?.page || null,
+      homeCommand:!!document.querySelector('#view .w9-study-command'),
+      topicMap:!!document.querySelector('.classroom-topic-map'),
+      weakButtons:document.querySelectorAll('.classroom-topic-card[data-topic-state="needs-work"] [data-classroom-topic]').length,
+      reviewButtons:document.querySelectorAll('#view .w9-study-command__review button').length,
+      focusButtons:document.querySelectorAll('#view .w9-study-command__topic button').length
+    })));
     // Verify the study command center reads the same local question and interval-review ledgers as the rest of the app.
     const commandFixture = await page.evaluate(() => {
       const levelQuestions = window.Q.filter(question => question.level === window.state.level);
@@ -1995,7 +2003,7 @@ const fs = require('node:fs');
     await withTimeout(page.screenshot({ path: 'artifacts/penny-topic-mastery-mobile.png', fullPage: true }), 'screenshot #5', 15000);
     await cleanEvidenceStyle.evaluate(node => node.remove());
     await withTimeout(page.setViewportSize({ width: 1365, height: 900 }), 'viewport resize #22');
-    await page.locator('.classroom-topic-card[data-topic-state="needs-work"] [data-classroom-topic]').click();
+    await browserStep('open weak topic from mastery map', page.locator('.classroom-topic-card[data-topic-state="needs-work"] [data-classroom-topic]').click());
     await page.waitForFunction(expectedCategory => window.state.page === 'practice' &&
       window.state.practice?.label === expectedCategory, commandFixture.weakCategory);
     await page.evaluate(() => {
@@ -2005,7 +2013,7 @@ const fs = require('node:fs');
       window.render();
     });
     await page.waitForSelector('#view .w9-study-command');
-    await page.locator('#view .w9-study-command__review button').click();
+    await browserStep('open due-review queue from study command center', page.locator('#view .w9-study-command__review button').click());
     await page.waitForFunction(() => window.state.page === 'practice' &&
       window.state.practice?.label === '到期错题间隔复习' &&
       window.state.practice.list.length === 2);
@@ -2017,7 +2025,7 @@ const fs = require('node:fs');
     });
     await page.waitForSelector('#view .w9-study-command');
     const focusButton = page.locator('#view .w9-study-command__topic button').first();
-    await focusButton.click();
+    await browserStep('open weak topic from study command center', focusButton.click());
     await page.waitForFunction(expectedCategory => window.state.page === 'practice' &&
       window.state.practice?.label === expectedCategory, commandFixture.weakCategory);
     await page.evaluate(() => {
@@ -2031,11 +2039,11 @@ const fs = require('node:fs');
     });
 
     // Verify the actual 北斗七星 -> 北极星 dynamic diagram and its playback controls.
-    await page.locator('#tabbar [data-tab="learn"]').click();
+    await browserStep('open learn primary navigation', page.locator('#tabbar [data-tab="learn"]').click());
     await page.waitForFunction(() => window.state?.page === 'learn' &&
       document.querySelectorAll('#view .learn-card').length > 0 &&
       document.querySelector('#tabbar button.active[data-tab="learn"]')?.getAttribute('aria-current') === 'page');
-    await page.locator('#view .learn-card').filter({ hasText: '星座' }).click();
+    await browserStep('open constellation learning category', page.locator('#view .learn-card').filter({ hasText: '星座' }).click());
     await page.waitForFunction(() => window.state?.page === 'learnDetail' &&
       window.state?.learnCategory === '星座');
     // Re-fire the delayed startup fallback: it must not replace a lesson route
