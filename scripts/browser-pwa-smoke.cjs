@@ -106,7 +106,7 @@ const fs = require('node:fs');
   page.on('pageerror', error => pageErrors.push(error.message));
   page.on('console', message => {
     const text = message.text();
-    if (text.includes('[PENNY_ROUTE_TRACE]') || text.includes('[PENNY_CHEM_TRACE]')) navigationTraceMessages.push(text);
+    if (text.includes('[PENNY_ROUTE_TRACE]') || text.includes('[PENNY_CHEM_TRACE]') || text.includes('[PENNY_BIO_TRACE]')) navigationTraceMessages.push(text);
     if (message.type() === 'warning' || message.type() === 'error') consoleMessages.push(text);
   });
 
@@ -1460,16 +1460,94 @@ const fs = require('node:fs');
       throw new Error('Stoichiometry lab reset did not clear user input');
     }
     await page.locator('.skp-modal [data-skp-close]').first().click();
+    // The modal's focus-return flow rebuilds the previous subject detail on the
+    // next animation frame. Wait for that reconstruction before switching
+    // domains; otherwise this test can race a legitimate asynchronous restore.
+    await page.waitForFunction(() =>
+      !document.querySelector('.skp-modal-backdrop') &&
+      window.__pennyScienceModalReturnDebug?.subjectContextRestored === true &&
+      window.__pennyScienceModalReturnDebug?.subjectId === 'chemistry',
+      null, { timeout:5000 }
+    );
 
     // Exercise four new topic labs inside the real lesson modal and verify their live outputs.
     const enterScienceHome = async () => {
       await page.locator('#tabbar [data-tab="science"]').evaluate(node => node.click());
-      await page.waitForSelector('#view .science-knowledge-platform');
+      await page.waitForFunction(() =>
+        !!document.querySelector('#view .science-knowledge-platform') &&
+        window.PennyScienceHub?.isActive?.() === true
+      );
     };
     await enterScienceHome();
+    await page.evaluate(() => {
+      const button = document.querySelector('#view [data-skp-subject="biology"]');
+      window.__pennyBioTrace = [];
+      const trace = (stage, details = {}) => {
+        const row = { stage, at:performance.now(), ...details };
+        window.__pennyBioTrace.push(row);
+        console.log('[PENNY_BIO_TRACE] ' + JSON.stringify(row));
+      };
+      if (!button) {
+        trace('biology-subject-button-missing');
+        return;
+      }
+      trace('biology-subject-button-ready', {
+        connected:button.isConnected,
+        subjectId:button.dataset.skpSubject,
+        rect:{width:button.getBoundingClientRect().width,height:button.getBoundingClientRect().height}
+      });
+      document.addEventListener('click', event => {
+        const target = event.target.closest('[data-skp-subject="biology"]');
+        if (target) trace('biology-subject-click-captured', {
+          connected:target.isConnected,
+          active:window.PennyScienceHub?.isActive?.() ?? null
+        });
+      }, true);
+      const nativeSetTimeout = window.setTimeout.bind(window);
+      window.setTimeout = function (callback, delay, ...args) {
+        if (delay === 200 && window.__pennyBioTrace.length) {
+          trace('biology-nav-timeout-scheduled');
+          return nativeSetTimeout(() => {
+            trace('biology-nav-timeout-fired');
+            try {
+              const result = callback.apply(window,args);
+              trace('biology-nav-timeout-return',{result:result ?? null});
+            } catch(error) {
+              trace('biology-nav-timeout-error',{
+                name:error?.name || 'Error',
+                message:error?.message || String(error),
+                stack:error?.stack || ''
+              });
+              throw error;
+            }
+          },delay);
+        }
+        return nativeSetTimeout(callback,delay,...args);
+      };
+    });
     await page.locator('#view [data-skp-subject="biology"]').click({ force: true });
-    await page.waitForSelector('.skp-subject-detail .skp-topic-grid [data-skp-topic="cell"]');
-    await page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="cell"]').click({ force: true });
+    try {
+      await page.waitForFunction(() =>
+        !!document.querySelector('.skp-subject-detail[data-skp-subject-id="biology"] .skp-topic-grid [data-skp-topic="cell"]'),
+        null, { timeout:5000 }
+      );
+    } catch(error) {
+      const biologyState = await page.evaluate(() => ({
+        trace:window.__pennyBioTrace || [],
+        active:window.PennyScienceHub?.isActive?.() ?? null,
+        subjectDebug:window.__pennyScienceSubjectDebug || null,
+        modalReturnDebug:window.__pennyScienceModalReturnDebug || null,
+        detailSubjects:[...document.querySelectorAll('#view .skp-subject-detail')].map(node=>({
+          id:node.dataset.skpSubjectId,connected:node.isConnected,
+          topics:[...node.querySelectorAll('.skp-topic-grid [data-skp-topic]')].map(button=>button.dataset.skpTopic)
+        })),
+        biologyButton:!!document.querySelector('#view [data-skp-subject="biology"]'),
+        modalCount:document.querySelectorAll('.skp-modal-backdrop').length
+      }));
+      throw new Error('Biology subject did not expose its cell course after navigation: ' +
+        JSON.stringify({biologyState,pageErrors,consoleMessages,timeout:error.message}));
+    }
+    await page.locator('.skp-subject-detail[data-skp-subject-id="biology"] .skp-topic-grid [data-skp-topic="cell"]').click({ force: true });
     const cellLab = page.locator('.skp-modal [data-concept-topic="cell"]');
     await cellLab.waitFor({ state: 'visible' });
     await cellLab.locator('[data-concept-field="mutationEnabled"]').check();
