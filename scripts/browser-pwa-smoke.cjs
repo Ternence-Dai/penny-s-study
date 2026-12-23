@@ -14,6 +14,7 @@ const fs = require('node:fs');
   const page = await context.newPage();
   const pageErrors = [];
   const consoleMessages = [];
+  const navigationTraceMessages = [];
   const withTimeout = (operation, label, timeoutMs = 10000) => new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error(label + " exceeded " + timeoutMs + "ms")), timeoutMs);
     Promise.resolve(operation).then(
@@ -62,7 +63,11 @@ const fs = require('node:fs');
     5000
   );
   page.on('pageerror', error => pageErrors.push(error.message));
-  page.on('console', message => { if (message.type() === 'warning' || message.type() === 'error') consoleMessages.push(message.text()); });
+  page.on('console', message => {
+    const text = message.text();
+    if (text.includes('[PENNY_ROUTE_TRACE]')) navigationTraceMessages.push(text);
+    if (message.type() === 'warning' || message.type() === 'error') consoleMessages.push(text);
+  });
 
   try {
     const initialResponse = await page.goto('http://127.0.0.1:4173/', {
@@ -465,28 +470,51 @@ const fs = require('node:fs');
     await withTimeout(page.setViewportSize({ width: 1365, height: 900 }), 'viewport resize #3');
     await page.evaluate(() => {
       window.__pennyNavigationHandoffDebug = null;
-      window.__pennyNavigationProbe = { clicks: [], goCalls: [] };
+      window.__pennyNavigationProbe = { clicks: [], goCalls: [], stages: [] };
+      const trace = (stage, details = {}) => {
+        const row = { stage, page:window.state?.page || null,
+          scienceActive:window.PennyScienceHub?.isActive?.() ?? null, ...details };
+        window.__pennyNavigationProbe.stages.push(row);
+        console.log('[PENNY_ROUTE_TRACE] ' + JSON.stringify(row));
+      };
       document.addEventListener('click', event => {
         const button = event.target.closest('#tabbar [data-tab="home"]');
-        if (button) window.__pennyNavigationProbe.clicks.push({
-          target:button.tagName,
-          connected:button.isConnected,
-          disabled:button.disabled,
-          hidden:button.hidden,
-          classes:button.className,
-          page:window.state?.page || null,
-          scienceActive:window.PennyScienceHub?.isActive?.() ?? null
-        });
+        if (button) {
+          const row = {
+            target:button.tagName, connected:button.isConnected, disabled:button.disabled,
+            hidden:button.hidden, classes:button.className,
+            page:window.state?.page || null,
+            scienceActive:window.PennyScienceHub?.isActive?.() ?? null
+          };
+          window.__pennyNavigationProbe.clicks.push(row);
+          trace('capture-home-click', row);
+        }
       }, true);
       const originalGo = window.go;
       window.go = function (...args) {
         window.__pennyNavigationProbe.goCalls.push({
-          args,
-          pageBefore:window.state?.page || null,
+          args, pageBefore:window.state?.page || null,
           scienceActive:window.PennyScienceHub?.isActive?.() ?? null
         });
-        return originalGo.apply(this, args);
+        trace('window-go-enter', { args });
+        const result = originalGo.apply(this, args);
+        trace('window-go-return', { args, result });
+        return result;
       };
+      const wrap = (owner, key, label) => {
+        if (!owner || typeof owner[key] !== 'function') return;
+        const original = owner[key];
+        owner[key] = function (...args) {
+          trace(label + ':enter');
+          const result = original.apply(this, args);
+          trace(label + ':return');
+          return result;
+        };
+      };
+      wrap(window.PennyScienceHub, 'deactivate', 'science-deactivate');
+      wrap(window, 'renderAstronomyClassroom', 'astronomy-render');
+      wrap(window, 'render', 'legacy-render');
+      wrap(window.SimEngine, 'stopAll', 'sim-stop-all');
     });
     console.log('[PWA smoke] stage 1j: request legacy astronomy home route');
     // This navigation target sits inside an animation-heavy grouped rail. A
@@ -511,20 +539,26 @@ const fs = require('node:fs');
     // the click/go/state snapshot distinguishes a missing event from a stalled
     // route transition and is emitted before the test exits.
     await page.waitForTimeout(900);
-    const homeHandoff = await withTimeout(
-      page.evaluate(() => ({
-        handoff: window.__pennyNavigationHandoffDebug || null,
-        probe: window.__pennyNavigationProbe || null,
-        statePage: window.state?.page || null,
-        scienceActive: window.PennyScienceHub?.isActive?.() ?? null,
-        pageRoot: document.querySelector('#view')?.innerHTML.slice(0, 400) || '',
-        viewChildren: Array.from(document.querySelector('#view')?.children || []).map(node =>
-          node.className || node.tagName
-        )
-      })),
-      'read legacy astronomy route diagnostics',
-      5000
-    );
+    let homeHandoff;
+    try {
+      homeHandoff = await withTimeout(
+        page.evaluate(() => ({
+          handoff: window.__pennyNavigationHandoffDebug || null,
+          probe: window.__pennyNavigationProbe || null,
+          statePage: window.state?.page || null,
+          scienceActive: window.PennyScienceHub?.isActive?.() ?? null,
+          pageRoot: document.querySelector('#view')?.innerHTML.slice(0, 400) || '',
+          viewChildren: Array.from(document.querySelector('#view')?.children || []).map(node =>
+            node.className || node.tagName
+          )
+        })),
+        'read legacy astronomy route diagnostics',
+        5000
+      );
+    } catch (error) {
+      throw new Error(error.message + '; routeTrace=' + navigationTraceMessages.join(' | ') +
+        '; pageErrors=' + pageErrors.join(' | ') + '; console=' + consoleMessages.join(' | '));
+    }
     console.log('[PWA smoke] stage 1k: astronomy home route diagnostics ' + JSON.stringify(homeHandoff));
     if (homeHandoff.handoff) console.log('[PWA smoke] stage 1j2: route handoff marker observed');
     if (!homeHandoff.handoff?.astronomyClassroomMounted || homeHandoff.scienceActive !== false || homeHandoff.probe?.clicks?.length !== 1 || homeHandoff.probe?.goCalls?.some(call => call.args[0] !== 'home')) {
