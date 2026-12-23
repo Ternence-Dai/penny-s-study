@@ -36,9 +36,12 @@ jobs:
         # journeys run in scripts/browser-pwa-smoke.cjs below; running the
         # entire browser-smoke.test.js here duplicates those journeys and can
         # exceed the action timeout without adding independent coverage.
+        # Keep this preflight to one deterministic first-screen smoke test.
+        # The full route, question-bank and NASA journeys are covered by the
+        # dedicated browser-pwa-smoke.cjs step immediately below.
         run: >-
           node --test
-          --test-name-pattern="learning centre first screen renders its shell|question bank evidence panel renders its review counts|NASA exoplanet panel is mounted without loading data"
+          --test-name-pattern="learning centre first screen renders its shell"
           test/browser-smoke.test.js
         timeout-minutes: 5
       - name: Start local application server
