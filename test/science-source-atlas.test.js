@@ -199,4 +199,26 @@ test('live media search drops non-HTTPS previews and never exposes unsafe licens
 
   const commons=await api.searchMedia('unsafe thumbnail','wikimedia');
   assert.equal(commons.items.length,0,'non-HTTPS Wikimedia thumbnail must be discarded');
+
+  sandbox.window.fetch=async()=>({
+    ok:true,status:200,
+    json:async()=>({query:{pages:{
+      44:{
+        pageid:44,
+        title:'File:Unsafe license link.jpg',
+        imageinfo:[{
+          thumburl:'https://upload.wikimedia.org/safe-thumb.jpg',
+          descriptionurl:'https://commons.wikimedia.org/wiki/File:Unsafe_license_link.jpg',
+          extmetadata:{
+            Artist:{value:'Research Team'},
+            LicenseShortName:{value:'CC BY 4.0'},
+            LicenseUrl:{value:'javascript:alert(1)'}
+          }
+        }]
+      }
+    }}})
+  });
+  const unsafeLicense=await api.searchMedia('unsafe license','wikimedia');
+  assert.equal(unsafeLicense.items.length,1,'valid HTTPS previews may still be shown');
+  assert.equal(unsafeLicense.items[0].licenseUrl,'','unsafe license URLs must not be exposed as links');
 });
