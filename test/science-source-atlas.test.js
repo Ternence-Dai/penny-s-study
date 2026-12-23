@@ -162,3 +162,15 @@ test('media previews reject untrusted image hosts and use safe metadata renderin
   assert.match(source,/rel="noopener noreferrer"/);
   assert.match(source,/function plainMetadata/);
 });
+
+test('Wikimedia results reject file-page links outside the official Commons host',async()=>{
+  sandbox.window.fetch=async()=>({ok:true,status:200,json:async()=>({query:{pages:{
+    99:{pageid:99,title:'File:Redirect bait.png',imageinfo:[{
+      thumburl:'https://upload.wikimedia.org/wikipedia/commons/thumb/safe.jpg',
+      descriptionurl:'https://attacker.example/fake-file-page',
+      extmetadata:{LicenseShortName:{value:'CC BY 4.0'}}
+    }]}
+  }}})});
+  const result=await api.searchMedia('redirect bait','wikimedia');
+  assert.equal(result.items.length,0);
+});
