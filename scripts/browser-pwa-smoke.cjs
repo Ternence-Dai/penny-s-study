@@ -63,6 +63,23 @@ const fs = require('node:fs');
       error => { clearTimeout(timer); reject(error); }
     );
   });
+  const closeTopicModalAndRestoreSubject = async () => {
+    const expectedSubjectId = await page.evaluate(() => {
+      const current = document.querySelector('#view .skp-subject-detail');
+      window.__pennyScienceModalReturnDebug = null;
+      return current?.dataset.skpSubjectId || null;
+    });
+    await closeTopicModalAndRestoreSubject();
+    await page.waitForFunction(expected => {
+      const debug = window.__pennyScienceModalReturnDebug;
+      if (document.querySelector('.skp-modal-backdrop') || !debug ||
+          debug.subjectContextRestored !== true ||
+          debug.restoreMode !== 'reconstructed-from-current-route') return false;
+      if (!expected) return true;
+      const detail = document.querySelector('.skp-subject-detail[data-skp-subject-id="' + expected + '"]');
+      return !!detail && debug.subjectId === expected;
+    }, expectedSubjectId, { timeout:5000 });
+  };
 
   // Scroll the nearest real scroll container by its numeric offset. Native
   // scrollIntoView / Locator.scrollIntoViewIfNeeded can wait forever for
@@ -325,7 +342,7 @@ const fs = require('node:fs');
         functionMobile.graphWidth > functionMobile.width + 1) {
       throw new Error('Mathematics function lab overflows the mobile viewport: ' + JSON.stringify(functionMobile));
     }
-    await page.locator('.skp-modal [data-skp-close]').first().click();
+    await closeTopicModalAndRestoreSubject();
     await page.waitForFunction(() => {
       const state = window.__pennyScienceModalReturnDebug;
       return !!(state && state.restoreMode === 'reconstructed-from-current-route' &&
@@ -498,7 +515,7 @@ const fs = require('node:fs');
         !projectArtifactHandoff.status.includes('已定位到课程成果表单')) {
       throw new Error('Project-to-portfolio handoff failed: ' + JSON.stringify(projectArtifactHandoff));
     }
-    await page.locator('.skp-modal [data-skp-close]').first().click();
+    await closeTopicModalAndRestoreSubject();
     const closeEngineering = page.locator('#view .skp-subject-detail [data-skp-close-subject]');
     await scrollLocatorIntoView(closeEngineering, 'scroll engineering subject close control into view');
     const closeEngineeringBox = await closeEngineering.boundingBox();
@@ -611,6 +628,10 @@ const fs = require('node:fs');
       throw new Error('Astronomy home handoff or navigation observer stability failed: ' +
         JSON.stringify(homeHandoff));
     }
+    // The diagnostic guard is needed only for this route handoff. Leaving it
+    // armed would eventually disconnect healthy long-lived observers later in
+    // this same browser session.
+    await page.evaluate(() => { window.__pennyTraceMutations = false; });
     await withTimeout(page.setViewportSize({ width: 390, height: 844 }), 'mobile astronomy navigation viewport');
     await page.waitForFunction(() => {
       const nav = document.querySelector('#view .unified-context-nav');
@@ -1181,7 +1202,7 @@ const fs = require('node:fs');
       return !!(active && active.matches('[data-skp-lesson-section-toggle]') && active.value === '1');
     });
     if (!nextSectionFocused) throw new Error('Resume action did not focus the next unfinished section');
-    await page.locator('.skp-modal [data-skp-close]').first().click();
+    await closeTopicModalAndRestoreSubject();
     if (await page.locator('.skp-subject-detail').count() === 0) {
       await page.locator('#view [data-skp-subject="physics"]').click({ force: true });
       await page.waitForSelector('#view .skp-subject-detail');
@@ -1340,7 +1361,7 @@ const fs = require('node:fs');
       throw new Error('Guided visual stepper is clipped or too small on mobile: ' + JSON.stringify(visualStepperMobile));
     }
     await withTimeout(page.setViewportSize({ width: 1365, height: 900 }), 'viewport resize #10');
-    await page.locator('.skp-modal [data-skp-close]').first().click();
+    await closeTopicModalAndRestoreSubject();
     // Re-enter the science workspace after closing the full-screen course modal.
     await page.locator('#tabbar [data-tab="science"]').evaluate(node => node.click());
     await page.waitForSelector('#view .science-knowledge-platform');
@@ -1471,7 +1492,7 @@ const fs = require('node:fs');
     if (await page.locator('.skp-stoich-form [name="massA"]').inputValue() !== '') {
       throw new Error('Stoichiometry lab reset did not clear user input');
     }
-    await page.locator('.skp-modal [data-skp-close]').first().click();
+    await closeTopicModalAndRestoreSubject();
     // The modal's focus-return flow rebuilds the previous subject detail on the
     // next animation frame. Wait for that reconstruction before switching
     // domains; otherwise this test can race a legitimate asynchronous restore.
@@ -1580,7 +1601,7 @@ const fs = require('node:fs');
       throw new Error('Cell expression lab is horizontally clipped on mobile: ' + JSON.stringify(cellMobile));
     }
     await withTimeout(page.setViewportSize({ width: 1365, height: 900 }), 'viewport resize #14');
-    await page.locator('.skp-modal [data-skp-close]').first().click();
+    await closeTopicModalAndRestoreSubject();
     await enterScienceHome();
 
 
@@ -1627,7 +1648,7 @@ const fs = require('node:fs');
     await scrollLocatorIntoView(evolutionLab, 'scroll evolution selection lab to top', 'start');
     await withTimeout(page.screenshot({path:'artifacts/penny-evolution-selection-lab-mobile.png',fullPage:false}), 'screenshot #2', 15000);
     await withTimeout(page.setViewportSize({width:1365,height:900}), 'viewport resize #16');
-    await page.locator('.skp-modal [data-skp-close]').first().click();
+    await closeTopicModalAndRestoreSubject();
     await enterScienceHome();
 
     await page.locator('#view [data-skp-subject="biology"]').click({ force: true });
@@ -1648,7 +1669,7 @@ const fs = require('node:fs');
         !ecosystemLearning.chart) {
       throw new Error('Ecosystem energy pyramid did not recalculate its trophic level: ' + JSON.stringify(ecosystemLearning));
     }
-    await page.locator('.skp-modal [data-skp-close]').first().click();
+    await closeTopicModalAndRestoreSubject();
     await enterScienceHome();
 
     await page.locator('#view [data-skp-subject="computer"]').click({ force: true });
@@ -1738,7 +1759,7 @@ const fs = require('node:fs');
     await scrollLocatorIntoView(algorithmLab, 'scroll algorithm workbench to top', 'start');
     await withTimeout(page.screenshot({path:'artifacts/penny-algorithm-workbench-mobile.png',fullPage:false}), 'screenshot #3', 15000);
     await withTimeout(page.setViewportSize({width:1365,height:900}), 'viewport resize #18');
-    await page.locator('.skp-modal [data-skp-close]').first().click();
+    await closeTopicModalAndRestoreSubject();
     await enterScienceHome();
 
     await page.locator('#view [data-skp-subject="earth"]').click({ force: true });
@@ -1766,7 +1787,7 @@ const fs = require('node:fs');
       throw new Error('Climate energy-budget lab is horizontally clipped on mobile: ' + JSON.stringify(climateMobile));
     }
     await withTimeout(page.setViewportSize({ width: 1365, height: 900 }), 'viewport resize #20');
-    await page.locator('.skp-modal [data-skp-close]').first().click();
+    await closeTopicModalAndRestoreSubject();
     await enterScienceHome();
 
     await page.locator('#tabbar [data-tab="home"]').click();
