@@ -99,7 +99,7 @@ const fs = require('node:fs');
       window.__pennyScienceModalReturnDebug = null;
       return current?.dataset.skpSubjectId || null;
     });
-    await browserStep('close math lesson and restore subject', closeTopicModalAndRestoreSubject());
+    await page.locator('.skp-modal [data-skp-close]').first().click();
     await page.waitForFunction(expected => {
       const debug = window.__pennyScienceModalReturnDebug;
       if (document.querySelector('.skp-modal-backdrop') || !debug ||
@@ -385,7 +385,7 @@ const fs = require('node:fs');
         functionMobile.graphWidth > functionMobile.width + 1) {
       throw new Error('Mathematics function lab overflows the mobile viewport: ' + JSON.stringify(functionMobile));
     }
-    await closeTopicModalAndRestoreSubject();
+    await browserStep('close math lesson and restore subject', closeTopicModalAndRestoreSubject());
     await browserStep('confirm math subject context restored', page.waitForFunction(() => {
       const state = window.__pennyScienceModalReturnDebug;
       return !!(state && state.restoreMode === 'reconstructed-from-current-route' &&
