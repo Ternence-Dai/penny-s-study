@@ -8,6 +8,8 @@ const fs = require('node:fs');
   const browser = await chromium.launch({ headless: true });
   const context = await browser.newContext({ viewport: { width: 1365, height: 900 }, ignoreHTTPSErrors: true });
   const page = await context.newPage();
+  page.setDefaultTimeout(30000);
+  page.setDefaultNavigationTimeout(30000);
   const pageErrors = [];
   const consoleMessages = [];
   const requestTrace = [];
@@ -901,7 +903,7 @@ const fs = require('node:fs');
       throw new Error('Motion lab did not recover the known acceleration/fit from imported CSV: ' + JSON.stringify(motionRegression));
     }
     const [motionDownload] = await Promise.all([
-      page.waitForEvent('download'),
+      page.waitForEvent('download', { timeout: 15000 }),
       page.locator('[data-motion-action="export"]').click()
     ]);
     if (motionDownload.suggestedFilename() !== 'penny-motion-lab-results.csv' || await motionDownload.failure()) {
