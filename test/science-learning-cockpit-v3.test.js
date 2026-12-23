@@ -68,8 +68,14 @@ test('lesson sequence is generated from the actual sections and reuses the exist
   assert.match(platform, /const navigationStateNode=navigationItem\.closest\('li'\)\|\|navigationItem/);
 });
 
-test('PWA browser smoke scrolls animated course cards without waiting on continuous visual stability', () => {
-  assert.ok(browserSmoke.includes("fuelCellCourseButton.evaluate(button => button.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'}));"));
+test('PWA browser smoke locates animated course cards by stable IDs with bounded scrolling', () => {
+  assert.ok(browserSmoke.includes(
+    '#view .skp-subject-detail[data-skp-subject-id="engineering"] [data-course-unit="fuelcell"] [data-skp-topic="fuelcell"]'
+  ), 'the browser smoke must locate the fuel-cell course from stable domain identifiers');
+  assert.ok(browserSmoke.includes('engineering course node inventory'),
+    'missing course actions must report the actual rendered topic inventory');
+  assert.ok(browserSmoke.includes("fuelCellCourseButton.boundingBox(), 'measure fuel-cell course action'"),
+    'the real click target must be measured after the bounded scroll operation');
   assert.equal(browserSmoke.includes('fuelCellCourseButton.scrollIntoViewIfNeeded()'), false);
 });
 
