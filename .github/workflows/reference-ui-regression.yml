@@ -32,8 +32,14 @@ jobs:
       - name: Run domain regression tests
         run: npm test
       - name: Run isolated Playwright browser smoke tests
-        run: node --test test/browser-smoke.test.js
-        timeout-minutes: 15
+        # Keep this job genuinely smoke-sized. The full course/NASA/storage
+        # journeys run in scripts/browser-pwa-smoke.cjs below; running the
+        # entire browser-smoke.test.js here duplicates those journeys and can
+        # exceed the action timeout without adding independent coverage.
+        run: >-
+          node --test test/browser-smoke.test.js
+          --test-name-pattern="learning centre first screen renders its shell|question bank evidence panel renders its review counts|NASA exoplanet panel is mounted without loading data"
+        timeout-minutes: 5
       - name: Start local application server
         run: |
           python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/reference-ui-http.log 2>&1 &
