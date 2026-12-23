@@ -132,7 +132,7 @@ const fs = require('node:fs');
         observatoryLayout.display !== 'grid' || !observatoryLayout.columns.startsWith('248px')) {
       throw new Error('Reference observatory layout was not loaded/applied: ' + JSON.stringify(observatoryLayout));
     }
-    await page.setViewportSize({ width: 1920, height: 1080 });
+    await withTimeout(page.setViewportSize({ width: 1920, height: 1080 }), 'viewport resize #1');
     const wideStudy = await page.evaluate(() => {
       const app = document.querySelector('.app');
       const navbar = document.querySelector('.navbar');
@@ -228,7 +228,7 @@ const fs = require('node:fs');
         quadraticState.slope !== '0.0' || quadraticState.path === linearState.path) {
       throw new Error('Quadratic function lab did not update its curve and derived values: ' + JSON.stringify(quadraticState));
     }
-    await page.setViewportSize({ width: 390, height: 844 });
+    await withTimeout(page.setViewportSize({ width: 390, height: 844 }), 'viewport resize #2');
     const functionMobile = await functionLab.evaluate(node => ({
       width: node.getBoundingClientRect().width,
       clientWidth: node.clientWidth,
@@ -400,7 +400,7 @@ const fs = require('node:fs');
       closeEngineeringBox.y + closeEngineeringBox.height / 2
     );
     await page.waitForFunction(() => !document.querySelector('#view .skp-subject-detail'), null, { timeout: 5000 });
-    await page.setViewportSize({ width: 1365, height: 900 });
+    await withTimeout(page.setViewportSize({ width: 1365, height: 900 }), 'viewport resize #3');
     await page.locator('#tabbar [data-tab="home"]').click();
     await page.waitForSelector('.astronomy-classroom');
     await page.locator('#view .unified-context-nav [data-unified-route="news"]').click();
@@ -482,7 +482,7 @@ const fs = require('node:fs');
       throw new Error('Solar system dialog is clipped by the launch card: ' + JSON.stringify(solarPortal));
     }
     await page.locator('[data-solar3d-overlay]:not([hidden]) [data-solar3d-close]').click();
-    await page.setViewportSize({ width: 1920, height: 1080 });
+    await withTimeout(page.setViewportSize({ width: 1920, height: 1080 }), 'viewport resize #4');
 
     const desktopShell = await page.evaluate(() => {
       const rect = selector => {
@@ -927,7 +927,7 @@ const fs = require('node:fs');
     if (motionDownload.suggestedFilename() !== 'penny-motion-lab-results.csv' || await motionDownload.failure()) {
       throw new Error('Motion lab CSV export did not produce a usable download');
     }
-    await page.setViewportSize({ width: 390, height: 844 });
+    await withTimeout(page.setViewportSize({ width: 390, height: 844 }), 'viewport resize #5');
     const motionMobile = await page.locator('.skp-motion-lab').evaluate(node => ({
       width: node.getBoundingClientRect().width,
       clientWidth: node.clientWidth,
@@ -938,7 +938,7 @@ const fs = require('node:fs');
         motionMobile.chartWidth > motionMobile.width + 1) {
       throw new Error('Motion lab is horizontally clipped on mobile: ' + JSON.stringify(motionMobile));
     }
-    await page.setViewportSize({ width: 1365, height: 900 });
+    await withTimeout(page.setViewportSize({ width: 1365, height: 900 }), 'viewport resize #6');
     // Persist chapter-level progress, resume the next unfinished section and reflect it on the course card.
     const chapterChecks = page.locator('.skp-modal [data-skp-lesson-section-toggle]');
     if (await chapterChecks.count() !== 3) throw new Error('Mechanics course must expose three independently trackable lesson sections');
@@ -996,7 +996,7 @@ const fs = require('node:fs');
         detailDesktopLayout.visualAtlasTop < detailDesktopLayout.detailBottom - 2) {
       throw new Error('Selected subject inspector is not a full-width section between the subject atlas and visual lessons: ' + JSON.stringify(detailDesktopLayout));
     }
-    await page.setViewportSize({ width: 390, height: 844 });
+    await withTimeout(page.setViewportSize({ width: 390, height: 844 }), 'viewport resize #7');
     const detailMobileLayout = await page.locator('.skp-subject-detail').evaluate(node => {
       const detail = node.getBoundingClientRect();
       const grid = node.querySelector('.skp-topic-grid');
@@ -1018,7 +1018,7 @@ const fs = require('node:fs');
         detailMobileLayout.buttonHeight > 64) {
       throw new Error('Mobile subject inspector is clipped or its course action is compressed: ' + JSON.stringify(detailMobileLayout));
     }
-    await page.setViewportSize({ width: 1365, height: 900 });
+    await withTimeout(page.setViewportSize({ width: 1365, height: 900 }), 'viewport resize #8');
     const mechanicsEntry = page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="mechanics"]');
     await mechanicsEntry.evaluate(node => node.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }));
     const mechanicsEntryHitTest = await mechanicsEntry.evaluate(node => {
@@ -1063,7 +1063,7 @@ const fs = require('node:fs');
     if (reopenedProgressState.modalTopic !== 'mechanics' || !reopenedProgressState.firstChecked) {
       throw new Error('Lesson did not restore the completed section when reopened: ' + JSON.stringify(reopenedProgressState));
     }
-    await page.setViewportSize({ width: 390, height: 844 });
+    await withTimeout(page.setViewportSize({ width: 390, height: 844 }), 'viewport resize #9');
     const dynamicMobile = await liveCourseLab.evaluate(node => {
       const workspace = node.querySelector('.dv-workspace').getBoundingClientRect();
       const scene = node.querySelector('.dv-scene').getBoundingClientRect();
@@ -1123,7 +1123,7 @@ const fs = require('node:fs');
         visualStepperMobile.buttons.some(button => button.width < 60 || button.height < 40)) {
       throw new Error('Guided visual stepper is clipped or too small on mobile: ' + JSON.stringify(visualStepperMobile));
     }
-    await page.setViewportSize({ width: 1365, height: 900 });
+    await withTimeout(page.setViewportSize({ width: 1365, height: 900 }), 'viewport resize #10');
     await page.locator('.skp-modal [data-skp-close]').first().click();
     // Re-enter the science workspace after closing the full-screen course modal.
     await page.locator('#tabbar [data-tab="science"]').evaluate(node => node.click());
@@ -1163,7 +1163,7 @@ const fs = require('node:fs');
         !(await page.locator('.skp-stoich-metrics').innerText()).includes('实际产率')) {
       throw new Error('Measured product yield and the >100% integrity warning were not shown');
     }
-    await page.setViewportSize({ width: 390, height: 844 });
+    await withTimeout(page.setViewportSize({ width: 390, height: 844 }), 'viewport resize #11');
     const stoichMobile = await page.locator('.skp-stoich-lab').evaluate(node => ({
       width: node.getBoundingClientRect().width,
       clientWidth: node.clientWidth,
@@ -1172,7 +1172,7 @@ const fs = require('node:fs');
     if (!stoichMobile.width || stoichMobile.scrollWidth > stoichMobile.clientWidth + 2) {
       throw new Error('Stoichiometry lab is horizontally clipped on mobile: ' + JSON.stringify(stoichMobile));
     }
-    await page.setViewportSize({ width: 1365, height: 900 });
+    await withTimeout(page.setViewportSize({ width: 1365, height: 900 }), 'viewport resize #12');
     await page.locator('[data-stoich-action="reset"]').click();
     if (await page.locator('.skp-stoich-form [name="massA"]').inputValue() !== '') {
       throw new Error('Stoichiometry lab reset did not clear user input');
@@ -1201,12 +1201,12 @@ const fs = require('node:fs');
         !cellLearning.sequence.includes('ATGGTATTTTAA') || !cellLearning.sequence.includes('GUA') || !cellLearning.hasFigure) {
       throw new Error('Cell mutation experiment did not update its DNA/RNA/protein explanation: ' + JSON.stringify(cellLearning));
     }
-    await page.setViewportSize({ width: 390, height: 844 });
+    await withTimeout(page.setViewportSize({ width: 390, height: 844 }), 'viewport resize #13');
     const cellMobile = await cellLab.evaluate(node => ({ width: node.clientWidth, scrollWidth: node.scrollWidth }));
     if (!cellMobile.width || cellMobile.scrollWidth > cellMobile.width + 2) {
       throw new Error('Cell expression lab is horizontally clipped on mobile: ' + JSON.stringify(cellMobile));
     }
-    await page.setViewportSize({ width: 1365, height: 900 });
+    await withTimeout(page.setViewportSize({ width: 1365, height: 900 }), 'viewport resize #14');
     await page.locator('.skp-modal [data-skp-close]').first().click();
     await enterScienceHome();
 
@@ -1237,7 +1237,7 @@ const fs = require('node:fs');
     if(Number(stableEnvironment.finalA)<0.9 || !stableEnvironment.shiftLabel.includes('尚未达到')) {
       throw new Error('Maintaining the initial environment should favor A through the final generation: '+JSON.stringify(stableEnvironment));
     }
-    await page.setViewportSize({width:390,height:844});
+    await withTimeout(page.setViewportSize({width:390,height:844}), 'viewport resize #15');
     const evolutionMobile=await evolutionLab.evaluate(node=>({
       width:node.clientWidth,scrollWidth:node.scrollWidth,
       columns:getComputedStyle(node.querySelector('.pel-layout')).gridTemplateColumns.split(' ').length,
@@ -1253,7 +1253,7 @@ const fs = require('node:fs');
     }
     await evolutionLab.evaluate(node=>node.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'}));
     await page.screenshot({path:'artifacts/penny-evolution-selection-lab-mobile.png',fullPage:false});
-    await page.setViewportSize({width:1365,height:900});
+    await withTimeout(page.setViewportSize({width:1365,height:900}), 'viewport resize #16');
     await page.locator('.skp-modal [data-skp-close]').first().click();
     await enterScienceHome();
 
@@ -1338,7 +1338,7 @@ const fs = require('node:fs');
     if(completedBubble.comparisons!=='276'||!completedBubble.status.includes('排序完成')||completedBubble.sortedBars!==24){
       throw new Error('Bubble-sort workbench did not finish and mark all 24 values sorted: '+JSON.stringify(completedBubble));
     }
-    await page.setViewportSize({width:390,height:844});
+    await withTimeout(page.setViewportSize({width:390,height:844}), 'viewport resize #17');
     const mobileAlgorithm=await algorithmLab.evaluate(node=>({
       width:node.getBoundingClientRect().width,
       scrollWidth:node.scrollWidth,
@@ -1364,7 +1364,7 @@ const fs = require('node:fs');
     }
     await algorithmLab.evaluate(node=>node.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'}));
     await page.screenshot({path:'artifacts/penny-algorithm-workbench-mobile.png',fullPage:false});
-    await page.setViewportSize({width:1365,height:900});
+    await withTimeout(page.setViewportSize({width:1365,height:900}), 'viewport resize #18');
     await page.locator('.skp-modal [data-skp-close]').first().click();
     await enterScienceHome();
 
@@ -1387,12 +1387,12 @@ const fs = require('node:fs');
         !climateLearning.balance.includes('正不平衡') || !climateLearning.chart) {
       throw new Error('Climate energy-budget model did not respond to positive radiative forcing: ' + JSON.stringify(climateLearning));
     }
-    await page.setViewportSize({ width: 390, height: 844 });
+    await withTimeout(page.setViewportSize({ width: 390, height: 844 }), 'viewport resize #19');
     const climateMobile = await climateLab.evaluate(node => ({ width: node.clientWidth, scrollWidth: node.scrollWidth }));
     if (!climateMobile.width || climateMobile.scrollWidth > climateMobile.width + 2) {
       throw new Error('Climate energy-budget lab is horizontally clipped on mobile: ' + JSON.stringify(climateMobile));
     }
-    await page.setViewportSize({ width: 1365, height: 900 });
+    await withTimeout(page.setViewportSize({ width: 1365, height: 900 }), 'viewport resize #20');
     await page.locator('.skp-modal [data-skp-close]').first().click();
     await enterScienceHome();
 
@@ -1523,7 +1523,7 @@ const fs = require('node:fs');
       content: '#readerPanel{display:none!important} .toast,#toast,.skip-link:focus,#mobileNav,.bottomnav{display:none!important}'
     });
     await page.screenshot({ path: 'artifacts/penny-topic-mastery-desktop.png', fullPage: true });
-    await page.setViewportSize({ width: 390, height: 844 });
+    await withTimeout(page.setViewportSize({ width: 390, height: 844 }), 'viewport resize #21');
     const mobileTopicMap = await page.evaluate(() => {
       const map = document.querySelector('.classroom-topic-map')?.getBoundingClientRect();
       const view = document.querySelector('#view')?.getBoundingClientRect();
@@ -1546,7 +1546,7 @@ const fs = require('node:fs');
     });
     await page.screenshot({ path: 'artifacts/penny-topic-mastery-mobile.png', fullPage: true });
     await cleanEvidenceStyle.evaluate(node => node.remove());
-    await page.setViewportSize({ width: 1365, height: 900 });
+    await withTimeout(page.setViewportSize({ width: 1365, height: 900 }), 'viewport resize #22');
     await page.locator('.classroom-topic-card[data-topic-state="needs-work"] [data-classroom-topic]').click();
     await page.waitForFunction(expectedCategory => window.state.page === 'practice' &&
       window.state.practice?.label === expectedCategory, commandFixture.weakCategory);
@@ -2125,7 +2125,7 @@ const fs = require('node:fs');
     await page.screenshot({ path: 'artifacts/penny-learning-cockpit-course-desktop.png', fullPage: true });
     await page.locator('.skp-modal .skp-modal-close').click();
     await page.waitForSelector('#view .skp-domain-board[data-skp-subject-id="engineering"]');
-    await page.setViewportSize({ width: 390, height: 844 });
+    await withTimeout(page.setViewportSize({ width: 390, height: 844 }), 'viewport resize #23');
     const engineeringBoardMobile = await page.evaluate(() => {
       const board = document.querySelector('#view .skp-domain-board');
       const grid = board?.querySelector('.skp-topic-grid--mission');
@@ -2221,7 +2221,7 @@ const fs = require('node:fs');
     await inquiryLab.locator('[data-inquiry-explain-check]').click();
     const explanationStatus=await inquiryLab.locator('[data-inquiry-explain-feedback]').textContent();
     if(!explanationStatus.includes('完整性门槛'))throw new Error('Inquiry explanation checkpoint did not accept a substantive explanation');
-    await page.setViewportSize({width:1365,height:900});
+    await withTimeout(page.setViewportSize({width:1365,height:900}), 'viewport resize #24');
     const inquiryDesktopGeometry=await inquiryLab.evaluate(node=>({
       width:node.getBoundingClientRect().width,
       scrollWidth:node.scrollWidth,
@@ -2233,7 +2233,7 @@ const fs = require('node:fs');
     }
     await inquiryLab.evaluate(node=>node.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'}));
     await page.screenshot({path:'artifacts/penny-inquiry-studio-energy-desktop.png',fullPage:false});
-    await page.setViewportSize({width:390,height:844});
+    await withTimeout(page.setViewportSize({width:390,height:844}), 'viewport resize #25');
     const inquiryMobile=await inquiryLab.evaluate(node=>{
       const r=node.getBoundingClientRect();
       const grid=node.querySelector('.pi-experiment-grid');
@@ -2291,7 +2291,7 @@ const fs = require('node:fs');
     if (adjustedSampling.size !== '80' || !adjustedSampling.status.includes('每次 n=80')) {
       throw new Error('Sampling size control did not recalculate the live experiment: '+JSON.stringify(adjustedSampling));
     }
-    await page.setViewportSize({width:390,height:844});
+    await withTimeout(page.setViewportSize({width:390,height:844}), 'viewport resize #26');
     const samplingMobile = await samplingLab.evaluate(node => ({
       width:node.getBoundingClientRect().width,
       scrollWidth:node.scrollWidth,
@@ -2303,7 +2303,7 @@ const fs = require('node:fs');
     }
     await samplingLab.evaluate(node=>node.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'}));
     await page.screenshot({path:'artifacts/penny-statistics-sampling-lab-mobile.png',fullPage:false});
-    await page.setViewportSize({width:1365,height:900});
+    await withTimeout(page.setViewportSize({width:1365,height:900}), 'viewport resize #27');
     await page.locator('.skp-modal .skp-modal-close').click();
 
 
@@ -2340,7 +2340,7 @@ const fs = require('node:fs');
         !smallStep.chart) {
       throw new Error('Reducing h did not move the secant toward the tangent: '+JSON.stringify(smallStep));
     }
-    await page.setViewportSize({width:390,height:844});
+    await withTimeout(page.setViewportSize({width:390,height:844}), 'viewport resize #28');
     const calculusMobile = await calculusLab.evaluate(node => ({
       width:node.getBoundingClientRect().width,
       scrollWidth:node.scrollWidth,
@@ -2357,7 +2357,7 @@ const fs = require('node:fs');
     if(resetH.trim()!=='1.00') throw new Error('Calculus lab reset did not restore the default h');
     await calculusLab.evaluate(node=>node.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'}));
     await page.screenshot({path:'artifacts/penny-calculus-tangent-lab-mobile.png',fullPage:false});
-    await page.setViewportSize({width:1365,height:900});
+    await withTimeout(page.setViewportSize({width:1365,height:900}), 'viewport resize #29');
     await page.locator('.skp-modal .skp-modal-close').click();
 
     // Navigate through the actual subject map before opening the ML course.
@@ -2396,7 +2396,7 @@ const fs = require('node:fs');
         mlHighThreshold.recall!=='33.3%' || !mlHighThreshold.chart) {
       throw new Error('Raising the ML threshold did not update recall and false positives: '+JSON.stringify(mlHighThreshold));
     }
-    await page.setViewportSize({width:390,height:844});
+    await withTimeout(page.setViewportSize({width:390,height:844}), 'viewport resize #30');
     const mlMobile = await mlLab.evaluate(node => ({
       width:node.getBoundingClientRect().width,
       scrollWidth:node.scrollWidth,
@@ -2413,7 +2413,7 @@ const fs = require('node:fs');
     if (mlReset.trim()!=='0.50') throw new Error('ML decision lab reset did not restore threshold defaults');
     await mlLab.evaluate(node=>node.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'}));
     await page.screenshot({path:'artifacts/penny-ml-decision-lab-mobile.png',fullPage:false});
-    await page.setViewportSize({width:1365,height:900});
+    await withTimeout(page.setViewportSize({width:1365,height:900}), 'viewport resize #31');
     await page.locator('.skp-modal .skp-modal-close').click();
 
     console.log('[PWA smoke] stage 8/8: cache refill, offline launch and deep-link recovery');
@@ -2518,7 +2518,7 @@ const fs = require('node:fs');
       throw new Error('Offline deep-link recovery failed: ' + JSON.stringify(deepRecovery));
     }
 
-    await page.setViewportSize({ width: 390, height: 844 });
+    await withTimeout(page.setViewportSize({ width: 390, height: 844 }), 'viewport resize #32');
     const mobile = await page.evaluate(() => {
       const tabbar = document.querySelector('#tabbar');
       return {
