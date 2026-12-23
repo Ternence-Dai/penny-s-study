@@ -162,3 +162,41 @@ test('live media catalog is versioned consistently in the page and offline shell
   assert.match(worker,asset);
   assert.match(worker,/penny-study-shell-v146/);
 });
+
+test('live media search drops non-HTTPS previews and never exposes unsafe license URLs',async()=>{
+  sandbox.window.fetch=async url=>{
+    if(String(url).includes('images-api.nasa.gov')){
+      return {
+        ok:true,status:200,
+        json:async()=>({collection:{items:[{
+          data:[{nasa_id:'PIA-UNSAFE',title:'Unsafe NASA preview'}],
+          links:[{rel:'preview',href:'javascript:alert(1)'}]
+        }]}})
+      };
+    }
+    return {
+      ok:true,status:200,
+      json:async()=>({query:{pages:{
+        43:{
+          pageid:43,
+          title:'File:Unsafe thumbnail source.jpg',
+          imageinfo:[{
+            thumburl:'http://upload.wikimedia.org/unsafe-thumb.jpg',
+            descriptionurl:'https://commons.wikimedia.org/wiki/File:Unsafe_thumbnail_source.jpg',
+            extmetadata:{
+              Artist:{value:'Research Team'},
+              LicenseShortName:{value:'CC BY 4.0'},
+              LicenseUrl:{value:'javascript:alert(1)'}
+            }
+          }]
+        }
+      }}})
+    };
+  };
+
+  const nasa=await api.searchMedia('unsafe preview','nasa');
+  assert.equal(nasa.items.length,0,'non-HTTPS NASA preview must be discarded');
+
+  const commons=await api.searchMedia('unsafe thumbnail','wikimedia');
+  assert.equal(commons.items.length,0,'non-HTTPS Wikimedia thumbnail must be discarded');
+});
