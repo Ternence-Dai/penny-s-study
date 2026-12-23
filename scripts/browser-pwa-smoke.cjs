@@ -14,6 +14,13 @@ const fs = require('node:fs');
   const page = await context.newPage();
   const pageErrors = [];
   const consoleMessages = [];
+  const withTimeout = (operation, label, timeoutMs = 10000) => new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(label + " exceeded " + timeoutMs + "ms")), timeoutMs);
+    Promise.resolve(operation).then(
+      value => { clearTimeout(timer); resolve(value); },
+      error => { clearTimeout(timer); reject(error); }
+    );
+  });
   page.on('pageerror', error => pageErrors.push(error.message));
   page.on('console', message => { if (message.type() === 'warning' || message.type() === 'error') consoleMessages.push(message.text()); });
 
@@ -282,9 +289,12 @@ const fs = require('node:fs');
     }
     if (page.url() !== urlBeforeSubjectClose) throw new Error('Closing a science subject unexpectedly changed the page URL.');
     console.log('[PWA smoke] stage 1d: resizing science workspace to mobile viewport');
-    await page.setViewportSize({ width: 390, height: 844 });
+    console.log('[PWA smoke] stage 1c: begin mobile viewport resize');
+    await withTimeout(page.setViewportSize({ width: 390, height: 844 }), 'mobile viewport resize');
+    console.log('[PWA smoke] stage 1d: mobile viewport resize complete');
     console.log('[PWA smoke] stage 1e: mobile viewport resize returned');
-    const scienceMobileShell = await page.evaluate(() => ({
+    console.log('[PWA smoke] stage 1e: begin mobile shell geometry inspection');
+    const scienceMobileShell = await withTimeout(page.evaluate(() => ({
       viewport: innerWidth,
       primaryDestinations: document.querySelectorAll(
         '#tabbar > button, #tabbar > .unified-astronomy-group > .unified-astronomy-heading > button'
@@ -321,7 +331,8 @@ const fs = require('node:fs');
       sectionNavVisible:scienceMobileShell.sectionNavVisible,
       learningOrder:scienceMobileShell.learningOrder,
       graph:scienceMobileShell.graph
-    }));
+    })), 'mobile shell geometry inspection');
+    console.log('[PWA smoke] stage 1f: mobile shell geometry inspection complete ' + JSON.stringify(scienceMobileShell));
     if (scienceMobileShell.primaryDestinations !== 3 || !scienceMobileShell.scienceActive ||
         scienceMobileShell.horizontalOverflow || !scienceMobileShell.sectionNavVisible || !scienceMobileShell.learningOrder ||
         scienceMobileShell.graph.viewBox !== '0 0 360 984' || scienceMobileShell.graph.width > 390 ||
@@ -334,8 +345,14 @@ const fs = require('node:fs');
     // Verify the project-based-learning handoff in a real course modal:
     // a project action must focus the existing learner artifact form without
     // generating or submitting any learner content.
-    await page.setViewportSize({ width: 1365, height: 900 });
-    await page.locator('#view [data-skp-subject="engineering"]').click();
+    console.log('[PWA smoke] stage 1g: restore desktop viewport for project handoff');
+    await withTimeout(page.setViewportSize({ width: 1365, height: 900 }), 'desktop viewport restore');
+    console.log('[PWA smoke] stage 1h: open engineering subject');
+    await withTimeout(
+      page.locator('#view [data-skp-subject="engineering"]').click(),
+      'engineering subject open'
+    );
+    console.log('[PWA smoke] stage 1i: engineering subject open complete');
     await page.waitForSelector('#view .skp-subject-detail[data-skp-subject-id="engineering"]');
     const fuelCellCourseButton = page.locator(
       '#view .skp-subject-detail .skp-topic-card[data-course-unit="fuelcell"] .skp-topic-foot [data-skp-topic="fuelcell"]'
