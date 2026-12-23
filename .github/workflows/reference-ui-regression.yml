@@ -44,6 +44,8 @@ jobs:
           exit 1
       - name: Verify reference layout, interactions, and product flows
         run: node scripts/browser-pwa-smoke.cjs
+      - name: Verify live science image discovery
+        run: node scripts/science-media-smoke.cjs
 
   deploy-pages:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
