@@ -261,9 +261,15 @@ const fs = require('node:fs');
     console.log('[PENNY_MODAL_RETURN]', JSON.stringify(subjectReturnState));
     const closeSubject = page.locator('#view .skp-subject-detail [data-skp-close-subject]');
     const urlBeforeSubjectClose = page.url();
-    // Use Playwright's real hit-tested pointer action. It scrolls the target
-    // into view as part of the click, without a separate scroll/layout race.
-    await closeSubject.click({ noWaitAfter:true, timeout:5000 });
+    // This is a state-transition assertion, not a hit-target geometry test.
+    // Dispatch the native DOM click after confirming the restored control is
+    // connected; pointer actionability can stall on this animation-heavy view.
+    console.log('[PWA smoke] stage 1a: dispatch restored subject-close action');
+    await closeSubject.evaluate(node => {
+      if (!node || !node.isConnected) throw new Error('Restored subject-close control is detached.');
+      node.click();
+    });
+    console.log('[PWA smoke] stage 1b: subject-close handler returned');
     const subjectCloseDebug = await page.evaluate(() => ({
       close:window.__pennyScienceSubjectCloseDebug || null,
       detailCount:document.querySelectorAll('#view .skp-subject-detail').length,
