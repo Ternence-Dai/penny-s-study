@@ -37,8 +37,9 @@ jobs:
         # entire browser-smoke.test.js here duplicates those journeys and can
         # exceed the action timeout without adding independent coverage.
         run: >-
-          node --test test/browser-smoke.test.js
+          node --test
           --test-name-pattern="learning centre first screen renders its shell|question bank evidence panel renders its review counts|NASA exoplanet panel is mounted without loading data"
+          test/browser-smoke.test.js
         timeout-minutes: 5
       - name: Start local application server
         run: |
