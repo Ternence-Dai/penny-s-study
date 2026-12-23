@@ -21,6 +21,46 @@ const fs = require('node:fs');
       error => { clearTimeout(timer); reject(error); }
     );
   });
+
+  // Scroll the nearest real scroll container by its numeric offset. Native
+  // scrollIntoView / Locator.scrollIntoViewIfNeeded can wait forever for
+  // animation-heavy course cards to become "stable" even when they are visible.
+  const scrollLocatorIntoView = async (locator, label, alignment = "center") => withTimeout(
+    locator.evaluate(node => {
+      if (!node || !node.isConnected) throw new Error("Scroll target is detached");
+      const before = node.getBoundingClientRect();
+      let owner = null;
+      for (let parent = node.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+        const style = getComputedStyle(parent);
+        if (parent.scrollHeight > parent.clientHeight + 2 &&
+            /(auto|scroll|overlay|hidden)/.test(style.overflowY)) {
+          owner = parent;
+          break;
+        }
+      }
+      const desiredTop = alignment === "start"
+        ? 0
+        : Math.max(0, ((owner ? owner.clientHeight : innerHeight) - before.height) / 2);
+      if (owner) {
+        const ownerRect = owner.getBoundingClientRect();
+        owner.scrollTop += before.top - ownerRect.top - desiredTop;
+      } else {
+        const root = document.scrollingElement || document.documentElement;
+        root.scrollTop += before.top - desiredTop;
+      }
+      const after = node.getBoundingClientRect();
+      return {
+        owner:owner ? (owner.id || String(owner.className || owner.tagName)) : "document",
+        top:after.top,
+        bottom:after.bottom,
+        height:after.height,
+        viewportHeight:innerHeight,
+        visible:after.bottom > 0 && after.top < innerHeight
+      };
+    }),
+    label,
+    5000
+  );
   page.on('pageerror', error => pageErrors.push(error.message));
   page.on('console', message => { if (message.type() === 'warning' || message.type() === 'error') consoleMessages.push(message.text()); });
 
@@ -362,49 +402,13 @@ const fs = require('node:fs');
       throw new Error('Expected one fuel-cell course action in the engineering board; found ' +
         fuelCellCourseCount + '. Available course nodes: ' + JSON.stringify(engineeringCourseInventory));
     }
-    // Do not call Element.scrollIntoView in this continuously animated
-    // course deck: Chromium can stall during its nested smooth-scroll/layout
-    // reconciliation. Move the nearest real scroll container directly instead.
-    const fuelCellScrollState = await withTimeout(
-      fuelCellCourseButton.evaluate(button => {
-        const target = button.getBoundingClientRect();
-        let scrollContainer = null;
-        for (let node = button.parentElement; node && node !== document.body; node = node.parentElement) {
-          const style = getComputedStyle(node);
-          const scrollable = /(auto|scroll|overlay)/.test(style.overflowY) &&
-            node.scrollHeight > node.clientHeight + 2;
-          if (scrollable) {
-            scrollContainer = node;
-            break;
-          }
-        }
-        if (scrollContainer) {
-          const containerRect = scrollContainer.getBoundingClientRect();
-          const delta = target.top - containerRect.top -
-            (scrollContainer.clientHeight - target.height) / 2;
-          scrollContainer.scrollTop += delta;
-        } else {
-          const root = document.scrollingElement || document.documentElement;
-          const delta = target.top - (innerHeight - target.height) / 2;
-          root.scrollTop += delta;
-        }
-        const after = button.getBoundingClientRect();
-        return {
-          scrollOwner:scrollContainer
-            ? (scrollContainer.id || scrollContainer.className || scrollContainer.tagName)
-            : 'document',
-          targetTop:after.top,
-          targetBottom:after.bottom,
-          viewportHeight:innerHeight,
-          scrollTop:scrollContainer
-            ? scrollContainer.scrollTop
-            : (document.scrollingElement || document.documentElement).scrollTop
-        };
-      }),
-      'scroll fuel-cell course action by direct container offset'
+    // Use the common direct-offset helper instead of native scrollIntoView.
+    const fuelCellScrollState = await scrollLocatorIntoView(
+      fuelCellCourseButton,
+      'scroll fuel-cell course action into view'
     );
     console.log('[PWA smoke] fuel-cell direct scroll state ' + JSON.stringify(fuelCellScrollState));
-    if (fuelCellScrollState.targetBottom <= 0 || fuelCellScrollState.targetTop >= fuelCellScrollState.viewportHeight) {
+    if (!fuelCellScrollState.visible) {
       throw new Error('Fuel-cell course action remained outside the viewport after direct scroll: ' +
         JSON.stringify(fuelCellScrollState));
     }
@@ -428,7 +432,7 @@ const fs = require('node:fs');
     );
     await page.waitForSelector('.skp-modal [data-skp-project-panel="pem-fuel-cell-diagnostics"]');
     const projectArtifactAction = page.locator('.skp-modal [data-skp-project-artifact="pem-fuel-cell-diagnostics"]');
-    await projectArtifactAction.scrollIntoViewIfNeeded();
+    await scrollLocatorIntoView(projectArtifactAction, 'scroll fuel-cell project artifact into view');
     const projectArtifactBox = await projectArtifactAction.boundingBox();
     if (!projectArtifactBox) throw new Error('Fuel-cell project artifact handoff is not visible.');
     await page.mouse.click(
@@ -450,7 +454,7 @@ const fs = require('node:fs');
     }
     await page.locator('.skp-modal [data-skp-close]').first().click();
     const closeEngineering = page.locator('#view .skp-subject-detail [data-skp-close-subject]');
-    await closeEngineering.scrollIntoViewIfNeeded();
+    await scrollLocatorIntoView(closeEngineering, 'scroll engineering subject close control into view');
     const closeEngineeringBox = await closeEngineering.boundingBox();
     if (!closeEngineeringBox) throw new Error('Engineering subject close control is not visible after project handoff.');
     await page.mouse.click(
@@ -1078,7 +1082,7 @@ const fs = require('node:fs');
     }
     await withTimeout(page.setViewportSize({ width: 1365, height: 900 }), 'viewport resize #8');
     const mechanicsEntry = page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="mechanics"]');
-    await mechanicsEntry.evaluate(node => node.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }));
+    await scrollLocatorIntoView(mechanicsEntry, 'scroll mechanics course entry into view');
     const mechanicsEntryHitTest = await mechanicsEntry.evaluate(node => {
       const rect = node.getBoundingClientRect();
       const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
@@ -1309,7 +1313,7 @@ const fs = require('node:fs');
     if((await evolutionLab.locator('[data-evolution-label="shiftGeneration"]').textContent()).trim()!=='35') {
       throw new Error('Evolution lab reset did not restore environmental shift generation');
     }
-    await evolutionLab.evaluate(node=>node.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'}));
+    await scrollLocatorIntoView(evolutionLab, 'scroll evolution selection lab to top', 'start');
     await withTimeout(page.screenshot({path:'artifacts/penny-evolution-selection-lab-mobile.png',fullPage:false}), 'screenshot #2', 15000);
     await withTimeout(page.setViewportSize({width:1365,height:900}), 'viewport resize #16');
     await page.locator('.skp-modal [data-skp-close]').first().click();
@@ -1420,7 +1424,7 @@ const fs = require('node:fs');
     if(scale32.stepMax!=='496'||scale32.rowValue!=='496'){
       throw new Error('Algorithm scale comparison did not update N=32 bubble count to 496: '+JSON.stringify(scale32));
     }
-    await algorithmLab.evaluate(node=>node.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'}));
+    await scrollLocatorIntoView(algorithmLab, 'scroll algorithm workbench to top', 'start');
     await withTimeout(page.screenshot({path:'artifacts/penny-algorithm-workbench-mobile.png',fullPage:false}), 'screenshot #3', 15000);
     await withTimeout(page.setViewportSize({width:1365,height:900}), 'viewport resize #18');
     await page.locator('.skp-modal [data-skp-close]').first().click();
@@ -2289,7 +2293,7 @@ const fs = require('node:fs');
     if(inquiryDesktopGeometry.width<700||inquiryDesktopGeometry.scrollWidth>inquiryDesktopGeometry.clientWidth+2||inquiryDesktopGeometry.columns!==2){
       throw new Error('Inquiry studio desktop layout did not use the paired control/visual workbench: '+JSON.stringify(inquiryDesktopGeometry));
     }
-    await inquiryLab.evaluate(node=>node.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'}));
+    await scrollLocatorIntoView(inquiryLab, 'scroll inquiry studio to top', 'start');
     await withTimeout(page.screenshot({path:'artifacts/penny-inquiry-studio-energy-desktop.png',fullPage:false}), 'screenshot #10', 15000);
     await withTimeout(page.setViewportSize({width:390,height:844}), 'viewport resize #25');
     const inquiryMobile=await inquiryLab.evaluate(node=>{
@@ -2359,7 +2363,7 @@ const fs = require('node:fs');
     if (samplingMobile.width>391 || samplingMobile.scrollWidth>samplingMobile.clientWidth+2 || samplingMobile.columns!==2) {
       throw new Error('Sampling lab must reflow to a readable mobile two-column metric grid: '+JSON.stringify(samplingMobile));
     }
-    await samplingLab.evaluate(node=>node.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'}));
+    await scrollLocatorIntoView(samplingLab, 'scroll statistics sampling lab to top', 'start');
     await withTimeout(page.screenshot({path:'artifacts/penny-statistics-sampling-lab-mobile.png',fullPage:false}), 'screenshot #12', 15000);
     await withTimeout(page.setViewportSize({width:1365,height:900}), 'viewport resize #27');
     await page.locator('.skp-modal .skp-modal-close').click();
@@ -2413,7 +2417,7 @@ const fs = require('node:fs');
     await calculusLab.locator('[data-calculus-reset]').click();
     const resetH = await calculusLab.locator('[data-calculus-label="h"]').textContent();
     if(resetH.trim()!=='1.00') throw new Error('Calculus lab reset did not restore the default h');
-    await calculusLab.evaluate(node=>node.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'}));
+    await scrollLocatorIntoView(calculusLab, 'scroll calculus tangent lab to top', 'start');
     await withTimeout(page.screenshot({path:'artifacts/penny-calculus-tangent-lab-mobile.png',fullPage:false}), 'screenshot #13', 15000);
     await withTimeout(page.setViewportSize({width:1365,height:900}), 'viewport resize #29');
     await page.locator('.skp-modal .skp-modal-close').click();
@@ -2469,7 +2473,7 @@ const fs = require('node:fs');
     await mlLab.locator('[data-ml-reset]').click();
     const mlReset = await mlLab.locator('[data-ml-value="threshold"]').textContent();
     if (mlReset.trim()!=='0.50') throw new Error('ML decision lab reset did not restore threshold defaults');
-    await mlLab.evaluate(node=>node.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'}));
+    await scrollLocatorIntoView(mlLab, 'scroll ML decision lab to top', 'start');
     await withTimeout(page.screenshot({path:'artifacts/penny-ml-decision-lab-mobile.png',fullPage:false}), 'screenshot #14', 15000);
     await withTimeout(page.setViewportSize({width:1365,height:900}), 'viewport resize #31');
     await page.locator('.skp-modal .skp-modal-close').click();
