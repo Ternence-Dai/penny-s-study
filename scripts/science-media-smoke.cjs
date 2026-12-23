@@ -14,11 +14,11 @@ async function main() {
       const query = url.searchParams.get('q');
       requests.push({ provider: 'nasa', query, mediaType: url.searchParams.get('media_type') });
       if (query === 'fuel cell') {
-        await route.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"temporary outage"}' });
+        await route.fulfill({ status: 503, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"error":"temporary outage"}' });
         return;
       }
       if (query === 'untrusted image') {
-        await route.fulfill({ json: { collection: { items: [{
+        await route.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { collection: { items: [{
           data: [{ nasa_id: 'PIA-EVIL', title: 'Untrusted preview' }],
           links: [{ rel: 'preview', href: 'https://attacker.example/tracker.png' }]
         }] } } });
@@ -42,7 +42,7 @@ async function main() {
       requests.push({ provider: 'commons', query, origin: url.searchParams.get('origin'), namespace: url.searchParams.get('gsrnamespace') });
       const title = query === 'fuel cell' ? 'File:Fuel cell stack.svg' : 'File:Cell membrane.svg';
       const id = query === 'fuel cell' ? 72 : 42;
-      await route.fulfill({ json: { query: { pages: {
+      await route.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { query: { pages: {
         [id]: {
           pageid: id,
           title,
