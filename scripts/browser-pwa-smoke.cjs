@@ -288,11 +288,9 @@ const fs = require('node:fs');
       throw new Error('Subject close pointer action did not remove the active detail: ' + JSON.stringify(subjectCloseDebug));
     }
     if (page.url() !== urlBeforeSubjectClose) throw new Error('Closing a science subject unexpectedly changed the page URL.');
-    console.log('[PWA smoke] stage 1d: resizing science workspace to mobile viewport');
     console.log('[PWA smoke] stage 1c: begin mobile viewport resize');
     await withTimeout(page.setViewportSize({ width: 390, height: 844 }), 'mobile viewport resize');
     console.log('[PWA smoke] stage 1d: mobile viewport resize complete');
-    console.log('[PWA smoke] stage 1e: mobile viewport resize returned');
     console.log('[PWA smoke] stage 1e: begin mobile shell geometry inspection');
     const scienceMobileShell = await withTimeout(page.evaluate(() => ({
       viewport: innerWidth,
@@ -323,14 +321,6 @@ const fs = require('node:fs');
           overflow: !!(rect && rect.right > innerWidth + 2)
         };
       })()
-    }));
-    console.log('[PWA smoke] stage 1f: mobile science shell snapshot ' + JSON.stringify({
-      primaryDestinations:scienceMobileShell.primaryDestinations,
-      scienceActive:scienceMobileShell.scienceActive,
-      horizontalOverflow:scienceMobileShell.horizontalOverflow,
-      sectionNavVisible:scienceMobileShell.sectionNavVisible,
-      learningOrder:scienceMobileShell.learningOrder,
-      graph:scienceMobileShell.graph
     })), 'mobile shell geometry inspection');
     console.log('[PWA smoke] stage 1f: mobile shell geometry inspection complete ' + JSON.stringify(scienceMobileShell));
     if (scienceMobileShell.primaryDestinations !== 3 || !scienceMobileShell.scienceActive ||
