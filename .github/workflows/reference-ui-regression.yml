@@ -15,7 +15,7 @@ concurrency:
 jobs:
   browser-and-domain-regression:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 12
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -31,32 +31,18 @@ jobs:
         run: npm run check
       - name: Run domain regression tests
         run: npm test
-      - name: Run isolated Playwright browser smoke tests
+      - name: Run first-screen Playwright browser smoke test
         # Keep this job genuinely smoke-sized. The full course/NASA/storage
         # journeys run in scripts/browser-pwa-smoke.cjs below; running the
         # entire browser-smoke.test.js here duplicates those journeys and can
         # exceed the action timeout without adding independent coverage.
-        # Keep this preflight to one deterministic first-screen smoke test.
-        # The full route, question-bank and NASA journeys are covered by the
-        # dedicated browser-pwa-smoke.cjs step immediately below.
+        # The full route, course and offline journeys run once in the
+        # dedicated browser-pwa workflow; keep this job fast and deterministic.
         run: >-
           node --test
           --test-name-pattern="learning centre first screen renders its shell"
           test/browser-smoke.test.js
         timeout-minutes: 5
-      - name: Start local application server
-        run: |
-          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/reference-ui-http.log 2>&1 &
-          for attempt in $(seq 1 30); do
-            if curl --fail --silent http://127.0.0.1:4173/ >/dev/null; then
-              exit 0
-            fi
-            sleep 1
-          done
-          cat /tmp/reference-ui-http.log
-          exit 1
-      - name: Verify reference layout, interactions, and product flows
-        run: node scripts/browser-pwa-smoke.cjs
 
   deploy-pages:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
