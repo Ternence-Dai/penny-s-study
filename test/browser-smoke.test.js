@@ -1421,3 +1421,19 @@ test('engineering PID control lab compares P, PI and PID under a thermal disturb
     await context.close();
   }
 });
+
+test('PWA browser acceptance waits are bounded and cannot hold CI indefinitely', async () => {
+  const smoke = await readFile(join(ROOT, 'scripts/browser-pwa-smoke.cjs'), 'utf8');
+  const workflow = await readFile(join(ROOT, '.github/workflows/validate.yml'), 'utf8');
+
+  assert.match(smoke, /page\\.setDefaultTimeout\\(30000\\)/,
+    'browser actions and selector waits must have an explicit timeout');
+  assert.match(smoke, /page\\.setDefaultNavigationTimeout\\(30000\\)/,
+    'navigation waits must have an explicit timeout');
+  assert.match(smoke, /page\\.waitForEvent\\('download',\\s*\\{\\s*timeout:\\s*15000\\s*\\}\\)/,
+    'CSV export must fail promptly when no download event is emitted');
+  assert.match(workflow, /browser-pwa:\\s*\\n\\s+runs-on: ubuntu-latest\\s*\\n\\s+timeout-minutes: 35/,
+    'the complete browser acceptance job must have a hard upper bound');
+  assert.match(workflow, /- name: Verify install shell, offline launch, deep links and mobile navigation\\s*\\n\\s+timeout-minutes: 30/,
+    'the long Playwright step must have a hard upper bound');
+});
