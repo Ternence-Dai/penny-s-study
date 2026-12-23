@@ -50,6 +50,24 @@
       return parsed.protocol==='https:'?parsed.href:'';
     }catch{return '';}
   }
+
+  function safeMediaImageUrl(value){
+    const url=safeHttpsUrl(value);
+    if(!url)return '';
+    try{
+      const host=new root.URL(url).hostname.toLowerCase();
+      return host==='images-assets.nasa.gov'||host==='upload.wikimedia.org'?url:'';
+    }catch{return '';}
+  }
+
+  function safeWikimediaPageUrl(value){
+    const url=safeHttpsUrl(value);
+    if(!url)return '';
+    try{
+      const parsed=new root.URL(url);
+      return parsed.hostname.toLowerCase()==='commons.wikimedia.org'&&/^\/wiki\/File:/i.test(parsed.pathname)?url:'';
+    }catch{return '';}
+  }
   function plainMetadata(value){
     return String(value==null?'':value).replace(/<[^>]*>/g,' ').replace(/&nbsp;/gi,' ').replace(/&amp;/gi,'&').replace(/\s+/g,' ').trim().slice(0,360);
   }
@@ -83,8 +101,9 @@
   function mapNasaItem(item,index){
     const data=Array.isArray(item&&item.data)?item.data[0]||{}:{};
     const links=Array.isArray(item&&item.links)?item.links:[];
-    const preview=safeHttpsUrl((links.find(link=>link&&link.rel==='preview')||{}).href);
-    const nasaId=String(data.nasa_id||('nasa-result-'+index));
+    const preview=safeMediaImageUrl((links.find(link=>link&&link.rel==='preview')||{}).href);
+    const nasaId=String(data.nasa_id||'').trim();
+    if(!/^[A-Za-z0-9_-]{1,80}$/.test(nasaId))return null;
     const detailUrl=safeHttpsUrl('https://images.nasa.gov/details/'+encodeURIComponent(nasaId));
     if(!preview||!detailUrl)return null;
     return {
@@ -103,8 +122,8 @@
   function mapWikimediaPage(page,index){
     const info=Array.isArray(page&&page.imageinfo)?page.imageinfo[0]||{}:{};
     const metadata=info.extmetadata||{};
-    const imageUrl=safeHttpsUrl(info.thumburl||info.url);
-    const sourceUrl=safeHttpsUrl(info.descriptionurl);
+    const imageUrl=safeMediaImageUrl(info.thumburl||info.url);
+    const sourceUrl=safeWikimediaPageUrl(info.descriptionurl);
     if(!imageUrl||!sourceUrl)return null;
     const artist=plainMetadata((metadata.Artist||{}).value||'');
     const credit=plainMetadata((metadata.Credit||{}).value||'');
@@ -149,8 +168,9 @@
   }
 
   async function searchMedia(query,provider='all'){
-    const term=String(query||'').trim().slice(0,100);
+    const term=String(query||'').trim();
     if(term.length<2)throw new TypeError('请输入至少两个字符的图片检索词。');
+    if(term.length>100)throw new TypeError('图片检索词不能超过 100 个字符。');
     const providers=provider==='all'?['nasa','wikimedia']:provider==='nasa'||provider==='wikimedia'?[provider]:null;
     if(!providers)throw new TypeError('图片来源筛选值无效。');
     const requests=providers.map(name=>name==='nasa'?fetchNasaImages(term):fetchWikimediaImages(term));
