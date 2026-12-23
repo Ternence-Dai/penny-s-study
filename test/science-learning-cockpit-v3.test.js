@@ -76,7 +76,12 @@ test('PWA browser smoke locates animated course cards by stable IDs with bounded
     'missing course actions must report the actual rendered topic inventory');
   assert.ok(browserSmoke.includes("fuelCellCourseButton.boundingBox(), 'measure fuel-cell course action'"),
     'the real click target must be measured after the bounded scroll operation');
+  assert.ok(browserSmoke.includes('scrollContainer.scrollTop += delta'),
+    'animated course navigation must adjust the actual scroll owner without waiting for scrollIntoView');
+  assert.ok(browserSmoke.includes('fuel-cell direct scroll state'),
+    'the viewport adjustment must emit inspectable geometry diagnostics');
   assert.equal(browserSmoke.includes('fuelCellCourseButton.scrollIntoViewIfNeeded()'), false);
+  assert.equal(browserSmoke.includes('fuelCellCourseButton.scrollIntoView('), false);
 });
 
 test('the course modal is a large visual learning workbench with a mobile full-screen fallback', () => {
