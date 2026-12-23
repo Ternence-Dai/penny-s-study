@@ -463,26 +463,49 @@ const fs = require('node:fs');
     );
     await page.waitForFunction(() => !document.querySelector('#view .skp-subject-detail'), null, { timeout: 5000 });
     await withTimeout(page.setViewportSize({ width: 1365, height: 900 }), 'viewport resize #3');
-    await page.evaluate(() => { window.__pennyNavigationHandoffDebug = null; });
+    await page.evaluate(() => {
+      window.__pennyNavigationHandoffDebug = null;
+      window.__pennyNavigationProbe = { clicks: [], goCalls: [] };
+      document.addEventListener('click', event => {
+        const button = event.target.closest('#tabbar [data-tab="home"]');
+        if (button) window.__pennyNavigationProbe.clicks.push({
+          target:button.tagName,
+          connected:button.isConnected,
+          disabled:button.disabled,
+          hidden:button.hidden,
+          classes:button.className,
+          page:window.state?.page || null,
+          scienceActive:window.PennyScienceHub?.isActive?.() ?? null
+        });
+      }, true);
+      const originalGo = window.go;
+      window.go = function (...args) {
+        window.__pennyNavigationProbe.goCalls.push({
+          args,
+          pageBefore:window.state?.page || null,
+          scienceActive:window.PennyScienceHub?.isActive?.() ?? null
+        });
+        return originalGo.apply(this, args);
+      };
+    });
     console.log('[PWA smoke] stage 1j: request legacy astronomy home route');
     await withTimeout(
       page.locator('#tabbar [data-tab="home"]').click(),
       'legacy astronomy home tab click'
     );
-    await withTimeout(
-      page.waitForFunction(() => window.__pennyNavigationHandoffDebug?.page === 'home', null, { timeout: 5000 }),
-      'science-to-astronomy route handoff'
-    );
+    await page.waitForTimeout(900);
     const homeHandoff = await page.evaluate(() => ({
       handoff: window.__pennyNavigationHandoffDebug || null,
+      probe: window.__pennyNavigationProbe || null,
       statePage: window.state?.page || null,
       scienceActive: window.PennyScienceHub?.isActive?.() ?? null,
+      pageRoot: document.querySelector('#view')?.innerHTML.slice(0, 400) || '',
       viewChildren: Array.from(document.querySelector('#view')?.children || []).map(node =>
         node.className || node.tagName
       )
     }));
     console.log('[PWA smoke] stage 1k: astronomy home route handoff ' + JSON.stringify(homeHandoff));
-    if (!homeHandoff.handoff?.astronomyClassroomMounted || homeHandoff.scienceActive !== false) {
+    if (!homeHandoff.handoff?.astronomyClassroomMounted || homeHandoff.scienceActive !== false || homeHandoff.probe?.clicks?.length !== 1 || homeHandoff.probe?.goCalls?.some(call => call.args[0] !== 'home')) {
       throw new Error('Astronomy home did not take ownership after leaving the science workspace: ' +
         JSON.stringify(homeHandoff));
     }
