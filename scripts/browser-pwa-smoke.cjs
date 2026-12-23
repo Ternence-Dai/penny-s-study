@@ -106,7 +106,7 @@ const fs = require('node:fs');
   page.on('pageerror', error => pageErrors.push(error.message));
   page.on('console', message => {
     const text = message.text();
-    if (text.includes('[PENNY_ROUTE_TRACE]')) navigationTraceMessages.push(text);
+    if (text.includes('[PENNY_ROUTE_TRACE]') || text.includes('[PENNY_CHEM_TRACE]')) navigationTraceMessages.push(text);
     if (message.type() === 'warning' || message.type() === 'error') consoleMessages.push(text);
   });
 
@@ -1350,8 +1350,74 @@ const fs = require('node:fs');
     await page.waitForFunction(() => !!document.querySelector('#view [data-skp-subject="chemistry"]'));
     await page.locator('#view [data-skp-subject="chemistry"]').click({ force: true });
     await page.waitForFunction(() => !!document.querySelector('.skp-subject-detail .skp-topic-grid [data-skp-topic="reactions"]'));
+    await page.evaluate(() => {
+      const button = document.querySelector('.skp-subject-detail .skp-topic-grid [data-skp-topic="reactions"]');
+      window.__pennyChemistryTrace = [];
+      const trace = (stage, details = {}) => {
+        const record = { stage, at:performance.now(), ...details };
+        window.__pennyChemistryTrace.push(record);
+        console.log('[PENNY_CHEM_TRACE] ' + JSON.stringify(record));
+      };
+      if (!button) {
+        trace('reaction-button-missing');
+        return;
+      }
+      const originalClick = button.onclick;
+      trace('reaction-button-ready', {
+        connected:button.isConnected,
+        handlerType:typeof originalClick,
+        topicId:button.dataset.skpTopic
+      });
+      if (typeof originalClick === 'function') {
+        button.onclick = function (event) {
+          trace('topic-click-handler-enter');
+          const result = originalClick.call(this, event);
+          trace('topic-click-handler-return', { result:result ?? null });
+          return result;
+        };
+      }
+      const nativeSetTimeout = window.setTimeout.bind(window);
+      window.setTimeout = function (callback, delay, ...args) {
+        if (delay === 200 && window.__pennyChemistryTrace.length > 0) {
+          return nativeSetTimeout(() => {
+            trace('topic-navigation-timeout-fired');
+            try {
+              const result = callback.apply(window, args);
+              trace('topic-navigation-timeout-return', { result:result ?? null });
+            } catch (error) {
+              trace('topic-navigation-timeout-error', {
+                name:error?.name || 'Error',
+                message:error?.message || String(error),
+                stack:error?.stack || ''
+              });
+              throw error;
+            }
+          }, delay);
+        }
+        return nativeSetTimeout(callback, delay, ...args);
+      };
+    });
     await page.locator('.skp-subject-detail .skp-topic-grid [data-skp-topic="reactions"]').click({ force: true });
-    await page.waitForSelector('.skp-modal [data-stoich-lab]');
+    try {
+      await page.waitForSelector('.skp-modal [data-stoich-lab]', { timeout: 10000 });
+    } catch (error) {
+      const chemistryState = await page.evaluate(() => ({
+        trace:window.__pennyChemistryTrace || [],
+        stoichModule:!!window.PennyStoichiometryLab,
+        stoichVersion:window.PennyStoichiometryLab?.version || null,
+        lessonModule:!!window.PennyScienceLessons,
+        reactionLesson:!!window.PennyScienceLessons?.get('reactions'),
+        subjectDebug:window.__pennyScienceSubjectDebug || null,
+        modalCount:document.querySelectorAll('.skp-modal-backdrop').length,
+        modalTitle:document.querySelector('.skp-modal #skp-modal-title')?.textContent || null,
+        modalText:document.querySelector('.skp-modal')?.innerText.slice(0,1200) || null,
+        labCount:document.querySelectorAll('[data-stoich-lab]').length,
+        chemistryButtons:[...document.querySelectorAll('.skp-subject-detail .skp-topic-grid [data-skp-topic]')].map(node=>node.dataset.skpTopic),
+        scienceRoot:!!document.querySelector('#view .science-knowledge-platform')
+      }));
+      throw new Error('Stoichiometry lab did not appear after chemistry topic navigation: ' +
+        JSON.stringify({ chemistryState, pageErrors, consoleMessages, timeout:error.message }));
+    }
     if (!(await page.locator('.skp-stoich-head h5').innerText()).includes('反应计量与限量试剂实验台')) {
       throw new Error('Chemistry reaction lesson did not mount the interactive stoichiometry lab');
     }
