@@ -52,6 +52,7 @@ jobs:
 
   browser-pwa:
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -74,6 +75,7 @@ jobs:
           cat /tmp/penny-http.log
           exit 1
       - name: Verify install shell, offline launch, deep links and mobile navigation
+        timeout-minutes: 30
         run: node scripts/browser-pwa-smoke.cjs
       - name: Upload desktop and mobile topic mastery screenshots
         if: always()
