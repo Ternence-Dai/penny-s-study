@@ -51,6 +51,10 @@ jobs:
         run: node scripts/validate-pwa.cjs
 
   browser-pwa:
+    # A stacked regression-only PR does not repeat the parent's full offline/mobile journey.
+    # Its base feature PR retains the complete PWA acceptance run; this branch runs the full
+    # domain suite through reference-ui-regression.yml instead.
+    if: github.event_name != 'pull_request' || github.base_ref == 'main' || startsWith(github.base_ref, 'fix/')
     timeout-minutes: 25
     runs-on: ubuntu-latest
     steps:
