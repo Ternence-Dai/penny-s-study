@@ -604,11 +604,21 @@ const fs = require('node:fs');
     }
     console.log('[PWA smoke] stage 1k: astronomy home route diagnostics ' + JSON.stringify(homeHandoff));
     if (homeHandoff.handoff) console.log('[PWA smoke] stage 1j2: route handoff marker observed');
-    if (!homeHandoff.handoff?.astronomyClassroomMounted || homeHandoff.scienceActive !== false || homeHandoff.probe?.clicks?.length !== 1 || homeHandoff.probe?.goCalls?.some(call => call.args[0] !== 'home')) {
-      throw new Error('Astronomy home did not take ownership after leaving the science workspace: ' +
+    if (!homeHandoff.handoff?.astronomyClassroomMounted || homeHandoff.scienceActive !== false ||
+        homeHandoff.probe?.clicks?.length !== 1 ||
+        homeHandoff.probe?.goCalls?.some(call => call.args[0] !== 'home') ||
+        homeHandoff.mutationLoop) {
+      throw new Error('Astronomy home handoff or navigation observer stability failed: ' +
         JSON.stringify(homeHandoff));
     }
+    await withTimeout(page.setViewportSize({ width: 390, height: 844 }), 'mobile astronomy navigation viewport');
+    await page.waitForFunction(() => {
+      const nav = document.querySelector('#view .unified-context-nav');
+      const rect = nav?.getBoundingClientRect();
+      return !!nav && getComputedStyle(nav).display !== 'none' && rect && rect.height > 0 && rect.width > 0;
+    }, null, { timeout: 5000 });
     await page.locator('#view .unified-context-nav [data-unified-route="news"]').click();
+
     await page.waitForSelector('.science-news-page .science-news-player');
     const newsBriefSummary = await page.evaluate(() => ({
       title: document.querySelector('.science-news-header h2')?.textContent,
@@ -625,6 +635,7 @@ const fs = require('node:fs');
       throw new Error('News must use a single fixed narrator and source-linked articles without a recording gate: ' +
         JSON.stringify(newsBriefSummary));
     }
+    await withTimeout(page.setViewportSize({ width: 1365, height: 900 }), 'restore desktop astronomy viewport');
     await page.locator('#tabbar [data-tab="home"]').click();
     await page.waitForSelector('.solar3d-launch-card');
     await page.waitForFunction(() => {
