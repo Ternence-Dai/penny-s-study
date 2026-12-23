@@ -12,6 +12,47 @@ const fs = require('node:fs');
   context.setDefaultTimeout(10000);
   context.setDefaultNavigationTimeout(15000);
   const page = await context.newPage();
+  // Observe MutationObserver delivery only around the legacy route handoff.
+  // A callback that keeps mutating an observed subtree can starve every other
+  // browser task; the diagnostic guard disconnects only after repeated loops.
+  await page.addInitScript(() => {
+    const NativeMutationObserver = window.MutationObserver;
+    let nextObserverId = 0;
+    window.__pennyMutationObservers = [];
+    window.__pennyMutationLoopDetected = null;
+    window.MutationObserver = class PennyObservedMutationObserver extends NativeMutationObserver {
+      constructor(callback) {
+        const id = ++nextObserverId;
+        const origin = new Error().stack?.split('\\n').slice(2, 5).join(' | ') || 'unknown';
+        let deliveries = 0;
+        super((records, observer) => {
+          if (window.__pennyTraceMutations) {
+            deliveries += 1;
+            const summary = {
+              id, deliveries, origin, records:records.length,
+              targets:records.slice(0, 3).map(record => ({
+                type:record.type,
+                target:record.target?.id || record.target?.className || record.target?.nodeName,
+                added:record.addedNodes?.length || 0,
+                removed:record.removedNodes?.length || 0
+              }))
+            };
+            if (deliveries <= 8 || deliveries % 5 === 0) {
+              console.log('[PENNY_MO_TRACE] ' + JSON.stringify(summary));
+            }
+            if (deliveries >= 25) {
+              window.__pennyMutationLoopDetected = summary;
+              observer.disconnect();
+              console.error('[PENNY_MO_LOOP_GUARD] disconnected observer ' + JSON.stringify(summary));
+              return;
+            }
+          }
+          return callback(records, observer);
+        });
+        window.__pennyMutationObservers.push({ id, origin });
+      }
+    };
+  });
   const pageErrors = [];
   const consoleMessages = [];
   const navigationTraceMessages = [];
@@ -469,6 +510,7 @@ const fs = require('node:fs');
     await page.waitForFunction(() => !document.querySelector('#view .skp-subject-detail'), null, { timeout: 5000 });
     await withTimeout(page.setViewportSize({ width: 1365, height: 900 }), 'viewport resize #3');
     await page.evaluate(() => {
+      window.__pennyTraceMutations = true;
       window.__pennyNavigationHandoffDebug = null;
       window.__pennyNavigationProbe = { clicks: [], goCalls: [], stages: [] };
       const trace = (stage, details = {}) => {
@@ -545,6 +587,7 @@ const fs = require('node:fs');
         page.evaluate(() => ({
           handoff: window.__pennyNavigationHandoffDebug || null,
           probe: window.__pennyNavigationProbe || null,
+          mutationLoop: window.__pennyMutationLoopDetected || null,
           statePage: window.state?.page || null,
           scienceActive: window.PennyScienceHub?.isActive?.() ?? null,
           pageRoot: document.querySelector('#view')?.innerHTML.slice(0, 400) || '',
