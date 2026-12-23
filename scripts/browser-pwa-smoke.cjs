@@ -506,23 +506,27 @@ const fs = require('node:fs');
       5000
     );
     console.log('[PWA smoke] stage 1j1: home DOM click dispatched ' + JSON.stringify(homeClickDispatch));
-    await withTimeout(
-      page.waitForFunction(() => !!window.__pennyNavigationHandoffDebug, null, { timeout:5000 }),
-      'legacy astronomy route handoff completion',
-      6000
+    // The handoff is intentionally delayed by 600ms. Read the state after
+    // that window instead of waiting only for the success marker; on failure,
+    // the click/go/state snapshot distinguishes a missing event from a stalled
+    // route transition and is emitted before the test exits.
+    await page.waitForTimeout(900);
+    const homeHandoff = await withTimeout(
+      page.evaluate(() => ({
+        handoff: window.__pennyNavigationHandoffDebug || null,
+        probe: window.__pennyNavigationProbe || null,
+        statePage: window.state?.page || null,
+        scienceActive: window.PennyScienceHub?.isActive?.() ?? null,
+        pageRoot: document.querySelector('#view')?.innerHTML.slice(0, 400) || '',
+        viewChildren: Array.from(document.querySelector('#view')?.children || []).map(node =>
+          node.className || node.tagName
+        )
+      })),
+      'read legacy astronomy route diagnostics',
+      5000
     );
-    console.log('[PWA smoke] stage 1j2: route handoff marker observed');
-    const homeHandoff = await page.evaluate(() => ({
-      handoff: window.__pennyNavigationHandoffDebug || null,
-      probe: window.__pennyNavigationProbe || null,
-      statePage: window.state?.page || null,
-      scienceActive: window.PennyScienceHub?.isActive?.() ?? null,
-      pageRoot: document.querySelector('#view')?.innerHTML.slice(0, 400) || '',
-      viewChildren: Array.from(document.querySelector('#view')?.children || []).map(node =>
-        node.className || node.tagName
-      )
-    }));
-    console.log('[PWA smoke] stage 1k: astronomy home route handoff ' + JSON.stringify(homeHandoff));
+    console.log('[PWA smoke] stage 1k: astronomy home route diagnostics ' + JSON.stringify(homeHandoff));
+    if (homeHandoff.handoff) console.log('[PWA smoke] stage 1j2: route handoff marker observed');
     if (!homeHandoff.handoff?.astronomyClassroomMounted || homeHandoff.scienceActive !== false || homeHandoff.probe?.clicks?.length !== 1 || homeHandoff.probe?.goCalls?.some(call => call.args[0] !== 'home')) {
       throw new Error('Astronomy home did not take ownership after leaving the science workspace: ' +
         JSON.stringify(homeHandoff));
