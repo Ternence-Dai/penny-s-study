@@ -63,6 +63,11 @@
       return url.href;
     }catch{return '';}
   }
+  function safeWikimediaPageUrl(value){
+    const url=safeHttpsUrl(value);
+    if(!url)return '';
+    try{return new root.URL(url).hostname==='commons.wikimedia.org'?url:'';}catch{return '';}
+  }
   function plainMetadata(value){
     return String(value==null?'':value)
       .replace(/<[^>]*>/g,' ')
@@ -107,7 +112,7 @@
       const info=Array.isArray(page.imageinfo)?page.imageinfo[0]:null;
       if(!info)return null;
       const imageUrl=safeMediaImageUrl(info.thumburl||info.url);
-      const sourceUrl=safeHttpsUrl(info.descriptionurl);
+      const sourceUrl=safeWikimediaPageUrl(info.descriptionurl);
       if(!imageUrl||!sourceUrl)return null;
       const metadata=info.extmetadata&&typeof info.extmetadata==='object'?info.extmetadata:{};
       const read=value=>value&&typeof value.value==='string'?plainMetadata(value.value):'';
