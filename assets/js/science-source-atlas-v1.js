@@ -1,4 +1,4 @@
-/* Penny Science Global Source Atlas v1.1
+/* Penny Science Global Source Atlas v1.2
  * Searchable open learning, research and data infrastructure plus live media discovery.
  * Media remains hosted by NASA / Wikimedia; this app only displays previews and source metadata.
  */
@@ -278,7 +278,7 @@
   }
 
   root.PennyScienceSourceAtlas=Object.freeze({
-    version:'1.1.0',
+    version:'1.2.0',
     categories:CATEGORIES,
     sources:SOURCES,
     filterSources,
