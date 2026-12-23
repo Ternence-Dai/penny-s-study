@@ -51,6 +51,7 @@ jobs:
         run: node scripts/validate-pwa.cjs
 
   browser-pwa:
+    timeout-minutes: 25
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
