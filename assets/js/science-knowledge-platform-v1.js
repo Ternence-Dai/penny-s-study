@@ -1750,6 +1750,25 @@
     const modal = document.createElement('div');
     modal.className = 'skp-modal-backdrop';
     modal.innerHTML = '<section class="skp-modal" role="dialog" aria-modal="true" aria-labelledby="skp-modal-title"><button class="skp-modal-close" type="button" data-skp-close aria-label="关闭">×</button><span class="skp-eyebrow">'+escapeHtml(subject.name)+' / '+escapeHtml(topic.level)+'</span><h3 id="skp-modal-title">'+escapeHtml(topic.name)+'</h3><p class="skp-modal-question">'+escapeHtml(topic.question)+'</p><details class="skp-topic-brief"><summary>主题背景 · 展开文字介绍</summary><div class="skp-modal-body">'+escapeHtml(topic.body)+'</div></details>'+lessonUi+quizUi+learningEvidenceUi+evidenceUi+relatedHtml+reviewUi+'<div class="skp-modal-actions"><button type="button" class="skp-secondary" data-skp-close>稍后学习</button><button type="button" class="skp-primary" data-skp-complete="'+escapeHtml(id)+'">'+(done?'取消完成标记':'标记已学完')+'</button></div><small>学习完成标记仅表示你主动记录了本主题，不代表通过考试或获得知识认证。</small></section>';
+    // Keep the reaction stoichiometry workbench directly visible in its topic
+    // modal. A course-layout refactor must not strand the core lab inside a
+    // collapsed/hidden lesson container or silently omit it when lesson data
+    // is temporarily unavailable.
+    if (id === 'reactions' && window.PennyStoichiometryLab &&
+        typeof window.PennyStoichiometryLab.render === 'function') {
+      let stoichPanel = modal.querySelector('[data-stoich-lab]');
+      if (!stoichPanel) {
+        const panelHost = document.createElement('div');
+        panelHost.innerHTML = window.PennyStoichiometryLab.render();
+        stoichPanel = panelHost.firstElementChild;
+      }
+      if (stoichPanel) {
+        const topicBrief = modal.querySelector('.skp-topic-brief');
+        if (topicBrief && (!stoichPanel.isConnected || stoichPanel.getClientRects().length === 0)) {
+          topicBrief.insertAdjacentElement('afterend', stoichPanel);
+        }
+      }
+    }
     document.body.appendChild(modal);
     if (PROJECT_STUDIO && typeof PROJECT_STUDIO.mount === 'function') PROJECT_STUDIO.mount(modal);
     if (window.PennyScienceHumanAudio && typeof window.PennyScienceHumanAudio.mount === 'function') window.PennyScienceHumanAudio.mount(modal);
