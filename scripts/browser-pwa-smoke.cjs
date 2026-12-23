@@ -2039,11 +2039,19 @@ const fs = require('node:fs');
     });
 
     // Verify the actual 北斗七星 -> 北极星 dynamic diagram and its playback controls.
-    await browserStep('open learn primary navigation', page.locator('#tabbar [data-tab="learn"]').click());
+    // Secondary astronomy routes are intentionally folded out of the
+    // primary navigation. Enter the knowledge map via the visible
+    // Profile > Knowledge map shortcut used by a real learner.
+    await browserStep('open profile primary navigation',
+      page.locator('#tabbar [data-tab="profile"]').click());
+    await page.waitForSelector('#view .profile-card');
+    const knowledgeMapShortcut = page.locator('#view .card .row-item').filter({ hasText:'知识点学习' });
+    await browserStep('open knowledge map from visible profile shortcut',
+      knowledgeMapShortcut.click());
     await page.waitForFunction(() => window.state?.page === 'learn' &&
-      document.querySelectorAll('#view .learn-card').length > 0 &&
-      document.querySelector('#tabbar button.active[data-tab="learn"]')?.getAttribute('aria-current') === 'page');
-    await browserStep('open constellation learning category', page.locator('#view .learn-card').filter({ hasText: '星座' }).click());
+      document.querySelectorAll('#view .learn-card').length > 0);
+    await browserStep('open constellation learning category',
+      page.locator('#view .learn-card').filter({ hasText: '星座' }).click());
     await page.waitForFunction(() => window.state?.page === 'learnDetail' &&
       window.state?.learnCategory === '星座');
     // Re-fire the delayed startup fallback: it must not replace a lesson route
