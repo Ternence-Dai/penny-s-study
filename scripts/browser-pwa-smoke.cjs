@@ -81,7 +81,20 @@ const fs = require('node:fs');
           functionLab:!!document.querySelector('.skp-modal [data-penny-function-lab]'),
           modalCount:document.querySelectorAll('.skp-modal-backdrop').length,
           mutationLoop:window.__pennyMutationLoopDetected || null,
-          observerCount:window.__pennyMutationObservers?.length || 0
+          observerCount:window.__pennyMutationObservers?.length || 0,
+          navigationButtons:[...document.querySelectorAll('#tabbar button[data-tab]')].map(button => ({
+            tab:button.dataset.tab,
+            hidden:button.hidden,
+            display:getComputedStyle(button).display,
+            rect:{width:button.getBoundingClientRect().width,height:button.getBoundingClientRect().height},
+            parentClass:button.parentElement?.className || ''
+          })),
+          practicePage:{
+            stem:document.querySelector('#view .stem')?.textContent || '',
+            options:document.querySelectorAll('#view .option').length,
+            mainActions:document.querySelectorAll('#view .w5-practice-actions .btn-main').length,
+            reviewGroups:document.querySelectorAll('#view .group-head').length
+          }
         })), label + ' diagnostic snapshot', 3000);
       } catch (diagnosticError) {
         snapshot = { diagnosticError:String(diagnosticError) };
@@ -2228,8 +2241,8 @@ const fs = require('node:fs');
     if (!(await page.locator('#view .stem').innerText()).includes('体积最大的行星')) {
       throw new Error('Deterministic practice fixture did not render its first question');
     }
-    await page.locator('#view .option').nth(0).click(); // p001: deliberately incorrect (Earth, not Jupiter)
-    await page.locator('#view .w5-practice-actions .btn-main').click();
+    await browserStep('select first practice answer', page.locator('#view .option').nth(0).click()); // p001: deliberately incorrect (Earth, not Jupiter)
+    await browserStep('submit first practice answer', page.locator('#view .w5-practice-actions .btn-main').click());
     await page.waitForSelector('#view .explain .head.no', { timeout: 10000 });
     await page.waitForFunction(() => {
       const wrong = JSON.parse(localStorage.getItem('a_w_v6') || '[]');
@@ -2245,9 +2258,9 @@ const fs = require('node:fs');
       throw new Error('Wrong practice answer and resumable session snapshot were not persisted consistently');
     }
 
-    await page.locator('#view .w5-practice-actions .btn-main').click();
+    await browserStep('advance from first practice review', page.locator('#view .w5-practice-actions .btn-main').click());
     await page.waitForFunction(() => window.state.practice?.index === 1);
-    await page.locator('#tabbar [data-tab="home"]').click();
+    await browserStep('return to home with interrupted practice', page.locator('#tabbar [data-tab="home"]').click());
     const resumeHomeDiagnostics = await page.evaluate(() => ({
       page: window.state && window.state.page,
       scienceActive: window.PennyScienceHub && window.PennyScienceHub.isActive(),
@@ -2275,9 +2288,9 @@ const fs = require('node:fs');
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() =>
       window.PennyUnifiedWorkspace && window.PennyScienceHub && window.PennyScienceHub.isActive());
-    await page.locator('#tabbar [data-tab="home"]').click();
+    await browserStep('return home after second practice answer', page.locator('#tabbar [data-tab="home"]').click());
     await page.waitForSelector('#view .classroom-resume', { state: 'visible', timeout: 10000 });
-    await page.locator('#view .classroom-resume button').click();
+    await browserStep('resume interrupted practice from home card', page.locator('#view .classroom-resume button').click());
     await page.waitForFunction(() => window.state.page === 'practice' && window.state.practice?.index === 1);
     if (!(await page.locator('#view .stem').innerText()).includes('距离太阳最近的行星')) {
       throw new Error('Resumed practice did not restore the second question at its saved position');
@@ -2286,7 +2299,7 @@ const fs = require('node:fs');
     if (!restoredScore.includes('1 答错') || !restoredScore.includes('0 答对')) {
       throw new Error('Resumed practice did not restore its answered/wrong counters: ' + restoredScore);
     }
-    await page.locator('#view .w5-practice-actions .btn-ghost').first().click();
+    await browserStep('reopen prior practice answer', page.locator('#view .w5-practice-actions .btn-ghost').first().click());
     await page.waitForSelector('#view .explain .head.no');
     if (!(await page.locator('#view').innerText()).includes('已判分 · 不重复计分')) {
       throw new Error('Previously evaluated question did not restore its locked grading state');
@@ -2302,28 +2315,31 @@ const fs = require('node:fs');
     }
 
     // Complete question two correctly and verify the review queue and focused retry entry point.
-    await page.locator('#view .option').nth(0).click(); // p002: Mercury is correct.
-    await page.locator('#view .w5-practice-actions .btn-main').click();
+    await browserStep('select second practice answer', page.locator('#view .option').nth(0).click()); // p002: Mercury is correct.
+    await browserStep('submit second practice answer', page.locator('#view .w5-practice-actions .btn-main').click());
     await page.waitForSelector('#view .explain .head.ok', { timeout: 10000 });
     await page.waitForFunction(() => {
       const session = JSON.parse(localStorage.getItem('a_active_practice_v1') || 'null');
       return session && session.correct === 1 && session.wrong === 1 &&
         session.evaluated.every(Boolean);
     });
-    await page.locator('#tabbar [data-tab="home"]').click();
-    await page.locator('#tabbar [data-tab="wrong"]').click();
+    await browserStep('open profile before wrong-book shortcut',
+      page.locator('#tabbar [data-tab="profile"]').click());
+    await page.waitForSelector('#view .profile-card');
+    const wrongBookShortcut = page.locator('#view .card .row-item').filter({ hasText:'错题归纳' });
+    await browserStep('open wrong book from visible profile shortcut', wrongBookShortcut.click());
     await page.waitForSelector('#view .group-head', { timeout: 10000 });
     const wrongSummary = await page.locator('#view .sub').first().innerText();
     if (!wrongSummary.includes('1 道待掌握题')) {
       throw new Error('Wrong-answer ledger did not aggregate the single incorrect fixture: ' + wrongSummary);
     }
-    await page.locator('#view .group-head').first().click();
+    await browserStep('expand wrong-book review group', page.locator('#view .group-head').first().click());
     const wrongCard = (await page.locator('#view .group-body .card').first().innerText()).replace(/\s+/g, ' ').trim();
     if (!wrongCard.includes('体积最大的行星') || !wrongCard.includes('错 1 次') ||
         !wrongCard.includes('连续答对 0 / 3')) {
       throw new Error('Wrong-book review card did not preserve question identity and spaced-review state: ' + wrongCard);
     }
-    await page.locator('#view .group-body .btn-amber').click();
+    await browserStep('open focused retry from wrong-book card', page.locator('#view .group-body .btn-amber').click());
     await page.waitForFunction(() => window.state.page === 'practice' &&
       window.state.practice?.list.some(question => question.id === 'p001'));
     await page.evaluate(() => {
@@ -2344,15 +2360,15 @@ const fs = require('node:fs');
       window.state.page = 'exam';
       window.render();
     });
-    await page.locator('#view .option').nth(0).click();
-    await page.locator('#view .btn-row button').nth(1).click();
+    await browserStep('select first timed-exam answer', page.locator('#view .option').nth(0).click());
+    await browserStep('advance timed exam to question two', page.locator('#view .btn-row button').nth(1).click());
     await page.waitForFunction(() => window.state.exam?.index === 1);
-    await page.locator('#view .option').nth(0).click();
-    await page.locator('#view .topbar .card-btn').click();
+    await browserStep('select second timed-exam answer', page.locator('#view .option').nth(0).click());
+    await browserStep('open timed-exam answer card', page.locator('#view .topbar .card-btn').click());
     await page.waitForSelector('#view .sheet.show');
-    await page.locator('#view .sheet-item').first().click();
+    await browserStep('return to first question from answer card', page.locator('#view .sheet-item').first().click());
     await page.waitForFunction(() => window.state.exam?.index === 0 && !window.state.exam?.showCard);
-    await page.locator('#view .btn-main').click();
+    await browserStep('submit timed exam', page.locator('#view .btn-main').click());
     await page.waitForSelector('#view .score-card', { timeout: 10000 });
     const examResult = (await page.locator('#view').innerText()).replace(/\s+/g, ' ').trim();
     if (!examResult.includes('本次得分') || !examResult.includes('满分 4 分') ||
