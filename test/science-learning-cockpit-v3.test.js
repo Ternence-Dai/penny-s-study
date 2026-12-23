@@ -76,12 +76,16 @@ test('PWA browser smoke locates animated course cards by stable IDs with bounded
     'missing course actions must report the actual rendered topic inventory');
   assert.ok(browserSmoke.includes("fuelCellCourseButton.boundingBox(), 'measure fuel-cell course action'"),
     'the real click target must be measured after the bounded scroll operation');
-  assert.ok(browserSmoke.includes('scrollContainer.scrollTop += delta'),
-    'animated course navigation must adjust the actual scroll owner without waiting for scrollIntoView');
+  assert.ok(browserSmoke.includes('const scrollLocatorIntoView = async'),
+    'animated course controls must share the bounded direct-offset scroll helper');
+  assert.ok(browserSmoke.includes('owner.scrollTop += before.top - ownerRect.top - desiredTop'),
+    'the helper must move the actual nearest scroll owner without animation polling');
+  assert.ok(browserSmoke.includes('locator.evaluate((node, align) =>') && browserSmoke.includes('}, alignment)'),
+    'scroll alignment must be passed explicitly into the browser evaluation context');
   assert.ok(browserSmoke.includes('fuel-cell direct scroll state'),
     'the viewport adjustment must emit inspectable geometry diagnostics');
-  assert.equal(browserSmoke.includes('fuelCellCourseButton.scrollIntoViewIfNeeded()'), false);
-  assert.equal(browserSmoke.includes('fuelCellCourseButton.scrollIntoView('), false);
+  assert.equal(browserSmoke.includes('.scrollIntoViewIfNeeded('), false);
+  assert.equal(browserSmoke.includes('.scrollIntoView('), false);
 });
 
 test('the course modal is a large visual learning workbench with a mobile full-screen fallback', () => {
