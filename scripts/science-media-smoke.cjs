@@ -91,7 +91,6 @@ async function main() {
     assert.match(await page.locator('.psa-media-status').innerText(), /部分来源暂不可用/, 'partial provider failure should be disclosed');
 
     await page.locator('#psa-media-query').fill('untrusted image');
-    await page.locator('.psa-media-provider').selectOption('nasa').catch(() => {});
     await page.locator('.psa-media-form select').selectOption('nasa');
     await page.locator('.psa-media-form button[type="submit"]').click();
     await page.getByText(/找到 0 张可显示的图片/).waitFor({ timeout: 10000 });
