@@ -344,13 +344,31 @@ const fs = require('node:fs');
     );
     console.log('[PWA smoke] stage 1i: engineering subject open complete');
     await page.waitForSelector('#view .skp-subject-detail[data-skp-subject-id="engineering"]');
+    const engineeringCourseInventory = await page.locator(
+      '#view .skp-subject-detail[data-skp-subject-id="engineering"]'
+    ).evaluate(detail => Array.from(detail.querySelectorAll('[data-skp-topic]')).map(button => ({
+      topic:button.dataset.skpTopic,
+      courseUnit:button.closest('[data-course-unit]')?.dataset.courseUnit || null,
+      label:(button.textContent || '').trim()
+    })));
+    console.log('[PWA smoke] engineering course node inventory ' + JSON.stringify(engineeringCourseInventory));
+    // Use the stable domain identifiers instead of styling classes that may
+    // change as the course-card presentation evolves.
     const fuelCellCourseButton = page.locator(
-      '#view .skp-subject-detail .skp-topic-card[data-course-unit="fuelcell"] .skp-topic-foot [data-skp-topic="fuelcell"]'
-    );
+      '#view .skp-subject-detail[data-skp-subject-id="engineering"] [data-course-unit="fuelcell"] [data-skp-topic="fuelcell"]'
+    ).first();
+    const fuelCellCourseCount = await fuelCellCourseButton.count();
+    if (fuelCellCourseCount !== 1) {
+      throw new Error('Expected one fuel-cell course action in the engineering board; found ' +
+        fuelCellCourseCount + '. Available course nodes: ' + JSON.stringify(engineeringCourseInventory));
+    }
     // The course-card visual deck can animate continuously; instant DOM scrolling keeps this
     // real coordinate click deterministic without disabling the learner-facing motion system.
-    await fuelCellCourseButton.evaluate(button => button.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'}));
-    const fuelCellCourseBox = await fuelCellCourseButton.boundingBox();
+    await withTimeout(
+      fuelCellCourseButton.evaluate(button => button.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})),
+      'scroll fuel-cell course action into view'
+    );
+    const fuelCellCourseBox = await withTimeout(fuelCellCourseButton.boundingBox(), 'measure fuel-cell course action');
     if (!fuelCellCourseBox) {
       const courseVisibility = await page.locator('#view .skp-subject-detail').evaluate(detail =>
         Array.from(detail.querySelectorAll('[data-skp-topic]')).map(button => ({
