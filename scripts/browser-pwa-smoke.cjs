@@ -1579,7 +1579,10 @@ const fs = require('node:fs');
     await page.evaluate(() => {
       document.activeElement?.blur();
       const map = document.querySelector('.classroom-topic-map');
-      map?.scrollIntoView({block:'start'});
+      if (map) {
+        const root = document.scrollingElement || document.documentElement;
+        root.scrollTop += map.getBoundingClientRect().top;
+      }
     });
     const cleanEvidenceStyle = await page.addStyleTag({
       content: '#readerPanel{display:none!important} .toast,#toast,.skip-link:focus,#mobileNav,.bottomnav{display:none!important}'
@@ -1604,7 +1607,11 @@ const fs = require('node:fs');
     }
     await page.evaluate(() => {
       document.activeElement?.blur();
-      document.querySelector('.classroom-topic-map')?.scrollIntoView({block:'start'});
+      const map = document.querySelector('.classroom-topic-map');
+      if (map) {
+        const root = document.scrollingElement || document.documentElement;
+        root.scrollTop += map.getBoundingClientRect().top;
+      }
     });
     await withTimeout(page.screenshot({ path: 'artifacts/penny-topic-mastery-mobile.png', fullPage: true }), 'screenshot #5', 15000);
     await cleanEvidenceStyle.evaluate(node => node.remove());
@@ -2308,7 +2315,7 @@ const fs = require('node:fs');
     if(inquiryMobile.width>391||inquiryMobile.scrollWidth>inquiryMobile.clientWidth+2||inquiryMobile.columns!==1){
       throw new Error('Inquiry studio must reflow into a single-column mobile experiment: '+JSON.stringify(inquiryMobile));
     }
-    await inquiryLab.evaluate(node=>node.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'}));
+    await scrollLocatorIntoView(inquiryLab, 'scroll inquiry studio to top for mobile screenshot', 'start');
     await withTimeout(page.screenshot({path:'artifacts/penny-inquiry-studio-energy-mobile.png',fullPage:false}), 'screenshot #11', 15000);
     await page.locator('.skp-modal .skp-modal-close').click();
 
