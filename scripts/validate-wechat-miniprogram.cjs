@@ -255,6 +255,66 @@ if (catalog) {
   }
 }
 
+const subjectsWxml = fs.existsSync(path.join(root, "pages/subjects/index.wxml"))
+  ? fs.readFileSync(path.join(root, "pages/subjects/index.wxml"), "utf8") : "";
+const subjectsJs = fs.existsSync(path.join(root, "pages/subjects/index.js"))
+  ? fs.readFileSync(path.join(root, "pages/subjects/index.js"), "utf8") : "";
+if (!subjectsWxml.includes('wx:for="{{domain.lessons}}"') ||
+    !subjectsWxml.includes("lesson.objectivePreview") ||
+    !subjectsWxml.includes("lesson.visualTitle") ||
+    !subjectsWxml.includes("lesson.sourcePublisher") ||
+    !subjectsWxml.includes('bindtap="openLesson"') ||
+    subjectsJs.includes("showActionSheet")) {
+  errors.push("subjects-page-must-browse-real-course-cards-without-hiding-lessons-in-action-sheet");
+}
+let subjectDefinition;
+const subjectToasts = [];
+const navigations = [];
+try {
+  const subjectsSource = fs.readFileSync(path.join(root, "pages/subjects/index.js"), "utf8");
+  vm.runInNewContext(subjectsSource, {
+    Page: definition => { subjectDefinition = definition; },
+    require: name => {
+      if (name === "../../utils/content" && catalog) return catalog;
+      if (name === "../../utils/progress" && progressModule) return progressModule;
+      throw new Error("Unsupported subjects-page dependency: " + name);
+    },
+    wx: {
+      getStorageSync: key => key === "penny_mini_progress_v1" ? { completedTopics: ["functions"] } : null,
+      showToast: value => subjectToasts.push(value),
+      navigateTo: value => navigations.push(value)
+    },
+    Date,
+    Set
+  }, { filename: "miniprogram/pages/subjects/index.js", timeout: 1000 });
+  if (!subjectDefinition) throw new Error("subjects page was not registered");
+  const subjectPage = {
+    ...subjectDefinition,
+    data: { ...subjectDefinition.data },
+    setData(patch) { this.data = { ...this.data, ...patch }; }
+  };
+  subjectPage.onShow();
+  const displayedLessons = (subjectPage.data.domains || []).reduce((sum, domain) => sum + domain.lessons.length, 0);
+  if (subjectPage.data.domains.length !== 8 || displayedLessons !== 25 ||
+      subjectPage.data.lessonTotal !== 25 || subjectPage.data.questionTotal !== 100) {
+    errors.push("subjects-page-must-render-all-eight-domains-and-25-lessons");
+  }
+  const math = subjectPage.data.domains.find(domain => domain.id === "math");
+  if (!math || math.completedCount !== 1 ||
+      !math.lessons.some(lesson => lesson.id === "functions" && lesson.completed) ||
+      !math.lessons.some(lesson => lesson.id === "statistics" && lesson.objectivePreview && lesson.visualTitle && lesson.questionCount === 4 && lesson.sourcePublisher)) {
+    errors.push("subjects-page-must-render-content-previews-and-current-device-progress");
+  }
+  subjectPage.openLesson({ currentTarget: { dataset: { id: "fuelcell" } } });
+  if (navigations.length !== 1 || navigations[0].url !== "/pages/lesson/index?id=fuelcell") {
+    errors.push("subjects-page-must-open-the-selected-course");
+  }
+  subjectPage.openLesson({ currentTarget: { dataset: { id: "unknown" } } });
+  if (subjectToasts.length !== 1) errors.push("subjects-page-must-reject-unknown-course-ids");
+} catch (error) {
+  errors.push("subjects-page-catalog-runtime-failed:" + error.message);
+}
+
 const lessonWxml = fs.existsSync(path.join(root, "pages/lesson/index.wxml"))
   ? fs.readFileSync(path.join(root, "pages/lesson/index.wxml"), "utf8") : "";
 if (!lessonWxml.includes("visual-flow") || !lessonWxml.includes("source.url") || !lessonWxml.includes("copySource")) {

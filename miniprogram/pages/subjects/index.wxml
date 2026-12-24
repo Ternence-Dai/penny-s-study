@@ -1,23 +1,67 @@
 <view class="page">
-  <text class="eyebrow">EXPLORE THE SCIENCES</text>
-  <text class="heading">学科探索</text>
-  <text class="subheading">从基础概念开始，沿着知识之间的联系继续深入。</text>
+  <text class="eyebrow">EXPLORE THE SCIENCES / COURSE CATALOG</text>
+  <text class="heading">学科与课程</text>
+  <text class="subheading">从学科领域进入具体课程。每门课程都提供学习目标、概念讲解、例题、实践任务、来源线索和形成性自测。</text>
+
+  <view class="catalog-summary">
+    <view class="summary-main">
+      <text class="summary-label">首期课程库</text>
+      <view class="summary-number">{{lessonTotal}} <text>门课程</text></view>
+      <text class="summary-note">覆盖 8 个科学领域 · {{questionTotal}} 道形成性练习题</text>
+    </view>
+    <view class="summary-progress">
+      <text class="summary-label">本机学习进度</text>
+      <view class="summary-completed">{{completedLessons}}<text> / {{lessonTotal}}</text></view>
+      <text class="summary-note">已完成课程</text>
+    </view>
+  </view>
+
   <view class="domain-list">
-    <view class="domain-item" wx:for="{{domains}}" wx:key="id" data-id="{{item.id}}" bindtap="openDomain">
-      <view class="domain-mark" style="background:{{item.color}};">{{item.icon}}</view>
-      <view class="domain-copy">
-        <text class="domain-name">{{item.name}}</text>
-        <text class="domain-en">{{item.en}}</text>
-        <text class="domain-topics">{{item.topicSummary}}</text>
+    <view class="domain-panel" wx:for="{{domains}}" wx:for-item="domain" wx:key="id">
+      <view class="domain-header">
+        <view class="domain-mark" style="background:{{domain.color}};">{{domain.icon}}</view>
+        <view class="domain-copy">
+          <text class="domain-name">{{domain.name}}</text>
+          <text class="domain-en">{{domain.en}}</text>
+          <text class="domain-summary">{{domain.topicSummary}}</text>
+        </view>
+        <view class="domain-count">
+          <text>{{domain.completedCount}} / {{domain.lessonCount}}</text>
+          <text>已完成</text>
+        </view>
       </view>
-      <view class="domain-action">
-        <text class="lesson-count">{{item.lessonCount}} 门课程</text>
-        <text class="arrow">›</text>
+
+      <view class="lesson-list">
+        <view class="lesson-card" wx:for="{{domain.lessons}}" wx:for-item="lesson" wx:key="id" data-id="{{lesson.id}}" bindtap="openLesson">
+          <view class="lesson-topline">
+            <text class="lesson-category">{{domain.en}}</text>
+            <text class="lesson-completion" wx:if="{{lesson.completed}}">已完成</text>
+            <text class="lesson-pending" wx:else>未完成</text>
+          </view>
+          <text class="lesson-title">{{lesson.title}}</text>
+          <text class="lesson-objective">{{lesson.objectivePreview}}</text>
+          <view class="lesson-meta">
+            <text>{{lesson.duration}}</text>
+            <text>{{lesson.level}}</text>
+            <text>{{lesson.sectionCount}} 节概念内容</text>
+            <text>{{lesson.questionCount}} 道自测</text>
+          </view>
+          <view class="lesson-visual">
+            <text class="visual-label">本课知识图解</text>
+            <text class="visual-title">{{lesson.visualTitle}}</text>
+          </view>
+          <view class="lesson-footer">
+            <text class="review-label">{{lesson.reviewLabel}}</text>
+            <text class="lesson-source">来源：{{lesson.sourcePublisher}}</text>
+            <text class="lesson-open">进入课程 ›</text>
+          </view>
+        </view>
       </view>
     </view>
   </view>
+
   <view class="note-card">
-    <text class="note-title">学习内容状态</text>
-    <text class="muted">每门首期课程包含目标、概念讲解、案例、实践任务和自测。课程内容仍待学科审校；学习记录仅保存在当前设备。</text>
+    <text class="note-title">内容与证据边界</text>
+    <text class="note-copy">课程目录当前包含 25 门结构化课程和 100 道形成性练习题。所有课程保留“待学科审校”标记；来源登记不等于专家认证或官方背书。学习进度与复习记录仅保存在当前设备。</text>
   </view>
 </view>

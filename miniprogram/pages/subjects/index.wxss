@@ -1,2 +1,40 @@
-.domain-list{margin-top:28rpx}.domain-item{display:flex;align-items:center;margin-bottom:16rpx;padding:22rpx;border-radius:20rpx;background:#fff;border:1rpx solid #e8edf5}.domain-mark{width:82rpx;height:82rpx;border-radius:22rpx;display:flex;align-items:center;justify-content:center;font-size:38rpx;color:#365b9c}.domain-copy{flex:1;margin-left:20rpx;min-width:0}.domain-name{display:block;font-size:27rpx;font-weight:750}.domain-en{display:block;margin-top:5rpx;color:#8a97aa;font-size:17rpx;letter-spacing:1rpx}.domain-topics{display:block;margin-top:10rpx;color:#64738a;font-size:21rpx}.arrow{color:#9ba9bd;font-size:44rpx}.note-card{margin-top:30rpx;padding:24rpx;border-radius:18rpx;background:#eaf0f8}.note-title{display:block;margin-bottom:8rpx;font-size:24rpx;font-weight:750;color:#38547f}
-.domain-action{display:flex;align-items:center;gap:4rpx;flex-shrink:0}.lesson-count{color:#5574ad;font-size:18rpx;background:#edf3ff;border-radius:999rpx;padding:8rpx 12rpx}.domain-item:active{background:#f7f9fc}
+.catalog-summary{display:flex;justify-content:space-between;gap:18rpx;margin:26rpx 0 32rpx;padding:26rpx;border-radius:22rpx;background:#12233f;color:#fff;box-shadow:0 12rpx 28rpx rgba(18,35,63,.12)}
+.summary-main,.summary-progress{display:flex;flex-direction:column;justify-content:center;min-width:0}
+.summary-progress{align-items:flex-end;padding-left:22rpx;border-left:1rpx solid rgba(255,255,255,.2)}
+.summary-label{font-size:20rpx;color:#b5c3d8;letter-spacing:1rpx}
+.summary-number{margin-top:8rpx;font-size:48rpx;font-weight:800;line-height:1.1}
+.summary-number text{font-size:24rpx;font-weight:600}
+.summary-completed{margin-top:8rpx;font-size:40rpx;font-weight:800;line-height:1.1}
+.summary-completed text{font-size:23rpx;color:#b5c3d8;font-weight:600}
+.summary-note{margin-top:8rpx;font-size:18rpx;color:#b5c3d8}
+.domain-list{display:flex;flex-direction:column;gap:24rpx}
+.domain-panel{padding:22rpx;border-radius:22rpx;background:#fff;border:1rpx solid #e8edf5;box-shadow:0 6rpx 18rpx rgba(29,48,78,.035)}
+.domain-header{display:flex;align-items:center;gap:16rpx;padding-bottom:20rpx;border-bottom:1rpx solid #eef1f6}
+.domain-mark{width:76rpx;height:76rpx;border-radius:21rpx;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:36rpx;color:#365b9c}
+.domain-copy{flex:1;min-width:0}
+.domain-name{display:block;font-size:27rpx;font-weight:800;color:#24344c}
+.domain-en{display:block;margin-top:4rpx;color:#8a97aa;font-size:16rpx;letter-spacing:1.2rpx}
+.domain-summary{display:block;margin-top:9rpx;color:#64738a;font-size:19rpx;line-height:1.5}
+.domain-count{display:flex;flex-direction:column;align-items:flex-end;flex-shrink:0;color:#5574ad;font-size:20rpx;font-weight:750}
+.domain-count text+text{margin-top:4rpx;color:#91a0b5;font-size:16rpx;font-weight:500}
+.lesson-list{display:flex;flex-direction:column;gap:14rpx;padding-top:18rpx}
+.lesson-card{padding:20rpx;border-radius:17rpx;background:#f7f9fc;border:1rpx solid #edf1f7}
+.lesson-card:active{background:#eef3fb}
+.lesson-topline{display:flex;align-items:center;justify-content:space-between}
+.lesson-category{font-size:16rpx;letter-spacing:1rpx;color:#8b99ad}
+.lesson-completion,.lesson-pending{font-size:17rpx;font-weight:700;padding:6rpx 12rpx;border-radius:999rpx}
+.lesson-completion{background:#e5f4ed;color:#26734d}
+.lesson-pending{background:#edf1f6;color:#718096}
+.lesson-title{display:block;margin-top:12rpx;font-size:25rpx;font-weight:800;line-height:1.45;color:#26364d}
+.lesson-objective{display:block;margin-top:10rpx;color:#53647c;font-size:21rpx;line-height:1.65}
+.lesson-meta{display:flex;flex-wrap:wrap;gap:8rpx 14rpx;margin-top:14rpx;color:#7b899d;font-size:17rpx}
+.lesson-visual{display:flex;flex-direction:column;gap:5rpx;margin-top:16rpx;padding:14rpx 16rpx;border-radius:12rpx;background:#edf3fb;border-left:5rpx solid #6d8fc6}
+.visual-label{font-size:16rpx;color:#8293ac}
+.visual-title{font-size:21rpx;line-height:1.45;font-weight:700;color:#3d5f91}
+.lesson-footer{display:flex;flex-wrap:wrap;align-items:center;gap:10rpx;margin-top:14rpx}
+.review-label{font-size:16rpx;color:#a16c37}
+.lesson-source{flex:1;min-width:180rpx;font-size:16rpx;color:#8997a9}
+.lesson-open{font-size:20rpx;font-weight:750;color:#4b78c9}
+.note-card{margin-top:30rpx;padding:24rpx;border-radius:18rpx;background:#eaf0f8}
+.note-title{display:block;margin-bottom:8rpx;font-size:24rpx;font-weight:750;color:#38547f}
+.note-copy{display:block;color:#65758d;font-size:20rpx;line-height:1.65}
