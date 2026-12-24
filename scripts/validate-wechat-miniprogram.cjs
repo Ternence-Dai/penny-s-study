@@ -56,7 +56,7 @@ try {
 if (catalog) {
   const { domains, lessons, getLesson, getLessonsForDomain } = catalog;
   if (!Array.isArray(domains) || domains.length !== 8) errors.push("domain-count-must-equal-eight");
-  if (!lessons || Object.keys(lessons).length !== 9) errors.push("expected-nine-initial-lessons");
+  if (!lessons || Object.keys(lessons).length !== 10) errors.push("expected-ten-structured-lessons");
 
   const domainIds = new Set();
   for (const domain of domains || []) {
