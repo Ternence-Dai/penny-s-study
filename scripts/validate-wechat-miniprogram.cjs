@@ -96,8 +96,15 @@ try {
 if (catalog) {
   const { domains, lessons, getLesson, getLessonsForDomain } = catalog;
   if (!Array.isArray(domains) || domains.length !== 8) errors.push("domain-count-must-equal-eight");
-  if (!lessons || Object.keys(lessons).length !== 11) errors.push("expected-eleven-structured-lessons");
+  if (!lessons || Object.keys(lessons).length !== 25) errors.push("expected-25-structured-lessons");
 
+  const expectedDomainLessonCounts = { math:3, physics:3, chemistry:4, life:3, computing:3, earth:3, engineering:3, astronomy:3 };
+  for (const [domainId, expectedCount] of Object.entries(expectedDomainLessonCounts)) {
+    const actualCount = getLessonsForDomain(domainId).length;
+    if (actualCount !== expectedCount) errors.push("domain-lesson-count-mismatch:" + domainId + ":" + actualCount);
+  }
+  const requiredExpandedIds = ["calculus","energy","circuits","kinetics","ecosystem","evolution","ml","data-structures","remote","hydrology","materials","fuelcell","stars","exoplanets"];
+  for (const id of requiredExpandedIds) if (!lessons || !lessons[id]) errors.push("expanded-lesson-missing:" + id);
   const domainIds = new Set();
   for (const domain of domains || []) {
     if (!domain || typeof domain.id !== "string" || !domain.id) {
@@ -118,7 +125,13 @@ if (catalog) {
     "openstax.org",
     "opendsa-server.cs.vt.edu",
     "science.nasa.gov",
-    "ocw.mit.edu"
+    "ocw.mit.edu",
+    "scikit-learn.org",
+    "opendsa.cs.vt.edu",
+    "worldview.earthdata.nasa.gov",
+    "www.usgs.gov",
+    "www.doitpoms.ac.uk",
+    "www.energy.gov"
   ]);
   for (const [key, lesson] of Object.entries(lessons || {})) {
     if (!lesson || lesson.id !== key) errors.push("lesson-id-mismatch:" + key);
