@@ -156,14 +156,14 @@ test("review normalization rejects unknown ids, impossible dates and inconsisten
     reviewedAt: "2026-02-30T08:00:00.000Z",
     quality: 4,
     previousIntervalDays: 0
-  }), TypeError);
+  }), error => error && error.name === "TypeError");
   assert.throws(() => review.recordQuestionReviews({}, [
     { cardId: "not-in-bank:0", correct: true }
-  ], "2026-12-24T08:00:00.000Z", validIds), TypeError);
+  ], "2026-12-24T08:00:00.000Z", validIds), error => error && error.name === "TypeError");
   assert.throws(() => review.recordQuestionReviews({}, [
     { cardId: "functions:0", correct: true },
     { cardId: "functions:0", correct: false }
-  ], "2026-12-24T08:00:00.000Z", validIds), TypeError);
+  ], "2026-12-24T08:00:00.000Z", validIds), error => error && error.name === "TypeError");
 });
 
 test("home, practice and profile expose the local due-review workflow", async () => {
