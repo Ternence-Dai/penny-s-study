@@ -1,1 +1,133 @@
-const fs=require("node:fs");const path=require("node:path");const root=path.join(__dirname,"..","miniprogram");const required=["app.json","app.js","app.wxss","sitemap.json","utils/content.js","pages/home/index.js","pages/home/index.wxml","pages/home/index.wxss","pages/subjects/index.js","pages/subjects/index.wxml","pages/subjects/index.wxss","pages/lesson/index.js","pages/lesson/index.wxml","pages/lesson/index.wxss","pages/practice/index.js","pages/practice/index.wxml","pages/practice/index.wxss","pages/profile/index.js","pages/profile/index.wxml","pages/profile/index.wxss"];const errors=[];for(const file of required){const full=path.join(root,file);if(!fs.existsSync(full))errors.push("missing:"+file);else if(fs.statSync(full).size===0)errors.push("empty:"+file);}let config;try{config=JSON.parse(fs.readFileSync(path.join(root,"app.json"),"utf8"));}catch(error){errors.push("app-json-invalid:"+error.message);}if(config){if(!Array.isArray(config.pages)||config.pages.length!==5)errors.push("page-list-invalid");for(const page of config.pages||[]){for(const ext of [".js",".wxml",".wxss"]){if(!fs.existsSync(path.join(root,page+ext)))errors.push("page-asset-missing:"+page+ext);}}}const project=JSON.parse(fs.readFileSync(path.join(__dirname,"..","project.config.json"),"utf8"));if(project.compileType!=="miniprogram"||project.miniprogramRoot!=="miniprogram/")errors.push("project-config-invalid");if(!/^wx[0-9a-f]{16}$/.test(project.appid))errors.push("appid-format-invalid");if(errors.length){console.error(errors.join("\n"));process.exit(1);}console.log("WeChat Mini Program scaffold: "+required.length+" required assets present; app routes and project config valid.");
+const fs = require("node:fs");
+const path = require("node:path");
+const root = path.join(__dirname, "..", "miniprogram");
+const required = [
+  "app.json", "app.js", "app.wxss", "sitemap.json", "utils/content.js",
+  "pages/home/index.js", "pages/home/index.wxml", "pages/home/index.wxss",
+  "pages/subjects/index.js", "pages/subjects/index.wxml", "pages/subjects/index.wxss",
+  "pages/lesson/index.js", "pages/lesson/index.wxml", "pages/lesson/index.wxss",
+  "pages/practice/index.js", "pages/practice/index.wxml", "pages/practice/index.wxss",
+  "pages/profile/index.js", "pages/profile/index.wxml", "pages/profile/index.wxss"
+];
+const errors = [];
+for (const file of required) {
+  const full = path.join(root, file);
+  if (!fs.existsSync(full)) errors.push("missing:" + file);
+  else if (fs.statSync(full).size === 0) errors.push("empty:" + file);
+}
+
+let config;
+try {
+  config = JSON.parse(fs.readFileSync(path.join(root, "app.json"), "utf8"));
+} catch (error) {
+  errors.push("app-json-invalid:" + error.message);
+}
+if (config) {
+  if (!Array.isArray(config.pages) || config.pages.length !== 5) errors.push("page-list-invalid");
+  for (const page of config.pages || []) {
+    for (const ext of [".js", ".wxml", ".wxss"]) {
+      if (!fs.existsSync(path.join(root, page + ext))) errors.push("page-asset-missing:" + page + ext);
+    }
+  }
+}
+
+let project;
+try {
+  project = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "project.config.json"), "utf8"));
+  if (project.compileType !== "miniprogram" || project.miniprogramRoot !== "miniprogram/") errors.push("project-config-invalid");
+  if (!/^wx[0-9a-f]{16}$/.test(project.appid)) errors.push("appid-format-invalid");
+} catch (error) {
+  errors.push("project-config-invalid:" + error.message);
+}
+
+let catalog;
+try {
+  catalog = require(path.join(root, "utils/content.js"));
+} catch (error) {
+  errors.push("lesson-catalog-load-failed:" + error.message);
+}
+if (catalog) {
+  const { domains, lessons, getLesson, getLessonsForDomain } = catalog;
+  if (!Array.isArray(domains) || domains.length !== 8) errors.push("domain-count-must-equal-eight");
+  if (!lessons || Object.keys(lessons).length !== 9) errors.push("expected-nine-initial-lessons");
+
+  const domainIds = new Set();
+  for (const domain of domains || []) {
+    if (!domain || typeof domain.id !== "string" || !domain.id) {
+      errors.push("domain-id-invalid");
+      continue;
+    }
+    if (domainIds.has(domain.id)) errors.push("domain-id-duplicate:" + domain.id);
+    domainIds.add(domain.id);
+    if (domain.available !== true) errors.push("domain-not-available:" + domain.id);
+    if (!Array.isArray(domain.topics) || domain.topics.length === 0) errors.push("domain-topics-missing:" + domain.id);
+    if (typeof domain.topicSummary !== "string" || !domain.topicSummary.trim()) errors.push("domain-summary-missing:" + domain.id);
+    if (typeof getLessonsForDomain !== "function" || getLessonsForDomain(domain.id).length === 0) {
+      errors.push("domain-has-no-native-lesson:" + domain.id);
+    }
+  }
+
+  const allowedHosts = new Set([
+    "openstax.org",
+    "opendsa-server.cs.vt.edu",
+    "science.nasa.gov",
+    "ocw.mit.edu"
+  ]);
+  for (const [key, lesson] of Object.entries(lessons || {})) {
+    if (!lesson || lesson.id !== key) errors.push("lesson-id-mismatch:" + key);
+    if (!domainIds.has(lesson.domainId)) errors.push("lesson-domain-unknown:" + key);
+    if (lesson.reviewStatus !== "review-needed") errors.push("lesson-review-state-must-remain-pending:" + key);
+    if (!Array.isArray(lesson.objectives) || lesson.objectives.length < 3 || lesson.objectives.some(value => typeof value !== "string" || value.length < 8)) {
+      errors.push("lesson-objectives-incomplete:" + key);
+    }
+    if (!Array.isArray(lesson.sections) || lesson.sections.length < 3 || lesson.sections.some(section => !section || !section.title || !section.body || section.body.length < 40)) {
+      errors.push("lesson-sections-incomplete:" + key);
+    }
+    if (typeof lesson.example !== "string" || lesson.example.length < 40) errors.push("lesson-example-missing:" + key);
+    if (typeof lesson.activity !== "string" || lesson.activity.length < 40) errors.push("lesson-activity-missing:" + key);
+    if (!lesson.visual || typeof lesson.visual.title !== "string" || !lesson.visual.title ||
+        typeof lesson.visual.caption !== "string" || !lesson.visual.caption ||
+        !Array.isArray(lesson.visual.steps) || lesson.visual.steps.length < 3) {
+      errors.push("lesson-visual-flow-incomplete:" + key);
+    }
+    if (!lesson.source || typeof lesson.source.title !== "string" || !lesson.source.title ||
+        typeof lesson.source.publisher !== "string" || !lesson.source.publisher ||
+        typeof lesson.source.checkedAt !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(lesson.source.checkedAt)) {
+      errors.push("lesson-source-metadata-incomplete:" + key);
+    } else {
+      try {
+        const sourceUrl = new URL(lesson.source.url);
+        if (sourceUrl.protocol !== "https:" || !allowedHosts.has(sourceUrl.hostname.toLowerCase())) {
+          errors.push("lesson-source-not-allowlisted-https:" + key);
+        }
+      } catch (error) {
+        errors.push("lesson-source-url-invalid:" + key);
+      }
+    }
+    if (!lesson.quiz || typeof lesson.quiz.prompt !== "string" || !lesson.quiz.prompt ||
+        !Array.isArray(lesson.quiz.options) || lesson.quiz.options.length !== 4 ||
+        !Number.isInteger(lesson.quiz.answer) || lesson.quiz.answer < 0 || lesson.quiz.answer >= lesson.quiz.options.length ||
+        typeof lesson.quiz.feedback !== "string" || lesson.quiz.feedback.length < 20) {
+      errors.push("lesson-formative-quiz-incomplete:" + key);
+    }
+  }
+  if (typeof getLesson !== "function" || getLesson("unknown-mini-program-course") !== null) {
+    errors.push("unknown-lesson-must-not-fall-back-to-an-unrelated-course");
+  }
+}
+
+const lessonWxml = fs.existsSync(path.join(root, "pages/lesson/index.wxml"))
+  ? fs.readFileSync(path.join(root, "pages/lesson/index.wxml"), "utf8") : "";
+if (!lessonWxml.includes("visual-flow") || !lessonWxml.includes("source.url") || !lessonWxml.includes("copySource")) {
+  errors.push("lesson-page-must-render-visual-flow-and-source-attribution");
+}
+
+if (errors.length) {
+  console.error(errors.join("\n"));
+  process.exit(1);
+}
+console.log(
+  "WeChat Mini Program verified: " + required.length + " required assets; " +
+  catalog.domains.length + " subject domains; " + Object.keys(catalog.lessons).length +
+  " structured lessons; source, visual-flow and quiz metadata valid."
+);
