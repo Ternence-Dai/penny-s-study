@@ -1,1 +1,48 @@
-<view class="page" wx:if="{{lesson}}"><text class="eyebrow">{{lesson.domain}} · PENNY SCIENCE LESSON</text><text class="heading">{{lesson.title}}</text><view class="lesson-meta"><text>{{lesson.duration}}</text><text>{{lesson.level}}</text><text class="review">待学科审校</text></view><view class="card"><text class="card-title">本课学习目标</text><view class="objective" wx:for="{{lesson.objectives}}" wx:key="*this"><text class="bullet">•</text><text>{{item}}</text></view></view><view class="section-card" wx:for="{{lesson.sections}}" wx:key="title"><text class="section-title">{{item.title}}</text><text class="section-body">{{item.body}}</text></view><view class="card"><text class="card-title">例题推导</text><text class="section-body">{{lesson.example}}</text></view><view class="card"><text class="card-title">实践任务</text><text class="section-body">{{lesson.activity}}</text></view><view class="notice"><text class="notice-title">内容状态：待学科审校</text><text>本课用于学习与形成性练习，不代表专家认证、正式考试或专业资格。</text></view><button class="primary-btn" bindtap="openPractice">进入本课自测</button><button class="secondary-btn" bindtap="toggleComplete">{{completed?"取消完成标记":"标记本课已学完"}}</button></view>
+<view class="page" wx:if="{{lesson}}">
+  <text class="eyebrow">{{lesson.domain}} · PENNY SCIENCE LESSON</text>
+  <text class="heading">{{lesson.title}}</text>
+  <view class="lesson-meta"><text>{{lesson.duration}}</text><text>{{lesson.level}}</text><text class="review">待学科审校</text></view>
+
+  <view class="visual-card">
+    <text class="visual-title">{{lesson.visual.title}}</text>
+    <text class="visual-caption">{{lesson.visual.caption}}</text>
+    <view class="visual-flow">
+      <view class="visual-step" wx:for="{{lesson.visual.steps}}" wx:key="*this">
+        <text class="visual-step-index">{{index + 1}}</text>
+        <text class="visual-step-name">{{item}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="card">
+    <text class="card-title">本课学习目标</text>
+    <view class="objective" wx:for="{{lesson.objectives}}" wx:key="*this"><text class="bullet">•</text><text>{{item}}</text></view>
+  </view>
+  <view class="section-card" wx:for="{{lesson.sections}}" wx:key="title">
+    <text class="section-title">{{item.title}}</text>
+    <text class="section-body">{{item.body}}</text>
+  </view>
+  <view class="card"><text class="card-title">例题推导</text><text class="section-body">{{lesson.example}}</text></view>
+  <view class="card"><text class="card-title">实践任务</text><text class="section-body">{{lesson.activity}}</text></view>
+
+  <view class="source-card">
+    <text class="source-heading">学习来源与证据线索</text>
+    <text class="source-publisher">{{lesson.source.publisher}}</text>
+    <text class="source-title">{{lesson.source.title}}</text>
+    <text class="source-url">{{lesson.source.url}}</text>
+    <text class="source-date">来源检查日期：{{lesson.source.checkedAt}}</text>
+    <button class="source-copy" size="mini" bindtap="copySource">复制来源链接</button>
+    <text class="source-disclaimer">来源用于帮助继续学习；本课正文、例题和练习尚未完成逐项人工审校。</text>
+  </view>
+
+  <view class="notice">
+    <text class="notice-title">内容状态：待学科审校</text>
+    <text>本课用于学习与形成性练习，不代表专家认证、正式考试或专业资格。</text>
+  </view>
+  <button class="primary-btn" bindtap="openPractice">进入本课自测</button>
+  <button class="secondary-btn" bindtap="toggleComplete">{{completed?"取消完成标记":"标记本课已学完"}}</button>
+</view>
+<view class="page empty-state" wx:else>
+  <text class="heading">暂时找不到这门课程</text>
+  <text class="subheading">课程入口可能已经调整，请返回学科探索选择当前开放的课程。</text>
+</view>
