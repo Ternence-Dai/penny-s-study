@@ -149,19 +149,29 @@ jobs:
           console.log('Upload metadata and project identity checks passed.');
           NODE
 
-      - name: Check required secret
+      - name: Validate required RSA private key secret
         env:
           WECHAT_PRIVATE_KEY: ${{ secrets.WECHAT_PRIVATE_KEY }}
         run: |
+          set -euo pipefail
           if [ -z "$WECHAT_PRIVATE_KEY" ]; then
             echo "::error::Missing repository Actions secret WECHAT_PRIVATE_KEY. Do not commit the key to the repository."
             exit 1
           fi
-          if ! printf '%s' "$WECHAT_PRIVATE_KEY" | grep -q -- '-----BEGIN.*PRIVATE KEY-----' ||
-             ! printf '%s' "$WECHAT_PRIVATE_KEY" | grep -q -- '-----END.*PRIVATE KEY-----'; then
-            echo "::error::WECHAT_PRIVATE_KEY does not look like a PEM private key. The key value is not printed."
-            exit 1
-          fi
+          node --input-type=module <<'NODE'
+          import { createPrivateKey } from 'node:crypto';
+          const pem = process.env.WECHAT_PRIVATE_KEY;
+          try {
+            const key = createPrivateKey(pem);
+            if (key.asymmetricKeyType !== 'rsa') {
+              throw new Error('Expected an RSA private key.');
+            }
+            console.log('WeChat upload key is a parseable RSA private key; key material was not printed.');
+          } catch {
+            console.error('::error::WECHAT_PRIVATE_KEY is not a valid parseable RSA PEM private key. Key material was not printed.');
+            process.exit(1);
+          }
+          NODE
 
       - name: Install pinned official WeChat CI package
         run: npm install --global miniprogram-ci@2.1.48
