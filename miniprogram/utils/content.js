@@ -24,7 +24,7 @@ const lessons = {
     example: "实验小车在 0 s 时位于 0 m，5 s 时位于 10 m。若速度恒定，斜率 k = 10 / 5 = 2 m/s，模型为 s(t)=2t；预测 8 s 时位置为 16 m。该结论依赖恒速假设。",
     activity: "在安全、平整的短轨道上记录小车至少 6 个时刻的位置。绘制位置—时间图，计算区间速度，拟合线性模型，并说明测量不确定度和模型适用范围。",
     source: { title: "Precalculus 2e — Preface and learning objectives", publisher: "OpenStax", url: "https://openstax.org/books/precalculus-2e/pages/preface", checkedAt: "2026-12-16" },
-    quiz: { prompt: "在线性模型 y = kx + b 中，斜率 k 表示什么？", options: ["每增加 1 个单位输入，输出平均改变 k 个单位", "输入和输出必须相等", "模型在任何范围内都准确", "截距始终为 0"], answer: 0, feedback: "斜率表示输入每增加一个单位时，输出的平均变化量；它具有明确的单位。" }
+    quiz: {"prompt":"在线性模型 y = kx + b 中，斜率 k 表示什么？","options":["每增加 1 个单位输入，输出平均改变 k 个单位","输入和输出必须相等","模型在任何范围内都准确","截距始终为 0"],"answer":0,"feedback":"斜率表示输入每增加一个单位时，输出的平均变化量；它具有明确的单位。","questions":[{"prompt":"在线性模型 y = kx + b 中，斜率 k 表示什么？","options":["每增加 1 个单位输入，输出平均改变 k 个单位","输入和输出必须相等","模型在任何范围内都准确","截距始终为 0"],"answer":0,"feedback":"斜率表示输入每增加一个单位时，输出的平均变化量；它具有明确的单位。"},{"prompt":"函数 y = 3x + 2 中，x = 4 时 y 等于多少？","options":["10","12","14","16"],"answer":2,"feedback":"代入 x = 4：y = 3 × 4 + 2 = 14。"},{"prompt":"当 x 从 1 增加到 3，y 从 2 增加到 8，区间平均变化率是多少？","options":["2","3","4","6"],"answer":1,"feedback":"平均变化率为 Δy / Δx = (8 − 2) / (3 − 1) = 3。"},{"prompt":"在数据拟合中，残差通常定义为哪一个量？","options":["观测值减去模型预测值","模型预测值减去样本均值","自变量减去因变量","两个观测值的乘积"],"answer":0,"feedback":"残差 = 观测值 − 模型预测值；残差结构可帮助判断模型是否遗漏系统性规律。"}]}
   },
   statistics: {
     id: "statistics", domainId: "math", domain: "数学与统计",
@@ -40,7 +40,7 @@ const lessons = {
     example: "测量值为 2、4、4、6。均值为 4，偏差平方和为 8，样本方差为 8/3，样本标准差约为 1.633。",
     activity: "选择一份公开数据，记录数据来源、总体定义和变量单位。比较随机抽样与便利抽样的样本均值、离散程度，并讨论偏差。",
     source: { title: "1.1 Definitions of Statistics, Probability, and Key Terms", publisher: "OpenStax", url: "https://openstax.org/books/introductory-statistics-2e/pages/1-1-definitions-of-statistics-probability-and-key-terms", checkedAt: "2026-12-16" },
-    quiz: { prompt: "样本标准差主要描述什么？", options: ["样本均值的抽样波动", "样本观测值的离散程度", "总体参数为真的概率", "样本量本身"], answer: 1, feedback: "样本标准差描述样本观测值的离散程度；标准误描述估计量的抽样波动。" }
+    quiz: {"prompt":"样本标准差主要描述什么？","options":["样本均值的抽样波动","样本观测值的离散程度","总体参数为真的概率","样本量本身"],"answer":1,"feedback":"样本标准差描述样本观测值的离散程度；标准误描述估计量的抽样波动。","questions":[{"prompt":"样本标准差主要描述什么？","options":["样本均值的抽样波动","样本观测值的离散程度","总体参数为真的概率","样本量本身"],"answer":1,"feedback":"样本标准差描述样本观测值的离散程度；标准误描述估计量的抽样波动。"},{"prompt":"数据 3、5、7 的算术平均数是多少？","options":["3","4","5","7"],"answer":2,"feedback":"均值为 (3 + 5 + 7) / 3 = 5。"},{"prompt":"计算样本方差时，为什么通常除以 n − 1？","options":["为了让结果总是小于均值","这是样本方差的自由度修正","因为样本量必须是奇数","为了消除所有测量误差"],"answer":1,"feedback":"样本均值由同一组数据估计，使用 n − 1 是常见的自由度修正，使样本方差成为总体方差的无偏估计。"},{"prompt":"p 值为 0.03，最恰当的解释是什么？","options":["零假设为真的概率是 3%","备择假设为真的概率是 97%","在零假设和模型假设成立时，观察到当前或更极端统计量的概率为 3%","结果的实际效应大小为 3%"],"answer":2,"feedback":"p 值是条件概率，不是零假设为真的概率，也不直接表达效应大小或实际重要性。"}]}
   },
   mechanics: {
     id: "mechanics", domainId: "physics", domain: "物理",
@@ -56,7 +56,7 @@ const lessons = {
     example: "若小车初速度为 1 m/s，恒加速度为 0.5 m/s²，经过 4 s 后速度 v=1+0.5×4=3 m/s。",
     activity: "用手机视频记录小车运动，标定长度尺度后读取位置数据，绘制速度—时间图，并说明视频帧率与像素标定带来的误差。",
     source: { title: "5.3 Newton’s Second Law", publisher: "OpenStax", url: "https://openstax.org/books/university-physics-volume-1/pages/5-3-newtons-second-law", checkedAt: "2026-12-16" },
-    quiz: { prompt: "位置—时间图像的斜率表示什么？", options: ["物体的速度", "物体的质量", "物体受到的合力", "物体的加速度变化率"], answer: 0, feedback: "位置—时间图像的斜率对应速度；速度—时间图像的斜率才对应加速度。" }
+    quiz: {"prompt":"位置—时间图像的斜率表示什么？","options":["物体的速度","物体的质量","物体受到的合力","物体的加速度变化率"],"answer":0,"feedback":"位置—时间图像的斜率对应速度；速度—时间图像的斜率才对应加速度。","questions":[{"prompt":"位置—时间图像的斜率表示什么？","options":["物体的速度","物体的质量","物体受到的合力","物体的加速度变化率"],"answer":0,"feedback":"位置—时间图像的斜率对应速度；速度—时间图像的斜率才对应加速度。"},{"prompt":"物体在 4 s 内沿正方向从 2 m 移动到 14 m，区间平均速度是多少？","options":["2 m/s","3 m/s","4 m/s","12 m/s"],"answer":1,"feedback":"平均速度 = 位移 / 时间 = (14 − 2) / 4 = 3 m/s。"},{"prompt":"质量为 2 kg 的物体受到 6 N 合力，其加速度是多少？","options":["2 m/s²","3 m/s²","6 m/s²","12 m/s²"],"answer":1,"feedback":"根据 ΣF = ma，a = 6 / 2 = 3 m/s²。"},{"prompt":"速度—时间图像的斜率表示什么？","options":["位置","动量","加速度","合力"],"answer":2,"feedback":"速度对时间的变化率是加速度；图像面积则对应该时间段的位移。"}]}
   },
   reactions: {
     id: "reactions", domainId: "chemistry", domain: "化学",
@@ -72,7 +72,7 @@ const lessons = {
     example: "反应 2H₂ + O₂ → 2H₂O。若有 4 mol H₂ 和 1 mol O₂，1 mol O₂ 只需要 2 mol H₂，因此 O₂ 是限量试剂，理论上生成 2 mol H₂O，剩余 2 mol H₂。",
     activity: "使用无害的纸片或积木分别代表不同原子，按配平方程式组合反应物与产物。再给定不同摩尔数，判断限量试剂并写出理论产量。",
     source: { title: "4.3 Reaction Stoichiometry", publisher: "OpenStax", url: "https://openstax.org/books/chemistry-2e/pages/4-3-reaction-stoichiometry", checkedAt: "2026-12-16" },
-    quiz: { prompt: "在反应 2H₂ + O₂ → 2H₂O 中，2 mol H₂ 完全反应需要多少 mol O₂？", options: ["0.5 mol", "1 mol", "2 mol", "4 mol"], answer: 1, feedback: "配平系数给出 H₂ 与 O₂ 的摩尔比为 2:1，因此 2 mol H₂ 需要 1 mol O₂。" }
+    quiz: {"prompt":"在反应 2H₂ + O₂ → 2H₂O 中，2 mol H₂ 完全反应需要多少 mol O₂？","options":["0.5 mol","1 mol","2 mol","4 mol"],"answer":1,"feedback":"配平系数给出 H₂ 与 O₂ 的摩尔比为 2:1，因此 2 mol H₂ 需要 1 mol O₂。","questions":[{"prompt":"在反应 2H₂ + O₂ → 2H₂O 中，2 mol H₂ 完全反应需要多少 mol O₂？","options":["0.5 mol","1 mol","2 mol","4 mol"],"answer":1,"feedback":"配平系数给出 H₂ 与 O₂ 的摩尔比为 2:1，因此 2 mol H₂ 需要 1 mol O₂。"},{"prompt":"方程式 H₂ + O₂ → H₂O 配平后，H₂、O₂、H₂O 的系数依次是什么？","options":["1、1、1","2、1、2","1、2、1","2、2、1"],"answer":1,"feedback":"配平后为 2H₂ + O₂ → 2H₂O，反应前后氢、氧原子数分别守恒。"},{"prompt":"反应 2H₂ + O₂ → 2H₂O 中，若只有 2 mol H₂ 和 2 mol O₂，限量试剂是什么？","options":["H₂","O₂","H₂O","无法判断"],"answer":0,"feedback":"2 mol H₂ 只需要 1 mol O₂，因此 H₂ 先耗尽，是限量试剂。"},{"prompt":"36 g 水约等于多少 mol？（H₂O 摩尔质量取 18 g/mol）","options":["0.5 mol","1 mol","2 mol","18 mol"],"answer":2,"feedback":"物质的量 n = m / M = 36 / 18 = 2 mol。"}]}
   },
   cell: {
     id: "cell", domainId: "life", domain: "生命科学",
@@ -88,7 +88,7 @@ const lessons = {
     example: "以标准遗传密码为例，mRNA 序列 AUG-GGC-UAA 中，AUG 是起始密码子并编码甲硫氨酸，GGC 编码甘氨酸，UAA 是终止密码子。",
     activity: "用三种颜色的卡片分别表示 DNA 模板、mRNA 密码子和氨基酸。将一段短 mRNA 按三个碱基分组，并使用公开遗传密码表查找对应关系。",
     source: { title: "15.1 The Genetic Code", publisher: "OpenStax", url: "https://openstax.org/books/biology-2e/pages/15-1-the-genetic-code", checkedAt: "2026-12-16" },
-    quiz: { prompt: "蛋白质编码基因的转录产物 mRNA 主要在下一步中被什么结构读取？", options: ["核糖体", "细胞壁", "线粒体外膜", "高尔基体"], answer: 0, feedback: "核糖体读取 mRNA 的密码子，并在 tRNA 参与下连接氨基酸形成多肽。" }
+    quiz: {"prompt":"蛋白质编码基因的转录产物 mRNA 主要在下一步中被什么结构读取？","options":["核糖体","细胞壁","线粒体外膜","高尔基体"],"answer":0,"feedback":"核糖体读取 mRNA 的密码子，并在 tRNA 参与下连接氨基酸形成多肽。","questions":[{"prompt":"蛋白质编码基因的转录产物 mRNA 主要在下一步中被什么结构读取？","options":["核糖体","细胞壁","线粒体外膜","高尔基体"],"answer":0,"feedback":"核糖体读取 mRNA 的密码子，并在 tRNA 参与下连接氨基酸形成多肽。"},{"prompt":"mRNA 上一个密码子通常由多少个核苷酸组成？","options":["1 个","2 个","3 个","4 个"],"answer":2,"feedback":"标准遗传密码以三个核苷酸为一个密码子读取。"},{"prompt":"在标准遗传密码中，AUG 通常承担什么角色？","options":["常见起始密码子，并编码甲硫氨酸","唯一终止密码子","DNA 复制引物","脂质合成信号"],"answer":0,"feedback":"AUG 通常是翻译起始密码子，也编码甲硫氨酸；不同生物或细胞环境可能存在起始规则差异。"},{"prompt":"翻译过程中，tRNA 的主要作用是什么？","options":["复制 DNA","把氨基酸递送到核糖体并通过反密码子识别密码子","合成细胞膜","分解核糖体"],"answer":1,"feedback":"tRNA 通过反密码子与 mRNA 密码子配对，并携带相应氨基酸参与多肽合成。"}]}
   },
   algorithms: {
     id: "algorithms", domainId: "computing", domain: "计算机与人工智能",
@@ -104,7 +104,7 @@ const lessons = {
     example: "在 64 个已排序元素中进行二分查找，每次比较后最多保留约一半候选项。比较次数按对数级增长，而不是逐个扫描全部 64 项。",
     activity: "用纸条写出 1 到 64 的有序数字。请一位同伴随机选一个数字，你每次只能猜中间值并根据“大了/小了”缩小区间，记录比较次数，再与线性查找对比。",
     source: { title: "Data and Algorithm Analysis — OpenDSA", publisher: "Virginia Tech OpenDSA", url: "https://opendsa-server.cs.vt.edu/OpenDSA/Books/Catalog/html/AAIntro.html", checkedAt: "2026-12-16" },
-    quiz: { prompt: "二分查找要保持正确性，最关键的前置条件是什么？", options: ["列表必须按同一比较规则排序", "列表必须包含偶数个元素", "每个元素必须是整数", "列表必须恰好有 64 个元素"], answer: 0, feedback: "二分查找依赖有序性，才能根据中间值的比较结果安全地排除一半候选区间。" }
+    quiz: {"prompt":"二分查找要保持正确性，最关键的前置条件是什么？","options":["列表必须按同一比较规则排序","列表必须包含偶数个元素","每个元素必须是整数","列表必须恰好有 64 个元素"],"answer":0,"feedback":"二分查找依赖有序性，才能根据中间值的比较结果安全地排除一半候选区间。","questions":[{"prompt":"二分查找要保持正确性，最关键的前置条件是什么？","options":["列表必须按同一比较规则排序","列表必须包含偶数个元素","每个元素必须是整数","列表必须恰好有 64 个元素"],"answer":0,"feedback":"二分查找依赖有序性，才能根据中间值的比较结果安全地排除一半候选区间。"},{"prompt":"当输入规模 n 翻倍时，O(log n) 算法的增长通常如何变化？","options":["工作量翻倍","工作量增加一个常数量级","工作量变为 n²","工作量不再变化"],"answer":1,"feedback":"对数复杂度在输入规模翻倍时只增加约一个常数级的迭代次数。"},{"prompt":"哪一种查找方法通常不要求列表预先排序？","options":["二分查找","线性查找","按中间值丢弃区间","基于有序索引的查找"],"answer":1,"feedback":"线性查找可以逐项检查未排序数据；二分查找需要有序性来保证排除区间的正确性。"},{"prompt":"在 128 个有序元素中，标准二分查找最多约需多少次比较即可定位或确认不存在？","options":["4 次","7 次","32 次","128 次"],"answer":1,"feedback":"每次比较将候选区间减半，128 = 2⁷，因此约 7 次比较即可覆盖该规模。"}]}
   },
   climate: {
     id: "climate", domainId: "earth", domain: "地球与环境科学",
@@ -120,7 +120,7 @@ const lessons = {
     example: "一周的气温记录只能描述短期天气变化。若要研究几十年的区域升温，需要统一测量定义和时间序列，检查观测覆盖、基准期、长期趋势及不确定性。",
     activity: "从 NASA Climate Change 数据页面选择一条长期气候序列，记录指标定义、时间范围、单位与基准期。画出时间序列，并用自己的话区分短期波动和长期变化。",
     source: { title: "Climate Change — NASA Science", publisher: "NASA", url: "https://science.nasa.gov/climate-change/", checkedAt: "2026-12-16" },
-    quiz: { prompt: "判断气候变化趋势时，哪种证据最合适？", options: ["某一天的最高气温", "单次寒潮是否发生", "定义一致且覆盖较长时期的观测序列", "一张没有时间信息的天气照片"], answer: 2, feedback: "长期气候趋势需要可比较的长期数据，并说明指标、时间范围、基准期和不确定性。" }
+    quiz: {"prompt":"判断气候变化趋势时，哪种证据最合适？","options":["某一天的最高气温","单次寒潮是否发生","定义一致且覆盖较长时期的观测序列","一张没有时间信息的天气照片"],"answer":2,"feedback":"长期气候趋势需要可比较的长期数据，并说明指标、时间范围、基准期和不确定性。","questions":[{"prompt":"判断气候变化趋势时，哪种证据最合适？","options":["某一天的最高气温","单次寒潮是否发生","定义一致且覆盖较长时期的观测序列","一张没有时间信息的天气照片"],"answer":2,"feedback":"长期气候趋势需要可比较的长期数据，并说明指标、时间范围、基准期和不确定性。"},{"prompt":"气候与天气最核心的区别是什么？","options":["天气只发生在海洋","气候描述较长时期的统计特征，天气描述较短时期的大气状态","气候只描述温度","天气不受大气环流影响"],"answer":1,"feedback":"气候关注长期平均状态、变率和极端特征；单次天气事件不能独立代表长期气候趋势。"},{"prompt":"地球系统主要以哪种辐射形式向外释放能量？","options":["短波紫外辐射","长波红外辐射","可见光反射全部能量","无线电信号"],"answer":1,"feedback":"地球吸收太阳能量后，主要以长波红外辐射向外释放能量。"},{"prompt":"温室气体影响地球能量收支的重要机制是什么？","options":["完全阻断太阳短波辐射","吸收并向各方向发射部分地球长波辐射","停止海洋蒸发","使地球重力减小"],"answer":1,"feedback":"温室气体参与吸收和发射地球长波辐射，改变地表与大气之间的能量交换。"}]}
   },
   systems: {
     id: "systems", domainId: "engineering", domain: "工程与材料",
@@ -136,7 +136,7 @@ const lessons = {
     example: "恒温水浴的目标温度设为 40 °C。传感器测到 37 °C，控制器据此增加加热功率；当温度接近设定值时，控制器降低功率。真实控制策略还需避免过冲并满足设备安全限制。",
     activity: "用纸笔画出恒温水浴的闭环结构，标注设定值、温度传感器、控制器、加热器和扰动。再讨论传感器读数滞后或执行器功率受限时会发生什么。",
     source: { title: "Systems and Controls — Course Home, Lecture Notes and Assignments", publisher: "MIT OpenCourseWare", url: "https://ocw.mit.edu/courses/2-04a-systems-and-controls-spring-2013/", checkedAt: "2026-12-16" },
-    quiz: { prompt: "闭环控制相对于开环控制最关键的区别是什么？", options: ["闭环控制使用测量输出反馈来修正控制动作", "闭环控制不需要传感器", "闭环控制不受扰动影响", "闭环控制只能用于机械设备"], answer: 0, feedback: "闭环控制会把测量输出反馈给控制器，用偏差来调整控制动作；它并不意味着系统没有扰动或测量误差。" }
+    quiz: {"prompt":"闭环控制相对于开环控制最关键的区别是什么？","options":["闭环控制使用测量输出反馈来修正控制动作","闭环控制不需要传感器","闭环控制不受扰动影响","闭环控制只能用于机械设备"],"answer":0,"feedback":"闭环控制会把测量输出反馈给控制器，用偏差来调整控制动作；它并不意味着系统没有扰动或测量误差。","questions":[{"prompt":"闭环控制相对于开环控制最关键的区别是什么？","options":["闭环控制使用测量输出反馈来修正控制动作","闭环控制不需要传感器","闭环控制不受扰动影响","闭环控制只能用于机械设备"],"answer":0,"feedback":"闭环控制会把测量输出反馈给控制器，用偏差来调整控制动作；它并不意味着系统没有扰动或测量误差。"},{"prompt":"闭环温控系统中，控制误差通常由哪两个量比较得到？","options":["目标设定值与传感器测量值","电源电压与设备重量","设备成本与运行时间","两个执行器的额定功率"],"answer":0,"feedback":"控制器比较设定值和反馈测量值，得到误差后计算控制动作。"},{"prompt":"温度传感器存在明显测量延迟时，闭环控制可能出现什么风险？","options":["系统永远不需要调节","控制动作滞后，可能增加超调或振荡风险","测量误差必定为零","执行器自动获得更高功率"],"answer":1,"feedback":"延迟使控制器依据过时状态调节，可能削弱稳定性并增加超调或振荡风险。"},{"prompt":"开环控制和闭环控制的关键区别是什么？","options":["开环不使用输出反馈来修正控制动作","开环一定更精确","闭环不需要执行器","闭环只适用于温度系统"],"answer":0,"feedback":"开环控制不根据测量输出修正动作；闭环控制将输出反馈用于调节。"}]}
   },
   solar: {
     id: "solar", domainId: "astronomy", domain: "天文学与空间科学",
@@ -152,7 +152,7 @@ const lessons = {
     example: "一条椭圆轨道有两个焦点。对于太阳系行星的理想两体描述，太阳位于其中一个焦点；行星与太阳的距离随轨道位置改变。",
     activity: "访问 NASA 行星资料页面，选取一颗行星，记录其轨道周期和平均距离等参数。为每个参数注明单位、来源页面和检索日期，并说明为什么示意图不能替代星历。",
     source: { title: "About the Planets — NASA Science", publisher: "NASA", url: "https://science.nasa.gov/solar-system/planets/", checkedAt: "2026-12-16" },
-    quiz: { prompt: "在理想两体模型中，行星的椭圆轨道具有什么特征？", options: ["太阳位于椭圆的一个焦点", "太阳始终位于椭圆的几何中心", "行星到太阳的距离恒定", "轨道必须是正圆"], answer: 0, feedback: "开普勒第一定律指出行星轨道为椭圆，太阳位于其中一个焦点；圆轨道是偏心率为零的特殊情况。" }
+    quiz: {"prompt":"在理想两体模型中，行星的椭圆轨道具有什么特征？","options":["太阳位于椭圆的一个焦点","太阳始终位于椭圆的几何中心","行星到太阳的距离恒定","轨道必须是正圆"],"answer":0,"feedback":"开普勒第一定律指出行星轨道为椭圆，太阳位于其中一个焦点；圆轨道是偏心率为零的特殊情况。","questions":[{"prompt":"在理想两体模型中，行星的椭圆轨道具有什么特征？","options":["太阳位于椭圆的一个焦点","太阳始终位于椭圆的几何中心","行星到太阳的距离恒定","轨道必须是正圆"],"answer":0,"feedback":"开普勒第一定律指出行星轨道为椭圆，太阳位于其中一个焦点；圆轨道是偏心率为零的特殊情况。"},{"prompt":"开普勒第一定律在理想两体模型中的轨道形状是什么？","options":["抛物线","椭圆","直线","必须是正圆"],"answer":1,"feedback":"受引力束缚的理想两体轨道为椭圆；圆轨道是偏心率为零的特殊情况。"},{"prompt":"理想圆轨道的偏心率是多少？","options":["0","0.5","1","大于 1"],"answer":0,"feedback":"圆是椭圆的特殊情况，其偏心率 e = 0。"},{"prompt":"引用精密天体位置或轨道数据时，为什么要注明参考系和历元？","options":["它们只影响页面排版","天体状态与坐标表达依赖参考系和时间基准","它们可以代替单位","它们能消除所有观测误差"],"answer":1,"feedback":"星历数据必须明确参考系、历元和时间尺度，才能正确比较和复现位置计算。"}]}
   }
 };
 
