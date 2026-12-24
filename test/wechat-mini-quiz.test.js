@@ -46,9 +46,10 @@ test("all nine mini-program lessons provide four distinct, answerable questions"
 
 test("practice page advances only after submission and saves one result per completed session", async () => {
   const practice = await readFile(path.join(root, "miniprogram/pages/practice/index.js"), "utf8");
-  assert.match(practice, /loadQuestion\(index, score\)/);
+  assert.match(practice, /loadQuestion\(index, score, afterLoad\)/);
   assert.match(practice, /if \(!this\.data\.submitted \|\| !this\.questions\)/);
   assert.match(practice, /const nextScore = this\.data\.score \+ \(this\.data\.correct \? 1 : 0\)/);
+  assert.match(practice, /if \(this\.advancing\) return/);
   assert.match(practice, /finishPractice\(nextScore\)/);
   assert.match(practice, /attempts: \(Number\(state\.attempts\) \|\| 0\) \+ 1/);
   assert.match(practice, /lastQuiz:/);
