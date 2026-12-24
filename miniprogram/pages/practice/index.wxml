@@ -36,8 +36,37 @@
     <view class="progress-track"><view class="progress-fill" style="width: {{scorePercent}}%;"></view></view>
     <text class="result-caption">本次答对 {{score}} 道，共 {{questionCount}} 道。可以结合课程讲解复习错题，再进行一轮练习。</text>
   </view>
-  <button class="primary-btn" bindtap="retry">重新练习</button>
-  <view class="note-card"><text class="muted">练习次数和最近一次成绩仅保存在当前设备；不会上传答题记录。</text></view>
+  <view class="review-section">
+    <view class="review-heading">
+      <text class="review-title">本轮错题复盘</text>
+      <text class="review-count">{{missedCount}} 道需要再看</text>
+    </view>
+    <view wx:if="{{missedCount === 0}}" class="review-empty">
+      <text class="review-empty-title">全部答对，做得很好。</text>
+      <text class="review-empty-copy">可以回到课程继续学习，也可以再练一轮巩固记忆。</text>
+    </view>
+    <view wx:for="{{reviewItems}}" wx:key="questionNumber" class="review-item">
+      <view class="review-item-head">
+        <text class="review-number">第 {{item.questionNumber}} 题</text>
+        <text class="review-tag">需要复习</text>
+      </view>
+      <text class="review-question">{{item.prompt}}</text>
+      <view class="review-answer wrong">
+        <text class="review-answer-label">你的选择</text>
+        <text>{{item.selectedText}}</text>
+      </view>
+      <view class="review-answer right">
+        <text class="review-answer-label">正确答案</text>
+        <text>{{item.correctText}}</text>
+      </view>
+      <view class="review-explanation">
+        <text class="review-explanation-title">解析</text>
+        <text>{{item.feedback}}</text>
+      </view>
+    </view>
+  </view>
+  <button class="primary-btn" bindtap="retry">重新练习全部题目</button>
+  <view class="note-card"><text class="muted">练习次数、最近成绩与本轮错题索引仅保存在当前设备；不会上传答题记录。</text></view>
 </view>
 
 <view class="page empty-state" wx:else>

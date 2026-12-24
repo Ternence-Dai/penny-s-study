@@ -54,4 +54,22 @@ test("practice page advances only after submission and saves one result per comp
   assert.match(practice, /attempts: \(Number\(state\.attempts\) \|\| 0\) \+ 1/);
   assert.match(practice, /lastQuiz:/);
   assert.equal((practice.match(/attempts: \(Number\(state\.attempts\) \|\| 0\) \+ 1/g) || []).length, 1);
+  assert.match(practice, /this\.sessionResults\[this\.data\.questionIndex\] =/);
+  assert.match(practice, /const reviewItems = \(this\.sessionResults \|\| \[\]\)/);
+  assert.match(practice, /missedQuestionIndexes: reviewItems\.map/);
+  assert.match(practice, /this\.sessionResults = \[\];/);
+});
+
+test("practice result page renders the selected answer, correct answer and explanation for each miss", async () => {
+  const wxml = await readFile(path.join(root, "miniprogram/pages/practice/index.wxml"), "utf8");
+  const styles = await readFile(path.join(root, "miniprogram/pages/practice/index.wxss"), "utf8");
+  assert.match(wxml, /本轮错题复盘/);
+  assert.match(wxml, /你的选择/);
+  assert.match(wxml, /正确答案/);
+  assert.match(wxml, /解析/);
+  assert.match(wxml, /wx:for="{{reviewItems}}"/);
+  assert.match(wxml, /wx:if="{{missedCount === 0}}"/);
+  assert.match(styles, /\.review-item/);
+  assert.match(styles, /\.review-answer\.wrong/);
+  assert.match(styles, /\.review-answer\.right/);
 });

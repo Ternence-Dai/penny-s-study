@@ -15,6 +15,8 @@ Page({
     answerIndex: -1,
     score: 0,
     scorePercent: 0,
+    reviewItems: [],
+    missedCount: 0,
     isLastQuestion: false,
     finished: false
   },
@@ -43,6 +45,9 @@ Page({
     }
 
     this.questions = questions;
+    this.sessionResults = [];
+    this.submitting = false;
+    this.advancing = false;
     this.setData({
       lesson,
       questionCount: questions.length,
@@ -88,13 +93,25 @@ Page({
   },
 
   submit() {
-    if (!this.data.lesson || this.data.finished || this.data.submitted) return;
+    if (!this.data.lesson || this.data.finished || this.data.submitted || this.submitting) return;
     if (this.data.selected < 0) {
       wx.showToast({ title: "请先选择答案", icon: "none" });
       return;
     }
+    const question = this.questions[this.data.questionIndex];
     const correct = this.data.selected === this.data.answerIndex;
-    this.setData({ submitted: true, correct });
+    this.submitting = true;
+    this.sessionResults[this.data.questionIndex] = {
+      questionIndex: this.data.questionIndex,
+      prompt: question.prompt,
+      options: question.options.slice(),
+      selected: this.data.selected,
+      answer: question.answer,
+      correct
+    };
+    this.setData({ submitted: true, correct }, () => {
+      this.submitting = false;
+    });
   },
 
   nextQuestion() {
@@ -118,9 +135,20 @@ Page({
   finishPractice(score) {
     const total = this.questions ? this.questions.length : 0;
     const percentage = total ? Math.round(score / total * 100) : 0;
+    const reviewItems = (this.sessionResults || [])
+      .filter(result => result && !result.correct)
+      .map(result => ({
+        questionNumber: result.questionIndex + 1,
+        prompt: result.prompt,
+        selectedText: result.options[result.selected],
+        correctText: result.options[result.answer],
+        feedback: this.questions[result.questionIndex].feedback
+      }));
     this.setData({
       score,
       scorePercent: percentage,
+      reviewItems,
+      missedCount: reviewItems.length,
       finished: true
     });
 
@@ -136,6 +164,7 @@ Page({
           lessonId: this.data.lesson.id,
           score,
           total,
+          missedQuestionIndexes: reviewItems.map(item => item.questionNumber - 1),
           finishedAt: new Date().toISOString()
         }
       });
@@ -147,7 +176,9 @@ Page({
   retry() {
     if (!this.questions || !this.questions.length) return;
     this.advancing = false;
-    this.setData({ score: 0, scorePercent: 0, finished: false });
+    this.submitting = false;
+    this.sessionResults = [];
+    this.setData({ score: 0, scorePercent: 0, missedCount: 0, reviewItems: [], finished: false });
     this.loadQuestion(0, 0);
   }
 });
