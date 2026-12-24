@@ -7,7 +7,8 @@
     "check": "node scripts/check-js-syntax.cjs && node --check scripts/validate-wechat-miniprogram.cjs",
     "verify": "node scripts/verify.cjs",
     "verify:full": "node scripts/verify.cjs --full",
-    "verify:wechat": "node scripts/validate-wechat-miniprogram.cjs"
+    "verify:wechat": "node scripts/validate-wechat-miniprogram.cjs && node scripts/validate-wechat-privacy.cjs",
+    "verify:wechat:privacy": "node scripts/validate-wechat-privacy.cjs"
   },
   "author": { "name": "戴煜", "email": "ternence.dai@outlook.com" }
 }
