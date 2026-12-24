@@ -7,6 +7,7 @@ on:
       - "miniprogram/**"
       - "project.config.json"
       - "scripts/validate-wechat-miniprogram.cjs"
+      - "scripts/validate-wechat-privacy.cjs"
       - "package.json"
       - ".github/workflows/wechat-miniprogram.yml"
   push:
@@ -15,6 +16,7 @@ on:
       - "miniprogram/**"
       - "project.config.json"
       - "scripts/validate-wechat-miniprogram.cjs"
+      - "scripts/validate-wechat-privacy.cjs"
       - "package.json"
       - ".github/workflows/wechat-miniprogram.yml"
   workflow_dispatch:
