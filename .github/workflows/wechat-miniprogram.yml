@@ -24,6 +24,11 @@ on:
         required: true
         type: boolean
         default: false
+      confirm_product_identity:
+        description: "Confirm the existing AppID currently belongs to Penny Science Lab and is approved for this development upload"
+        required: true
+        type: boolean
+        default: false
       version:
         description: "WeChat version; leave blank to use 0.1.<run number>"
         required: false
@@ -102,12 +107,57 @@ jobs:
         with:
           node-version: 22
 
+      - name: Require explicit product identity confirmation
+        env:
+          CONFIRM_PRODUCT_IDENTITY: ${{ inputs.confirm_product_identity }}
+        run: |
+          if [ "$CONFIRM_PRODUCT_IDENTITY" != "true" ]; then
+            echo "::error::Upload blocked: confirm that this AppID belongs to Penny Science Lab before uploading."
+            exit 1
+          fi
+
+      - name: Validate AppID, project root, version and description
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_DESCRIPTION: ${{ inputs.description }}
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const config = JSON.parse(fs.readFileSync('project.config.json', 'utf8'));
+          if (config.appid !== 'wx096ca2c9165205cb') {
+            throw new Error('project.config.json AppID does not match the approved Penny Science Lab AppID.');
+          }
+          if (config.compileType !== 'miniprogram' || config.miniprogramRoot !== 'miniprogram/') {
+            throw new Error('Unexpected Mini Program compileType or miniprogramRoot.');
+          }
+          if (!fs.existsSync('miniprogram/app.json')) {
+            throw new Error('miniprogram/app.json is missing.');
+          }
+          const version = process.env.INPUT_VERSION || '0.1.' + process.env.GITHUB_RUN_NUMBER;
+          if (!/^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$/.test(version)) {
+            throw new Error('Version must use numeric major.minor.patch format, optionally with a prerelease suffix.');
+          }
+          const description = process.env.INPUT_DESCRIPTION || '';
+          if (!description.trim() || description.length > 100) {
+            throw new Error('Upload description must contain 1–100 characters.');
+          }
+          console.log('Upload metadata and project identity checks passed.');
+          NODE
+
       - name: Check required secret
         env:
           WECHAT_PRIVATE_KEY: ${{ secrets.WECHAT_PRIVATE_KEY }}
         run: |
           if [ -z "$WECHAT_PRIVATE_KEY" ]; then
             echo "::error::Missing repository Actions secret WECHAT_PRIVATE_KEY. Do not commit the key to the repository."
+            exit 1
+          fi
+          if ! printf '%s' "$WECHAT_PRIVATE_KEY" | grep -q -- '-----BEGIN.*PRIVATE KEY-----' ||
+             ! printf '%s' "$WECHAT_PRIVATE_KEY" | grep -q -- '-----END.*PRIVATE KEY-----'; then
+            echo "::error::WECHAT_PRIVATE_KEY does not look like a PEM private key. The key value is not printed."
             exit 1
           fi
 
