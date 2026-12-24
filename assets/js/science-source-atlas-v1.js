@@ -1,5 +1,5 @@
-/* Penny Science Global Source Atlas v1.2
- * Searchable open learning, research and data infrastructure plus live media discovery.
+/* Penny Science Global Source Atlas v1.3
+ * Searchable open learning, research and data infrastructure plus live media discovery with explicit source metadata labels.
  * Media remains hosted by NASA / Wikimedia; this app only displays previews and source metadata.
  */
 (function(root){
@@ -77,7 +77,7 @@
   }
   function renderCards(items){
     if(!items.length)return '<div class="psa-empty">没有找到匹配资源。试试其他关键词或切换学科范围。</div>';
-    return items.map(item=>'<article class="psa-card" data-source-id="'+escapeHtml(item.id)+'"><div class="psa-card-top"><span>'+escapeHtml(item.kind)+'</span><span>'+escapeHtml(item.scope)+'</span></div><h4>'+escapeHtml(item.name)+'</h4><p>'+escapeHtml(item.description)+'</p><div class="psa-endpoint"><small>数据 / API 入口</small><code>'+escapeHtml(item.api)+'</code></div><div class="psa-meta"><span>'+escapeHtml(item.access)+'</span><span>'+escapeHtml(item.license)+'</span></div><a href="'+escapeHtml(item.url)+'" target="_blank" rel="noopener noreferrer">打开官方资源 ↗</a></article>').join('');
+    return items.map(item=>'<article class="psa-card" data-source-id="'+escapeHtml(item.id)+'"><div class="psa-card-top"><span>'+escapeHtml(item.kind)+'</span><span>'+escapeHtml(item.scope)+'</span></div><h4>'+escapeHtml(item.name)+'</h4><p>'+escapeHtml(item.description)+'</p><div class="psa-endpoint"><small>'+(item.category==='media'?'媒体检索 / 元数据入口':'数据 / API 入口')+'</small><code>'+escapeHtml(item.api)+'</code></div><div class="psa-meta"><span>'+escapeHtml(item.access)+'</span><span>'+escapeHtml(item.license)+'</span></div><a href="'+escapeHtml(item.url)+'" target="_blank" rel="noopener noreferrer">打开官方资源 ↗</a></article>').join('');
   }
 
   async function requestJson(url){
@@ -278,7 +278,7 @@
   }
 
   root.PennyScienceSourceAtlas=Object.freeze({
-    version:'1.2.0',
+    version:'1.3.0',
     categories:CATEGORIES,
     sources:SOURCES,
     filterSources,
