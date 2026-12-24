@@ -1,4 +1,5 @@
 const { domains, lessons } = require("../../utils/content");
+const { normalizeProgressState } = require("../../utils/progress");
 
 Page({
   data: {
@@ -11,10 +12,11 @@ Page({
 
   onShow() {
     try {
-      const state = wx.getStorageSync("penny_mini_progress_v1") || { completedTopics: [] };
-      const completed = Array.isArray(state.completedTopics) ? state.completedTopics : [];
-      const validIds = new Set(Object.keys(lessons));
-      const count = new Set(completed.filter(id => validIds.has(id))).size;
+      const state = normalizeProgressState(
+        wx.getStorageSync("penny_mini_progress_v1"),
+        new Set(Object.keys(lessons))
+      );
+      const count = state.completedTopics.length;
       const total = Object.keys(lessons).length;
       this.setData({
         progress: count,
