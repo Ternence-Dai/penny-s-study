@@ -52,7 +52,7 @@ Page({
     this.loadQuestion(0, 0);
   },
 
-  loadQuestion(index, score) {
+  loadQuestion(index, score, afterLoad) {
     const question = this.questions && this.questions[index];
     if (!question) {
       wx.showToast({ title: "题目加载失败", icon: "none" });
@@ -75,6 +75,8 @@ Page({
       answerIndex: question.answer,
       score: Number.isInteger(score) ? score : this.data.score,
       isLastQuestion: index === count - 1
+    }, () => {
+      if (typeof afterLoad === "function") afterLoad();
     });
   },
 
@@ -86,7 +88,7 @@ Page({
   },
 
   submit() {
-    if (!this.data.lesson || this.data.finished) return;
+    if (!this.data.lesson || this.data.finished || this.data.submitted) return;
     if (this.data.selected < 0) {
       wx.showToast({ title: "请先选择答案", icon: "none" });
       return;
@@ -96,14 +98,18 @@ Page({
   },
 
   nextQuestion() {
+    if (this.advancing) return;
     if (!this.data.submitted || !this.questions) {
       wx.showToast({ title: "请先提交本题答案", icon: "none" });
       return;
     }
+    this.advancing = true;
     const nextScore = this.data.score + (this.data.correct ? 1 : 0);
     const nextIndex = this.data.questionIndex + 1;
     if (nextIndex < this.questions.length) {
-      this.loadQuestion(nextIndex, nextScore);
+      this.loadQuestion(nextIndex, nextScore, () => {
+        this.advancing = false;
+      });
       return;
     }
     this.finishPractice(nextScore);
@@ -140,6 +146,7 @@ Page({
 
   retry() {
     if (!this.questions || !this.questions.length) return;
+    this.advancing = false;
     this.setData({ score: 0, scorePercent: 0, finished: false });
     this.loadQuestion(0, 0);
   }
