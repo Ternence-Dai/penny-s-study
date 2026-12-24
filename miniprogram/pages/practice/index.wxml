@@ -1,9 +1,15 @@
-<view class="page" wx:if="{{lesson}}">
+<view class="page" wx:if="{{lesson && !finished}}">
   <text class="eyebrow">FORMATIVE CHECK · {{lesson.domain}}</text>
-  <text class="heading">概念自测</text>
-  <text class="subheading">围绕“{{lesson.title}}”的一道入门理解题。</text>
+  <text class="heading">连续概念自测</text>
+  <text class="subheading">围绕“{{lesson.title}}”的四道理解题。每题提交后会显示解析。</text>
+  <view class="practice-progress">
+    <view class="progress-copy">
+      <text class="question-label">QUESTION {{questionIndex + 1}} / {{questionCount}}</text>
+      <text class="progress-count">{{questionPercent}}% 已完成</text>
+    </view>
+    <view class="progress-track"><view class="progress-fill" style="width: {{questionPercent}}%;"></view></view>
+  </view>
   <view class="card">
-    <text class="question-label">QUESTION 01 / 01</text>
     <text class="question">{{questionText}}</text>
     <view class="option {{selected===index?'selected':''}}" wx:for="{{options}}" wx:key="label" data-index="{{index}}" bindtap="choose">
       <text class="option-index">{{item.label}}</text>
@@ -16,10 +22,25 @@
     <text>{{feedbackText}}</text>
   </view>
   <button wx:if="{{!submitted}}" class="primary-btn" bindtap="submit">提交答案</button>
-  <button wx:if="{{submitted}}" class="primary-btn" bindtap="retry">再练一次</button>
-  <view class="note-card"><text class="muted">这是一道形成性示例题，内容状态为待学科审校，不计入正式考试成绩或能力认证。</text></view>
+  <button wx:if="{{submitted && !isLastQuestion}}" class="primary-btn" bindtap="nextQuestion">下一题</button>
+  <button wx:if="{{submitted && isLastQuestion}}" class="primary-btn" bindtap="nextQuestion">查看练习结果</button>
+  <view class="note-card"><text class="muted">本练习为形成性学习检查，不计入正式考试成绩或能力认证。课程内容状态仍为待学科审校。</text></view>
 </view>
+
+<view class="page result-page" wx:elif="{{lesson && finished}}">
+  <text class="eyebrow">PRACTICE COMPLETE · {{lesson.domain}}</text>
+  <text class="heading">本轮练习完成</text>
+  <view class="result-card">
+    <text class="result-score">{{score}} <text>/ {{questionCount}}</text></text>
+    <text class="result-percent">{{scorePercent}}% 正确</text>
+    <view class="progress-track"><view class="progress-fill" style="width: {{scorePercent}}%;"></view></view>
+    <text class="result-caption">本次答对 {{score}} 道，共 {{questionCount}} 道。可以结合课程讲解复习错题，再进行一轮练习。</text>
+  </view>
+  <button class="primary-btn" bindtap="retry">重新练习</button>
+  <view class="note-card"><text class="muted">练习次数和最近一次成绩仅保存在当前设备；不会上传答题记录。</text></view>
+</view>
+
 <view class="page empty-state" wx:else>
-  <text class="heading">这门课程暂时没有自测题</text>
+  <text class="heading">这门课程暂时没有可用自测</text>
   <text class="subheading">请返回课程页面重新进入。</text>
 </view>
