@@ -18,7 +18,8 @@
 
 - Pull Request / main 分支涉及小程序源文件时，自动执行项目测试、脚本检查、小程序 JS 语法检查和目录/路由校验。
 - 成功后保存 7 天的小程序源代码检查包。该 ZIP 是源码归档，不是微信编译包。
-- 微信开发版本上传仅能通过手动触发工作流，并且默认关闭；必须显式选择 `upload_to_wechat=true`。
+- 微信开发版本上传仅能通过手动触发工作流，并且默认关闭；必须显式选择 `upload_to_wechat=true`，并单独确认 `confirm_product_identity=true`。
+- 上传任务会再次校验 AppID、`miniprogram/` 根目录、`app.json`、版本号、描述长度及 PEM 私钥外形；身份确认或任一校验失败都会在上传前终止。
 - 上传使用微信官方 `miniprogram-ci`，版本号默认按 `0.1.<GitHub run number>` 生成。
 - 上传私钥只能保存在 GitHub 仓库 Settings → Secrets and variables → Actions 的 `WECHAT_PRIVATE_KEY`，不能提交到仓库、Issue、PR 或日志。
 - GitHub-hosted runner 的出口 IP 并非固定。微信代码上传 IP 白名单若启用，必须采用受控且固定出口 IP 的 runner/网络方案；不得为了方便擅自关闭白名单。当前免费 GitHub-hosted runner 未经验证不能保证能直接通过微信 IP 白名单。
@@ -70,3 +71,10 @@
 - 审核前需在公众平台完成隐私保护指引、服务类目、页面信息、用户生成内容/内容安全等适用声明的核验。
 - 审核提交和正式发布由管理员在公众平台执行；只有后台明确显示审核通过，才可执行发布。
 - 现有线上版本必须保留为回滚依据。未取得账号管理员对产品身份及审核资料的确认，不提交审核。
+
+## 2026-12-24 上传门控加固
+
+- 工作流新增默认关闭的产品身份确认输入，防止未确认现有 AppID 与 Penny Science Lab 产品归属时误上传。
+- 上传前校验 `project.config.json` 的 AppID 必须严格等于 `wx096ca2c9165205cb`，并校验小程序根目录、`app.json`、SemVer 版本格式和 1–100 字符描述。
+- 私钥仅检查 PEM BEGIN/END 标记，不打印密钥内容；密钥仍只能存放在 GitHub Actions Secret。
+- 这些门控仅降低误上传风险，不替代微信后台身份、IP 白名单、隐私声明、真机体验和人工审核确认。
