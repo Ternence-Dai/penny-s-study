@@ -1,7 +1,7 @@
 const domains = [
   { id: "math", name: "数学与统计", en: "MATHEMATICS", icon: "∑", color: "#eaf0ff", topics: ["函数与变化", "统计推断"], topicSummary: "函数与变化 · 统计推断", available: true },
   { id: "physics", name: "物理", en: "PHYSICS", icon: "◉", color: "#e8f6f5", topics: ["力学与运动"], topicSummary: "力学与运动", available: true },
-  { id: "chemistry", name: "化学", en: "CHEMISTRY", icon: "⚗", color: "#fff2e8", topics: ["反应计量", "原电池与电势"], topicSummary: "反应计量 · 原电池与电势", available: true },
+  { id: "chemistry", name: "化学", en: "CHEMISTRY", icon: "⚗", color: "#fff2e8", topics: ["反应计量", "原电池与电势", "电解与法拉第定律"], topicSummary: "反应计量 · 电池电势 · 电解定量", available: true },
   { id: "life", name: "生命科学", en: "LIFE SCIENCE", icon: "✳", color: "#edf7e9", topics: ["遗传信息流"], topicSummary: "细胞与遗传信息", available: true },
   { id: "computing", name: "计算机与人工智能", en: "COMPUTING & AI", icon: "⌘", color: "#f1edff", topics: ["算法基础"], topicSummary: "算法与复杂度", available: true },
   { id: "earth", name: "地球与环境科学", en: "EARTH & CLIMATE", icon: "◎", color: "#eaf4fb", topics: ["气候系统"], topicSummary: "天气、气候与能量平衡", available: true },
@@ -153,6 +153,22 @@ const lessons = {
     activity: "用纸笔画出恒温水浴的闭环结构，标注设定值、温度传感器、控制器、加热器和扰动。再讨论传感器读数滞后或执行器功率受限时会发生什么。",
     source: { title: "Systems and Controls — Course Home, Lecture Notes and Assignments", publisher: "MIT OpenCourseWare", url: "https://ocw.mit.edu/courses/2-04a-systems-and-controls-spring-2013/", checkedAt: "2026-12-16" },
     quiz: {"prompt":"闭环控制相对于开环控制最关键的区别是什么？","options":["闭环控制使用测量输出反馈来修正控制动作","闭环控制不需要传感器","闭环控制不受扰动影响","闭环控制只能用于机械设备"],"answer":0,"feedback":"闭环控制会把测量输出反馈给控制器，用偏差来调整控制动作；它并不意味着系统没有扰动或测量误差。","questions":[{"prompt":"闭环控制相对于开环控制最关键的区别是什么？","options":["闭环控制使用测量输出反馈来修正控制动作","闭环控制不需要传感器","闭环控制不受扰动影响","闭环控制只能用于机械设备"],"answer":0,"feedback":"闭环控制会把测量输出反馈给控制器，用偏差来调整控制动作；它并不意味着系统没有扰动或测量误差。"},{"prompt":"闭环温控系统中，控制误差通常由哪两个量比较得到？","options":["目标设定值与传感器测量值","电源电压与设备重量","设备成本与运行时间","两个执行器的额定功率"],"answer":0,"feedback":"控制器比较设定值和反馈测量值，得到误差后计算控制动作。"},{"prompt":"温度传感器存在明显测量延迟时，闭环控制可能出现什么风险？","options":["系统永远不需要调节","控制动作滞后，可能增加超调或振荡风险","测量误差必定为零","执行器自动获得更高功率"],"answer":1,"feedback":"延迟使控制器依据过时状态调节，可能削弱稳定性并增加超调或振荡风险。"},{"prompt":"开环控制和闭环控制的关键区别是什么？","options":["开环不使用输出反馈来修正控制动作","开环一定更精确","闭环不需要执行器","闭环只适用于温度系统"],"answer":0,"feedback":"开环控制不根据测量输出修正动作；闭环控制将输出反馈用于调节。"}]}
+  },
+  electrolysis: {
+    id: "electrolysis", domainId: "chemistry", domain: "化学",
+    title: "电解与法拉第定律：从电荷量估算产物质量",
+    duration: "50–60 分钟", level: "基础 → 进阶", reviewStatus: "review-needed",
+    objectives: ["把电流和通电时间转换为通过的电荷量。", "根据半反应中的电子计量关系计算产物物质的量。", "区分 100% 电流效率下的理论产量与考虑法拉第效率后的估算产量。"],
+    visual: { title: "从电流到理论产量", caption: "本流程图描述定量计算链，不表示真实电解装置或可直接执行的实验参数。", steps: ["记录恒定电流 I 与时间 t", "计算电荷量 Q = It", "用法拉第常数换算电子物质的量", "按半反应电子数 z 求产物量", "用法拉第效率 η 修正理论质量"] },
+    sections: [
+      { title: "01 / 电流和时间决定通过的电荷", body: "电流 I 表示单位时间通过截面的电荷量。若电流近似恒定，通电时间为 t，则总电荷量 Q = It，单位为库仑（C）。若电流随时间改变，应对 I(t) 积分；不能把变化电流简单当作恒定电流。"},
+      { title: "02 / 电子计量关系决定产物量", body: "法拉第常数 F 约为 96485 C·mol⁻¹，表示每摩尔电子所对应的电荷量。电子物质的量 n(e⁻) = Q/F。若目标产物的半反应每生成 1 mol 产物需要 z mol 电子，则理想产物物质的量 n(product) = Q/(zF)。z 必须来自正确配平的半反应，而不是任意选择。"},
+      { title: "03 / 理论质量与实际效率不同", body: "目标产物的理论质量为 mₜₕ = MIt/(zF)，其中 M 是产物摩尔质量。若法拉第效率为 η（0–1），用于目标产物的电荷比例可用 m ≈ ηMIt/(zF) 估算。副反应、传质限制、电极状态和产物损失都会使实际结果偏离理想理论值；效率修正不是对真实实验数据的替代。"}
+    ],
+    example: "以银离子还原为例：Ag⁺ + e⁻ → Ag，故 z = 1。若恒定电流 I = 10.23 A、时间 t = 3600 s，Q = 10.23 × 3600 = 36828 C；n(e⁻) = 36828 / 96485.33212 ≈ 0.3817 mol。取 M(Ag) = 107.8682 g/mol，100% 法拉第效率下理论银质量约 41.17 g；若仅作 75% 效率情景估算，则约 30.88 g。该数值是模型计算，不是实测沉积结果或实验建议。",
+    activity: "使用纸笔或电子表格做三个情景：固定电流与时间，分别改变电子转移数 z 和法拉第效率 η。检查产物质量是否随电流、时间和效率线性变化，是否随 z 增大而减小。只做数据和方程推演，不搭建或运行电解装置。",
+    source: { title: "17.7 Electrolysis", publisher: "OpenStax Chemistry 2e", url: "https://openstax.org/books/chemistry-2e/pages/17-7-electrolysis", checkedAt: "2026-12-24" },
+    quiz: {"prompt":"若电流恒定，电流 I 通过时间 t 对应的总电荷量 Q 是什么？","options":["Q = I/t","Q = It","Q = t/I","Q = I + t"],"answer":1,"feedback":"恒定电流下 Q = It；单位为 A·s，也就是库仑 C。","questions":[{"prompt":"若电流恒定，电流 I 通过时间 t 对应的总电荷量 Q 是什么？","options":["Q = I/t","Q = It","Q = t/I","Q = I + t"],"answer":1,"feedback":"恒定电流下 Q = It；单位为 A·s，也就是库仑 C。"},{"prompt":"法拉第常数 F 在电解计量中表示什么？","options":["每摩尔电子对应的电荷量","每摩尔产物的质量","电解槽的电压上限","每秒通过的电子数"],"answer":0,"feedback":"F 约为 96485 C·mol⁻¹，表示每摩尔电子对应的电荷量。"},{"prompt":"半反应每生成 1 mol 目标产物需要 z mol 电子。通过电荷量 Q 后，理想产物物质的量是多少？","options":["Qz/F","QF/z","Q/(zF)","zF/Q"],"answer":2,"feedback":"电子物质的量为 Q/F；再除以每摩尔产物所需的电子数 z，得到 n(product)=Q/(zF)。"},{"prompt":"法拉第效率为 75% 时，最恰当的理解是什么？","options":["产物质量一定等于理论值的 75%，且不受其他损失影响","约 75% 的通过电荷用于目标产物形成，仍需考虑模型假设和其他损失","反应的电子转移数自动减少 25%","电流测量误差为 25%"],"answer":1,"feedback":"法拉第效率描述用于目标产物形成的电荷比例；效率修正是估算，不应冒充真实测量值。"}]}
   },
   solar: {
     id: "solar", domainId: "astronomy", domain: "天文学与空间科学",
