@@ -44,9 +44,11 @@ on:
 permissions:
   contents: read
 
+# Never cancel a running upload: miniprogram-ci may already be transferring
+# the package to WeChat when a newer workflow is queued.
 concurrency:
   group: wechat-miniprogram-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   validate:
@@ -104,11 +106,6 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
       - name: Require explicit product identity confirmation
         env:
           CONFIRM_PRODUCT_IDENTITY: ${{ inputs.confirm_product_identity }}
@@ -139,7 +136,7 @@ jobs:
             throw new Error('miniprogram/app.json is missing.');
           }
           const version = process.env.INPUT_VERSION || '0.1.' + process.env.GITHUB_RUN_NUMBER;
-          if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(version)) {
+          if (!/^[0-9]+[.][0-9]+[.][0-9]+(?:-[0-9A-Za-z.-]+)?$/.test(version)) {
             throw new Error('Version must use numeric major.minor.patch format, optionally with a prerelease suffix.');
           }
           const description = process.env.INPUT_DESCRIPTION || '';
