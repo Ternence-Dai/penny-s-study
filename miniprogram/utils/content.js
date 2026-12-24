@@ -55,7 +55,7 @@ const lessons = {
     ],
     example: "若小车初速度为 1 m/s，恒加速度为 0.5 m/s²，经过 4 s 后速度 v=1+0.5×4=3 m/s。",
     activity: "用手机视频记录小车运动，标定长度尺度后读取位置数据，绘制速度—时间图，并说明视频帧率与像素标定带来的误差。",
-    source: { title: "5.2 Newton’s First Law", publisher: "OpenStax", url: "https://openstax.org/books/university-physics-volume-1/pages/5-2-newtons-first-law", checkedAt: "2026-12-16" },
+    source: { title: "5.3 Newton’s Second Law", publisher: "OpenStax", url: "https://openstax.org/books/university-physics-volume-1/pages/5-3-newtons-second-law", checkedAt: "2026-12-16" },
     quiz: { prompt: "位置—时间图像的斜率表示什么？", options: ["物体的速度", "物体的质量", "物体受到的合力", "物体的加速度变化率"], answer: 0, feedback: "位置—时间图像的斜率对应速度；速度—时间图像的斜率才对应加速度。" }
   },
   reactions: {
