@@ -1,1 +1,26 @@
-<view class="page"><text class="eyebrow">LEARNER PROFILE</text><text class="heading">学习档案</text><text class="subheading">只展示当前设备上保存的学习记录。</text><view class="stats"><view class="stat-card"><text class="stat-number">{{completed}}</text><text class="stat-label">已完成主题</text></view><view class="stat-card"><text class="stat-number">{{attempts}}</text><text class="stat-label">练习提交次数</text></view></view><view class="card"><text class="card-title">数据与隐私</text><text class="body">学习进度和练习次数保存在微信小程序本地存储中。本版本不提供账号注册、云同步或跨设备恢复，也不会将学习记录发送到外部 AI 服务。</text><text class="body">如果卸载小程序、清理微信数据或更换设备，本机记录可能丢失。</text></view><view class="card"><text class="card-title">产品状态</text><text class="body">Penny Science Lab · 微信小程序适配首期</text><text class="body">课程内容仍需逐项学科审校；外部科研数据查询、Notebook 和完整天文竞赛功能尚未迁移到小程序。</text></view><button class="secondary-btn" bindtap="clearProgress">清除本机学习记录</button><text class="footer">PENNY SCIENCE LAB · LEARN WITH EVIDENCE</text></view>
+<view class="page">
+  <text class="eyebrow">LEARNER PROFILE</text>
+  <text class="heading">学习档案</text>
+  <text class="subheading">只展示当前设备上保存的学习记录。</text>
+  <view class="stats">
+    <view class="stat-card"><text class="stat-number">{{completed}}</text><text class="stat-label">已完成主题</text></view>
+    <view class="stat-card"><text class="stat-number">{{attempts}}</text><text class="stat-label">练习提交次数</text></view>
+    <view class="stat-card"><text class="stat-number">{{dueReviews}}</text><text class="stat-label">待复习题目</text></view>
+  </view>
+  <view class="card">
+    <text class="card-title">复习计划</text>
+    <text class="body">已建立 {{reviewedQuestions}} 道题的本机复习记录。系统依据每题答对或答错的结果安排下次复习日期；这只是形成性练习调度，不代表专家审校、正式考试成绩或学习掌握认证。</text>
+  </view>
+  <view class="card">
+    <text class="card-title">数据与隐私</text>
+    <text class="body">学习进度、练习次数、答题复习日期和最近一次练习结果保存在微信小程序本地存储中。本版本不提供账号注册、云同步或跨设备恢复，也不会将学习记录发送到外部 AI 服务。</text>
+    <text class="body">如果卸载小程序、清理微信数据或更换设备，本机记录可能丢失。</text>
+  </view>
+  <view class="card">
+    <text class="card-title">产品状态</text>
+    <text class="body">Penny Science Lab · 微信小程序适配首期</text>
+    <text class="body">课程内容仍需逐项学科审校；外部科研数据查询、Notebook 和完整天文竞赛功能尚未迁移到小程序。</text>
+  </view>
+  <button class="secondary-btn" bindtap="clearProgress">清除本机学习记录</button>
+  <text class="footer">PENNY SCIENCE LAB · LEARN WITH EVIDENCE</text>
+</view>

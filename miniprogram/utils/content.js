@@ -1707,6 +1707,18 @@ const expandedLessons = {
 };
 Object.assign(lessons, expandedLessons);
 
+function getQuestionCardIds() {
+  const ids = [];
+  for (const lessonId of Object.keys(lessons)) {
+    const lesson = lessons[lessonId];
+    const questions = lesson && lesson.quiz && Array.isArray(lesson.quiz.questions)
+      ? lesson.quiz.questions
+      : [];
+    questions.forEach((_question, index) => ids.push(lessonId + ":" + index));
+  }
+  return ids;
+}
+
 function getDomain(id) {
   return domains.find(item => item.id === id) || null;
 }
@@ -1720,4 +1732,4 @@ function getDomainLessonCount(domainId) {
   return getLessonsForDomain(domainId).length;
 }
 
-module.exports = { domains, lessons, getDomain, getLesson, getLessonsForDomain, getDomainLessonCount };
+module.exports = { domains, lessons, getDomain, getLesson, getLessonsForDomain, getDomainLessonCount, getQuestionCardIds };

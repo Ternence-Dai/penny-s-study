@@ -3,7 +3,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 const root = path.join(__dirname, "..", "miniprogram");
 const required = [
-  "app.json", "app.js", "app.wxss", "sitemap.json", "utils/content.js", "utils/progress.js",
+  "app.json", "app.js", "app.wxss", "sitemap.json", "utils/content.js", "utils/progress.js", "utils/review.js",
   "pages/home/index.js", "pages/home/index.wxml", "pages/home/index.wxss",
   "pages/subjects/index.js", "pages/subjects/index.wxml", "pages/subjects/index.wxss",
   "pages/lesson/index.js", "pages/lesson/index.wxml", "pages/lesson/index.wxss",
@@ -42,12 +42,34 @@ try {
 }
 
 
+let reviewModule;
+try {
+  const moduleRecord = { exports: {} };
+  vm.runInNewContext(
+    fs.readFileSync(path.join(root, "utils/review.js"), "utf8"),
+    { module: moduleRecord, exports: moduleRecord.exports, Set, Number, Date, Math },
+    { filename: "miniprogram/utils/review.js", timeout: 1000 }
+  );
+  reviewModule = moduleRecord.exports;
+} catch (error) {
+  errors.push("review-module-load-failed:" + error.message);
+}
+
 let progressModule;
 try {
   const moduleRecord = { exports: {} };
   vm.runInNewContext(
     fs.readFileSync(path.join(root, "utils/progress.js"), "utf8"),
-    { module: moduleRecord, exports: moduleRecord.exports, Set, Number },
+    {
+      module: moduleRecord,
+      exports: moduleRecord.exports,
+      Set,
+      Number,
+      require: name => {
+        if (name === "./review" && reviewModule) return reviewModule;
+        throw new Error("Unsupported progress dependency: " + name);
+      }
+    },
     { filename: "miniprogram/utils/progress.js", timeout: 1000 }
   );
   progressModule = moduleRecord.exports;
@@ -56,16 +78,38 @@ try {
 }
 if (progressModule) {
   const validIds = new Set(["functions", "motion"]);
+  const validQuestionIds = new Set(["functions:0", "motion:0"]);
   const normalized = progressModule.normalizeProgressState({
     completedTopics: ["functions", "unknown", "functions", 7, "motion"],
     attempts: 3,
-    lastQuiz: { score: 2 }
-  }, validIds);
+    lastQuiz: { score: 2 },
+    questionReviews: {
+      "functions:0": {
+        reviewedAt: "2026-12-24T08:00:00.000Z",
+        dueAt: "2026-12-25T08:00:00.000Z",
+        intervalDays: 1,
+        reviewCount: 1,
+        lastQuality: 4,
+        lastCorrect: true
+      },
+      "unknown:0": {
+        reviewedAt: "2026-12-24T08:00:00.000Z",
+        dueAt: "2026-12-25T08:00:00.000Z",
+        intervalDays: 1,
+        reviewCount: 1,
+        lastQuality: 4,
+        lastCorrect: true
+      }
+    }
+  }, validIds, validQuestionIds);
   if (JSON.stringify(normalized.completedTopics) !== JSON.stringify(["functions", "motion"])) {
     errors.push("progress-normalization-must-filter-unknown-and-duplicate-topic-ids");
   }
   if (normalized.attempts !== 3 || !normalized.lastQuiz || normalized.lastQuiz.score !== 2) {
     errors.push("progress-normalization-must-preserve-valid-attempt-and-quiz-history");
+  }
+  if (!normalized.questionReviews["functions:0"] || normalized.questionReviews["unknown:0"]) {
+    errors.push("progress-normalization-must-keep-only-valid-question-review-records");
   }
   for (const bad of [null, [], { completedTopics: "functions", attempts: -1 }, { completedTopics: ["unknown"], attempts: 1.5 }]) {
     const result = progressModule.normalizeProgressState(bad, validIds);
@@ -78,6 +122,15 @@ if (progressModule) {
   const profileSource = fs.readFileSync(path.join(root, "pages/profile/index.js"), "utf8");
   if (!homeSource.includes("normalizeProgressState") || !profileSource.includes("normalizeProgressState")) {
     errors.push("home-and-profile-must-share-progress-normalization");
+  }
+  if (!homeSource.includes("getDueQuestionReviews") || !homeSource.includes("openDueReview") ||
+      !profileSource.includes("questionReviews")) {
+    errors.push("home-and-profile-must-expose-local-spaced-review-state");
+  }
+  if (!reviewModule || typeof reviewModule.nextReviewDate !== "function" ||
+      typeof reviewModule.recordQuestionReviews !== "function" ||
+      typeof reviewModule.getDueQuestionReviews !== "function") {
+    errors.push("review-module-public-contract-incomplete");
   }
 }
 
@@ -94,9 +147,13 @@ try {
   errors.push("lesson-catalog-load-failed:" + error.message);
 }
 if (catalog) {
-  const { domains, lessons, getLesson, getLessonsForDomain } = catalog;
+  const { domains, lessons, getLesson, getLessonsForDomain, getQuestionCardIds } = catalog;
   if (!Array.isArray(domains) || domains.length !== 8) errors.push("domain-count-must-equal-eight");
   if (!lessons || Object.keys(lessons).length !== 25) errors.push("expected-25-structured-lessons");
+  const questionCardIds = typeof getQuestionCardIds === "function" ? getQuestionCardIds() : [];
+  if (questionCardIds.length !== 100 || new Set(questionCardIds).size !== 100) {
+    errors.push("question-card-ids-must-cover-100-unique-native-questions");
+  }
 
   const expectedDomainLessonCounts = { math:3, physics:3, chemistry:4, life:3, computing:3, earth:3, engineering:3, astronomy:3 };
   for (const [domainId, expectedCount] of Object.entries(expectedDomainLessonCounts)) {
