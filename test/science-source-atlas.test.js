@@ -7,7 +7,7 @@ const sandbox={window:{URL,URLSearchParams,AbortController,setTimeout,clearTimeo
 vm.runInNewContext(source,sandbox,{filename:'science-source-atlas-v1.js'});
 const api=sandbox.window.PennyScienceSourceAtlas;
 test('source atlas provides a broad cross-disciplinary global catalog',()=>{
-  assert.equal(api.version,'1.2.0');
+  assert.equal(api.version,'1.3.0');
   assert.ok(api.sources.length>=20);
   for(const id of ['openstax','phet','openalex','crossref','europepmc','nasa-exoplanet','nasa-earthdata','pubchem','gbif','noaa','usgs','worldbank','owid','uci','materials-project','github']){
     assert.ok(api.sources.some(item=>item.id===id),'missing '+id);
@@ -39,6 +39,12 @@ test('rendered source cards escape untrusted text and use safe external link att
   assert.match(sourceText,/escapeHtml\(item\.api\)/);
   assert.match(sourceText,/escapeHtml\(item\.license\)/);
 });
+test('media source cards identify their endpoint as a media search and metadata entry',()=>{
+  assert.match(source,/item\.category==='media'\?'媒体检索 \/ 元数据入口':'数据 \/ API 入口'/);
+  assert.match(source,/escapeHtml\(item\.api\)/);
+  assert.ok(api.sources.filter(item=>item.category==='media').length>=2);
+});
+
 test('source atlas is wired into the science home and precached for offline access',()=>{
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
   const worker=fs.readFileSync(new URL('../service-worker.js',import.meta.url),'utf8');
@@ -157,9 +163,9 @@ test('live media search rejects empty queries and unsupported providers',async()
 test('live media catalog is versioned consistently in the page and offline shell',()=>{
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
   const worker=fs.readFileSync(new URL('../service-worker.js',import.meta.url),'utf8');
-  assert.match(html,/science-source-atlas-v1\.js\?v=20261223-media-host-guard-v1/);
+  assert.match(html,/science-source-atlas-v1\.js\?v=20261224-media-source-label-v1/);
   assert.match(html,/science-source-atlas-v1\.css\?v=20261222-media-search-v1/);
-  assert.match(worker,/science-source-atlas-v1\.js\?v=20261223-media-host-guard-v1/);
+  assert.match(worker,/science-source-atlas-v1\.js\?v=20261224-media-source-label-v1/);
   assert.match(worker,/science-source-atlas-v1\.css\?v=20261222-media-search-v1/);
   assert.match(worker,/penny-study-shell-v148/);
 });
