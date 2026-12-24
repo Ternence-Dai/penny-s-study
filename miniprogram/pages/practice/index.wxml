@@ -1,7 +1,9 @@
 <view class="page" wx:if="{{lesson && !finished}}">
   <text class="eyebrow">FORMATIVE CHECK · {{lesson.domain}}</text>
-  <text class="heading">连续概念自测</text>
-  <text class="subheading">围绕“{{lesson.title}}”的四道理解题。每题提交后会显示解析。</text>
+  <text class="heading">{{isDueReview ? "到期知识点复习" : "连续概念自测"}}</text>
+  <text wx:if="{{isDueReview}}" class="subheading">从八大学科抽取已到期题目。完成后会依据本次回忆结果更新下一次复习日期。</text>
+  <text wx:else class="subheading">围绕“{{lesson.title}}”的理解题。每题提交后会显示解析。</text>
+  <text wx:if="{{isDueReview}}" class="current-source">{{currentLessonTitle}}</text>
   <view class="practice-progress">
     <view class="progress-copy">
       <text class="question-label">QUESTION {{questionIndex + 1}} / {{questionCount}}</text>
@@ -29,12 +31,12 @@
 
 <view class="page result-page" wx:elif="{{lesson && finished}}">
   <text class="eyebrow">PRACTICE COMPLETE · {{lesson.domain}}</text>
-  <text class="heading">本轮练习完成</text>
+  <text class="heading">{{isDueReview ? "本轮到期复习完成" : "本轮练习完成"}}</text>
   <view class="result-card">
     <text class="result-score">{{score}} <text>/ {{questionCount}}</text></text>
     <text class="result-percent">{{scorePercent}}% 正确</text>
     <view class="progress-track"><view class="progress-fill" style="width: {{scorePercent}}%;"></view></view>
-    <text class="result-caption">本次答对 {{score}} 道，共 {{questionCount}} 道。可以结合课程讲解复习错题，再进行一轮练习。</text>
+    <text class="result-caption">本次答对 {{score}} 道，共 {{questionCount}} 道。系统已尝试为本轮每道题更新本机复习日期；保存失败时会显示提示。</text>
   </view>
   <view class="review-section">
     <view class="review-heading">
@@ -43,13 +45,14 @@
     </view>
     <view wx:if="{{missedCount === 0}}" class="review-empty">
       <text class="review-empty-title">全部答对，做得很好。</text>
-      <text class="review-empty-copy">可以回到课程继续学习，也可以再练一轮巩固记忆。</text>
+      <text class="review-empty-copy">系统仍会为已答题目安排下一次主动回忆练习。</text>
     </view>
     <view wx:for="{{reviewItems}}" wx:key="questionNumber" class="review-item">
       <view class="review-item-head">
         <text class="review-number">第 {{item.questionNumber}} 题</text>
         <text class="review-tag">需要复习</text>
       </view>
+      <text wx:if="{{isDueReview}}" class="review-source">{{item.lessonTitle}}</text>
       <text class="review-question">{{item.prompt}}</text>
       <view class="review-answer wrong">
         <text class="review-answer-label">你的选择</text>
@@ -65,11 +68,11 @@
       </view>
     </view>
   </view>
-  <button class="primary-btn" bindtap="retry">重新练习全部题目</button>
-  <view class="note-card"><text class="muted">练习次数、最近成绩与本轮错题索引仅保存在当前设备；不会上传答题记录。</text></view>
+  <button class="primary-btn" bindtap="retry">重新练习本轮题目</button>
+  <view class="note-card"><text class="muted">本轮 {{reviewScheduledCount}} 道题的复习记录保存在当前设备；不会上传答题记录。复习计划不等于专家审校或掌握认证。</text></view>
 </view>
 
 <view class="page empty-state" wx:else>
-  <text class="heading">这门课程暂时没有可用自测</text>
-  <text class="subheading">请返回课程页面重新进入。</text>
+  <text class="heading">{{emptyTitle}}</text>
+  <text class="subheading">{{emptyCopy}}</text>
 </view>

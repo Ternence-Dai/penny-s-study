@@ -11,6 +11,21 @@
     <view class="progress-track"><view class="progress-fill" style="width: {{progressPercent}}%;"></view></view>
     <text class="muted">学习记录仅保存在此设备，不提供账号登录或跨设备同步。</text>
   </view>
+  <view class="review-card" wx:if="{{dueReviewCount}}" bindtap="openDueReview">
+    <view class="review-card-copy">
+      <text class="review-eyebrow">SPACED RETRIEVAL · LOCAL ONLY</text>
+      <text class="review-card-title">到期复习</text>
+      <text class="review-card-desc">按每道题的最近答题结果安排复习，不把练习记录当作掌握认证。</text>
+    </view>
+    <view class="review-card-action">
+      <text class="review-card-count">{{dueReviewCount}}</text>
+      <text class="review-card-link">开始复习 →</text>
+    </view>
+  </view>
+  <view class="review-empty-card" wx:else>
+    <text class="review-empty-title">复习计划</text>
+    <text class="review-empty-copy">目前没有到期题目。完成课程自测后，系统会在本机安排下一次复习。</text>
+  </view>
   <view class="section-head row">
     <view><text class="eyebrow">START HERE</text><text class="section-title">今日探索</text></view>
     <text class="more" bindtap="openSubjects">全部学科 →</text>

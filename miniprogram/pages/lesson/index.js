@@ -1,4 +1,8 @@
-const { getLesson } = require("../../utils/content");
+const { getLesson, lessons, getQuestionCardIds } = require("../../utils/content");
+const { normalizeProgressState } = require("../../utils/progress");
+
+const validLessonIds = new Set(Object.keys(lessons));
+const validQuestionIds = new Set(getQuestionCardIds());
 
 Page({
   data: { lesson: null, completed: false },
@@ -22,10 +26,12 @@ Page({
     const id = this.data.lesson && this.data.lesson.id;
     if (!id) return;
     try {
-      const state = wx.getStorageSync("penny_mini_progress_v1") || { completedTopics: [] };
-      this.setData({
-        completed: Array.isArray(state.completedTopics) && state.completedTopics.includes(id)
-      });
+      const state = normalizeProgressState(
+        wx.getStorageSync("penny_mini_progress_v1"),
+        validLessonIds,
+        validQuestionIds
+      );
+      this.setData({ completed: state.completedTopics.includes(id) });
     } catch (error) {
       this.setData({ completed: false });
     }
@@ -36,12 +42,17 @@ Page({
     if (!lesson) return;
     const id = lesson.id;
     try {
-      const state = wx.getStorageSync("penny_mini_progress_v1") || { completedTopics: [], attempts: 0 };
-      const current = Array.isArray(state.completedTopics) ? state.completedTopics : [];
-      const next = current.includes(id) ? current.filter(item => item !== id) : current.concat(id);
+      const state = normalizeProgressState(
+        wx.getStorageSync("penny_mini_progress_v1"),
+        validLessonIds,
+        validQuestionIds
+      );
+      const next = state.completedTopics.includes(id)
+        ? state.completedTopics.filter(item => item !== id)
+        : state.completedTopics.concat(id);
       wx.setStorageSync("penny_mini_progress_v1", {
-        completedTopics: next,
-        attempts: Number(state.attempts) || 0
+        ...state,
+        completedTopics: next
       });
       this.setData({ completed: next.includes(id) });
       wx.showToast({ title: next.includes(id) ? "已记录完成" : "已取消完成", icon: "success" });
