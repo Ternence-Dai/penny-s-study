@@ -1,7 +1,7 @@
 const domains = [
   { id: "math", name: "数学与统计", en: "MATHEMATICS", icon: "∑", color: "#eaf0ff", topics: ["函数与变化", "统计推断"], topicSummary: "函数与变化 · 统计推断", available: true },
   { id: "physics", name: "物理", en: "PHYSICS", icon: "◉", color: "#e8f6f5", topics: ["力学与运动"], topicSummary: "力学与运动", available: true },
-  { id: "chemistry", name: "化学", en: "CHEMISTRY", icon: "⚗", color: "#fff2e8", topics: ["反应计量"], topicSummary: "化学反应与摩尔关系", available: true },
+  { id: "chemistry", name: "化学", en: "CHEMISTRY", icon: "⚗", color: "#fff2e8", topics: ["反应计量", "原电池与电势"], topicSummary: "反应计量 · 原电池与电势", available: true },
   { id: "life", name: "生命科学", en: "LIFE SCIENCE", icon: "✳", color: "#edf7e9", topics: ["遗传信息流"], topicSummary: "细胞与遗传信息", available: true },
   { id: "computing", name: "计算机与人工智能", en: "COMPUTING & AI", icon: "⌘", color: "#f1edff", topics: ["算法基础"], topicSummary: "算法与复杂度", available: true },
   { id: "earth", name: "地球与环境科学", en: "EARTH & CLIMATE", icon: "◎", color: "#eaf4fb", topics: ["气候系统"], topicSummary: "天气、气候与能量平衡", available: true },
@@ -73,6 +73,22 @@ const lessons = {
     activity: "使用无害的纸片或积木分别代表不同原子，按配平方程式组合反应物与产物。再给定不同摩尔数，判断限量试剂并写出理论产量。",
     source: { title: "4.3 Reaction Stoichiometry", publisher: "OpenStax", url: "https://openstax.org/books/chemistry-2e/pages/4-3-reaction-stoichiometry", checkedAt: "2026-12-16" },
     quiz: {"prompt":"在反应 2H₂ + O₂ → 2H₂O 中，2 mol H₂ 完全反应需要多少 mol O₂？","options":["0.5 mol","1 mol","2 mol","4 mol"],"answer":1,"feedback":"配平系数给出 H₂ 与 O₂ 的摩尔比为 2:1，因此 2 mol H₂ 需要 1 mol O₂。","questions":[{"prompt":"在反应 2H₂ + O₂ → 2H₂O 中，2 mol H₂ 完全反应需要多少 mol O₂？","options":["0.5 mol","1 mol","2 mol","4 mol"],"answer":1,"feedback":"配平系数给出 H₂ 与 O₂ 的摩尔比为 2:1，因此 2 mol H₂ 需要 1 mol O₂。"},{"prompt":"方程式 H₂ + O₂ → H₂O 配平后，H₂、O₂、H₂O 的系数依次是什么？","options":["1、1、1","2、1、2","1、2、1","2、2、1"],"answer":1,"feedback":"配平后为 2H₂ + O₂ → 2H₂O，反应前后氢、氧原子数分别守恒。"},{"prompt":"反应 2H₂ + O₂ → 2H₂O 中，若只有 2 mol H₂ 和 2 mol O₂，限量试剂是什么？","options":["H₂","O₂","H₂O","无法判断"],"answer":0,"feedback":"2 mol H₂ 只需要 1 mol O₂，因此 H₂ 先耗尽，是限量试剂。"},{"prompt":"36 g 水约等于多少 mol？（H₂O 摩尔质量取 18 g/mol）","options":["0.5 mol","1 mol","2 mol","18 mol"],"answer":2,"feedback":"物质的量 n = m / M = 36 / 18 = 2 mol。"}]}
+  },
+  galvanic: {
+    id: "galvanic", domainId: "chemistry", domain: "化学",
+    title: "原电池：把自发氧化还原反应转化为电能",
+    duration: "50–60 分钟", level: "基础 → 进阶", reviewStatus: "review-needed",
+    objectives: ["拆分氧化与还原半反应，并识别阳极和阴极。", "解释电子在外电路中的流向，以及盐桥维持电中性的作用。", "用阴极与阳极的标准还原电势差计算标准电池电势。"],
+    visual: { title: "从氧化还原到电能", caption: "原电池把空间分开的氧化与还原过程连接成外电路；此流程图是概念示意，不按比例绘制。", steps: ["拆分氧化与还原半反应", "电子经外电路由阳极流向阴极", "盐桥离子迁移维持溶液电中性", "用阴极减阳极计算电池电势"] },
+    sections: [
+      { title: "01 / 两个半反应组成一个电池反应", body: "原电池（又称伏打电池）利用自发氧化还原反应输出电能。阳极发生氧化，释放电子；阴极发生还原，接收电子。以铜—银离子体系为例：铜在阳极变成 Cu²⁺ 并释放电子，Ag⁺ 在阴极获得电子并形成银。把两个半反应相加时，电子必须完全抵消。"},
+      { title: "02 / 外电路与盐桥承担不同任务", body: "在原电池外电路中，电子从阳极流向阴极；常规电流方向与电子流方向相反。盐桥或多孔隔膜允许离子迁移，帮助两侧溶液维持电中性。电子通过外部导线传输，不是通过盐桥在两半电池之间传输。"},
+      { title: "03 / 用还原电势计算电池电势", body: "标准电池电势按 E°cell = E°cathode − E°anode 计算，其中两项都使用表列的标准还原电势。计算电势差时不要再乘以半反应的化学计量系数，因为电势不是按反应系数缩放的广延量。在标准状态与该反应方向下，E°cell 为正表示反应方向具有热力学自发性。"}
+    ],
+    example: "铜—银原电池的标准还原电势约为 E°(Ag⁺/Ag)=+0.7996 V、E°(Cu²⁺/Cu)=+0.3400 V。铜为阳极、银为阴极，因此 E°cell = 0.7996 − 0.3400 = +0.4596 V。总反应为 Cu(s) + 2Ag⁺(aq) → Cu²⁺(aq) + 2Ag(s)。该电势计算适用于所述标准状态，不代表任意浓度下的实际端电压。",
+    activity: "用两种颜色的纸卡分别表示电子和溶液离子，画出铜—银原电池的两半电池、外部导线和盐桥。标出阳极、阴极、氧化、还原和电子流向；随后用给定的两个标准还原电势计算 E°cell。不要使用未知浓度或不明来源的化学溶液做家庭实验。",
+    source: { title: "17.3 Electrode and Cell Potentials", publisher: "OpenStax Chemistry 2e", url: "https://openstax.org/books/chemistry-2e/pages/17-3-electrode-and-cell-potentials", checkedAt: "2026-12-24" },
+    quiz: {"prompt":"原电池的外电路中，电子通常从哪里流向哪里？","options":["从阳极流向阴极","从阴极流向阳极","从盐桥流向阳极","电子只在溶液内部移动"],"answer":0,"feedback":"原电池阳极发生氧化并释放电子，电子经外部导线流向发生还原的阴极。","questions":[{"prompt":"原电池的外电路中，电子通常从哪里流向哪里？","options":["从阳极流向阴极","从阴极流向阳极","从盐桥流向阳极","电子只在溶液内部移动"],"answer":0,"feedback":"原电池阳极发生氧化并释放电子，电子经外部导线流向发生还原的阴极。"},{"prompt":"在原电池中，阳极发生哪一种反应？","options":["还原，获得电子","氧化，释放电子","酸碱中和","沉淀溶解"],"answer":1,"feedback":"阳极定义为发生氧化的电极；在原电池中，氧化产生的电子进入外电路。"},{"prompt":"盐桥或多孔隔膜在原电池中的主要作用是什么？","options":["让电子直接穿过溶液连接两电极","允许离子迁移以帮助维持两侧溶液电中性","替代外部导线传输电子","持续产生新的反应物"],"answer":1,"feedback":"盐桥允许离子迁移以维持电荷平衡；电子则经外部导线从阳极流向阴极。"},{"prompt":"若 E°cathode = +0.80 V、E°anode = +0.34 V，标准电池电势是多少？","options":["+1.14 V","−0.46 V","+0.46 V","+0.34 V"],"answer":2,"feedback":"E°cell = E°cathode − E°anode = 0.80 − 0.34 = +0.46 V；两项均使用标准还原电势。"}]}
   },
   cell: {
     id: "cell", domainId: "life", domain: "生命科学",
