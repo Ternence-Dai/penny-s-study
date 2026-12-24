@@ -1,0 +1,138 @@
+name: WeChat Mini Program CI
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "miniprogram/**"
+      - "project.config.json"
+      - "scripts/validate-wechat-miniprogram.cjs"
+      - "package.json"
+      - ".github/workflows/wechat-miniprogram.yml"
+  push:
+    branches: [main]
+    paths:
+      - "miniprogram/**"
+      - "project.config.json"
+      - "scripts/validate-wechat-miniprogram.cjs"
+      - "package.json"
+      - ".github/workflows/wechat-miniprogram.yml"
+  workflow_dispatch:
+    inputs:
+      upload_to_wechat:
+        description: "Upload a development version to WeChat (requires WECHAT_PRIVATE_KEY and an allowed runner IP)"
+        required: true
+        type: boolean
+        default: false
+      version:
+        description: "WeChat version; leave blank to use 0.1.<run number>"
+        required: false
+        type: string
+      description:
+        description: "Upload description"
+        required: false
+        type: string
+        default: "Penny Science Lab automated development build"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wechat-miniprogram-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate Mini Program source
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run existing project tests
+        run: npm test
+
+      - name: Run project checks
+        run: npm run check
+
+      - name: Validate every Mini Program JavaScript file
+        shell: bash
+        run: |
+          while IFS= read -r -d '' file; do
+            node --check "$file"
+          done < <(find miniprogram -type f -name '*.js' -print0)
+
+      - name: Validate Mini Program scaffold
+        run: npm run verify:wechat
+
+      - name: Package source for inspection
+        run: |
+          mkdir -p artifacts
+          zip -qr artifacts/penny-science-lab-wechat-source.zip miniprogram project.config.json
+          test -s artifacts/penny-science-lab-wechat-source.zip
+
+      - name: Upload source artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: penny-science-lab-wechat-source
+          path: artifacts/penny-science-lab-wechat-source.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  upload-development:
+    name: Upload WeChat development version
+    if: github.event_name == 'workflow_dispatch' && inputs.upload_to_wechat
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check required secret
+        env:
+          WECHAT_PRIVATE_KEY: ${{ secrets.WECHAT_PRIVATE_KEY }}
+        run: |
+          if [ -z "$WECHAT_PRIVATE_KEY" ]; then
+            echo "::error::Missing repository Actions secret WECHAT_PRIVATE_KEY. Do not commit the key to the repository."
+            exit 1
+          fi
+
+      - name: Install pinned official WeChat CI package
+        run: npm install --global miniprogram-ci@2.1.48
+
+      - name: Upload development version
+        env:
+          WECHAT_PRIVATE_KEY: ${{ secrets.WECHAT_PRIVATE_KEY }}
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_DESCRIPTION: ${{ inputs.description }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          key_file="$RUNNER_TEMP/wechat-upload-private.key"
+          cleanup() { rm -f "$key_file"; }
+          trap cleanup EXIT
+          umask 077
+          printf '%s' "$WECHAT_PRIVATE_KEY" > "$key_file"
+          version="$INPUT_VERSION"
+          if [ -z "$version" ]; then version="0.1.$GITHUB_RUN_NUMBER"; fi
+          miniprogram-ci upload \
+            --pp . \
+            --pkp "$key_file" \
+            --appid wx096ca2c9165205cb \
+            --uv "$version" \
+            --desc "$INPUT_DESCRIPTION" \
+            --use-project-config true
