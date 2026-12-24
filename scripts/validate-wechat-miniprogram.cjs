@@ -117,6 +117,26 @@ if (catalog) {
         typeof lesson.quiz.feedback !== "string" || lesson.quiz.feedback.length < 20) {
       errors.push("lesson-formative-quiz-incomplete:" + key);
     }
+    const questions = lesson.quiz && Array.isArray(lesson.quiz.questions) ? lesson.quiz.questions : [];
+    if (questions.length !== 4) errors.push("lesson-must-have-four-practice-questions:" + key);
+    const questionPrompts = new Set();
+    for (const [index, question] of questions.entries()) {
+      if (!question || typeof question.prompt !== "string" || question.prompt.length < 8 ||
+          questionPrompts.has(question.prompt) ||
+          !Array.isArray(question.options) || question.options.length !== 4 ||
+          question.options.some(option => typeof option !== "string" || !option.trim()) ||
+          !Number.isInteger(question.answer) || question.answer < 0 || question.answer >= question.options.length ||
+          typeof question.feedback !== "string" || question.feedback.length < 20) {
+        errors.push("lesson-practice-question-invalid:" + key + ":" + index);
+      }
+      if (question && typeof question.prompt === "string") questionPrompts.add(question.prompt);
+    }
+    if (questions[0] && (lesson.quiz.prompt !== questions[0].prompt ||
+        lesson.quiz.answer !== questions[0].answer ||
+        JSON.stringify(lesson.quiz.options) !== JSON.stringify(questions[0].options) ||
+        lesson.quiz.feedback !== questions[0].feedback)) {
+      errors.push("lesson-first-practice-question-compatibility-mismatch:" + key);
+    }
   }
   if (typeof getLesson !== "function" || getLesson("unknown-mini-program-course") !== null) {
     errors.push("unknown-lesson-must-not-fall-back-to-an-unrelated-course");
@@ -129,6 +149,20 @@ if (!lessonWxml.includes("visual-flow") || !lessonWxml.includes("source.url") ||
   errors.push("lesson-page-must-render-visual-flow-and-source-attribution");
 }
 
+const practiceWxml = fs.existsSync(path.join(root, "pages/practice/index.wxml"))
+  ? fs.readFileSync(path.join(root, "pages/practice/index.wxml"), "utf8") : "";
+const practiceJs = fs.existsSync(path.join(root, "pages/practice/index.js"))
+  ? fs.readFileSync(path.join(root, "pages/practice/index.js"), "utf8") : "";
+if (!practiceWxml.includes("questionIndex") || !practiceWxml.includes("questionCount") ||
+    !practiceWxml.includes("nextQuestion") || !practiceWxml.includes("scorePercent") ||
+    !practiceWxml.includes("finished")) {
+  errors.push("practice-page-must-render-question-progress-and-final-score");
+}
+if (!practiceJs.includes("nextQuestion()") || !practiceJs.includes("finishPractice(score)") ||
+    !practiceJs.includes("attempts: (Number(state.attempts) || 0) + 1")) {
+  errors.push("practice-page-must-advance-questions-and-persist-one-session-result");
+}
+
 if (errors.length) {
   console.error(errors.join("\n"));
   process.exit(1);
@@ -136,5 +170,5 @@ if (errors.length) {
 console.log(
   "WeChat Mini Program verified: " + required.length + " required assets; " +
   catalog.domains.length + " subject domains; " + Object.keys(catalog.lessons).length +
-  " structured lessons; source, visual-flow and quiz metadata valid."
+  " structured lessons; source, visual-flow and four-question practice metadata valid."
 );
