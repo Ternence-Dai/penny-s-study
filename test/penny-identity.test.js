@@ -66,7 +66,7 @@ test('identity: today desk, cabin nav, strict child preserved', () => {
     'never hide the group that contains the primary Today/Astronomy button');
   assert.match(html, /penny-identity-v1\.css\?v=20261221-identity-v1/);
   assert.match(html, /penny-identity-v1\.js\?v=20261221-identity-v3/);
-  assert.match(sw, /penny-study-shell-v147/);
+  assert.match(sw, /penny-study-shell-v148/);
   assert.match(sw, /penny-identity-v1\.css\?v=20261221-identity-v1/);
   assert.match(sw, /penny-identity-v1\.js\?v=20261221-identity-v3/);
 });

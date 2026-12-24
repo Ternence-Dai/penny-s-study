@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const source = fs.readFileSync(new URL('../assets/js/science-lesson-content-v1.js', import.meta.url), 'utf8');
+const platformSource = fs.readFileSync(new URL('../assets/js/science-knowledge-platform-v1.js', import.meta.url), 'utf8');
 const evidenceSource = fs.readFileSync(new URL('../assets/js/science-topic-evidence-v1.js', import.meta.url), 'utf8');
 const practiceSource = fs.readFileSync(new URL('../assets/js/science-practice-bank-v1.js', import.meta.url), 'utf8');
 const attachmentSource = fs.readFileSync(new URL('../assets/js/science-evidence-files-v1.js', import.meta.url), 'utf8');
@@ -40,6 +41,28 @@ test('eight disciplines contain twenty-four complete, locally readable courses',
     assert.ok(lesson.activity.caution.length >= 20);
     assert.equal(lesson.reviewStatus, 'review-needed');
   }
+});
+
+
+test('engineering systems course provides a verifiable industrial digital-twin workflow', () => {
+  const lesson = lessons.get('systems');
+  assert.ok(lesson, 'systems course must remain available');
+  assert.match(lesson.title, /工业数字孪生/);
+  const body = [
+    lesson.objectives.join(' '),
+    lesson.sections.map(section => section.paragraphs.join(' ')).join(' '),
+    lesson.example.question,
+    lesson.example.result,
+    lesson.activity.steps.join(' '),
+    lesson.activity.deliverable,
+    lesson.activity.caution
+  ].join(' ');
+  for (const required of ['物理对象', '时间戳', '数据质量', '数据血缘', '残差', 'Bias', 'MAE', 'RMSE', '合成教学数据']) {
+    assert.ok(body.includes(required), 'digital-twin course must explain ' + required);
+  }
+  assert.match(lesson.activity.caution, /不连接真实|不发送写指令/);
+  assert.match(platformSource, /name:'系统建模与数字孪生'/);
+  assert.match(platformSource, /可追溯的数字孪生/);
 });
 
 test('every lesson maps to a registered source and a formative check', () => {

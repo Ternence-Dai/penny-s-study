@@ -161,7 +161,7 @@ test('live media catalog is versioned consistently in the page and offline shell
   assert.match(html,/science-source-atlas-v1\.css\?v=20261222-media-search-v1/);
   assert.match(worker,/science-source-atlas-v1\.js\?v=20261223-media-host-guard-v1/);
   assert.match(worker,/science-source-atlas-v1\.css\?v=20261222-media-search-v1/);
-  assert.match(worker,/penny-study-shell-v147/);
+  assert.match(worker,/penny-study-shell-v148/);
 });
 
 
