@@ -1,0 +1,1 @@
+const {domains}=require("../../utils/content");Page({data:{domains},openDomain(event){const id=event.currentTarget.dataset.id;const map={math:"functions",physics:"mechanics",chemistry:"functions",life:"statistics",computing:"statistics",earth:"statistics",engineering:"mechanics",astronomy:"mechanics"};wx.navigateTo({url:"/pages/lesson/index?id="+(map[id]||"functions")});}});
