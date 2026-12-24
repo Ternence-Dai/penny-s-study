@@ -3,7 +3,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 const root = path.join(__dirname, "..", "miniprogram");
 const required = [
-  "app.json", "app.js", "app.wxss", "sitemap.json", "utils/content.js",
+  "app.json", "app.js", "app.wxss", "sitemap.json", "utils/content.js", "utils/progress.js",
   "pages/home/index.js", "pages/home/index.wxml", "pages/home/index.wxss",
   "pages/subjects/index.js", "pages/subjects/index.wxml", "pages/subjects/index.wxss",
   "pages/lesson/index.js", "pages/lesson/index.wxml", "pages/lesson/index.wxss",
@@ -39,6 +39,46 @@ try {
   if (!/^wx[0-9a-f]{16}$/.test(project.appid)) errors.push("appid-format-invalid");
 } catch (error) {
   errors.push("project-config-invalid:" + error.message);
+}
+
+
+let progressModule;
+try {
+  const moduleRecord = { exports: {} };
+  vm.runInNewContext(
+    fs.readFileSync(path.join(root, "utils/progress.js"), "utf8"),
+    { module: moduleRecord, exports: moduleRecord.exports, Set, Number },
+    { filename: "miniprogram/utils/progress.js", timeout: 1000 }
+  );
+  progressModule = moduleRecord.exports;
+} catch (error) {
+  errors.push("progress-module-load-failed:" + error.message);
+}
+if (progressModule) {
+  const validIds = new Set(["functions", "motion"]);
+  const normalized = progressModule.normalizeProgressState({
+    completedTopics: ["functions", "unknown", "functions", 7, "motion"],
+    attempts: 3,
+    lastQuiz: { score: 2 }
+  }, validIds);
+  if (JSON.stringify(normalized.completedTopics) !== JSON.stringify(["functions", "motion"])) {
+    errors.push("progress-normalization-must-filter-unknown-and-duplicate-topic-ids");
+  }
+  if (normalized.attempts !== 3 || !normalized.lastQuiz || normalized.lastQuiz.score !== 2) {
+    errors.push("progress-normalization-must-preserve-valid-attempt-and-quiz-history");
+  }
+  for (const bad of [null, [], { completedTopics: "functions", attempts: -1 }, { completedTopics: ["unknown"], attempts: 1.5 }]) {
+    const result = progressModule.normalizeProgressState(bad, validIds);
+    if (result.completedTopics.length !== 0 || result.attempts !== 0) {
+      errors.push("progress-normalization-must-recover-malformed-local-state");
+      break;
+    }
+  }
+  const homeSource = fs.readFileSync(path.join(root, "pages/home/index.js"), "utf8");
+  const profileSource = fs.readFileSync(path.join(root, "pages/profile/index.js"), "utf8");
+  if (!homeSource.includes("normalizeProgressState") || !profileSource.includes("normalizeProgressState")) {
+    errors.push("home-and-profile-must-share-progress-normalization");
+  }
 }
 
 let catalog;
