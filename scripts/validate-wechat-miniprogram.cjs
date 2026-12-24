@@ -162,6 +162,16 @@ if (!practiceJs.includes("nextQuestion()") || !practiceJs.includes("finishPracti
     !practiceJs.includes("attempts: (Number(state.attempts) || 0) + 1")) {
   errors.push("practice-page-must-advance-questions-and-persist-one-session-result");
 }
+if (!practiceJs.includes("this.sessionResults[this.data.questionIndex] =") ||
+    !practiceJs.includes("const reviewItems = (this.sessionResults || [])") ||
+    !practiceJs.includes("missedQuestionIndexes: reviewItems.map") ||
+    !practiceWxml.includes("本轮错题复盘") ||
+    !practiceWxml.includes("你的选择") ||
+    !practiceWxml.includes("正确答案") ||
+    !practiceWxml.includes("解析") ||
+    !practiceWxml.includes("wx:for=\"{{reviewItems}}\"")) {
+  errors.push("practice-page-must-render-and-save-wrong-answer-review");
+}
 
 if (errors.length) {
   console.error(errors.join("\n"));
