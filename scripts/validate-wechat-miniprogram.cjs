@@ -115,6 +115,8 @@ if (catalog) {
     domainIds.add(domain.id);
     if (domain.available !== true) errors.push("domain-not-available:" + domain.id);
     if (!Array.isArray(domain.topics) || domain.topics.length === 0) errors.push("domain-topics-missing:" + domain.id);
+    if (Array.isArray(domain.topics) && new Set(domain.topics).size !== domain.topics.length) errors.push("domain-topics-duplicate:" + domain.id);
+    if (Array.isArray(domain.topics) && domain.topics.length !== getLessonsForDomain(domain.id).length) errors.push("domain-topic-course-count-mismatch:" + domain.id);
     if (typeof domain.topicSummary !== "string" || !domain.topicSummary.trim()) errors.push("domain-summary-missing:" + domain.id);
     if (typeof getLessonsForDomain !== "function" || getLessonsForDomain(domain.id).length === 0) {
       errors.push("domain-has-no-native-lesson:" + domain.id);
