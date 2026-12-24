@@ -1,5 +1,6 @@
 const fs = require("node:fs");
 const path = require("node:path");
+const vm = require("node:vm");
 const root = path.join(__dirname, "..", "miniprogram");
 const required = [
   "app.json", "app.js", "app.wxss", "sitemap.json", "utils/content.js",
@@ -42,7 +43,13 @@ try {
 
 let catalog;
 try {
-  catalog = require(path.join(root, "utils/content.js"));
+  const moduleRecord = { exports: {} };
+  const source = fs.readFileSync(path.join(root, "utils/content.js"), "utf8");
+  vm.runInNewContext(source, { module: moduleRecord, exports: moduleRecord.exports, URL }, {
+    filename: "miniprogram/utils/content.js",
+    timeout: 1000
+  });
+  catalog = moduleRecord.exports;
 } catch (error) {
   errors.push("lesson-catalog-load-failed:" + error.message);
 }
