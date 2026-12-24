@@ -1708,12 +1708,15 @@ const expandedLessons = {
 Object.assign(lessons, expandedLessons);
 
 function getQuestionCardIds() {
-  return Object.entries(lessons).flatMap(([lessonId, lesson]) => {
+  const ids = [];
+  for (const lessonId of Object.keys(lessons)) {
+    const lesson = lessons[lessonId];
     const questions = lesson && lesson.quiz && Array.isArray(lesson.quiz.questions)
       ? lesson.quiz.questions
       : [];
-    return questions.map((_question, index) => lessonId + ":" + index);
-  });
+    questions.forEach((_question, index) => ids.push(lessonId + ":" + index));
+  }
+  return ids;
 }
 
 function getDomain(id) {

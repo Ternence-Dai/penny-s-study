@@ -147,9 +147,13 @@ try {
   errors.push("lesson-catalog-load-failed:" + error.message);
 }
 if (catalog) {
-  const { domains, lessons, getLesson, getLessonsForDomain } = catalog;
+  const { domains, lessons, getLesson, getLessonsForDomain, getQuestionCardIds } = catalog;
   if (!Array.isArray(domains) || domains.length !== 8) errors.push("domain-count-must-equal-eight");
   if (!lessons || Object.keys(lessons).length !== 25) errors.push("expected-25-structured-lessons");
+  const questionCardIds = typeof getQuestionCardIds === "function" ? getQuestionCardIds() : [];
+  if (questionCardIds.length !== 100 || new Set(questionCardIds).size !== 100) {
+    errors.push("question-card-ids-must-cover-100-unique-native-questions");
+  }
 
   const expectedDomainLessonCounts = { math:3, physics:3, chemistry:4, life:3, computing:3, earth:3, engineering:3, astronomy:3 };
   for (const [domainId, expectedCount] of Object.entries(expectedDomainLessonCounts)) {
