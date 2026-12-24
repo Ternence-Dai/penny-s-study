@@ -17,8 +17,8 @@ runInNewContext(catalogSource, {
 });
 const lessons = moduleRecord.exports.lessons;
 
-test("all ten mini-program lessons provide four distinct, answerable questions", () => {
-  assert.equal(Object.keys(lessons).length, 10);
+test("all eleven mini-program lessons provide four distinct, answerable questions", () => {
+  assert.equal(Object.keys(lessons).length, 11);
   let questionTotal = 0;
   for (const [lessonId, lesson] of Object.entries(lessons)) {
     const questions = lesson.quiz?.questions;
@@ -41,7 +41,7 @@ test("all ten mini-program lessons provide four distinct, answerable questions",
     assert.equal(JSON.stringify(lesson.quiz.options), JSON.stringify(questions[0].options));
     assert.equal(lesson.quiz.feedback, questions[0].feedback);
   }
-  assert.equal(questionTotal, 40);
+  assert.equal(questionTotal, 44);
 });
 
 test("practice page advances only after submission and saves one result per completed session", async () => {
