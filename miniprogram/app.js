@@ -1,0 +1,1 @@
+App({globalData:{productName:"Penny Science Lab",contentReviewStatus:"review-needed"},onLaunch(){try{const key="penny_mini_progress_v1";const value=wx.getStorageSync(key);if(!value||typeof value!=="object")wx.setStorageSync(key,{completedTopics:[],attempts:0});}catch(error){console.warn("Learner storage unavailable; progress is session-only.",error);}}});

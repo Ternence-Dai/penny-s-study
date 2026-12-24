@@ -1,0 +1,1 @@
+const {domains}=require("../../utils/content");Page({data:{domains},openDomain(event){const id=event.currentTarget.dataset.id;const map={math:"functions",physics:"mechanics"};if(!map[id]){wx.showToast({title:"该学科课程正在迁移，暂未开放",icon:"none"});return;}wx.navigateTo({url:"/pages/lesson/index?id="+map[id]});}});
