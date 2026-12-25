@@ -383,6 +383,70 @@ try {
   errors.push("subjects-page-catalog-runtime-failed:" + error.message);
 }
 
+const lessonPageSource = fs.readFileSync(path.join(root, "pages/lesson/index.js"), "utf8");
+if (lessonPageSource.includes('getLesson(options.id || "functions")')) {
+  errors.push("lesson-page-must-not-fallback-missing-route-IDs-to-an-unrelated-course");
+}
+let lessonPageDefinition;
+const lessonRouteCalls = { writes: [], toasts: [] };
+const lessonRouteFixture = {
+  id: "functions",
+  quiz: { questions: [{ prompt: "fixture" }] },
+  source: { url: "https://openstax.org/books/precalculus-2e/pages/preface" }
+};
+try {
+  vm.runInNewContext(lessonPageSource, {
+    Page(value) { lessonPageDefinition = value; },
+    require(name) {
+      if (name === "../../utils/content") {
+        return {
+          lessons: { functions: lessonRouteFixture },
+          getLesson(id) { return id === "functions" ? lessonRouteFixture : null; },
+          getQuestionCardIds() { return ["functions:0"]; }
+        };
+      }
+      if (name === "../../utils/progress") {
+        return {
+          normalizeProgressState() { return { completedTopics: [] }; },
+          markLessonVisited(state, id, visitedAt) { return { ...state, lastLessonId: id, lastLessonVisitedAt: visitedAt }; }
+        };
+      }
+      throw new Error("Unexpected lesson route dependency: " + name);
+    },
+    wx: {
+      getStorageSync() { return null; },
+      setStorageSync(key, value) { lessonRouteCalls.writes.push({ key, value }); },
+      showToast(value) { lessonRouteCalls.toasts.push(value); },
+      navigateTo() {},
+      setClipboardData() {}
+    },
+    Date,
+    Set,
+    Number,
+    String,
+    encodeURIComponent
+  }, { filename: "pages/lesson/index.js", timeout: 1000 });
+  const lessonPage = {
+    ...lessonPageDefinition,
+    data: { ...lessonPageDefinition.data },
+    setData(patch) { this.data = { ...this.data, ...patch }; }
+  };
+  lessonPage.onLoad(undefined);
+  if (lessonPage.data.lesson !== null || lessonRouteCalls.writes.length !== 0) {
+    errors.push("missing-lesson-route-ID-must-not-record-or-open-a-default-course");
+  }
+  lessonPage.onLoad({ id: "unknown" });
+  if (lessonPage.data.lesson !== null || lessonRouteCalls.writes.length !== 0) {
+    errors.push("unknown-lesson-route-ID-must-not-record-a-recent-visit");
+  }
+  lessonPage.onLoad({ id: "functions" });
+  if (lessonPage.data.lesson?.id !== "functions" || lessonRouteCalls.writes.length !== 1) {
+    errors.push("valid-lesson-route-ID-must-still-open-and-record-the-visit");
+  }
+} catch (error) {
+  errors.push("lesson-page-route-runtime-failed:" + error.message);
+}
+
 const lessonWxml = fs.existsSync(path.join(root, "pages/lesson/index.wxml"))
   ? fs.readFileSync(path.join(root, "pages/lesson/index.wxml"), "utf8") : "";
 if (!lessonWxml.includes("visual-flow") || !lessonWxml.includes("source.url") || !lessonWxml.includes("copySource")) {
