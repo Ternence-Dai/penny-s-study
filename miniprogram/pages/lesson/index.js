@@ -1,7 +1,5 @@
 const { getLesson, lessons, getQuestionCardIds } = require("../../utils/content");
-const { normalizeProgressState, markLessonVisited } = require("../../utils/progress");
-
-const PROGRESS_KEY = "penny_mini_progress_v1";
+const { normalizeProgressState } = require("../../utils/progress");
 
 const validLessonIds = new Set(Object.keys(lessons));
 const validQuestionIds = new Set(getQuestionCardIds());
@@ -17,27 +15,11 @@ Page({
       return;
     }
     this.setData({ lesson });
-    this.recordRecentVisit(lesson.id);
     this.refreshProgress();
   },
 
   onShow() {
     if (this.data.lesson) this.refreshProgress();
-  },
-
-  recordRecentVisit(lessonId) {
-    try {
-      const next = markLessonVisited(
-        wx.getStorageSync(PROGRESS_KEY),
-        lessonId,
-        new Date().toISOString(),
-        validLessonIds,
-        validQuestionIds
-      );
-      wx.setStorageSync(PROGRESS_KEY, next);
-    } catch (error) {
-      wx.showToast({ title: "课程已打开，继续学习记录未保存", icon: "none" });
-    }
   },
 
   refreshProgress() {

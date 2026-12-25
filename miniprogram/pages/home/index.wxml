@@ -31,13 +31,12 @@
     <text class="more" bindtap="openSubjects">全部学科 →</text>
   </view>
   <view class="feature-card" bindtap="openLesson">
-    <view class="feature-art"><text>{{continueLesson.domainIcon}}</text><view class="orbit orbit-a"></view><view class="orbit orbit-b"></view></view>
+    <view class="feature-art"><text>ƒ</text><view class="orbit orbit-a"></view><view class="orbit orbit-b"></view></view>
     <view class="feature-body">
-      <text class="pill">{{continueLesson.domainName}} · {{continueLesson.level}}</text>
-      <text class="feature-title">{{continueLesson.title}}</text>
-      <text class="muted">{{continueLesson.duration}} · {{continueLesson.visual.title}}</text>
-      <text class="feature-link">{{continueLabel}} →</text>
-      <text wx:if="{{lastLessonVisitedAt}}" class="muted">上次打开：{{lastLessonVisitedAt}}</text>
+      <text class="pill">数学与统计 · 基础</text>
+      <text class="feature-title">函数与变化</text>
+      <text class="muted">把现实关系写成可检验的模型</text>
+      <text class="feature-link">开始学习 →</text>
     </view>
   </view>
   <view class="section-head"><text class="eyebrow">DISCIPLINES</text><text class="section-title">八大学科入口</text></view>

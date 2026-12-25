@@ -111,21 +111,6 @@ if (progressModule) {
   if (!normalized.questionReviews["functions:0"] || normalized.questionReviews["unknown:0"]) {
     errors.push("progress-normalization-must-keep-only-valid-question-review-records");
   }
-  const visited = progressModule.markLessonVisited(normalized, "motion", "2026-12-25T09:30:00-08:00", validIds, validQuestionIds);
-  if (visited.lastLessonId !== "motion" || visited.lastLessonVisitedAt !== "2026-12-25T17:30:00.000Z") {
-    errors.push("progress-must-normalize-and-save-last-visited-lesson");
-  }
-  const invalidVisit = progressModule.normalizeProgressState({
-    lastLessonId: "not-a-course",
-    lastLessonVisitedAt: "not-a-date"
-  }, validIds, validQuestionIds);
-  if (invalidVisit.lastLessonId !== "" || invalidVisit.lastLessonVisitedAt !== "") {
-    errors.push("progress-must-discard-invalid-recent-lesson-metadata");
-  }
-  let invalidVisitRejected = false;
-  try { progressModule.markLessonVisited(normalized, "unknown", "2026-12-25T17:30:00Z", validIds, validQuestionIds); }
-  catch { invalidVisitRejected = true; }
-  if (!invalidVisitRejected) errors.push("progress-must-reject-unknown-last-visited-course");
   for (const bad of [null, [], { completedTopics: "functions", attempts: -1 }, { completedTopics: ["unknown"], attempts: 1.5 }]) {
     const result = progressModule.normalizeProgressState(bad, validIds);
     if (result.completedTopics.length !== 0 || result.attempts !== 0) {
@@ -141,18 +126,6 @@ if (progressModule) {
   if (!homeSource.includes("getDueQuestionReviews") || !homeSource.includes("openDueReview") ||
       !profileSource.includes("questionReviews")) {
     errors.push("home-and-profile-must-expose-local-spaced-review-state");
-  }
-  if (!homeSource.includes("getLesson(state.lastLessonId)") ||
-      !homeSource.includes("continueLesson") ||
-      !homeSource.includes("continueLabel") ||
-      !homeSource.includes("encodeURIComponent(lessonId)")) {
-    errors.push("home-must-restore-and-open-the-last-visited-course");
-  }
-  const homeMarkup = fs.readFileSync(path.join(root, "pages/home/index.wxml"), "utf8");
-  if (!homeMarkup.includes("continueLesson.title") ||
-      !homeMarkup.includes("continueLabel") ||
-      !homeMarkup.includes("lastLessonVisitedAt")) {
-    errors.push("home-must-render-recent-course-title-and-visit-time");
   }
   if (!reviewModule || typeof reviewModule.nextReviewDate !== "function" ||
       typeof reviewModule.recordQuestionReviews !== "function" ||
