@@ -3,15 +3,33 @@
   <text class="heading">{{lesson.title}}</text>
   <view class="lesson-meta"><text>{{lesson.duration}}</text><text>{{lesson.level}}</text><text class="review">待学科审校</text></view>
 
-  <view class="visual-card">
-    <text class="visual-title">{{lesson.visual.title}}</text>
-    <text class="visual-caption">{{lesson.visual.caption}}</text>
-    <view class="visual-flow">
-      <view class="visual-step" wx:for="{{lesson.visual.steps}}" wx:key="*this">
-        <text class="visual-step-index">{{index + 1}}</text>
-        <text class="visual-step-name">{{item}}</text>
+  <view class="visual-lesson-card" wx:if="{{visualLesson}}">
+    <view class="visual-kicker">VISUAL EXPLORER / 互动图解</view>
+    <view class="visual-card-title">{{visualLesson.title}}</view>
+    <image class="lesson-visual-image" src="{{visualLesson.asset}}" mode="aspectFit" aria-label="{{visualLesson.alt}}" />
+    <view class="visual-caption">{{visualLesson.caption}}</view>
+    <view class="visual-alt"><text class="visual-mini-label">读图提示</text>{{visualLesson.alt}}</view>
+    <view class="visual-stepper">
+      <view class="visual-stepper-heading">选择观察阶段</view>
+      <view class="visual-stepper-buttons">
+        <button wx:for="{{visualLesson.steps}}" wx:key="title" size="mini"
+          class="visual-step-button {{visualStepIndex===index?'is-active':''}}"
+          data-index="{{index}}" bindtap="selectVisualStep"
+          aria-pressed="{{visualStepIndex===index}}">
+          <text class="visual-step-number">0{{index+1}}</text>
+          <text>{{item.title}}</text>
+        </button>
+      </view>
+      <view class="visual-step-note">
+        <text class="visual-step-note-title">{{visualStep.title}}</text>
+        <text>{{visualStep.note}}</text>
       </view>
     </view>
+    <view class="visual-relation">
+      <text class="visual-mini-label">关键关系</text>
+      <text>{{visualLesson.relation}}</text>
+    </view>
+    <view class="visual-origin">本图为 Penny Science Lab 原创概念示意，不是实测数据或诊断结论。</view>
   </view>
 
   <view class="card">

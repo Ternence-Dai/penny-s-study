@@ -3,7 +3,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 const root = path.join(__dirname, "..", "miniprogram");
 const required = [
-  "app.json", "app.js", "app.wxss", "sitemap.json", "utils/content.js", "utils/progress.js", "utils/review.js",
+  "app.json", "app.js", "app.wxss", "sitemap.json", "utils/content.js", "utils/progress.js", "utils/review.js", "utils/visual-lessons.js",
   "pages/home/index.js", "pages/home/index.wxml", "pages/home/index.wxss",
   "pages/subjects/index.js", "pages/subjects/index.wxml", "pages/subjects/index.wxss",
   "pages/lesson/index.js", "pages/lesson/index.wxml", "pages/lesson/index.wxss",
@@ -280,6 +280,48 @@ if (catalog) {
   if (typeof getLesson !== "function" || getLesson("unknown-mini-program-course") !== null) {
     errors.push("unknown-lesson-must-not-fall-back-to-an-unrelated-course");
   }
+  let visualModule;
+  try {
+    const visualRecord = { exports: {} };
+    const visualSource = fs.readFileSync(path.join(root, "utils/visual-lessons.js"), "utf8");
+    vm.runInNewContext(visualSource, {
+      module: visualRecord,
+      exports: visualRecord.exports,
+      Object
+    }, { filename: "miniprogram/utils/visual-lessons.js", timeout: 1000 });
+    visualModule = visualRecord.exports;
+  } catch (error) {
+    errors.push("visual-lesson-module-load-failed:" + error.message);
+  }
+  if (visualModule) {
+    const visualIds = visualModule.getVisualLessonIds();
+    if (visualIds.length !== Object.keys(lessons).length) errors.push("visual-lesson-count-must-match-course-count");
+    for (const lessonId of Object.keys(lessons)) {
+      const visual = visualModule.getVisualLesson(lessonId);
+      if (!visual || !Array.isArray(visual.steps) || visual.steps.length !== 3) {
+        errors.push("course-visual-lesson-missing-or-not-three-stage:" + lessonId);
+        continue;
+      }
+      const assetPath = path.resolve(root, "pages/lesson", visual.asset);
+      const expectedPath = path.resolve(root, "assets/visuals", lessonId + ".svg");
+      if (assetPath !== expectedPath || !fs.existsSync(assetPath)) {
+        errors.push("course-visual-svg-asset-missing-or-invalid:" + lessonId);
+        continue;
+      }
+      const svg = fs.readFileSync(assetPath, "utf8");
+      if (!svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg" width="760" height="340"') ||
+          !svg.includes('viewBox="0 0 760 340"') ||
+          /<style\b|<script\b|<foreignObject\b|(?:href|src)\s*=\s*["']https?:\/\//i.test(svg) ||
+          !svg.includes("<title>") || !svg.includes("<desc>")) {
+        errors.push("course-visual-svg-must-be-self-contained-and-accessible:" + lessonId);
+      }
+      if (!visual.title || !visual.alt || !visual.caption || !visual.relation ||
+          visual.steps.some(step => !step.title || !step.note)) {
+        errors.push("course-visual-metadata-incomplete:" + lessonId);
+      }
+    }
+    if (visualModule.getVisualLesson("not-a-course") !== null) errors.push("unknown-visual-course-must-return-null");
+  }
 }
 
 const subjectsWxml = fs.existsSync(path.join(root, "pages/subjects/index.wxml"))
@@ -411,6 +453,9 @@ try {
           markLessonVisited(state, id, visitedAt) { return { ...state, lastLessonId: id, lastLessonVisitedAt: visitedAt }; }
         };
       }
+      if (name === "../../utils/visual-lessons") {
+        return { getVisualLesson(id) { return id === "functions" ? { steps: [{ title: "stage 1" }, { title: "stage 2" }, { title: "stage 3" }] } : null; } };
+      }
       throw new Error("Unexpected lesson route dependency: " + name);
     },
     wx: {
@@ -449,7 +494,9 @@ try {
 
 const lessonWxml = fs.existsSync(path.join(root, "pages/lesson/index.wxml"))
   ? fs.readFileSync(path.join(root, "pages/lesson/index.wxml"), "utf8") : "";
-if (!lessonWxml.includes("visual-flow") || !lessonWxml.includes("source.url") || !lessonWxml.includes("copySource")) {
+if (!lessonWxml.includes("visual-lesson-card") || !lessonWxml.includes("visualLesson.asset") ||
+    !lessonWxml.includes('bindtap="selectVisualStep"') || !lessonWxml.includes("visualStep.note") ||
+    !lessonWxml.includes("source.url") || !lessonWxml.includes("copySource")) {
   errors.push("lesson-page-must-render-visual-flow-and-source-attribution");
 }
 

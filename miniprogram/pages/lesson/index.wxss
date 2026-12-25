@@ -1,2 +1,23 @@
 .lesson-meta{display:flex;gap:12rpx;align-items:center;flex-wrap:wrap;margin-top:18rpx;color:#74839a;font-size:21rpx}.lesson-meta text{padding:8rpx 12rpx;border-radius:999rpx;background:#e9eef7}.lesson-meta .review{background:#fff3df;color:#9b6b20}.objective{display:flex;gap:12rpx;margin-top:18rpx;color:#52627b;font-size:24rpx;line-height:1.6}.bullet{color:#4c78db;font-weight:800}.section-card{margin-top:20rpx;padding:26rpx;border-radius:22rpx;background:#fff;border:1rpx solid #e8edf5}.section-title{display:block;font-size:28rpx;font-weight:800;color:#263b5d}.section-body{display:block;margin-top:16rpx;color:#596981;font-size:25rpx;line-height:1.85;white-space:pre-line}.notice{margin-top:22rpx;padding:24rpx;border-radius:18rpx;background:#fff5e7;color:#80602c;font-size:22rpx;line-height:1.7}.notice-title{display:block;margin-bottom:8rpx;font-weight:800}
 .visual-card{margin-top:22rpx;padding:26rpx;border-radius:24rpx;background:linear-gradient(145deg,#172d4b,#284f7b);color:#fff}.visual-title{display:block;font-size:29rpx;font-weight:800}.visual-caption{display:block;margin-top:10rpx;color:#c5d7ec;font-size:21rpx;line-height:1.6}.visual-flow{display:flex;flex-wrap:wrap;gap:12rpx;margin-top:22rpx}.visual-step{display:flex;align-items:center;gap:10rpx;min-height:62rpx;padding:10rpx 14rpx;border:1rpx solid rgba(255,255,255,.2);border-radius:14rpx;background:rgba(255,255,255,.08)}.visual-step-index{display:flex;width:34rpx;height:34rpx;align-items:center;justify-content:center;border-radius:50%;background:#a8c7f4;color:#183457;font-size:18rpx;font-weight:800}.visual-step-name{color:#fff;font-size:21rpx}.source-card{margin-top:22rpx;padding:24rpx;border:1rpx solid #dce6f3;border-radius:20rpx;background:#f7faff}.source-heading{display:block;font-size:25rpx;font-weight:800;color:#304d78}.source-publisher{display:block;margin-top:16rpx;color:#426aa7;font-size:21rpx;font-weight:700}.source-title{display:block;margin-top:8rpx;color:#34445e;font-size:23rpx;line-height:1.5}.source-url{display:block;margin-top:10rpx;color:#58759f;font-size:18rpx;word-break:break-all}.source-date{display:block;margin-top:10rpx;color:#8996a9;font-size:18rpx}.source-copy{margin:14rpx 0 4rpx 0;color:#315fbd;background:#e8efff}.source-disclaimer{display:block;margin-top:12rpx;color:#8a6b3e;font-size:19rpx;line-height:1.6}.empty-state{padding-top:120rpx;text-align:center}
+
+/* Native mini-program visual explorer: diagram first, guided observation second. */
+.visual-lesson-card{margin-top:24rpx;padding:24rpx;border-radius:22rpx;background:#10283a;border:1rpx solid #31556b;overflow:hidden;color:#e6f1f5}
+.visual-kicker{color:#83d2c5;font-size:18rpx;font-weight:900;letter-spacing:2rpx}
+.visual-card-title{margin-top:10rpx;font-size:29rpx;font-weight:850;line-height:1.5;color:#f0f8fb}
+.lesson-visual-image{display:block;width:100%;height:340rpx;margin-top:18rpx;border-radius:14rpx;background:#0c2030}
+.visual-caption{margin-top:15rpx;color:#c1d2dc;font-size:22rpx;line-height:1.7}
+.visual-alt{margin-top:15rpx;padding:16rpx 18rpx;border:1rpx solid #365b70;border-radius:12rpx;background:#0b2232;color:#c5d6df;font-size:21rpx;line-height:1.7}
+.visual-mini-label{display:block;margin-bottom:7rpx;color:#a3d9d1;font-size:19rpx;font-weight:850}
+.visual-stepper{margin-top:18rpx;padding:18rpx;border:1rpx solid #35586d;border-radius:14rpx;background:#122f45}
+.visual-stepper-heading{color:#8ddbd0;font-size:21rpx;font-weight:850}
+.visual-stepper-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9rpx;margin-top:14rpx}
+.visual-step-button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:8rpx;min-height:92rpx;margin:0;padding:12rpx;border:1rpx solid #45647b;border-radius:12rpx;background:#10283b;color:#c9dce7;font-size:19rpx;line-height:1.45;text-align:left}
+.visual-step-button::after{border:0}
+.visual-step-button.is-active{border:2rpx solid #7bd5c7;background:#1b4b53;color:#f0fbff}
+.visual-step-number{color:#8ddbd0;font-size:18rpx;font-weight:900}
+.visual-step-note{display:flex;flex-direction:column;gap:7rpx;margin-top:14rpx;padding:15rpx;border-left:5rpx solid #82d6c5;background:#0b2232;border-radius:9rpx;color:#d2e3ec;font-size:21rpx;line-height:1.7}
+.visual-step-note-title{color:#f3d49a;font-size:22rpx;font-weight:850}
+.visual-relation{margin-top:14rpx;padding:15rpx;border:1rpx solid #365b70;border-radius:12rpx;background:#0b2232;color:#f0d29c;font-size:21rpx;line-height:1.7;overflow-wrap:anywhere}
+.visual-origin{margin-top:13rpx;color:#8da8b7;font-size:18rpx;line-height:1.55}
+@media(max-width:360px){.visual-stepper-buttons{gap:5rpx}.visual-step-button{padding:9rpx;font-size:17rpx}}
