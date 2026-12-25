@@ -150,9 +150,10 @@ if (progressModule) {
   }
   const homeMarkup = fs.readFileSync(path.join(root, "pages/home/index.wxml"), "utf8");
   if (!homeMarkup.includes("continueLesson.title") ||
-      !homeMarkup.includes("continueLabel") ||
-      !homeMarkup.includes("lastLessonVisitedAt")) {
-    errors.push("home-must-render-recent-course-title-and-visit-time");
+      !homeMarkup.includes("resume-card") ||
+      !homeMarkup.includes("lastLessonVisitedAt") ||
+      !homeMarkup.includes('bindtap="openLesson"')) {
+    errors.push("home-must-render-separate-resume-card-with-recent-course-and-visit-time");
   }
   let dailyModule;
   try {
