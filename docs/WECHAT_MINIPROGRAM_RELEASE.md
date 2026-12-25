@@ -141,3 +141,12 @@
 - 所有 SVG 作为项目内静态资源打包；颜色、线型和字体样式直接写入 SVG 元素，不依赖 <style> 标签、CDN 或远程图片。
 - 每个视觉步骤只切换本机说明和当前步骤状态，不生成模拟测量值。所有图均明确为原创概念示意，不是实测数据。
 - 验证器要求 25 门课全部有独立 SVG 资源、完整替代文本与 3 个观察阶段；检查图片自包含、无远程引用、无脚本和外部对象。
+
+
+## WeChat mini-program daily course discovery
+
+The mini-program home page selects one recommendation from the structured local course catalog using the learner's local calendar date. Uncompleted lessons are preferred; once every available lesson is marked complete, the selector rotates through the full catalog in review mode. The selection is deterministic within the same local date and changes across adjacent days when the pool contains more than one lesson.
+
+The recommendation card uses the selected lesson's existing local illustration, learning objective, title, domain, level, duration and review-status disclosure. It does not generate lesson content, claim mastery, call an external recommendation service, upload progress, or change the existing spaced-review schedule. The separate resume card continues to open the learner's most recently visited course.
+
+Selection and completion remain on-device. An invalid local date or empty catalog returns an explicit unavailable result rather than a fabricated course.
