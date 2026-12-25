@@ -1,9 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
 
-const require = createRequire(import.meta.url);
-const { selectDailyLesson, dateOrdinal } = require("../miniprogram/utils/daily-recommendation.cjs");
+const moduleRecord = { exports: {} };
+const helperPath = new URL("../miniprogram/utils/daily-recommendation.js", import.meta.url);
+vm.runInNewContext(
+  readFileSync(helperPath, "utf8"),
+  { module: moduleRecord, exports: moduleRecord.exports, Set, Date, Number, Math, String },
+  { filename: "miniprogram/utils/daily-recommendation.js", timeout: 1000 }
+);
+const { selectDailyLesson, dateOrdinal } = moduleRecord.exports;
 
 const lessons = [
   { id: "functions", title: "函数与变化" },
