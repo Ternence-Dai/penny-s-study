@@ -3,7 +3,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 const root = path.join(__dirname, "..", "miniprogram");
 const required = [
-  "app.json", "app.js", "app.wxss", "sitemap.json", "utils/content.js", "utils/progress.js", "utils/review.js", "utils/practice-route.js", "utils/visual-lessons.js", "utils/daily-recommendation.cjs",
+  "app.json", "app.js", "app.wxss", "sitemap.json", "utils/content.js", "utils/progress.js", "utils/review.js", "utils/practice-route.js", "utils/visual-lessons.js", "utils/daily-recommendation.js",
   "pages/home/index.js", "pages/home/index.wxml", "pages/home/index.wxss",
   "pages/subjects/index.js", "pages/subjects/index.wxml", "pages/subjects/index.wxss",
   "pages/lesson/index.js", "pages/lesson/index.wxml", "pages/lesson/index.wxss",
@@ -159,9 +159,9 @@ if (progressModule) {
   try {
     const moduleRecord = { exports: {} };
     vm.runInNewContext(
-      fs.readFileSync(path.join(root, "utils/daily-recommendation.cjs"), "utf8"),
+      fs.readFileSync(path.join(root, "utils/daily-recommendation.js"), "utf8"),
       { module: moduleRecord, exports: moduleRecord.exports, Set, Date, Number, Math, String },
-      { filename: "miniprogram/utils/daily-recommendation.cjs", timeout: 1000 }
+      { filename: "miniprogram/utils/daily-recommendation.js", timeout: 1000 }
     );
     dailyModule = moduleRecord.exports;
   } catch (error) {
