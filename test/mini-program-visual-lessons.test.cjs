@@ -49,7 +49,7 @@ test("galvanic and electrolysis figures are subject-specific and do not conflate
   assert.match(galvanic.alt, /铜阳极/);
   assert.match(galvanic.alt, /银阴极/);
   assert.match(galvanic.steps[0].note, /Cu\(s\)/);
-  assert.match(galvanic.steps[2].note, /Ag\+/);
+  assert.match(galvanic.steps[2].note, /Ag⁺/);
   assert.match(electrolysis.title, /熔融氯化钠电解/);
   assert.match(electrolysis.caption, /不代表 NaCl 水溶液/);
   assert.match(electrolysis.steps[1].note, /没有水参与/);
