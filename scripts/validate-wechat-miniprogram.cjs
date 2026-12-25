@@ -282,7 +282,14 @@ if (catalog) {
   }
   let visualModule;
   try {
-    visualModule = require(path.join(root, "utils/visual-lessons.js"));
+    const visualRecord = { exports: {} };
+    const visualSource = fs.readFileSync(path.join(root, "utils/visual-lessons.js"), "utf8");
+    vm.runInNewContext(visualSource, {
+      module: visualRecord,
+      exports: visualRecord.exports,
+      Object
+    }, { filename: "miniprogram/utils/visual-lessons.js", timeout: 1000 });
+    visualModule = visualRecord.exports;
   } catch (error) {
     errors.push("visual-lesson-module-load-failed:" + error.message);
   }
