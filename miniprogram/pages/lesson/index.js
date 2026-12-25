@@ -1,5 +1,6 @@
 const { getLesson, lessons, getQuestionCardIds } = require("../../utils/content");
 const { normalizeProgressState, markLessonVisited } = require("../../utils/progress");
+const { getVisualLesson } = require("../../utils/visual-lessons");
 
 const PROGRESS_KEY = "penny_mini_progress_v1";
 
@@ -7,17 +8,23 @@ const validLessonIds = new Set(Object.keys(lessons));
 const validQuestionIds = new Set(getQuestionCardIds());
 
 Page({
-  data: { lesson: null, completed: false },
+  data: { lesson: null, completed: false, visualLesson: null, visualStepIndex: 0, visualStep: null },
 
   onLoad(options) {
     const lessonId = options && typeof options.id === "string" ? options.id : "";
     const lesson = lessonId ? getLesson(lessonId) : null;
     if (!lesson) {
-      this.setData({ lesson: null, completed: false });
+      this.setData({ lesson: null, completed: false, visualLesson: null, visualStep: null });
       wx.showToast({ title: "课程不存在或尚未开放", icon: "none" });
       return;
     }
-    this.setData({ lesson });
+    const visualLesson = getVisualLesson(lesson.id);
+    if (!visualLesson) {
+      this.setData({ lesson: null, completed: false, visualLesson: null, visualStep: null });
+      wx.showToast({ title: "本课图解暂不可用", icon: "none" });
+      return;
+    }
+    this.setData({ lesson, visualLesson, visualStepIndex: 0, visualStep: visualLesson.steps[0] });
     this.recordRecentVisit(lesson.id);
     this.refreshProgress();
   },
@@ -78,6 +85,18 @@ Page({
     } catch (error) {
       wx.showToast({ title: "本机存储不可用", icon: "none" });
     }
+  },
+
+  selectVisualStep(event) {
+    const index = Number(event && event.currentTarget && event.currentTarget.dataset
+      ? event.currentTarget.dataset.index
+      : NaN);
+    const steps = this.data.visualLesson && this.data.visualLesson.steps;
+    if (!Number.isSafeInteger(index) || !Array.isArray(steps) || index < 0 || index >= steps.length) {
+      wx.showToast({ title: "图解步骤无效", icon: "none" });
+      return;
+    }
+    this.setData({ visualStepIndex: index, visualStep: steps[index] });
   },
 
   openPractice() {
