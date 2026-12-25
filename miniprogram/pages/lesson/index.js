@@ -10,9 +10,10 @@ Page({
   data: { lesson: null, completed: false },
 
   onLoad(options) {
-    const lesson = getLesson(options.id || "functions");
+    const lessonId = options && typeof options.id === "string" ? options.id : "";
+    const lesson = lessonId ? getLesson(lessonId) : null;
     if (!lesson) {
-      this.setData({ lesson: null });
+      this.setData({ lesson: null, completed: false });
       wx.showToast({ title: "课程不存在或尚未开放", icon: "none" });
       return;
     }
@@ -85,7 +86,7 @@ Page({
       wx.showToast({ title: "本课自测暂不可用", icon: "none" });
       return;
     }
-    wx.navigateTo({ url: "/pages/practice/index?id=" + lesson.id });
+    wx.navigateTo({ url: "/pages/practice/index?id=" + encodeURIComponent(lesson.id) });
   },
 
   copySource() {
