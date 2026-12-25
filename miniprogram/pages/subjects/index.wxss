@@ -38,3 +38,21 @@
 .note-card{margin-top:30rpx;padding:24rpx;border-radius:18rpx;background:#eaf0f8}
 .note-title{display:block;margin-bottom:8rpx;font-size:24rpx;font-weight:750;color:#38547f}
 .note-copy{display:block;color:#65758d;font-size:20rpx;line-height:1.65}
+
+.catalog-controls{margin:22rpx 0 28rpx;padding:22rpx;border-radius:20rpx;background:#fff;border:1rpx solid #e8edf5}
+.search-row{display:flex;align-items:center;gap:12rpx;min-height:76rpx;padding:0 16rpx;border-radius:13rpx;background:#f3f6fa;border:1rpx solid #e6ebf2}
+.search-icon{font-size:38rpx;line-height:1;color:#71839d}
+.catalog-search{flex:1;min-width:0;height:72rpx;font-size:22rpx;color:#26364d}
+.clear-search{padding:10rpx 4rpx;font-size:19rpx;font-weight:700;color:#5379b5}
+.filter-caption{display:block;margin:22rpx 0 10rpx;font-size:18rpx;font-weight:750;color:#77869b}
+.filter-scroll{white-space:nowrap}
+.filter-row{display:flex;align-items:center;gap:10rpx;min-height:54rpx}
+.filter-chip{flex-shrink:0;padding:12rpx 18rpx;border:1rpx solid #e3e9f1;border-radius:999rpx;background:#f7f9fc;color:#64748b;font-size:19rpx}
+.filter-chip-active{border-color:#496fae;background:#eaf1fc;color:#315a98;font-weight:750}
+.progress-row{flex-wrap:wrap}
+.filter-reset{margin-left:auto;padding:10rpx 4rpx;color:#6d7f98;font-size:18rpx}
+.result-heading{margin:0 2rpx 2rpx;color:#718198;font-size:18rpx}
+.empty-state{display:flex;flex-direction:column;align-items:center;margin:28rpx 0;padding:54rpx 28rpx;border-radius:20rpx;background:#fff;border:1rpx dashed #cfd8e5;text-align:center}
+.empty-title{font-size:26rpx;font-weight:800;color:#344760}
+.empty-copy{margin-top:12rpx;color:#76869a;font-size:20rpx;line-height:1.6}
+.empty-reset{margin-top:22rpx;padding:13rpx 24rpx;border-radius:999rpx;background:#eaf1fc;color:#365f9f;font-size:20rpx;font-weight:750}

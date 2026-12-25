@@ -1,7 +1,7 @@
 <view class="page">
   <text class="eyebrow">EXPLORE THE SCIENCES / COURSE CATALOG</text>
   <text class="heading">学科与课程</text>
-  <text class="subheading">从学科领域进入具体课程。每门课程都提供学习目标、概念讲解、例题、实践任务、来源线索和形成性自测。</text>
+  <text class="subheading">从学科领域进入具体课程。可按课程主题、学习目标、知识图解或来源检索，并组合学科与学习进度筛选。</text>
 
   <view class="catalog-summary">
     <view class="summary-main">
@@ -10,13 +10,33 @@
       <text class="summary-note">覆盖 8 个科学领域 · {{questionTotal}} 道形成性练习题</text>
     </view>
     <view class="summary-progress">
-      <text class="summary-label">本机学习进度</text>
-      <view class="summary-completed">{{completedLessons}}<text> / {{lessonTotal}}</text></view>
-      <text class="summary-note">已完成课程</text>
+      <text class="summary-label">当前筛选结果</text>
+      <view class="summary-completed">{{visibleLessonCount}}<text> / {{lessonTotal}}</text></view>
+      <text class="summary-note">匹配课程数量</text>
     </view>
   </view>
 
-  <view class="domain-list">
+  <view class="catalog-controls">
+    <view class="search-row">
+      <text class="search-icon">⌕</text>
+      <input class="catalog-search" type="text" confirm-type="search" value="{{searchText}}" placeholder="搜索课程、目标、知识图解或来源" bindinput="onSearchInput" />
+      <text class="clear-search" wx:if="{{searchText}}" data-id="clear" bindtap="clearFilters">清除</text>
+    </view>
+    <text class="filter-caption">学科领域</text>
+    <scroll-view class="filter-scroll" scroll-x="true" show-scrollbar="false">
+      <view class="filter-row">
+        <view class="filter-chip {{selectedDomainId === item.id ? 'filter-chip-active' : ''}}" wx:for="{{domainOptions}}" wx:key="id" wx:for-item="item" data-id="{{item.id}}" bindtap="selectDomain">{{item.name}}</view>
+      </view>
+    </scroll-view>
+    <text class="filter-caption">学习进度</text>
+    <view class="filter-row progress-row">
+      <view class="filter-chip {{progressFilter === item.id ? 'filter-chip-active' : ''}}" wx:for="{{progressOptions}}" wx:key="id" wx:for-item="item" data-id="{{item.id}}" bindtap="selectProgressFilter">{{item.label}}</view>
+      <view class="filter-reset" wx:if="{{hasActiveFilters}}" bindtap="clearFilters">重置筛选</view>
+    </view>
+  </view>
+
+  <view class="domain-list" wx:if="{{hasResults}}">
+    <view class="result-heading">显示 {{visibleLessonCount}} 门课程</view>
     <view class="domain-panel" wx:for="{{domains}}" wx:for-item="domain" wx:key="id">
       <view class="domain-header">
         <view class="domain-mark" style="background:{{domain.color}};">{{domain.icon}}</view>
@@ -58,6 +78,12 @@
         </view>
       </view>
     </view>
+  </view>
+
+  <view class="empty-state" wx:else>
+    <text class="empty-title">没有找到匹配课程</text>
+    <text class="empty-copy">尝试更短的关键词，或调整学科与学习进度筛选。</text>
+    <view class="empty-reset" bindtap="clearFilters">清除全部筛选</view>
   </view>
 
   <view class="note-card">
