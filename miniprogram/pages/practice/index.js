@@ -1,6 +1,7 @@
 const { getLesson, lessons, getQuestionCardIds } = require("../../utils/content");
 const { normalizeProgressState } = require("../../utils/progress");
 const { getDueQuestionReviews, recordQuestionReviews } = require("../../utils/review");
+const { resolvePracticeRoute } = require("../../utils/practice-route");
 
 const validLessonIds = new Set(Object.keys(lessons));
 const validQuestionIds = new Set(getQuestionCardIds());
@@ -33,7 +34,8 @@ Page({
   },
 
   onLoad(options) {
-    const dueMode = options && options.mode === "due";
+    const route = resolvePracticeRoute(options, getLesson);
+    const dueMode = route.mode === "due";
     let lesson;
     let practiceItems = [];
 
@@ -69,12 +71,18 @@ Page({
       }
       lesson = { id: "due-review", domain: "跨学科复习", title: "到期知识点复习" };
     } else {
-      lesson = getLesson(options && options.id ? options.id : "functions");
-      if (!lesson || !lesson.quiz) {
-        this.setData({ emptyTitle: "该课程暂无可用自测", emptyCopy: "请返回课程页面重新进入。" });
-        wx.showToast({ title: "该课程暂无可用自测", icon: "none" });
+      if (route.mode !== "lesson" || !route.lesson) {
+        const missingRoute = route.reason === "missing-id";
+        this.setData({
+          emptyTitle: missingRoute ? "需要指定课程" : "该课程暂无可用自测",
+          emptyCopy: missingRoute
+            ? "请从具体课程详情页进入自测。未指定课程时，不会自动打开其他课程。"
+            : "课程不存在或尚未开放自测，请返回课程页面重新选择。"
+        });
+        wx.showToast({ title: missingRoute ? "请先选择课程" : "课程自测不可用", icon: "none" });
         return;
       }
+      lesson = route.lesson;
       const questions = Array.isArray(lesson.quiz.questions) && lesson.quiz.questions.length
         ? lesson.quiz.questions
         : [lesson.quiz];

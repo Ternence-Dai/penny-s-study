@@ -3,7 +3,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 const root = path.join(__dirname, "..", "miniprogram");
 const required = [
-  "app.json", "app.js", "app.wxss", "sitemap.json", "utils/content.js", "utils/progress.js", "utils/review.js", "utils/visual-lessons.js",
+  "app.json", "app.js", "app.wxss", "sitemap.json", "utils/content.js", "utils/progress.js", "utils/review.js", "utils/practice-route.js", "utils/visual-lessons.js",
   "pages/home/index.js", "pages/home/index.wxml", "pages/home/index.wxss",
   "pages/subjects/index.js", "pages/subjects/index.wxml", "pages/subjects/index.wxss",
   "pages/lesson/index.js", "pages/lesson/index.wxml", "pages/lesson/index.wxss",
@@ -498,6 +498,54 @@ if (!lessonWxml.includes("visual-lesson-card") || !lessonWxml.includes("visualLe
     !lessonWxml.includes('bindtap="selectVisualStep"') || !lessonWxml.includes("visualStep.note") ||
     !lessonWxml.includes("source.url") || !lessonWxml.includes("copySource")) {
   errors.push("lesson-page-must-render-visual-flow-and-source-attribution");
+}
+
+const practiceRouteSource = fs.readFileSync(path.join(root, "utils/practice-route.js"), "utf8");
+let practiceRouteModule;
+try {
+  const moduleRecord = { exports: {} };
+  vm.runInNewContext(practiceRouteSource, {
+    module: moduleRecord,
+    exports: moduleRecord.exports,
+    String,
+    Number
+  }, { filename: "miniprogram/utils/practice-route.js", timeout: 1000 });
+  practiceRouteModule = moduleRecord.exports;
+} catch (error) {
+  errors.push("practice-route-module-load-failed:" + error.message);
+}
+const practiceRouteJs = fs.readFileSync(path.join(root, "pages/practice/index.js"), "utf8");
+if (!practiceRouteJs.includes("resolvePracticeRoute(options, getLesson)") ||
+    practiceRouteJs.includes('options && options.id ? options.id : "functions"')) {
+  errors.push("practice-page-must-use-explicit-route-resolution-without-default-course-fallback");
+}
+if (!practiceRouteModule || typeof practiceRouteModule.resolvePracticeRoute !== "function") {
+  errors.push("practice-route-resolver-public-contract-incomplete");
+} else {
+  const { resolvePracticeRoute } = practiceRouteModule;
+  const fixture = { id: "functions", quiz: { questions: [{ prompt: "fixture" }] } };
+  const noQuiz = { id: "no-quiz" };
+  const resolver = id => id === "functions" ? fixture : id === "no-quiz" ? noQuiz : null;
+  if (resolvePracticeRoute({ mode: "due" }, resolver).mode !== "due") {
+    errors.push("practice-route-must-preserve-explicit-due-review-mode");
+  }
+  for (const invalidOptions of [undefined, null, {}, { id: "" }, { id: "   " }, { id: 7 }, "functions"]) {
+    const result = resolvePracticeRoute(invalidOptions, resolver);
+    if (result.mode !== "invalid" || result.reason !== "missing-id") {
+      errors.push("practice-route-must-reject-missing-empty-or-non-string-course-IDs");
+      break;
+    }
+  }
+  if (resolvePracticeRoute({ id: "missing-course" }, resolver).reason !== "unknown-lesson") {
+    errors.push("practice-route-must-reject-unknown-course-IDs");
+  }
+  if (resolvePracticeRoute({ id: "no-quiz" }, resolver).reason !== "quiz-unavailable") {
+    errors.push("practice-route-must-reject-courses-without-a-quiz");
+  }
+  const valid = resolvePracticeRoute({ id: " functions " }, resolver);
+  if (valid.mode !== "lesson" || valid.lesson.id !== "functions") {
+    errors.push("practice-route-must-resolve-valid-trimmed-course-IDs");
+  }
 }
 
 const practiceWxml = fs.existsSync(path.join(root, "pages/practice/index.wxml"))
