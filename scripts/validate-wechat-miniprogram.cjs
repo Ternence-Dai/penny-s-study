@@ -280,6 +280,41 @@ if (catalog) {
   if (typeof getLesson !== "function" || getLesson("unknown-mini-program-course") !== null) {
     errors.push("unknown-lesson-must-not-fall-back-to-an-unrelated-course");
   }
+  let visualModule;
+  try {
+    visualModule = require(path.join(miniRoot, "utils/visual-lessons.js"));
+  } catch (error) {
+    errors.push("visual-lesson-module-load-failed:" + error.message);
+  }
+  if (visualModule) {
+    const visualIds = visualModule.getVisualLessonIds();
+    if (visualIds.length !== Object.keys(lessons).length) errors.push("visual-lesson-count-must-match-course-count");
+    for (const lessonId of Object.keys(lessons)) {
+      const visual = visualModule.getVisualLesson(lessonId);
+      if (!visual || !Array.isArray(visual.steps) || visual.steps.length !== 3) {
+        errors.push("course-visual-lesson-missing-or-not-three-stage:" + lessonId);
+        continue;
+      }
+      const assetPath = path.resolve(miniRoot, "pages/lesson", visual.asset);
+      const expectedPath = path.resolve(miniRoot, "assets/visuals", lessonId + ".svg");
+      if (assetPath !== expectedPath || !fs.existsSync(assetPath)) {
+        errors.push("course-visual-svg-asset-missing-or-invalid:" + lessonId);
+        continue;
+      }
+      const svg = fs.readFileSync(assetPath, "utf8");
+      if (!svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg" width="760" height="340"') ||
+          !svg.includes('viewBox="0 0 760 340"') ||
+          /<style\b|<script\b|<foreignObject\b|(?:href|src)\s*=\s*["']https?:\/\//i.test(svg) ||
+          !svg.includes("<title>") || !svg.includes("<desc>")) {
+        errors.push("course-visual-svg-must-be-self-contained-and-accessible:" + lessonId);
+      }
+      if (!visual.title || !visual.alt || !visual.caption || !visual.relation ||
+          visual.steps.some(step => !step.title || !step.note)) {
+        errors.push("course-visual-metadata-incomplete:" + lessonId);
+      }
+    }
+    if (visualModule.getVisualLesson("not-a-course") !== null) errors.push("unknown-visual-course-must-return-null");
+  }
 }
 
 const subjectsWxml = fs.existsSync(path.join(root, "pages/subjects/index.wxml"))
@@ -449,7 +484,9 @@ try {
 
 const lessonWxml = fs.existsSync(path.join(root, "pages/lesson/index.wxml"))
   ? fs.readFileSync(path.join(root, "pages/lesson/index.wxml"), "utf8") : "";
-if (!lessonWxml.includes("visual-flow") || !lessonWxml.includes("source.url") || !lessonWxml.includes("copySource")) {
+if (!lessonWxml.includes("visual-lesson-card") || !lessonWxml.includes("visualLesson.asset") ||
+    !lessonWxml.includes('bindtap="selectVisualStep"') || !lessonWxml.includes("visualStep.note") ||
+    !lessonWxml.includes("source.url") || !lessonWxml.includes("copySource")) {
   errors.push("lesson-page-must-render-visual-flow-and-source-attribution");
 }
 
