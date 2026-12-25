@@ -177,7 +177,7 @@ test("home, practice and profile expose the local due-review workflow", async ()
   assert.match(profile, /待复习题目/);
   const practiceRoute = await readFile(path.join(root, "miniprogram/utils/practice-route.js"), "utf8");
   assert.match(practice, /resolvePracticeRoute/);
-  assert.match(practiceRoute, /options\\.mode === "due"/);
+  assert.ok(practiceRoute.includes('options.mode === "due"'));
   assert.match(practice, /recordQuestionReviews/);
   assert.match(practice, /getDueQuestionReviews/);
 });
