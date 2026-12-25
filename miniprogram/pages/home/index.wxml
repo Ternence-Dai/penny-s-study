@@ -27,18 +27,34 @@
     <text class="review-empty-copy">目前没有到期题目。完成课程自测后，系统会在本机安排下一次复习。</text>
   </view>
   <view class="section-head row">
-    <view><text class="eyebrow">START HERE</text><text class="section-title">今日探索</text></view>
-    <text class="more" bindtap="openSubjects">全部学科 →</text>
+    <view><text class="eyebrow">DAILY ROTATION · LOCAL COURSE CATALOG</text><text class="section-title">今日探索</text></view>
+    <text class="more" bindtap="openSubjects">全部课程 →</text>
   </view>
-  <view class="feature-card" bindtap="openLesson">
-    <view class="feature-art"><text>{{continueLesson.domainIcon}}</text><view class="orbit orbit-a"></view><view class="orbit orbit-b"></view></view>
-    <view class="feature-body">
-      <text class="pill">{{continueLesson.domainName}} · {{continueLesson.level}}</text>
-      <text class="feature-title">{{continueLesson.title}}</text>
-      <text class="muted">{{continueLesson.duration}} · {{continueLesson.visual.title}}</text>
-      <text class="feature-link">{{continueLabel}} →</text>
-      <text wx:if="{{lastLessonVisitedAt}}" class="muted">上次打开：{{lastLessonVisitedAt}}</text>
+  <view class="feature-card daily-feature-card" wx:if="{{dailyLesson}}" bindtap="openDailyLesson">
+    <view class="feature-art daily-feature-art">
+      <image wx:if="{{dailyLesson.visualAsset}}" class="daily-feature-image" src="{{dailyLesson.visualAsset}}" mode="aspectFit" aria-label="{{dailyLesson.visualAlt}}" />
+      <text wx:else>{{dailyLesson.domainIcon}}</text>
     </view>
+    <view class="feature-body">
+      <text class="pill">{{dailyLesson.domainName}} · {{dailyLesson.level}}</text>
+      <text class="feature-title">{{dailyLesson.title}}</text>
+      <text class="muted">{{dailyLesson.duration}} · {{dailyLesson.visualTitle}}</text>
+      <text class="feature-objective">{{dailyLesson.objectivePreview}}</text>
+      <text class="feature-link">{{dailyLesson.modeLabel}} →</text>
+      <text class="daily-pending-note">剩余未完成课程 {{dailyPendingCount}} 门 · {{dailyCycleLabel}}</text>
+    </view>
+  </view>
+  <view class="daily-empty-card" wx:else>
+    <text class="review-empty-title">今日推荐暂不可用</text>
+    <text class="review-empty-copy">课程目录或本地日期暂时无法读取；你仍可从全部课程目录进入学习。</text>
+  </view>
+  <view class="resume-card" wx:if="{{hasContinueLesson}}" bindtap="openLesson">
+    <view class="resume-copy">
+      <text class="resume-eyebrow">CONTINUE LAST LESSON</text>
+      <text class="resume-title">{{continueLesson.title}}</text>
+      <text class="resume-time">上次打开：{{lastLessonVisitedAt}}</text>
+    </view>
+    <text class="resume-action">继续学习 →</text>
   </view>
   <view class="section-head"><text class="eyebrow">DISCIPLINES</text><text class="section-title">八大学科入口</text></view>
   <view class="domain-grid">

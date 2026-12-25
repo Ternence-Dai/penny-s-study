@@ -3,7 +3,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 const root = path.join(__dirname, "..", "miniprogram");
 const required = [
-  "app.json", "app.js", "app.wxss", "sitemap.json", "utils/content.js", "utils/progress.js", "utils/review.js", "utils/practice-route.js", "utils/visual-lessons.js",
+  "app.json", "app.js", "app.wxss", "sitemap.json", "utils/content.js", "utils/progress.js", "utils/review.js", "utils/practice-route.js", "utils/visual-lessons.js", "utils/daily-recommendation.js",
   "pages/home/index.js", "pages/home/index.wxml", "pages/home/index.wxss",
   "pages/subjects/index.js", "pages/subjects/index.wxml", "pages/subjects/index.wxss",
   "pages/lesson/index.js", "pages/lesson/index.wxml", "pages/lesson/index.wxss",
@@ -150,9 +150,48 @@ if (progressModule) {
   }
   const homeMarkup = fs.readFileSync(path.join(root, "pages/home/index.wxml"), "utf8");
   if (!homeMarkup.includes("continueLesson.title") ||
-      !homeMarkup.includes("continueLabel") ||
-      !homeMarkup.includes("lastLessonVisitedAt")) {
-    errors.push("home-must-render-recent-course-title-and-visit-time");
+      !homeMarkup.includes("resume-card") ||
+      !homeMarkup.includes("lastLessonVisitedAt") ||
+      !homeMarkup.includes('bindtap="openLesson"')) {
+    errors.push("home-must-render-separate-resume-card-with-recent-course-and-visit-time");
+  }
+  let dailyModule;
+  try {
+    const moduleRecord = { exports: {} };
+    vm.runInNewContext(
+      fs.readFileSync(path.join(root, "utils/daily-recommendation.js"), "utf8"),
+      { module: moduleRecord, exports: moduleRecord.exports, Set, Date, Number, Math, String },
+      { filename: "miniprogram/utils/daily-recommendation.js", timeout: 1000 }
+    );
+    dailyModule = moduleRecord.exports;
+  } catch (error) {
+    errors.push("daily-recommendation-module-load-failed:" + error.message);
+  }
+  if (!homeSource.includes("selectDailyLesson") || !homeSource.includes("openDailyLesson") ||
+      !homeSource.includes("dailyCycleLabel") || !dailyModule ||
+      typeof dailyModule.selectDailyLesson !== "function") {
+    errors.push("home-must-use-local-daily-course-recommendation-contract");
+  } else {
+    const dailyFixture = [
+      { id: "functions" }, { id: "energy" }, { id: "galvanic" }, { id: "exoplanets" }
+    ];
+    const first = dailyModule.selectDailyLesson(dailyFixture, ["functions"], "2026-12-25");
+    const next = dailyModule.selectDailyLesson(dailyFixture, ["functions"], "2026-12-26");
+    if (!first.lesson || !next.lesson || first.lesson.id === "functions" ||
+        next.lesson.id === "functions" || first.lesson.id === next.lesson.id ||
+        first.mode !== "discover" || first.pendingCount !== 3) {
+      errors.push("daily-recommendation-must-rotate-through-incomplete-courses");
+    }
+    const review = dailyModule.selectDailyLesson(dailyFixture, dailyFixture.map(item => item.id), "2026-12-25");
+    if (review.mode !== "review" || review.pendingCount !== 0) {
+      errors.push("daily-recommendation-must-fall-back-to-review-after-all-courses-complete");
+    }
+  }
+  if (!homeMarkup.includes("dailyLesson.visualAsset") ||
+      !homeMarkup.includes("dailyLesson.objectivePreview") ||
+      !homeMarkup.includes("dailyLesson.modeLabel") ||
+      !homeMarkup.includes('bindtap="openDailyLesson"')) {
+    errors.push("home-must-render-daily-course-image-objective-and-entry");
   }
   if (!reviewModule || typeof reviewModule.nextReviewDate !== "function" ||
       typeof reviewModule.recordQuestionReviews !== "function" ||
