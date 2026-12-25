@@ -2,7 +2,7 @@ const { domains, lessons, getLesson, getDomain, getQuestionCardIds } = require("
 const { normalizeProgressState } = require("../../utils/progress");
 const { getDueQuestionReviews } = require("../../utils/review");
 const { getVisualLesson } = require("../../utils/visual-lessons");
-const { selectDailyLesson } = require("../../utils/daily-recommendation.cjs");
+const { selectDailyLesson } = require("../../utils/daily-recommendation.js");
 
 const validLessonIds = new Set(Object.keys(lessons));
 const validQuestionIds = new Set(getQuestionCardIds());
