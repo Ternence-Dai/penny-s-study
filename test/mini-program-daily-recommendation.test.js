@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { selectDailyLesson, dateOrdinal } = require("../miniprogram/utils/daily-recommendation.js");
+const { selectDailyLesson, dateOrdinal } = require("../miniprogram/utils/daily-recommendation.cjs");
 
 const lessons = [
   { id: "functions", title: "函数与变化" },
