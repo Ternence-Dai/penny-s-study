@@ -5,8 +5,29 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const root = path.resolve(__dirname, "..");
-const content = require("../miniprogram/utils/content");
-const visualModule = require("../miniprogram/utils/visual-lessons");
+
+function loadMiniProgramCommonJs(relativePath, extra = {}) {
+  const moduleRecord = { exports: {} };
+  const source = fs.readFileSync(path.join(root, relativePath), "utf8");
+  vm.runInNewContext(source, {
+    module: moduleRecord,
+    exports: moduleRecord.exports,
+    Object,
+    Array,
+    Number,
+    String,
+    Math,
+    Date,
+    Set,
+    Map,
+    URL,
+    ...extra
+  }, { filename: relativePath, timeout: 1000 });
+  return moduleRecord.exports;
+}
+
+const content = loadMiniProgramCommonJs("miniprogram/utils/content.js");
+const visualModule = loadMiniProgramCommonJs("miniprogram/utils/visual-lessons.js");
 
 function parseXmlTagBalance(svg) {
   const stack = [];
