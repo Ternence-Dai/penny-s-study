@@ -3,3 +3,18 @@
 
 .review-card{display:flex;align-items:center;justify-content:space-between;gap:20rpx;margin-top:22rpx;padding:25rpx 26rpx;border:1rpx solid #dce7fb;border-radius:22rpx;background:linear-gradient(120deg,#eef4ff,#fff)}
 .review-card-copy{flex:1;min-width:0}.review-eyebrow{display:block;color:#6d83ad;font-size:17rpx;font-weight:800;letter-spacing:1rpx}.review-card-title{display:block;margin-top:7rpx;color:#263f69;font-size:29rpx;font-weight:850}.review-card-desc{display:block;margin-top:7rpx;color:#6d7e98;font-size:21rpx;line-height:1.55}.review-card-action{flex:0 0 120rpx;text-align:right}.review-card-count{display:block;color:#345fb8;font-size:54rpx;font-weight:850;line-height:1.1}.review-card-link{display:block;margin-top:8rpx;color:#416fca;font-size:20rpx;font-weight:800}.review-empty-card{margin-top:22rpx;padding:22rpx 25rpx;border:1rpx solid #e4eaf2;border-radius:20rpx;background:#fff}.review-empty-title{display:block;color:#445a7b;font-size:24rpx;font-weight:800}.review-empty-copy{display:block;margin-top:7rpx;color:#8190a5;font-size:21rpx;line-height:1.55}
+
+
+.daily-feature-card{align-items:stretch}
+.daily-feature-art{width:230rpx;flex:0 0 230rpx;min-height:250rpx;padding:8rpx;box-sizing:border-box;background:linear-gradient(145deg,#e8f3ff,#dce8fb)}
+.daily-feature-image{display:block;width:100%;height:100%;min-height:230rpx}
+.feature-objective{display:-webkit-box;margin-top:12rpx;color:#687b97;font-size:20rpx;line-height:1.55;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.daily-pending-note{display:block;margin-top:12rpx;color:#7d8da5;font-size:17rpx;line-height:1.45}
+.daily-empty-card{margin-top:18rpx;padding:23rpx 25rpx;border:1rpx dashed #cbd8e8;border-radius:20rpx;background:#f7f9fc}
+.resume-card{display:flex;align-items:center;justify-content:space-between;gap:14rpx;margin-top:16rpx;padding:20rpx 23rpx;border:1rpx solid #dce6f2;border-radius:20rpx;background:#fff}
+.resume-copy{display:flex;min-width:0;flex-direction:column;gap:6rpx}
+.resume-eyebrow{color:#8393ad;font-size:16rpx;font-weight:850;letter-spacing:1rpx}
+.resume-title{overflow:hidden;color:#344d72;font-size:24rpx;font-weight:800;text-overflow:ellipsis;white-space:nowrap}
+.resume-time{color:#8a98ab;font-size:17rpx}
+.resume-action{flex:0 0 auto;color:#426fe8;font-size:21rpx;font-weight:800}
+@media(max-width:360px){.daily-feature-art{width:180rpx;flex-basis:180rpx;min-height:230rpx}.daily-feature-image{min-height:210rpx}.feature-body{padding:18rpx 16rpx}.feature-objective{font-size:18rpx}}
