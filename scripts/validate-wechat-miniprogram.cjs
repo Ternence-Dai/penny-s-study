@@ -305,6 +305,47 @@ try {
       !math.lessons.some(lesson => lesson.id === "statistics" && lesson.objectivePreview && lesson.visualTitle && lesson.questionCount === 4 && lesson.sourcePublisher)) {
     errors.push("subjects-page-must-render-content-previews-and-current-device-progress");
   }
+  subjectPage.onSearchInput({ detail: { value: "functions" } });
+  if (subjectPage.data.visibleLessonCount !== 1 ||
+      subjectPage.data.domains.length !== 1 ||
+      subjectPage.data.domains[0].lessons[0].id !== "functions") {
+    errors.push("subjects-page-search-must-match-course-identifiers-and-return-one-course");
+  }
+  subjectPage.clearFilters();
+  subjectPage.selectProgressFilter({ currentTarget: { dataset: { id: "completed" } } });
+  if (subjectPage.data.visibleLessonCount !== 1 ||
+      !subjectPage.data.domains[0].lessons.every(lesson => lesson.completed)) {
+    errors.push("subjects-page-progress-filter-must-show-only-completed-courses");
+  }
+  subjectPage.selectProgressFilter({ currentTarget: { dataset: { id: "incomplete" } } });
+  if (subjectPage.data.visibleLessonCount !== 24 ||
+      subjectPage.data.domains.some(domain => domain.lessons.some(lesson => lesson.completed))) {
+    errors.push("subjects-page-progress-filter-must-exclude-completed-courses");
+  }
+  subjectPage.clearFilters();
+  subjectPage.selectDomain({ currentTarget: { dataset: { id: "physics" } } });
+  if (subjectPage.data.visibleLessonCount !== 3 ||
+      subjectPage.data.domains.length !== 1 ||
+      subjectPage.data.domains[0].id !== "physics") {
+    errors.push("subjects-page-domain-filter-must-isolate-selected-domain");
+  }
+  subjectPage.onSearchInput({ detail: { value: "no-such-course-2026" } });
+  if (subjectPage.data.visibleLessonCount !== 0 || subjectPage.data.hasResults !== false) {
+    errors.push("subjects-page-empty-search-must-show-empty-state");
+  }
+  subjectPage.clearFilters();
+  if (subjectPage.data.visibleLessonCount !== 25 ||
+      subjectPage.data.hasResults !== true ||
+      subjectPage.data.hasActiveFilters !== false) {
+    errors.push("subjects-page-clear-filters-must-restore-all-25-courses");
+  }
+  const subjectsUpdatedWxml = fs.readFileSync(path.join(root, "pages/subjects/index.wxml"), "utf8");
+  if (!subjectsUpdatedWxml.includes('bindinput="onSearchInput"') ||
+      !subjectsUpdatedWxml.includes('bindtap="selectDomain"') ||
+      !subjectsUpdatedWxml.includes('bindtap="selectProgressFilter"') ||
+      !subjectsUpdatedWxml.includes("empty-state")) {
+    errors.push("subjects-page-must-render-search-domain-progress-and-empty-state-controls");
+  }
   subjectPage.openLesson({ currentTarget: { dataset: { id: "fuelcell" } } });
   if (navigations.length !== 1 || navigations[0].url !== "/pages/lesson/index?id=fuelcell") {
     errors.push("subjects-page-must-open-the-selected-course");
