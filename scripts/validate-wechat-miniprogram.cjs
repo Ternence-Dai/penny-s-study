@@ -3,7 +3,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 const root = path.join(__dirname, "..", "miniprogram");
 const required = [
-  "app.json", "app.js", "app.wxss", "sitemap.json", "utils/content.js", "utils/progress.js", "utils/review.js",
+  "app.json", "app.js", "app.wxss", "sitemap.json", "utils/content.js", "utils/progress.js", "utils/review.js", "utils/visual-lessons.js",
   "pages/home/index.js", "pages/home/index.wxml", "pages/home/index.wxss",
   "pages/subjects/index.js", "pages/subjects/index.wxml", "pages/subjects/index.wxss",
   "pages/lesson/index.js", "pages/lesson/index.wxml", "pages/lesson/index.wxss",
@@ -282,7 +282,7 @@ if (catalog) {
   }
   let visualModule;
   try {
-    visualModule = require(path.join(miniRoot, "utils/visual-lessons.js"));
+    visualModule = require(path.join(root, "utils/visual-lessons.js"));
   } catch (error) {
     errors.push("visual-lesson-module-load-failed:" + error.message);
   }
@@ -295,8 +295,8 @@ if (catalog) {
         errors.push("course-visual-lesson-missing-or-not-three-stage:" + lessonId);
         continue;
       }
-      const assetPath = path.resolve(miniRoot, "pages/lesson", visual.asset);
-      const expectedPath = path.resolve(miniRoot, "assets/visuals", lessonId + ".svg");
+      const assetPath = path.resolve(root, "pages/lesson", visual.asset);
+      const expectedPath = path.resolve(root, "assets/visuals", lessonId + ".svg");
       if (assetPath !== expectedPath || !fs.existsSync(assetPath)) {
         errors.push("course-visual-svg-asset-missing-or-invalid:" + lessonId);
         continue;
@@ -445,6 +445,9 @@ try {
           normalizeProgressState() { return { completedTopics: [] }; },
           markLessonVisited(state, id, visitedAt) { return { ...state, lastLessonId: id, lastLessonVisitedAt: visitedAt }; }
         };
+      }
+      if (name === "../../utils/visual-lessons") {
+        return { getVisualLesson(id) { return id === "functions" ? { steps: [{ title: "stage 1" }, { title: "stage 2" }, { title: "stage 3" }] } : null; } };
       }
       throw new Error("Unexpected lesson route dependency: " + name);
     },
