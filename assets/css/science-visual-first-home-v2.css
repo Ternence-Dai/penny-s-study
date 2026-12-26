@@ -344,3 +344,19 @@
   .science-studio-v1 .studio-visual-card { transition: none; }
   .science-studio-v1 .studio-visual-card:hover { transform: none; }
 }
+
+
+/* Product-level interface pass · 2026-12-26
+   Tighten the existing visual-first learning cockpit rather than layering
+   another stylesheet over the accumulated theme stack. */
+.science-knowledge-platform.science-studio-v1 .skp-hero{position:relative;isolation:isolate;grid-template-columns:minmax(250px,.62fr) minmax(0,1.38fr);min-height:clamp(360px,40vw,560px)}
+.science-knowledge-platform.science-studio-v1 .skp-hero::after{content:"FIELD NOTES / LEARN · EXPLORE · VERIFY";position:absolute;right:24px;bottom:14px;color:rgba(160,207,231,.42);font:700 9px/1.2 ui-monospace,monospace;letter-spacing:.18em;pointer-events:none}
+.science-knowledge-platform.science-studio-v1 .skp-hero-copy h2{max-width:9ch;text-wrap:balance}
+.science-knowledge-platform.science-studio-v1 .studio-hero-exhibit{min-height:300px;display:flex;flex-direction:column;justify-content:center}
+.science-knowledge-platform.science-studio-v1 .studio-local-nav{position:sticky;top:8px;z-index:20;backdrop-filter:blur(16px);box-shadow:0 10px 30px rgba(0,0,0,.16)}
+.science-knowledge-platform.science-studio-v1 :is(button,a,[tabindex]):focus-visible{outline:3px solid #8ce9e4;outline-offset:3px}
+.science-knowledge-platform.science-studio-v1 .studio-visual-card{min-height:290px}
+.science-knowledge-platform.science-studio-v1 .studio-visual-card:focus-within{border-color:#82e3db;box-shadow:0 0 0 3px rgba(130,227,219,.14)}
+@media(max-width:900px){.science-knowledge-platform.science-studio-v1 .skp-hero{grid-template-columns:1fr;min-height:0}.science-knowledge-platform.science-studio-v1 .studio-hero-exhibit{min-height:230px}.science-knowledge-platform.science-studio-v1 .studio-local-nav{position:relative;top:auto}}
+@media(max-width:600px){.science-knowledge-platform.science-studio-v1{padding:10px}.science-knowledge-platform.science-studio-v1 .skp-hero{padding:20px;border-radius:20px}.science-knowledge-platform.science-studio-v1 .skp-hero-copy h2{font-size:clamp(34px,11vw,48px)}.science-knowledge-platform.science-studio-v1 .studio-visual-grid,.science-knowledge-platform.science-studio-v1 .skp-subject-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.science-knowledge-platform.science-studio-v1 .studio-visual-card{min-height:250px;padding:9px}.science-knowledge-platform.science-studio-v1 .studio-visual-card>svg{height:130px}}
+@media(prefers-reduced-motion:reduce){.science-knowledge-platform.science-studio-v1 *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
