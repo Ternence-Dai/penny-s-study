@@ -30,7 +30,7 @@
     {id:'T-NAN',assetId:'TRAINER-01',sensorId:'TEMP-OUT',sourceTimestamp:'2026-12-29T12:02:40.000Z',receivedAt:'2026-12-29T12:02:41.000Z',value:'NaN',unit:'degC',qualityCode:'GOOD'},
     {id:'T-UNIT',assetId:'TRAINER-01',sensorId:'TEMP-OUT',sourceTimestamp:'2026-12-29T12:03:30.000Z',receivedAt:'2026-12-29T12:03:31.000Z',value:149,unit:'degF',qualityCode:'GOOD'},
     {id:'T-FUTURE',assetId:'TRAINER-01',sensorId:'TEMP-OUT',sourceTimestamp:'2026-12-29T12:06:00.000Z',receivedAt:'2026-12-29T12:06:01.000Z',value:67.0,unit:'degC',qualityCode:'GOOD'}
-  ]);
+  ].map(row => Object.freeze(row)));
 
   const REASON_LABELS = Object.freeze({
     'invalid-source-time':'事件时间无效或不是 UTC',
@@ -40,6 +40,7 @@
     'unsupported-unit':'工程单位不匹配（仅接受 degC）',
     'bad-quality':'质量码不是 GOOD',
     'future-event':'事件时间超出允许的未来偏差',
+    'future-receive':'接收时间超出允许的未来偏差',
     'stale-event':'事件数据已过期',
     'receive-before-source':'接收时间早于事件时间',
     'duplicate-event':'重复事件（已保留首条）',
@@ -56,7 +57,7 @@
     return JSON.stringify([row.assetId,row.sensorId,row.sourceTimestamp]);
   }
   function finiteValue(value) {
-    if (typeof value === 'string' && value.trim() === '') return null;
+    if ((typeof value !== 'number' && typeof value !== 'string') || (typeof value === 'string' && value.trim() === '')) return null;
     const number = typeof value === 'number' ? value : Number(value);
     return Number.isFinite(number) ? number : null;
   }
@@ -84,6 +85,7 @@
       else if (row.unit !== 'degC') reason = 'unsupported-unit';
       else if (row.qualityCode !== 'GOOD') reason = 'bad-quality';
       else if (sourceMs - asOf > config.maxFutureSkewSeconds * 1000) reason = 'future-event';
+      else if (receiveMs - asOf > config.maxFutureSkewSeconds * 1000) reason = 'future-receive';
       else if (asOf - sourceMs > config.maxAgeSeconds * 1000) reason = 'stale-event';
       else if (receiveMs < sourceMs - config.maxFutureSkewSeconds * 1000) reason = 'receive-before-source';
       return {
