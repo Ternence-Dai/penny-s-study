@@ -11,6 +11,7 @@ const js = fs.readFileSync('assets/js/science-knowledge-platform-v1.js','utf8');
 const researchFederationSource = fs.readFileSync('assets/js/science-research-federation-v1.js','utf8');
 const wrongReviewSource = fs.readFileSync('assets/js/science-wrong-answer-review-v1.js','utf8');
 const visualSource = fs.readFileSync('assets/js/science-visual-lessons-v1.js','utf8');
+const dynamicVisualSource = fs.readFileSync('assets/js/science-dynamic-visual-engine-v1.js','utf8');
 const domainSource = fs.readFileSync('assets/js/science-domain-v1.js','utf8');
 const evidenceSource = fs.readFileSync('assets/js/science-topic-evidence-v1.js','utf8');
 const practiceSource = fs.readFileSync('assets/js/science-practice-bank-v1.js','utf8');
@@ -50,6 +51,9 @@ const immersiveCss = fs.readFileSync('assets/css/science-immersive-studio-v2.css
 const visualSandbox = { window: {} };
 vm.runInNewContext(visualSource, visualSandbox, { filename: 'science-visual-lessons-v1.js' });
 const visualApi = visualSandbox.window.PennyScienceVisualLessons;
+const dynamicVisualSandbox = { window: {} };
+vm.runInNewContext(dynamicVisualSource, dynamicVisualSandbox, { filename: 'science-dynamic-visual-engine-v1.js' });
+const dynamicVisualApi = dynamicVisualSandbox.window.PennyScienceDynamicVisuals;
 const requiredVisualTopics = [
   'functions','statistics','mechanics','energy','reactions','electrochem',
   'cell','ecosystem','algorithms','ml','climate','remote','materials',
@@ -134,6 +138,12 @@ assert.ok(visualSource.includes('DNA —转录→ mRNA —翻译→ 多肽链') 
 assert.ok(js.includes('VISUAL_LESSONS.render(topicId,undefined,{interactive:true})') && js.includes('const visualDeck = (visualUi || dynamicVisualUi)') && js.includes('      visualDeck+'),'every structured topic lesson must place its interactive diagram/model deck before objectives and prose');
 assert.ok(js.includes('VISUAL_LESSONS.render(topic.id)') && js.includes('id="skp-visual-atlas"') && js.includes('studio-visual-grid'), 'science home must surface a visual lesson gallery instead of only subject entry cards');
 assert.ok(js.includes('VISUAL_LESSONS.render(topic.id, undefined, {interactive:true})') && js.includes('VISUAL_LESSONS.mount(figure)') && js.includes('studio-topic-visual'), 'each subject course card must include a guided visual lesson and mount its step controls');
+assert.ok(dynamicVisualApi && dynamicVisualApi.has('data-structures'), 'data-structures must have a registered local dynamic model');
+assert.ok(dynamicVisualApi.render('data-structures',{compact:true}).includes('data-dynamic-lab'), 'the dynamic model engine must render a compact, on-demand card preview');
+const topicCardSource = js.slice(js.indexOf('function topicCard'),js.indexOf('function render()'));
+assert.ok(topicCardSource.includes("dynamicAvailable?'MODEL AVAILABLE':'VISUAL EXPLAINER'") && topicCardSource.includes('data-skp-card-model-host') && topicCardSource.includes('data-skp-card-model='), 'course cards must not label a static figure as a live model and must expose the actual model action');
+assert.ok(js.includes("const cardModelToggle=event.target.closest('[data-skp-card-model]')") && js.includes('models.render(topicId,{compact:true})') && js.includes('models.mount(host)'), 'the card model action must lazily render and mount the real local parameter model');
+assert.ok(css.includes('.skp-topic-card__model-toggle') && css.includes('.skp-topic-card__model-host[hidden]') && css.includes('@media(max-width:620px)'), 'on-demand card models must have keyboard-visible and mobile styles');
 assert.ok(js.includes("VISUAL_LESSONS.render('mechanics', undefined, {interactive:true})") && js.includes('studio-hero-exhibit'), 'science homepage must feature an interactive, subject-linked visual experiment');
 assert.ok(js.includes("'visual-atlas':'skp-visual-atlas'") && js.includes("data-skp-scroll=\"visual-atlas\""), 'the primary explore CTA must scroll to the visual atlas, not the research section');
 assert.ok(immersiveCss.includes('.studio-hero-exhibit') && immersiveCss.includes('.studio-topic-visual') && immersiveCss.includes('@media(max-width:700px)'), 'immersive visual surfaces must have dedicated responsive styles');
