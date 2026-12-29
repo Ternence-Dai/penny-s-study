@@ -31,6 +31,7 @@
   const CELL_MEMBRANE_LAB = window.PennyCellMembraneLab;
   const EVOLUTION_LAB = window.PennyScienceEvolutionLab;
   const PID_CONTROL_LAB = window.PennyPIDControlLab;
+  const INDUSTRIAL_TELEMETRY_LAB = window.PennyScienceIndustrialTelemetryLab;
   const FUNCTION_LAB = window.PennyScienceFunctionLab;
   const CALCULUS_LAB = window.PennyScienceCalculusLab;
   const CONCEPT_LABS = window.PennyScienceConceptLabs;
@@ -1581,6 +1582,7 @@
     const cellMembraneLabUi = topicId === 'cell' && CELL_MEMBRANE_LAB ? CELL_MEMBRANE_LAB.render() : '';
     const evolutionLabUi = topicId === 'evolution' && EVOLUTION_LAB ? EVOLUTION_LAB.render() : '';
     const pidControlLabUi = topicId === 'systems' && PID_CONTROL_LAB ? PID_CONTROL_LAB.render() : '';
+    const industrialTelemetryLabUi = topicId === 'systems' && INDUSTRIAL_TELEMETRY_LAB ? INDUSTRIAL_TELEMETRY_LAB.render() : '';
     const conceptLabUi = topicId !== 'algorithms' && CONCEPT_LABS && typeof CONCEPT_LABS.render === 'function' ? CONCEPT_LABS.render(topicId) : '';
     const algorithmWorkbenchUi = topicId === 'algorithms' && ALGORITHM_WORKBENCH && typeof ALGORITHM_WORKBENCH.render === 'function' ? ALGORITHM_WORKBENCH.render() : '';
     const mlDecisionLabUi = topicId === 'ml' && ML_DECISION_LAB && typeof ML_DECISION_LAB.render === 'function' ? ML_DECISION_LAB.render() : '';
@@ -1633,6 +1635,7 @@
       algorithmWorkbenchUi+
       mlDecisionLabUi+
       pidControlLabUi+
+      industrialTelemetryLabUi+
       fuelCellDataLabUi+
       climateCaseUi+
       noaaCo2CaseUi+
@@ -1799,6 +1802,7 @@
     if (id === 'cell' && CELL_MEMBRANE_LAB) CELL_MEMBRANE_LAB.mount(modal);
     if (id === 'evolution' && EVOLUTION_LAB) EVOLUTION_LAB.mount(modal);
     if (id === 'systems' && PID_CONTROL_LAB) PID_CONTROL_LAB.mount(modal);
+    if (id === 'systems' && INDUSTRIAL_TELEMETRY_LAB) INDUSTRIAL_TELEMETRY_LAB.mount(modal);
     if (CONCEPT_LABS) CONCEPT_LABS.mount(modal);
     if (id === 'algorithms' && ALGORITHM_WORKBENCH) ALGORITHM_WORKBENCH.mount(modal);
     if (EXPLORATION_QUESTS) EXPLORATION_QUESTS.mount(modal, id === 'algorithms' ? ALGORITHM_WORKBENCH : CONCEPT_LABS, STOICH_LAB);
