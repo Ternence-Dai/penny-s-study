@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'penny-study-shell-v148';
+const CACHE_NAME = 'penny-study-shell-v149';
 const APP_SHELL = [
   './',
   './index.html',
@@ -23,6 +23,7 @@ const APP_SHELL = [
   './assets/css/science-kinetics-lab-v1.css?v=20261218-kinetics-lab-v1',
   './assets/css/science-cell-membrane-lab-v1.css?v=20261218-cell-membrane-lab-v1',
   './assets/css/science-pid-control-lab-v1.css?v=20261218-pid-control-lab-v1',
+  './assets/css/science-industrial-telemetry-lab-v1.css?v=20261229-telemetry-lab-v1',
   './assets/css/reference-platform-v4.css?v=20261022-reference-v8',
   './assets/css/nasa-exoplanet-explorer-v1.css?v=20261022-nasa-tap-v1',
   './assets/css/science-exoplanet-investigation-v1.css?v=20261218-exoplanet-investigation-v2',
@@ -116,6 +117,7 @@ const APP_SHELL = [
   './assets/css/science-source-atlas-v1.css?v=20261222-media-search-v1',
   './assets/js/science-research-federation-v1.js?v=20261218-federated-research-v1',
   './assets/js/science-inquiry-studio-v1.js?v=20261218-inquiry-studio-v1',
+  './assets/js/science-industrial-telemetry-lab-v1.js?v=20261229-telemetry-lab-v1',
   './assets/js/science-project-studio-v1.js?v=20261221-project-evidence-recheck-v1',
   './assets/js/science-knowledge-platform-v1.js?v=20261221-router-boundary-v2',
   './assets/js/science-studio-shell-v1.js?v=20261217-immersive-studio-v2',

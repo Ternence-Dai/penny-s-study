@@ -798,3 +798,44 @@ body[data-workspace="study"] .science-knowledge-platform{--skp-ink:#f0f5ff;--skp
   .skp-modal .skp-lesson-reading-copy{padding:12px}
   .skp-modal .skp-lesson-reading-copy p{font-size:14px}
 }
+
+
+/* On-demand model access keeps the 24-topic discovery grid light while making
+   the "model available" label actionable and honest. */
+.skp-topic-card__model-toggle{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:100%;
+  min-height:38px;
+  margin-top:10px;
+  padding:8px 12px;
+  border:1px solid #477c86;
+  border-radius:9px;
+  background:rgba(23,70,79,.62);
+  color:#c9f0e7;
+  font-size:12px;
+  font-weight:850;
+  cursor:pointer;
+}
+.skp-topic-card__model-toggle:hover,
+.skp-topic-card__model-toggle:focus-visible{
+  outline:3px solid rgba(126,216,201,.28);
+  outline-offset:2px;
+  background:#205466;
+}
+.skp-topic-card__model-host{
+  margin-top:9px;
+  overflow:hidden;
+  border:1px solid rgba(104,157,164,.46);
+  border-radius:11px;
+  background:rgba(7,24,38,.72);
+}
+.skp-topic-card__model-host[hidden]{display:none}
+.skp-topic-card__model-host .skp-dynamic-lab--compact{
+  color:#e0edf3;
+}
+@media(max-width:620px){
+  .skp-topic-card__model-toggle{min-height:42px;font-size:13px}
+  .skp-topic-card__model-host .skp-dynamic-lab--compact .dv-svg{max-height:130px}
+}

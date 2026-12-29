@@ -11,6 +11,8 @@ const js = fs.readFileSync('assets/js/science-knowledge-platform-v1.js','utf8');
 const researchFederationSource = fs.readFileSync('assets/js/science-research-federation-v1.js','utf8');
 const wrongReviewSource = fs.readFileSync('assets/js/science-wrong-answer-review-v1.js','utf8');
 const visualSource = fs.readFileSync('assets/js/science-visual-lessons-v1.js','utf8');
+const industrialTelemetrySource = fs.readFileSync('assets/js/science-industrial-telemetry-lab-v1.js','utf8');
+const dynamicVisualSource = fs.readFileSync('assets/js/science-dynamic-visual-engine-v1.js','utf8');
 const domainSource = fs.readFileSync('assets/js/science-domain-v1.js','utf8');
 const evidenceSource = fs.readFileSync('assets/js/science-topic-evidence-v1.js','utf8');
 const practiceSource = fs.readFileSync('assets/js/science-practice-bank-v1.js','utf8');
@@ -50,6 +52,9 @@ const immersiveCss = fs.readFileSync('assets/css/science-immersive-studio-v2.css
 const visualSandbox = { window: {} };
 vm.runInNewContext(visualSource, visualSandbox, { filename: 'science-visual-lessons-v1.js' });
 const visualApi = visualSandbox.window.PennyScienceVisualLessons;
+const dynamicVisualSandbox = { window: {} };
+vm.runInNewContext(dynamicVisualSource, dynamicVisualSandbox, { filename: 'science-dynamic-visual-engine-v1.js' });
+const dynamicVisualApi = dynamicVisualSandbox.window.PennyScienceDynamicVisuals;
 const requiredVisualTopics = [
   'functions','statistics','mechanics','energy','reactions','electrochem',
   'cell','ecosystem','algorithms','ml','climate','remote','materials',
@@ -59,6 +64,91 @@ assert.ok(visualApi && requiredVisualTopics.every(topicId => visualApi.has(topic
   'all 24 science courses must have a real visual lesson figure');
 assert.equal(visualApi.topicIds.length,24,'visual atlas registry must enumerate all 24 courses');
 assert.equal(visualApi.guidedTopicIds.length,24,'all 24 courses must provide three guided visual stages');
+
+const industrialTelemetrySandbox = { window: {} };
+vm.runInNewContext(industrialTelemetrySource, industrialTelemetrySandbox, { filename:'science-industrial-telemetry-lab-v1.js' });
+const industrialTelemetryApi = industrialTelemetrySandbox.window.PennyScienceIndustrialTelemetryLab;
+assert.ok(industrialTelemetryApi, 'industrial telemetry lab must expose its learning API');
+const telemetryQuality = industrialTelemetryApi.analyseTelemetry(industrialTelemetryApi.syntheticRecords);
+assert.ok(industrialTelemetryApi.syntheticRecords.every(row=>Object.isFrozen(row)),
+  'shared synthetic teaching fixtures must be immutable');
+const futureReceive = industrialTelemetryApi.analyseTelemetry([{
+  id:'FUTURE-RECEIVE',assetId:'TRAINER-01',sensorId:'TEMP-OUT',
+  sourceTimestamp:'2026-12-29T12:04:00.000Z',receivedAt:'2026-12-29T12:06:00.000Z',
+  value:64,unit:'degC',qualityCode:'GOOD'
+}]);
+assert.equal(futureReceive.rejected[0].reason,'future-receive',
+  'receive timestamps beyond the evaluation clock must be quarantined independently from source event timestamps');
+
+assert.equal(telemetryQuality.counts.received,12,'synthetic telemetry sample must contain twelve source rows');
+assert.equal(telemetryQuality.counts.accepted,6,'only six unique fresh good-quality values should enter the model');
+assert.equal(telemetryQuality.counts.rejected,6,'six duplicate or invalid telemetry rows should be rejected');
+assert.equal(telemetryQuality.counts.outOfOrder,1,'one source event must be flagged as out of order');
+assert.equal(telemetryQuality.counts['duplicate-event'],1,'an exact repeated event must retain one copy');
+assert.equal(telemetryQuality.counts['stale-event'],1,'stale source data must be quarantined');
+assert.equal(telemetryQuality.counts['bad-quality'],1,'non-GOOD quality codes must be quarantined');
+assert.equal(telemetryQuality.counts['invalid-value'],1,'non-finite measurements must be quarantined');
+assert.equal(telemetryQuality.counts['unsupported-unit'],1,'unsupported engineering units must be quarantined');
+assert.equal(telemetryQuality.counts['future-event'],1,'future-dated events outside clock tolerance must be quarantined');
+assert.deepEqual(
+  Array.from(telemetryQuality.eventTimeOrdered, row=>row.sourceTimestamp),
+  Array.from(telemetryQuality.eventTimeOrdered, row=>row.sourceTimestamp).slice().sort(),
+  'accepted telemetry must be ordered by source event time before model evaluation'
+);
+
+const stricterFreshness = industrialTelemetryApi.analyseTelemetry(industrialTelemetryApi.syntheticRecords,{maxAgeSeconds:60});
+assert.equal(stricterFreshness.counts.accepted,2,'freshness threshold must change the accepted event set at the inclusive boundary');
+const receiveClockSkew = industrialTelemetryApi.analyseTelemetry([{
+  id:'CLOCK-SKEW',assetId:'TRAINER-01',sensorId:'TEMP-OUT',
+  sourceTimestamp:'2026-12-29T12:01:00.000Z',receivedAt:'2026-12-29T12:00:00.000Z',
+  value:42,unit:'degC',qualityCode:'GOOD'
+}]);
+assert.equal(receiveClockSkew.rejected[0].reason,'receive-before-source',
+  'receive timestamps materially earlier than source event time must be quarantined');
+const invalidCalendarEvent = industrialTelemetryApi.analyseTelemetry([{
+  id:'INVALID-DATE',assetId:'TRAINER-01',sensorId:'TEMP-OUT',
+  sourceTimestamp:'2026-02-30T12:00:00.000Z',receivedAt:'2026-02-30T12:00:01.000Z',
+  value:40,unit:'degC',qualityCode:'GOOD'
+}]);
+assert.equal(invalidCalendarEvent.rejected[0].reason,'invalid-source-time',
+  'invalid calendar event timestamps must be rejected rather than normalized');
+assert.equal(telemetryQuality.accepted.find(row=>row.id==='T-003').outOfOrder,true,
+  'late-arriving source events must remain visible as reordered, not silently disappear');
+const thermalMetrics = industrialTelemetryApi.buildThermalMetrics(telemetryQuality.eventTimeOrdered);
+assert.equal(thermalMetrics.count,6,'thermal validation must use only six accepted event-time samples');
+assert.ok(Number.isFinite(thermalMetrics.biasC) && Number.isFinite(thermalMetrics.maeC) &&
+  Number.isFinite(thermalMetrics.rmseC),'Bias, MAE and RMSE must be finite for a non-empty accepted sample');
+const conflictingRows = Array.from(industrialTelemetryApi.syntheticRecords);
+conflictingRows.push({
+  id:'T-003-CONFLICT',assetId:'TRAINER-01',sensorId:'TEMP-OUT',
+  sourceTimestamp:'2026-12-29T12:02:00.000Z',receivedAt:'2026-12-29T12:03:05.000Z',
+  value:54.0,unit:'degC',qualityCode:'GOOD'
+});
+const conflictQuality = industrialTelemetryApi.analyseTelemetry(conflictingRows);
+assert.equal(conflictQuality.counts['timestamp-conflict'],3,
+  'conflicting values for one asset/sensor/event-time key must quarantine the full group');
+assert.ok(conflictQuality.rejected.every(row=>row.reason!=='timestamp-conflict'||row.id.startsWith('T-003')),
+  'only the affected event-time group should be quarantined');
+assert.throws(()=>industrialTelemetryApi.analyseTelemetry(industrialTelemetryApi.syntheticRecords,{asOfUtc:'2026-02-30T12:00:00.000Z'}),
+  /asOfUtc/,'invalid calendar dates must not normalize silently');
+assert.throws(()=>industrialTelemetryApi.buildThermalMetrics([], {timeConstantSeconds:0}),
+  /时间常数/,'zero thermal time constants must be rejected');
+assert.ok(industrialTelemetryApi.render().includes('LOCAL ONLY · SYNTHETIC') &&
+  industrialTelemetryApi.render().includes('Bias'),'telemetry lab must clearly disclose synthetic-only data and model metrics');
+assert.doesNotMatch(industrialTelemetrySource,/localStorage|indexedDB|fetch\s*\(|XMLHttpRequest/,
+  'industrial telemetry lab must remain local-only and must not persist or upload learner records');
+assert.doesNotThrow(()=>new vm.Script(industrialTelemetrySource,{filename:'science-industrial-telemetry-lab-v1.js'}),
+  'industrial telemetry lab module must parse');
+assert.ok(html.includes('./assets/css/science-industrial-telemetry-lab-v1.css?v=20261229-telemetry-lab-v1') &&
+  html.includes('./assets/js/science-industrial-telemetry-lab-v1.js?v=20261229-telemetry-lab-v1') &&
+  worker.includes('./assets/css/science-industrial-telemetry-lab-v1.css?v=20261229-telemetry-lab-v1') &&
+  worker.includes('./assets/js/science-industrial-telemetry-lab-v1.js?v=20261229-telemetry-lab-v1'),
+  'industrial telemetry lab assets must load online and be precached offline');
+assert.ok(js.includes('industrialTelemetryLabUi') && js.includes('INDUSTRIAL_TELEMETRY_LAB.mount(modal)'),
+  'industrial telemetry lab must be available in and mounted by the digital-twin course');
+assert.doesNotMatch(industrialTelemetrySource,/XMLHttpRequest|localStorage|indexedDB/,
+  'industrial telemetry learning module must not connect or persist data');
+
 const stoichiometryLabCss = fs.readFileSync('assets/css/science-stoichiometry-lab-v1.css','utf8');
 const dataWorkbenchSource = fs.readFileSync('assets/js/science-data-workbench-v1.js','utf8');
 const dataWorkbenchCss = fs.readFileSync('assets/css/science-data-workbench-v1.css','utf8');
@@ -134,6 +224,12 @@ assert.ok(visualSource.includes('DNA —转录→ mRNA —翻译→ 多肽链') 
 assert.ok(js.includes('VISUAL_LESSONS.render(topicId,undefined,{interactive:true})') && js.includes('const visualDeck = (visualUi || dynamicVisualUi)') && js.includes('      visualDeck+'),'every structured topic lesson must place its interactive diagram/model deck before objectives and prose');
 assert.ok(js.includes('VISUAL_LESSONS.render(topic.id)') && js.includes('id="skp-visual-atlas"') && js.includes('studio-visual-grid'), 'science home must surface a visual lesson gallery instead of only subject entry cards');
 assert.ok(js.includes('VISUAL_LESSONS.render(topic.id, undefined, {interactive:true})') && js.includes('VISUAL_LESSONS.mount(figure)') && js.includes('studio-topic-visual'), 'each subject course card must include a guided visual lesson and mount its step controls');
+assert.ok(dynamicVisualApi && dynamicVisualApi.has('data-structures'), 'data-structures must have a registered local dynamic model');
+assert.ok(dynamicVisualApi.render('data-structures',{compact:true}).includes('data-dynamic-lab'), 'the dynamic model engine must render a compact, on-demand card preview');
+const topicCardSource = js.slice(js.indexOf('function topicCard'),js.indexOf('function render()'));
+assert.ok(topicCardSource.includes("dynamicAvailable?'MODEL AVAILABLE':'VISUAL EXPLAINER'") && topicCardSource.includes('data-skp-card-model-host') && topicCardSource.includes('data-skp-card-model='), 'course cards must not label a static figure as a live model and must expose the actual model action');
+assert.ok(js.includes("const cardModelToggle=event.target.closest('[data-skp-card-model]')") && js.includes('models.render(topicId,{compact:true})') && js.includes('models.mount(host)'), 'the card model action must lazily render and mount the real local parameter model');
+assert.ok(css.includes('.skp-topic-card__model-toggle') && css.includes('.skp-topic-card__model-host[hidden]') && css.includes('@media(max-width:620px)'), 'on-demand card models must have keyboard-visible and mobile styles');
 assert.ok(js.includes("VISUAL_LESSONS.render('mechanics', undefined, {interactive:true})") && js.includes('studio-hero-exhibit'), 'science homepage must feature an interactive, subject-linked visual experiment');
 assert.ok(js.includes("'visual-atlas':'skp-visual-atlas'") && js.includes("data-skp-scroll=\"visual-atlas\""), 'the primary explore CTA must scroll to the visual atlas, not the research section');
 assert.ok(immersiveCss.includes('.studio-hero-exhibit') && immersiveCss.includes('.studio-topic-visual') && immersiveCss.includes('@media(max-width:700px)'), 'immersive visual surfaces must have dedicated responsive styles');
