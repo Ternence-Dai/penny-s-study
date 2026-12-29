@@ -963,7 +963,7 @@
           (visual || '<div class="skp-topic-visual-fallback">SCIENCE / '+escapeHtml(subject.name)+'</div>')+
         '</div>'+
         '<div class="skp-topic-card__visual-foot"><span>'+(visualAvailable?'交互式概念图':'课程图解')+'</span><span>'+(dynamicAvailable?'可调参数模型':'模型说明')+'</span></div>'+
-        (dynamicAvailable ? '<button type="button" class="skp-topic-card__model-toggle" data-skp-card-model="'+escapeHtml(topic.id)+'" aria-expanded="false">展开动态模型 ↘</button><div class="skp-topic-card__model-host" data-skp-card-model-host="'+escapeHtml(topic.id)+'" hidden></div>' : '')+
+        (dynamicAvailable ? '<button type="button" class="skp-topic-card__model-toggle" data-skp-card-model="'+escapeHtml(topic.id)+'" aria-controls="skp-topic-card-model-'+escapeHtml(topic.id)+'" aria-expanded="false">展开动态模型 ↘</button><div class="skp-topic-card__model-host" data-skp-card-model-host="'+escapeHtml(topic.id)+'" id="skp-topic-card-model-'+escapeHtml(topic.id)+'" hidden></div>' : '')+
       '</div>'+
       '<div class="skp-topic-card__content">'+
         '<div class="skp-topic-meta"><span>'+escapeHtml(subject.name)+'</span><span>'+escapeHtml(duration)+'</span></div>'+
