@@ -47,12 +47,13 @@
   });
 
   function utcEpoch(value) {
-    if (typeof value !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?Z$/.test(value)) return null;
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)) return null;
     const epoch = Date.parse(value);
-    return Number.isFinite(epoch) ? epoch : null;
+    if (!Number.isFinite(epoch)) return null;
+    return new Date(epoch).toISOString() === value ? epoch : null;
   }
   function eventKey(row) {
-    return [row.assetId,row.sensorId,row.sourceTimestamp].join('\\u0000');
+    return JSON.stringify([row.assetId,row.sensorId,row.sourceTimestamp]);
   }
   function finiteValue(value) {
     if (typeof value === 'string' && value.trim() === '') return null;
