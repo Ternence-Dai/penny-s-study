@@ -186,7 +186,7 @@
   function fmt(value,digits) {
     return Number.isFinite(value)?value.toFixed(digits===undefined?2:digits):'—';
   }
-  function renderResults(container, config) {
+  function renderResultsHtml(config) {
     const quality=analyseTelemetry(SAMPLE_ROWS,{maxAgeSeconds:config.maxAgeSeconds});
     const metrics=buildThermalMetrics(quality.eventTimeOrdered,config);
     const acceptedRows=quality.eventTimeOrdered.map(row=>
@@ -195,8 +195,7 @@
     const rejectedRows=quality.rejected.map(row=>
       '<tr><td>'+escapeHtml(row.id)+'</td><td>'+escapeHtml(row.sourceTimestamp)+'</td><td>'+escapeHtml(row.reasonLabel)+'</td></tr>'
     ).join('');
-    container.innerHTML=
-      '<div class="skit-summary-grid">'+
+    return '<div class="skit-summary-grid">'+
         '<div><span>接收记录</span><strong>'+quality.counts.received+'</strong></div>'+
         '<div><span>进入模型</span><strong>'+quality.counts.accepted+'</strong></div>'+
         '<div><span>隔离记录</span><strong>'+quality.counts.rejected+'</strong></div>'+
@@ -212,6 +211,10 @@
       '<div class="skit-reject-list"><h5>质量门隔离明细</h5><div class="skit-table-wrap"><table><thead><tr><th>记录</th><th>事件时间</th><th>原因</th></tr></thead><tbody>'+rejectedRows+'</tbody></table></div></div>'+
       '<p class="skit-footnote">模型方程：T(t) = T∞ + (T₀ − T∞)e^(−t/τ)。所有记录均为确定性合成教学样本。乱序记录保留原始到达顺序标记，但在模型评估前按事件时间排序；重复、过期、未来、坏质量、非有限数值及单位不匹配记录不会进入模型。指标仅描述本组教学样本，不代表真实设备精度或校准结果。</p>';
   }
+  function renderResults(container, config) {
+    container.innerHTML=renderResultsHtml(config);
+  }
+
   function render() {
     return '<section class="skit-lab" data-skit-telemetry-lab aria-labelledby="skit-title">'+
       '<header class="skit-lab__header"><div><span>INDUSTRIAL DIGITAL TWIN / DATA QUALITY GATE</span><h3 id="skit-title">工业时序数据质量与模型验证实验台</h3><p>用同一批确定性合成记录，观察事件时间、接收时间、质量码、单位与新鲜度如何决定数据能否进入模型。</p></div><b>LOCAL ONLY · SYNTHETIC</b></header>'+
@@ -221,7 +224,7 @@
         '<label>最大数据年龄 <output data-skit-age-output>600</output> s<input type="range" min="120" max="3600" step="60" value="600" data-skit-age></label>'+
         '<button type="button" data-skit-reset>恢复教学默认值</button>'+
       '</div>'+
-      '<div data-skit-results aria-live="polite"></div>'+
+      '<div data-skit-results aria-live="polite">'+renderResultsHtml(DEFAULT_OPTIONS)+'</div>'+
     '</section>';
   }
   function mount(container) {
