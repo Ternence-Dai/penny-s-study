@@ -70,21 +70,38 @@ vm.runInNewContext(industrialTelemetrySource, industrialTelemetrySandbox, { file
 const industrialTelemetryApi = industrialTelemetrySandbox.window.PennyScienceIndustrialTelemetryLab;
 assert.ok(industrialTelemetryApi, 'industrial telemetry lab must expose its learning API');
 const telemetryQuality = industrialTelemetryApi.analyseTelemetry(industrialTelemetryApi.syntheticRecords);
-assert.deepEqual(
-  { received:telemetryQuality.counts.received, accepted:telemetryQuality.counts.accepted,
-    rejected:telemetryQuality.counts.rejected, outOfOrder:telemetryQuality.counts.outOfOrder,
-    duplicate:telemetryQuality.counts['duplicate-event'], stale:telemetryQuality.counts['stale-event'],
-    badQuality:telemetryQuality.counts['bad-quality'], invalidValue:telemetryQuality.counts['invalid-value'],
-    unsupportedUnit:telemetryQuality.counts['unsupported-unit'], future:telemetryQuality.counts['future-event'] },
-  { received:12, accepted:6, rejected:6, outOfOrder:1, duplicate:1, stale:1,
-    badQuality:1, invalidValue:1, unsupportedUnit:1, future:1 },
-  'industrial telemetry sample must deterministically separate accepted, duplicate, stale, bad-quality, invalid-value, unit and future records'
-);
+assert.equal(telemetryQuality.counts.received,12,'synthetic telemetry sample must contain twelve source rows');
+assert.equal(telemetryQuality.counts.accepted,6,'only six unique fresh good-quality values should enter the model');
+assert.equal(telemetryQuality.counts.rejected,6,'six duplicate or invalid telemetry rows should be rejected');
+assert.equal(telemetryQuality.counts.outOfOrder,1,'one source event must be flagged as out of order');
+assert.equal(telemetryQuality.counts['duplicate-event'],1,'an exact repeated event must retain one copy');
+assert.equal(telemetryQuality.counts['stale-event'],1,'stale source data must be quarantined');
+assert.equal(telemetryQuality.counts['bad-quality'],1,'non-GOOD quality codes must be quarantined');
+assert.equal(telemetryQuality.counts['invalid-value'],1,'non-finite measurements must be quarantined');
+assert.equal(telemetryQuality.counts['unsupported-unit'],1,'unsupported engineering units must be quarantined');
+assert.equal(telemetryQuality.counts['future-event'],1,'future-dated events outside clock tolerance must be quarantined');
 assert.deepEqual(
   Array.from(telemetryQuality.eventTimeOrdered, row=>row.sourceTimestamp),
   Array.from(telemetryQuality.eventTimeOrdered, row=>row.sourceTimestamp).slice().sort(),
   'accepted telemetry must be ordered by source event time before model evaluation'
 );
+
+const stricterFreshness = industrialTelemetryApi.analyseTelemetry(industrialTelemetryApi.syntheticRecords,{maxAgeSeconds:60});
+assert.equal(stricterFreshness.counts.accepted,2,'freshness threshold must change the accepted event set at the inclusive boundary');
+const receiveClockSkew = industrialTelemetryApi.analyseTelemetry([{
+  id:'CLOCK-SKEW',assetId:'TRAINER-01',sensorId:'TEMP-OUT',
+  sourceTimestamp:'2026-12-29T12:01:00.000Z',receivedAt:'2026-12-29T12:00:00.000Z',
+  value:42,unit:'degC',qualityCode:'GOOD'
+}]);
+assert.equal(receiveClockSkew.rejected[0].reason,'receive-before-source',
+  'receive timestamps materially earlier than source event time must be quarantined');
+const invalidCalendarEvent = industrialTelemetryApi.analyseTelemetry([{
+  id:'INVALID-DATE',assetId:'TRAINER-01',sensorId:'TEMP-OUT',
+  sourceTimestamp:'2026-02-30T12:00:00.000Z',receivedAt:'2026-02-30T12:00:01.000Z',
+  value:40,unit:'degC',qualityCode:'GOOD'
+}]);
+assert.equal(invalidCalendarEvent.rejected[0].reason,'invalid-source-time',
+  'invalid calendar event timestamps must be rejected rather than normalized');
 assert.equal(telemetryQuality.accepted.find(row=>row.id==='T-003').outOfOrder,true,
   'late-arriving source events must remain visible as reordered, not silently disappear');
 const thermalMetrics = industrialTelemetryApi.buildThermalMetrics(telemetryQuality.eventTimeOrdered);
