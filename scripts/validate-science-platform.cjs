@@ -70,6 +70,16 @@ vm.runInNewContext(industrialTelemetrySource, industrialTelemetrySandbox, { file
 const industrialTelemetryApi = industrialTelemetrySandbox.window.PennyScienceIndustrialTelemetryLab;
 assert.ok(industrialTelemetryApi, 'industrial telemetry lab must expose its learning API');
 const telemetryQuality = industrialTelemetryApi.analyseTelemetry(industrialTelemetryApi.syntheticRecords);
+assert.ok(industrialTelemetryApi.syntheticRecords.every(row=>Object.isFrozen(row)),
+  'shared synthetic teaching fixtures must be immutable');
+const futureReceive = industrialTelemetryApi.analyseTelemetry([{
+  id:'FUTURE-RECEIVE',assetId:'TRAINER-01',sensorId:'TEMP-OUT',
+  sourceTimestamp:'2026-12-29T12:04:00.000Z',receivedAt:'2026-12-29T12:06:00.000Z',
+  value:64,unit:'degC',qualityCode:'GOOD'
+}]);
+assert.equal(futureReceive.rejected[0].reason,'future-receive',
+  'receive timestamps beyond the evaluation clock must be quarantined independently from source event timestamps');
+
 assert.equal(telemetryQuality.counts.received,12,'synthetic telemetry sample must contain twelve source rows');
 assert.equal(telemetryQuality.counts.accepted,6,'only six unique fresh good-quality values should enter the model');
 assert.equal(telemetryQuality.counts.rejected,6,'six duplicate or invalid telemetry rows should be rejected');
@@ -125,7 +135,7 @@ assert.throws(()=>industrialTelemetryApi.buildThermalMetrics([], {timeConstantSe
   /时间常数/,'zero thermal time constants must be rejected');
 assert.ok(industrialTelemetryApi.render().includes('LOCAL ONLY · SYNTHETIC') &&
   industrialTelemetryApi.render().includes('Bias'),'telemetry lab must clearly disclose synthetic-only data and model metrics');
-assert.doesNotMatch(industrialTelemetrySource,/localStorage|indexedDB|fetch\\s*\\(|XMLHttpRequest/,
+assert.doesNotMatch(industrialTelemetrySource,/localStorage|indexedDB|fetch\s*\(|XMLHttpRequest/,
   'industrial telemetry lab must remain local-only and must not persist or upload learner records');
 assert.doesNotThrow(()=>new vm.Script(industrialTelemetrySource,{filename:'science-industrial-telemetry-lab-v1.js'}),
   'industrial telemetry lab module must parse');
