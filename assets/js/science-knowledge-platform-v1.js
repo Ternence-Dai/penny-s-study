@@ -958,11 +958,12 @@
     const sequence = String((Number.isInteger(order) ? order : 0) + 1).padStart(2,'0');
     return '<article class="skp-topic-card skp-topic-card--mission" data-course-unit="'+escapeHtml(topic.id)+'" data-course-order="'+sequence+'">'+
       '<div class="skp-topic-card__visual-column">'+
-        '<div class="skp-topic-card__visual-heading"><span>COURSE NODE / '+sequence+'</span><b>'+(dynamicAvailable?'LIVE MODEL':'VISUAL EXPLAINER')+'</b></div>'+
+        '<div class="skp-topic-card__visual-heading"><span>COURSE NODE / '+sequence+'</span><b>'+(dynamicAvailable?'MODEL AVAILABLE':'VISUAL EXPLAINER')+'</b></div>'+
         '<div class="studio-topic-visual" aria-label="'+escapeHtml(topic.name)+'知识图解">'+
           (visual || '<div class="skp-topic-visual-fallback">SCIENCE / '+escapeHtml(subject.name)+'</div>')+
         '</div>'+
         '<div class="skp-topic-card__visual-foot"><span>'+(visualAvailable?'交互式概念图':'课程图解')+'</span><span>'+(dynamicAvailable?'可调参数模型':'模型说明')+'</span></div>'+
+        (dynamicAvailable ? '<button type="button" class="skp-topic-card__model-toggle" data-skp-card-model="'+escapeHtml(topic.id)+'" aria-expanded="false">展开动态模型 ↘</button><div class="skp-topic-card__model-host" data-skp-card-model-host="'+escapeHtml(topic.id)+'" hidden></div>' : '')+
       '</div>'+
       '<div class="skp-topic-card__content">'+
         '<div class="skp-topic-meta"><span>'+escapeHtml(subject.name)+'</span><span>'+escapeHtml(duration)+'</span></div>'+
@@ -2570,6 +2571,47 @@ let researchRequestId = 0;
           const answerInput=questionCard.querySelector('input[type="radio"]:not(:disabled)');
           if(answerInput)answerInput.focus({preventScroll:true});
         }
+        return;
+      }
+      const cardModelToggle=event.target.closest('[data-skp-card-model]');
+      if(cardModelToggle){
+        event.preventDefault();
+        event.stopPropagation();
+        const topicId=cardModelToggle.dataset.skpCardModel;
+        const card=cardModelToggle.closest('[data-course-unit]');
+        const host=card&&card.querySelector('[data-skp-card-model-host]');
+        const models=window.PennyScienceDynamicVisuals;
+        if(!host||!models||typeof models.render!=='function'||typeof models.mount!=='function'){
+          cardModelToggle.textContent='动态模型暂不可用';
+          cardModelToggle.setAttribute('aria-expanded','false');
+          return;
+        }
+        const expanded=cardModelToggle.getAttribute('aria-expanded')==='true';
+        if(expanded){
+          host.hidden=true;
+          cardModelToggle.setAttribute('aria-expanded','false');
+          cardModelToggle.textContent='展开动态模型 ↘';
+          return;
+        }
+        host.hidden=false;
+        if(host.dataset.rendered!=='true'){
+          try{
+            const preview=models.render(topicId,{compact:true});
+            if(!preview)throw new Error('当前主题尚无可用动态模型。');
+            host.innerHTML=preview;
+            models.mount(host);
+            host.dataset.rendered='true';
+          }catch(error){
+            host.replaceChildren();
+            const message=document.createElement('p');
+            message.className='skp-empty';
+            message.setAttribute('role','status');
+            message.textContent=error instanceof Error?error.message:'动态模型加载失败。';
+            host.appendChild(message);
+          }
+        }
+        cardModelToggle.setAttribute('aria-expanded','true');
+        cardModelToggle.textContent='收起动态模型 ↑';
         return;
       }
       const topic = event.target.closest('[data-skp-topic]');
