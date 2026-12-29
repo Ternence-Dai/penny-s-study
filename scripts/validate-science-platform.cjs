@@ -11,6 +11,7 @@ const js = fs.readFileSync('assets/js/science-knowledge-platform-v1.js','utf8');
 const researchFederationSource = fs.readFileSync('assets/js/science-research-federation-v1.js','utf8');
 const wrongReviewSource = fs.readFileSync('assets/js/science-wrong-answer-review-v1.js','utf8');
 const visualSource = fs.readFileSync('assets/js/science-visual-lessons-v1.js','utf8');
+const industrialTelemetrySource = fs.readFileSync('assets/js/science-industrial-telemetry-lab-v1.js','utf8');
 const dynamicVisualSource = fs.readFileSync('assets/js/science-dynamic-visual-engine-v1.js','utf8');
 const domainSource = fs.readFileSync('assets/js/science-domain-v1.js','utf8');
 const evidenceSource = fs.readFileSync('assets/js/science-topic-evidence-v1.js','utf8');
@@ -63,6 +64,64 @@ assert.ok(visualApi && requiredVisualTopics.every(topicId => visualApi.has(topic
   'all 24 science courses must have a real visual lesson figure');
 assert.equal(visualApi.topicIds.length,24,'visual atlas registry must enumerate all 24 courses');
 assert.equal(visualApi.guidedTopicIds.length,24,'all 24 courses must provide three guided visual stages');
+
+const industrialTelemetrySandbox = { window: {} };
+vm.runInNewContext(industrialTelemetrySource, industrialTelemetrySandbox, { filename:'science-industrial-telemetry-lab-v1.js' });
+const industrialTelemetryApi = industrialTelemetrySandbox.window.PennyScienceIndustrialTelemetryLab;
+assert.ok(industrialTelemetryApi, 'industrial telemetry lab must expose its learning API');
+const telemetryQuality = industrialTelemetryApi.analyseTelemetry(industrialTelemetryApi.syntheticRecords);
+assert.deepEqual(
+  { received:telemetryQuality.counts.received, accepted:telemetryQuality.counts.accepted,
+    rejected:telemetryQuality.counts.rejected, outOfOrder:telemetryQuality.counts.outOfOrder,
+    duplicate:telemetryQuality.counts['duplicate-event'], stale:telemetryQuality.counts['stale-event'],
+    badQuality:telemetryQuality.counts['bad-quality'], invalidValue:telemetryQuality.counts['invalid-value'],
+    unsupportedUnit:telemetryQuality.counts['unsupported-unit'], future:telemetryQuality.counts['future-event'] },
+  { received:12, accepted:6, rejected:6, outOfOrder:1, duplicate:1, stale:1,
+    badQuality:1, invalidValue:1, unsupportedUnit:1, future:1 },
+  'industrial telemetry sample must deterministically separate accepted, duplicate, stale, bad-quality, invalid-value, unit and future records'
+);
+assert.deepEqual(
+  Array.from(telemetryQuality.eventTimeOrdered, row=>row.sourceTimestamp),
+  Array.from(telemetryQuality.eventTimeOrdered, row=>row.sourceTimestamp).slice().sort(),
+  'accepted telemetry must be ordered by source event time before model evaluation'
+);
+assert.equal(telemetryQuality.accepted.find(row=>row.id==='T-003').outOfOrder,true,
+  'late-arriving source events must remain visible as reordered, not silently disappear');
+const thermalMetrics = industrialTelemetryApi.buildThermalMetrics(telemetryQuality.eventTimeOrdered);
+assert.equal(thermalMetrics.count,6,'thermal validation must use only six accepted event-time samples');
+assert.ok(Number.isFinite(thermalMetrics.biasC) && Number.isFinite(thermalMetrics.maeC) &&
+  Number.isFinite(thermalMetrics.rmseC),'Bias, MAE and RMSE must be finite for a non-empty accepted sample');
+const conflictingRows = Array.from(industrialTelemetryApi.syntheticRecords);
+conflictingRows.push({
+  id:'T-003-CONFLICT',assetId:'TRAINER-01',sensorId:'TEMP-OUT',
+  sourceTimestamp:'2026-12-29T12:02:00.000Z',receivedAt:'2026-12-29T12:03:05.000Z',
+  value:54.0,unit:'degC',qualityCode:'GOOD'
+});
+const conflictQuality = industrialTelemetryApi.analyseTelemetry(conflictingRows);
+assert.equal(conflictQuality.counts['timestamp-conflict'],3,
+  'conflicting values for one asset/sensor/event-time key must quarantine the full group');
+assert.ok(conflictQuality.rejected.every(row=>row.reason!=='timestamp-conflict'||row.id.startsWith('T-003')),
+  'only the affected event-time group should be quarantined');
+assert.throws(()=>industrialTelemetryApi.analyseTelemetry(industrialTelemetryApi.syntheticRecords,{asOfUtc:'2026-02-30T12:00:00.000Z'}),
+  /asOfUtc/,'invalid calendar dates must not normalize silently');
+assert.throws(()=>industrialTelemetryApi.buildThermalMetrics([], {timeConstantSeconds:0}),
+  /时间常数/,'zero thermal time constants must be rejected');
+assert.ok(industrialTelemetryApi.render().includes('LOCAL ONLY · SYNTHETIC') &&
+  industrialTelemetryApi.render().includes('Bias'),'telemetry lab must clearly disclose synthetic-only data and model metrics');
+assert.doesNotMatch(industrialTelemetrySource,/localStorage|indexedDB|fetch\\s*\\(|XMLHttpRequest/,
+  'industrial telemetry lab must remain local-only and must not persist or upload learner records');
+assert.doesNotThrow(()=>new vm.Script(industrialTelemetrySource,{filename:'science-industrial-telemetry-lab-v1.js'}),
+  'industrial telemetry lab module must parse');
+assert.ok(html.includes('./assets/css/science-industrial-telemetry-lab-v1.css?v=20261229-telemetry-lab-v1') &&
+  html.includes('./assets/js/science-industrial-telemetry-lab-v1.js?v=20261229-telemetry-lab-v1') &&
+  worker.includes('./assets/css/science-industrial-telemetry-lab-v1.css?v=20261229-telemetry-lab-v1') &&
+  worker.includes('./assets/js/science-industrial-telemetry-lab-v1.js?v=20261229-telemetry-lab-v1'),
+  'industrial telemetry lab assets must load online and be precached offline');
+assert.ok(js.includes('industrialTelemetryLabUi') && js.includes('INDUSTRIAL_TELEMETRY_LAB.mount(modal)'),
+  'industrial telemetry lab must be available in and mounted by the digital-twin course');
+assert.doesNotMatch(industrialTelemetrySource,/XMLHttpRequest|localStorage|indexedDB/,
+  'industrial telemetry learning module must not connect or persist data');
+
 const stoichiometryLabCss = fs.readFileSync('assets/css/science-stoichiometry-lab-v1.css','utf8');
 const dataWorkbenchSource = fs.readFileSync('assets/js/science-data-workbench-v1.js','utf8');
 const dataWorkbenchCss = fs.readFileSync('assets/css/science-data-workbench-v1.css','utf8');
