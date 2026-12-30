@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'penny-study-shell-v148';
+const CACHE_NAME = 'penny-study-shell-v149';
 const APP_SHELL = [
   './',
   './index.html',
@@ -81,11 +81,11 @@ const APP_SHELL = [
   './assets/js/science-domain-v1.js?v=20261217-learning-graph-v2',
   './assets/js/science-topic-evidence-v1.js?v=20261217-curriculum-evidence-v1',
   './assets/js/science-practice-bank-v1.js?v=20261217-curriculum-practice-v1',
-  './assets/js/science-lesson-content-v1.js?v=20261224-industrial-digital-twin-v2',
+  './assets/js/science-lesson-content-v1.js?v=20261230-content-revision-v3',
   './assets/js/science-visual-lessons-v1.js?v=20261217-curriculum-atlas-v1',
   './assets/js/science-dynamic-visual-engine-v1.js?v=20261217-live-models-v1',
   './assets/js/science-fuelcell-data-lab-v1.js?v=20261221-fuelcell-diagnostics-v1',
-  './assets/js/science-lesson-progress-v1.js?v=20261216-lesson-progress-v1',
+  './assets/js/science-lesson-progress-v1.js?v=20261230-progress-revision-v2',
   './assets/js/science-knowledge-network-v1.js?v=20261218-mobile-map-v2',
   './assets/js/science-learning-artifacts-v1.js?v=20261215-learning-artifacts-v1',
   './assets/js/science-evidence-files-v1.js?v=20261217-evidence-files-24-v1',
