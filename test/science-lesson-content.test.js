@@ -86,7 +86,7 @@ test('local evidence attachment storage recognizes all twenty-four course topics
 test('each lesson receives a deterministic content revision that changes with its teaching material', () => {
   const lesson = lessons.get('mechanics');
   const first = lessons.revisionFor(lesson);
-  assert.match(first, /^lesson-content-[a-f0-9]{8}$/);
+  assert.match(first, /^lesson-content-[a-f0-9]{16}$/);
   assert.equal(lessons.revisionFor(lesson), first);
 
   const revised = {
