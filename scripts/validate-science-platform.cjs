@@ -325,7 +325,7 @@ assert.ok(js.includes('renderTopicQuiz(id)') && js.includes('recordTopicQuizAtte
 assert.ok(js.includes('data-skp-quiz-wrong-filter') && js.includes('data-skp-question-wrong') && js.includes('aria-pressed'),'topic quiz must filter questions with previously incorrect saved attempts');
 assert.ok(js.includes("card.hidden=nextActive&&card.dataset.skpQuestionWrong!=='true'") && js.includes('当前仅显示有过错误作答记录的题目'),'wrong-answer filter must hide and restore question cards with an announced state');
 assert.ok(js.includes('renderTopicLesson(id)') && js.includes('skp-course-cockpit') && js.includes('LEARNING MISSION /') && js.includes('skp-course-visual-deck') && js.includes('lesson.sections.map'),'subject explorer must lead into the complete visual lesson cockpit and its real chapter content, not a prose overview panel');
-assert.ok(js.includes('LESSON_PROGRESS.get(topicId, lesson.sections.length)') && js.includes('data-skp-lesson-section-toggle') && js.includes('data-skp-lesson-next'),'lesson UI must expose persisted section-level completion and resume actions');
+assert.ok(js.includes('LESSON_PROGRESS.get(topicId, lesson.sections.length, undefined, contentRevision)') && js.includes('data-skp-lesson-section-toggle') && js.includes('data-skp-lesson-next'),'lesson UI must expose persisted section-level completion and resume actions');
 assert.ok(js.includes('data-skp-course-progress') && css.includes('.skp-lesson-progress') && css.includes('.skp-lesson-section-check'),'course cards and lesson progress controls must have visible responsive progress states');
 const lessonProgressSandbox={window:{}};
 vm.runInNewContext(lessonProgressSource,lessonProgressSandbox,{filename:'science-lesson-progress-v1.js'});
