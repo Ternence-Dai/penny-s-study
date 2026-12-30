@@ -74,10 +74,9 @@
       .find(function (index) { return !completedSections.includes(index); });
     const lastSection = Number.isSafeInteger(raw.lastSection) && raw.lastSection >= 0 && raw.lastSection < total
       ? raw.lastSection : (firstIncomplete === undefined ? total - 1 : firstIncomplete);
-    return {
+    const normalized = {
       completedSections: completedSections, lastSection: lastSection, complete: complete,
       updatedAt: !revisionChanged && typeof raw.updatedAt === 'string' && Number.isFinite(Date.parse(raw.updatedAt)) ? raw.updatedAt : null,
-      contentRevision: typeof contentRevision === 'string' ? contentRevision : (typeof raw.contentRevision === 'string' ? raw.contentRevision : null),
       revisionChanged: revisionChanged,
       locked: false,
       reason: revisionChanged
@@ -86,6 +85,13 @@
           : '历史章节进度没有课程版本记录；为避免误计为新版已完成，请重新标记。原始记录未删除。')
         : ''
     };
+    // Keep legacy/unversioned records truly unversioned. Writing null is not
+    // equivalent to omitting the field: strict readers correctly reject null.
+    const revision = typeof contentRevision === 'string'
+      ? contentRevision
+      : (typeof raw.contentRevision === 'string' ? raw.contentRevision : null);
+    if (revision !== null) normalized.contentRevision = revision;
+    return normalized;
   }
   function get(topicId, totalSections, storage, contentRevision) {
     const state = readStore(storage);
