@@ -90,7 +90,10 @@
   function get(topicId, totalSections, storage, contentRevision) {
     const state = readStore(storage);
     const record = normalize(topicId, totalSections, state.value[topicId], contentRevision);
-    return Object.freeze(Object.assign({}, record, { locked: state.locked, reason: state.reason }));
+    return Object.freeze(Object.assign({}, record, {
+      locked: state.locked,
+      reason: state.locked ? state.reason : record.reason
+    }));
   }
   function toggle(topicId, sectionIndex, totalSections, storage, contentRevision) {
     if (typeof topicId !== 'string' || !TOPIC_KEY.test(topicId) || !Number.isSafeInteger(sectionIndex)) {
@@ -109,7 +112,8 @@
       : current.completedSections.concat(sectionIndex);
     const record = normalize(topicId, totalSections, {
       completedSections: nextIndexes, lastSection: sectionIndex, updatedAt: new Date().toISOString(),
-      contentRevision: contentRevision === undefined ? current.contentRevision : contentRevision
+      ...(typeof contentRevision === 'string' ? { contentRevision } :
+        (typeof current.contentRevision === 'string' ? { contentRevision: current.contentRevision } : {}))
     });
     const nextStore = Object.create(null);
     Object.keys(state.value).forEach(function (key) { nextStore[key] = state.value[key]; });
