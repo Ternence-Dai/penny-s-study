@@ -148,7 +148,7 @@ assert.ok(coursePlatformRuntime.includes('showSubject(subjectIdBeforeModal, { sc
   coursePlatformRuntime.includes('closeActiveModal()'),
   'closing a lesson must reconstruct a live subject detail and share the same restore path for Escape');
 const fuelCellLabScriptPosition = html.indexOf('./assets/js/science-fuelcell-data-lab-v1.js?v=20261221-fuelcell-diagnostics-v1');
-const fuelCellCoursePosition = html.indexOf('./assets/js/science-knowledge-platform-v1.js?v=20261221-router-boundary-v2');
+const fuelCellCoursePosition = html.indexOf('./assets/js/science-knowledge-platform-v1.js?v=20261230-model-toggle-telemetry-v1');
 assert.ok(fuelCellLabScriptPosition >= 0 && fuelCellCoursePosition > fuelCellLabScriptPosition,
   'fuel-cell data lab must load before the course renderer mounts it');
 assert.doesNotThrow(() => new vm.Script(worker, { filename: 'service-worker.js' }),
