@@ -12,6 +12,8 @@ Only records that pass the UTC timestamp, identity, finite-value, unit, quality,
 
 ## Model and metrics
 
+The accepted rows also expose receive latency (`receivedAt - sourceTimestamp`). P50 and P95 use the nearest-rank percentile method over non-negative latency samples only. A tolerated negative latency is excluded from those percentiles and reported as clock skew; timestamps materially earlier than source event time are rejected by the quality gate. This prevents clock disagreement from appearing as a negative network delay.
+
 The teaching model is a first-order thermal response:
 
 ```text
