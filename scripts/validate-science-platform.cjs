@@ -84,6 +84,9 @@ assert.equal(telemetryQuality.counts.received,12,'synthetic telemetry sample mus
 assert.equal(telemetryQuality.counts.accepted,6,'only six unique fresh good-quality values should enter the model');
 assert.equal(telemetryQuality.counts.rejected,6,'six duplicate or invalid telemetry rows should be rejected');
 assert.equal(telemetryQuality.counts.outOfOrder,1,'one source event must be flagged as out of order');
+assert.equal(telemetryQuality.latency.count,6,'receive latency must include all six accepted rows');
+assert.equal(telemetryQuality.latency.p50Ms,1000,'P50 latency must use accepted event/receive timestamps');
+assert.equal(telemetryQuality.latency.p95Ms,63000,'P95 latency must expose the late-arriving teaching row');
 assert.equal(telemetryQuality.counts['duplicate-event'],1,'an exact repeated event must retain one copy');
 assert.equal(telemetryQuality.counts['stale-event'],1,'stale source data must be quarantined');
 assert.equal(telemetryQuality.counts['bad-quality'],1,'non-GOOD quality codes must be quarantined');
@@ -134,15 +137,16 @@ assert.throws(()=>industrialTelemetryApi.analyseTelemetry(industrialTelemetryApi
 assert.throws(()=>industrialTelemetryApi.buildThermalMetrics([], {timeConstantSeconds:0}),
   /时间常数/,'zero thermal time constants must be rejected');
 assert.ok(industrialTelemetryApi.render().includes('LOCAL ONLY · SYNTHETIC') &&
-  industrialTelemetryApi.render().includes('Bias'),'telemetry lab must clearly disclose synthetic-only data and model metrics');
+  industrialTelemetryApi.render().includes('Bias') &&
+  industrialTelemetryApi.render().includes('接收延迟 P95'),'telemetry lab must disclose synthetic-only data, receive latency and model metrics');
 assert.doesNotMatch(industrialTelemetrySource,/localStorage|indexedDB|fetch\s*\(|XMLHttpRequest/,
   'industrial telemetry lab must remain local-only and must not persist or upload learner records');
 assert.doesNotThrow(()=>new vm.Script(industrialTelemetrySource,{filename:'science-industrial-telemetry-lab-v1.js'}),
   'industrial telemetry lab module must parse');
 assert.ok(html.includes('./assets/css/science-industrial-telemetry-lab-v1.css?v=20261229-telemetry-lab-v1') &&
-  html.includes('./assets/js/science-industrial-telemetry-lab-v1.js?v=20261229-telemetry-lab-v1') &&
+  html.includes('./assets/js/science-industrial-telemetry-lab-v1.js?v=20261230-telemetry-lab-v2') &&
   worker.includes('./assets/css/science-industrial-telemetry-lab-v1.css?v=20261229-telemetry-lab-v1') &&
-  worker.includes('./assets/js/science-industrial-telemetry-lab-v1.js?v=20261229-telemetry-lab-v1'),
+  worker.includes('./assets/js/science-industrial-telemetry-lab-v1.js?v=20261230-telemetry-lab-v2'),
   'industrial telemetry lab assets must load online and be precached offline');
 assert.ok(js.includes('industrialTelemetryLabUi') && js.includes('INDUSTRIAL_TELEMETRY_LAB.mount(modal)'),
   'industrial telemetry lab must be available in and mounted by the digital-twin course');
