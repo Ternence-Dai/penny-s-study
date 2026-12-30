@@ -55,6 +55,20 @@ test('section completion is scoped to the exact lesson content revision', () => 
   assert.equal(api.get('mechanics', 3, storage, 'lesson-content-b').revisionChanged, false);
 });
 
+test('unversioned historical progress is preserved but not counted as completion for a versioned course', () => {
+  const raw = JSON.stringify({
+    mechanics: { completedSections: [0, 1, 2], lastSection: 2, complete: true, updatedAt: '2026-12-01T00:00:00.000Z' }
+  });
+  const storage = createStorage(raw);
+  const api = load(storage);
+  const current = api.get('mechanics', 3, storage, 'lesson-content-0123456789abcdef');
+
+  assert.deepEqual(Array.from(current.completedSections), []);
+  assert.equal(current.revisionChanged, true);
+  assert.match(current.reason, /历史章节进度没有课程版本记录/);
+  assert.equal(storage.raw(), raw);
+});
+
 test('normalization deduplicates valid indexes and ignores stale indexes from older course versions', () => {
   const api = load(createStorage());
   const result = api.normalize('mechanics', 3, { completedSections: [0, 1, 99, -2, 1, '2'], lastSection: 99 });
