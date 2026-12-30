@@ -33,6 +33,28 @@ test('chapter progress persists, resumes and marks a lesson complete without cla
   assert.equal(complete.complete, true);
   assert.equal(api.get('mechanics', 3, storage).complete, true);
 });
+test('section completion is scoped to the exact lesson content revision', () => {
+  const storage = createStorage();
+  const api = load(storage);
+  api.toggle('mechanics', 0, 3, storage, 'lesson-content-a');
+  api.toggle('mechanics', 2, 3, storage, 'lesson-content-a');
+  assert.deepEqual(Array.from(api.get('mechanics', 3, storage, 'lesson-content-a').completedSections), [0, 2]);
+
+  const changed = api.get('mechanics', 3, storage, 'lesson-content-b');
+  assert.deepEqual(Array.from(changed.completedSections), []);
+  assert.equal(changed.complete, false);
+  assert.equal(changed.revisionChanged, true);
+  assert.match(changed.reason, /课程内容已更新/);
+  assert.equal(changed.contentRevision, 'lesson-content-b');
+
+  // Reading a newer course never rewrites or discards the older learner record.
+  assert.equal(JSON.parse(storage.raw()).mechanics.contentRevision, 'lesson-content-a');
+
+  const renewed = api.toggle('mechanics', 1, 3, storage, 'lesson-content-b');
+  assert.deepEqual(Array.from(renewed.completedSections), [1]);
+  assert.equal(api.get('mechanics', 3, storage, 'lesson-content-b').revisionChanged, false);
+});
+
 test('normalization deduplicates valid indexes and ignores stale indexes from older course versions', () => {
   const api = load(createStorage());
   const result = api.normalize('mechanics', 3, { completedSections: [0, 1, 99, -2, 1, '2'], lastSection: 99 });
@@ -71,7 +93,7 @@ test('lesson progress UI and PWA shell are wired to real chapter controls', () =
   const ui = fs.readFileSync(new URL('../assets/js/science-knowledge-platform-v1.js', import.meta.url), 'utf8');
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const worker = fs.readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
-  assert.match(ui, /LESSON_PROGRESS\.get\(topicId, lesson\.sections\.length\)/);
+  assert.match(ui, /LESSON_PROGRESS\.get\(topicId,totalSections,undefined,contentRevision\)/);
   assert.match(ui, /data-skp-lesson-section-toggle/);
   assert.match(ui, /data-skp-lesson-next/);
   assert.match(ui, /data-skp-course-progress/);
