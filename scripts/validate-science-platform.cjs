@@ -17,6 +17,9 @@ const practiceSource = fs.readFileSync('assets/js/science-practice-bank-v1.js','
 const lessonSource = fs.readFileSync('assets/js/science-lesson-content-v1.js','utf8');
 const projectStudioSource = fs.readFileSync('assets/js/science-project-studio-v1.js','utf8');
 const projectStudioCss = fs.readFileSync('assets/css/science-project-studio-v1.css','utf8');
+const dynamicVisualSource = fs.readFileSync('assets/js/science-dynamic-visual-engine-v1.js','utf8');
+const industrialTelemetrySource = fs.readFileSync('assets/js/science-industrial-telemetry-lab-v1.js','utf8');
+const industrialTelemetryCss = fs.readFileSync('assets/css/science-industrial-telemetry-lab-v1.css','utf8');
 const lessonProgressSource = fs.readFileSync('assets/js/science-lesson-progress-v1.js','utf8');
 const artifactSource = fs.readFileSync('assets/js/science-learning-artifacts-v1.js','utf8');
 const attachmentSource = fs.readFileSync('assets/js/science-evidence-files-v1.js','utf8');
@@ -59,6 +62,11 @@ assert.ok(visualApi && requiredVisualTopics.every(topicId => visualApi.has(topic
   'all 24 science courses must have a real visual lesson figure');
 assert.equal(visualApi.topicIds.length,24,'visual atlas registry must enumerate all 24 courses');
 assert.equal(visualApi.guidedTopicIds.length,24,'all 24 courses must provide three guided visual stages');
+const dynamicVisualSandbox = { window: {} };
+vm.runInNewContext(dynamicVisualSource, dynamicVisualSandbox, { filename: 'science-dynamic-visual-engine-v1.js' });
+const dynamicVisualApi = dynamicVisualSandbox.window.PennyScienceDynamicVisuals;
+assert.ok(dynamicVisualApi && dynamicVisualApi.has('data-structures'),'data-structures must have a registered local dynamic model');
+assert.ok(dynamicVisualApi.render('data-structures',{compact:true}).includes('data-dynamic-lab'),'the dynamic model engine must render a compact, on-demand card preview');
 const stoichiometryLabCss = fs.readFileSync('assets/css/science-stoichiometry-lab-v1.css','utf8');
 const dataWorkbenchSource = fs.readFileSync('assets/js/science-data-workbench-v1.js','utf8');
 const dataWorkbenchCss = fs.readFileSync('assets/css/science-data-workbench-v1.css','utf8');
@@ -102,6 +110,8 @@ assert.doesNotMatch(mlDecisionLabSource,/localStorage|indexedDB|fetch\s*\(|XMLHt
   'ML decision lab must not persist or upload learner data');
 
 assert.doesNotThrow(()=>new vm.Script(js,{filename:'science-knowledge-platform-v1.js'}),'science platform module must parse');
+assert.doesNotThrow(()=>new vm.Script(dynamicVisualSource,{filename:'science-dynamic-visual-engine-v1.js'}),'dynamic model engine must parse');
+assert.doesNotThrow(()=>new vm.Script(industrialTelemetrySource,{filename:'science-industrial-telemetry-lab-v1.js'}),'industrial telemetry lab must parse');
 assert.doesNotThrow(()=>new vm.Script(wrongReviewSource,{filename:'science-wrong-answer-review-v1.js'}),'wrong-answer review module must parse');
 assert.doesNotThrow(()=>new vm.Script(visualSource,{filename:'science-visual-lessons-v1.js'}),'science visual lesson module must parse');
 assert.doesNotThrow(()=>new vm.Script(referenceShellSource,{filename:'reference-shell-v4-boot.js'}),'reference shell boot module must parse');
@@ -124,6 +134,39 @@ assert.doesNotThrow(()=>new vm.Script(explorationQuestsSource,{filename:'science
 assert.doesNotThrow(()=>new vm.Script(climateCaseSource,{filename:'science-climate-case-v1.js'}),'NASA climate data case must parse');
 assert.doesNotThrow(()=>new vm.Script(gistempProxySource.replace('export async function onRequest','async function onRequest'),{filename:'functions/api/gistemp.js'}),'NASA GISTEMP proxy must parse');
 assert.doesNotThrow(()=>new vm.Script(noaaCo2CaseSource,{filename:'science-noaa-co2-case-v1.js'}),'NOAA CO2 learning case must parse');
+assert.doesNotThrow(()=>new vm.Script(industrialTelemetrySource,{filename:'science-industrial-telemetry-lab-v1.js'}),'industrial telemetry learning lab must parse');
+const telemetrySandbox = { window: {} };
+vm.runInNewContext(industrialTelemetrySource, telemetrySandbox, { filename: 'science-industrial-telemetry-lab-v1.js' });
+const industrialTelemetryApi = telemetrySandbox.window.PennyScienceIndustrialTelemetryLab;
+assert.equal(industrialTelemetryApi.version,'1.1.0','industrial telemetry learning lab must expose the receive-latency contract');
+const telemetryQuality = industrialTelemetryApi.analyseTelemetry(industrialTelemetryApi.syntheticRecords,{
+  asOfUtc:'2026-12-29T12:05:00.000Z'
+});
+assert.equal(telemetryQuality.counts.received,12,'telemetry quality gate must process the full deterministic teaching sample');
+assert.equal(telemetryQuality.counts.accepted,6,'only six qualified synthetic rows may enter the model');
+assert.equal(telemetryQuality.counts.rejected,6,'six invalid or ineligible synthetic rows must be quarantined');
+assert.equal(telemetryQuality.counts.outOfOrder,1,'one late source event must be retained and flagged');
+assert.equal(telemetryQuality.latency.p50Ms,1000,'receive latency P50 must use accepted timestamp pairs');
+assert.equal(telemetryQuality.latency.p95Ms,63000,'receive latency P95 must expose the delayed teaching row');
+assert.equal(telemetryQuality.latency.clockSkewCount,0,'valid deterministic sample must not fabricate clock skew');
+const telemetryMetrics = industrialTelemetryApi.buildThermalMetrics(telemetryQuality.eventTimeOrdered,{
+  initialTemperatureC:25,steadyTemperatureC:70,timeConstantSeconds:120
+});
+assert.equal(telemetryMetrics.count,6,'thermal model must evaluate only accepted source-time-ordered samples');
+assert.ok(Number.isFinite(telemetryMetrics.maeC) && Number.isFinite(telemetryMetrics.rmseC),
+  'thermal residual metrics must be finite for the deterministic accepted sample');
+assert.ok(industrialTelemetryApi.render().includes('LOCAL ONLY · SYNTHETIC') &&
+  industrialTelemetryApi.render().includes('接收延迟 P95') &&
+  industrialTelemetryApi.render().includes('质量门隔离明细'),
+  'telemetry lab must disclose synthetic-only data, latency and rejected-row diagnostics');
+assert.ok(industrialTelemetryCss.includes('.skit-lab') && industrialTelemetryCss.includes('@media(max-width:720px)'),
+  'industrial telemetry controls and evidence table must have dedicated responsive styles');
+assert.doesNotMatch(industrialTelemetrySource,/localStorage|indexedDB|fetch\s*\(|XMLHttpRequest|WebSocket|navigator\./,
+  'telemetry teaching lab must remain local-only without learner storage or device/network I/O');
+assert.ok(js.includes("const industrialTelemetryLabUi = topicId === 'systems'") &&
+  js.includes('industrialTelemetryLabUi+') &&
+  js.includes('INDUSTRIAL_TELEMETRY_LAB.mount(modal)'),
+  'industrial telemetry lab must mount inside the actual industrial digital-twin course');
 assert.doesNotThrow(()=>new vm.Script(noaaCo2ProxySource.replace('export async function onRequest','async function onRequest'),{filename:'functions/api/noaa-global-co2.js'}),'NOAA global CO2 proxy must parse');
 assert.doesNotThrow(()=>new vm.Script(dataWorkbenchSource,{filename:'science-data-workbench-v1.js'}),'local data workbench must parse');
 assert.ok(html.includes('Penny Science Lab · 全科学知识学习平台'),'document title must identify the new platform');
@@ -134,6 +177,15 @@ assert.ok(visualSource.includes('DNA —转录→ mRNA —翻译→ 多肽链') 
 assert.ok(js.includes('VISUAL_LESSONS.render(topicId,undefined,{interactive:true})') && js.includes('const visualDeck = (visualUi || dynamicVisualUi)') && js.includes('      visualDeck+'),'every structured topic lesson must place its interactive diagram/model deck before objectives and prose');
 assert.ok(js.includes('VISUAL_LESSONS.render(topic.id)') && js.includes('id="skp-visual-atlas"') && js.includes('studio-visual-grid'), 'science home must surface a visual lesson gallery instead of only subject entry cards');
 assert.ok(js.includes('VISUAL_LESSONS.render(topic.id, undefined, {interactive:true})') && js.includes('VISUAL_LESSONS.mount(figure)') && js.includes('studio-topic-visual'), 'each subject course card must include a guided visual lesson and mount its step controls');
+assert.ok(js.includes("dynamicAvailable?'MODEL AVAILABLE':'VISUAL EXPLAINER'") &&
+  js.includes('data-skp-card-model-host') && js.includes('data-skp-card-model='),
+  'course cards must distinguish static diagrams from available live models and expose an accessible model action');
+assert.ok(js.includes("const cardModelToggle=event.target.closest('[data-skp-card-model]')") &&
+  js.includes('models.render(topicId,{compact:true})') && js.includes('models.mount(host)'),
+  'course-card models must mount on demand and retain their interactive state while collapsed');
+assert.ok(css.includes('.skp-topic-card__model-toggle') && css.includes('.skp-topic-card__model-host[hidden]') &&
+  css.includes('@media(max-width:620px)'),
+  'on-demand course model controls must be keyboard-visible and responsive');
 assert.ok(js.includes("VISUAL_LESSONS.render('mechanics', undefined, {interactive:true})") && js.includes('studio-hero-exhibit'), 'science homepage must feature an interactive, subject-linked visual experiment');
 assert.ok(js.includes("'visual-atlas':'skp-visual-atlas'") && js.includes("data-skp-scroll=\"visual-atlas\""), 'the primary explore CTA must scroll to the visual atlas, not the research section');
 assert.ok(immersiveCss.includes('.studio-hero-exhibit') && immersiveCss.includes('.studio-topic-visual') && immersiveCss.includes('@media(max-width:700px)'), 'immersive visual surfaces must have dedicated responsive styles');
@@ -215,7 +267,15 @@ assert.ok(html.includes('./assets/js/science-lesson-progress-v1.js?v=20261230-pr
 assert.ok(worker.includes("'./assets/js/science-lesson-progress-v1.js?v=20261230-progress-revision-v2'"),'offline shell must precache the chapter progress module');
 assert.ok(html.includes('./assets/js/science-learning-artifacts-v1.js?v=20261215-learning-artifacts-v1'),'page must load the learning artifact model before the platform');
 assert.ok(html.includes('./assets/js/science-wrong-answer-review-v1.js?v=20261216-wrong-answer-center-v1'),'page must load local wrong-answer aggregation before the science platform');
-assert.ok(html.includes('./assets/js/science-knowledge-platform-v1.js?v=20261221-router-boundary-v2'),'page must load the platform module');
+assert.ok(html.includes('./assets/css/science-industrial-telemetry-lab-v1.css?v=20261229-telemetry-lab-v1') &&
+  worker.includes("'./assets/css/science-industrial-telemetry-lab-v1.css?v=20261229-telemetry-lab-v1'"),
+  'industrial telemetry lab styles must load online and be precached offline');
+assert.ok(html.includes('./assets/js/science-industrial-telemetry-lab-v1.js?v=20261230-telemetry-lab-v2') &&
+  worker.includes("'./assets/js/science-industrial-telemetry-lab-v1.js?v=20261230-telemetry-lab-v2'"),
+  'industrial telemetry lab runtime must load before the platform and be precached offline');
+assert.ok(html.includes('./assets/js/science-knowledge-platform-v1.js?v=20261230-model-toggle-telemetry-v1') &&
+  worker.includes("'./assets/js/science-knowledge-platform-v1.js?v=20261230-model-toggle-telemetry-v1'"),
+  'updated course model and telemetry wiring must be loaded online and precached offline');
 assert.ok(worker.includes("'./assets/js/science-wrong-answer-review-v1.js?v=20261216-wrong-answer-center-v1'"),'wrong-answer aggregation must be precached for offline review');
 assert.ok(html.includes('./assets/css/science-motion-lab-v1.css?v=20261216-motion-lab-v1'),'page must load the motion lab stylesheet');
 assert.ok(html.includes('./assets/js/science-motion-lab-v1.js?v=20261216-motion-lab-v1'),'page must load the motion lab before the platform UI');
