@@ -76,7 +76,7 @@ assert.ok(html.includes('science-evolution-selection-lab-v1.css?v=20261218-evolu
 assert.ok(worker.includes("science-evolution-selection-lab-v1.css?v=20261218-evolution-selection-lab-v1") &&
           worker.includes("science-evolution-selection-lab-v1.js?v=20261218-evolution-selection-lab-v1") &&
           worker.includes("penny-study-shell-v149"),
-  'evolution selection lab must be precached offline in shell v148');
+  'evolution selection lab must be precached offline in shell v149');
 assert.ok(html.includes('science-calculus-tangent-lab-v1.css?v=20261218-calculus-tangent-lab-v1') &&
           html.includes('science-calculus-tangent-lab-v1.js?v=20261218-calculus-tangent-lab-v1'),
   'calculus tangent lab must load in the learning app');
