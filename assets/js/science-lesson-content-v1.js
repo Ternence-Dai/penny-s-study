@@ -328,12 +328,15 @@
       prerequisites:lesson.prerequisites,objectives:lesson.objectives,sections:lesson.sections,
       example:lesson.example,activity:lesson.activity,summary:lesson.summary
     });
-    let hash=2166136261;
+    let hashA=2166136261;
+    let hashB=5381;
     for(let index=0;index<source.length;index+=1){
-      hash^=source.charCodeAt(index);
-      hash=Math.imul(hash,16777619);
+      const code=source.charCodeAt(index);
+      hashA=Math.imul(hashA^code,16777619);
+      hashB=Math.imul(hashB,33)^code;
     }
-    return 'lesson-content-'+(hash>>>0).toString(16).padStart(8,'0');
+    return 'lesson-content-'+(hashA>>>0).toString(16).padStart(8,'0')+
+      (hashB>>>0).toString(16).padStart(8,'0');
   }
   function validate(records){
     const rows=records===undefined?lessons:records;
