@@ -83,6 +83,21 @@ test('local evidence attachment storage recognizes all twenty-four course topics
   }
 });
 
+test('each lesson receives a deterministic content revision that changes with its teaching material', () => {
+  const lesson = lessons.get('mechanics');
+  const first = lessons.revisionFor(lesson);
+  assert.match(first, /^lesson-content-[a-f0-9]{16}$/);
+  assert.equal(lessons.revisionFor(lesson), first);
+
+  const revised = {
+    ...lesson,
+    sections: lesson.sections.map((section, index) => index === 0
+      ? { ...section, paragraphs: [section.paragraphs[0] + ' 新增一段已核验讲解。', ...section.paragraphs.slice(1)] }
+      : section)
+  };
+  assert.notEqual(lessons.revisionFor(revised), first);
+});
+
 test('course content validation rejects short, missing or unreviewed lessons', () => {
   const incomplete = lessons.lessons.map(lesson => ({
     ...lesson,

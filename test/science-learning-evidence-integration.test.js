@@ -9,7 +9,7 @@ const worker=fs.readFileSync(new URL('service-worker.js',root),'utf8');
 const validator=fs.readFileSync(new URL('scripts/validate-pwa.cjs',root),'utf8');
 
 test('course evidence combines real chapter, latest-per-question, recall, artifact and subject experiment records',()=>{
-  assert.match(platform,/LESSON_PROGRESS\.get\(topicId,totalSections\)/);
+  assert.match(platform,/LESSON_PROGRESS\.get\(topicId,totalSections,undefined,contentRevision\)/);
   assert.match(platform,/latestByQuestion\.set\(row\.questionId,row\)/);
   assert.match(platform,/PennyScienceRecallPractice\s*\n\s*\? window\.PennyScienceRecallPractice\.readStrict\(\)/);
   assert.match(platform,/getLearningArtifact\(topicId\)/);

@@ -211,8 +211,8 @@ assert.ok(html.includes('./assets/js/science-domain-v1.js?v=20261217-learning-gr
 assert.ok(html.includes('./assets/js/reference-shell-v4-boot.js?v=20261216-science-workspace-guard-v1'),'page must load the science-aware reference shell');
 assert.ok(referenceShellSource.includes('window.PennyScienceHub.isActive()'),'delayed astronomy shell must not replace an active science workspace');
 assert.ok(referenceShellSource.indexOf('window.PennyScienceHub.isActive()') < referenceShellSource.indexOf('target.innerHTML = html'),'reference shell must check science ownership before replacing #view');
-assert.ok(html.includes('./assets/js/science-lesson-progress-v1.js?v=20261216-lesson-progress-v1'),'page must load chapter progress before the lesson UI');
-assert.ok(worker.includes("'./assets/js/science-lesson-progress-v1.js?v=20261216-lesson-progress-v1'"),'offline shell must precache the chapter progress module');
+assert.ok(html.includes('./assets/js/science-lesson-progress-v1.js?v=20261230-progress-revision-v2'),'page must load chapter progress before the lesson UI');
+assert.ok(worker.includes("'./assets/js/science-lesson-progress-v1.js?v=20261230-progress-revision-v2'"),'offline shell must precache the chapter progress module');
 assert.ok(html.includes('./assets/js/science-learning-artifacts-v1.js?v=20261215-learning-artifacts-v1'),'page must load the learning artifact model before the platform');
 assert.ok(html.includes('./assets/js/science-wrong-answer-review-v1.js?v=20261216-wrong-answer-center-v1'),'page must load local wrong-answer aggregation before the science platform');
 assert.ok(html.includes('./assets/js/science-knowledge-platform-v1.js?v=20261221-router-boundary-v2'),'page must load the platform module');
@@ -227,7 +227,7 @@ assert.ok(html.includes('./assets/js/science-evidence-files-v1.js?v=20261217-evi
 assert.ok(html.includes('./assets/js/science-zip-archive-v1.js?v=20261215-zip-archive-v1'),'page must load the offline ZIP archive module before the platform UI');
 assert.ok(html.includes('./assets/js/science-topic-evidence-v1.js?v=20261217-curriculum-evidence-v1'),'page must load the topic evidence registry before the platform UI');
 assert.ok(html.includes('./assets/js/science-practice-bank-v1.js?v=20261217-curriculum-practice-v1'),'page must load the formative practice bank before the platform UI');
-assert.ok(html.includes('./assets/js/science-lesson-content-v1.js?v=20261224-industrial-digital-twin-v2'),'page must load structured lesson content before the platform UI');
+assert.ok(html.includes('./assets/js/science-lesson-content-v1.js?v=20261230-content-revision-v3'),'page must load structured lesson content before the platform UI');
 assert.ok(html.includes('./assets/css/science-data-workbench-v1.css?v=20261215-data-workbench-v6'),'page must load local data workbench styles');
 assert.ok(html.includes('./assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v6'),'page must load the local data workbench module');
 assert.ok(worker.includes("'./assets/css/science-knowledge-platform-v1.css?v=20261216-visual-first-v1'"),'science stylesheet must be precached');
@@ -245,7 +245,7 @@ assert.ok(worker.includes("'./assets/css/science-concept-labs-v1.css?v=20261216-
 assert.ok(worker.includes("'./assets/js/science-concept-labs-v1.js?v=20261216-concept-labs-v1'"),'concept lab module must be precached');
 assert.ok(worker.includes("'./assets/js/science-topic-evidence-v1.js?v=20261217-curriculum-evidence-v1'"),'topic evidence registry must be precached');
 assert.ok(worker.includes("'./assets/js/science-practice-bank-v1.js?v=20261217-curriculum-practice-v1'"),'formative practice bank must be precached');
-assert.ok(worker.includes("'./assets/js/science-lesson-content-v1.js?v=20261224-industrial-digital-twin-v2'"),'full science lesson content must be precached for offline study');
+assert.ok(worker.includes("'./assets/js/science-lesson-content-v1.js?v=20261230-content-revision-v3'"),'full science lesson content must be precached for offline study');
 assert.ok(worker.includes("'./assets/js/science-learning-artifacts-v1.js?v=20261215-learning-artifacts-v1'"),'learning artifact model must be precached for offline study');
 assert.ok(worker.includes("'./assets/js/science-zip-archive-v1.js?v=20261215-zip-archive-v1'"),'offline ZIP backup module must be precached');
 assert.ok(worker.includes("'./assets/css/science-data-workbench-v1.css?v=20261215-data-workbench-v6'"),'data workbench stylesheet must be precached');
@@ -325,7 +325,7 @@ assert.ok(js.includes('renderTopicQuiz(id)') && js.includes('recordTopicQuizAtte
 assert.ok(js.includes('data-skp-quiz-wrong-filter') && js.includes('data-skp-question-wrong') && js.includes('aria-pressed'),'topic quiz must filter questions with previously incorrect saved attempts');
 assert.ok(js.includes("card.hidden=nextActive&&card.dataset.skpQuestionWrong!=='true'") && js.includes('当前仅显示有过错误作答记录的题目'),'wrong-answer filter must hide and restore question cards with an announced state');
 assert.ok(js.includes('renderTopicLesson(id)') && js.includes('skp-course-cockpit') && js.includes('LEARNING MISSION /') && js.includes('skp-course-visual-deck') && js.includes('lesson.sections.map'),'subject explorer must lead into the complete visual lesson cockpit and its real chapter content, not a prose overview panel');
-assert.ok(js.includes('LESSON_PROGRESS.get(topicId, lesson.sections.length)') && js.includes('data-skp-lesson-section-toggle') && js.includes('data-skp-lesson-next'),'lesson UI must expose persisted section-level completion and resume actions');
+assert.ok(js.includes('LESSON_PROGRESS.get(topicId, lesson.sections.length, undefined, contentRevision)') && js.includes('data-skp-lesson-section-toggle') && js.includes('data-skp-lesson-next'),'lesson UI must expose persisted section-level completion and resume actions');
 assert.ok(js.includes('data-skp-course-progress') && css.includes('.skp-lesson-progress') && css.includes('.skp-lesson-section-check'),'course cards and lesson progress controls must have visible responsive progress states');
 const lessonProgressSandbox={window:{}};
 vm.runInNewContext(lessonProgressSource,lessonProgressSandbox,{filename:'science-lesson-progress-v1.js'});

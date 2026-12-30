@@ -51,7 +51,7 @@ test('lesson content surfaces curated summary signals and renders objectives as 
 });
 
 test('chapter constellation is grounded in actual lesson sections and real saved progress', () => {
-  for (const token of ['CURRICULUM MAP / 02', 'data-skp-lesson-jump', 'aria-current="step"', 'completed.has(index)', 'data-skp-lesson-progress-ring', 'LESSON_PROGRESS.toggle(id, index, lesson.sections.length)', 'data-skp-route-progress', 'progressRing.style.setProperty']) {
+  for (const token of ['CURRICULUM MAP / 02', 'data-skp-lesson-jump', 'aria-current="step"', 'completed.has(index)', 'data-skp-lesson-progress-ring', 'LESSON_PROGRESS.toggle(id, index, lesson.sections.length, undefined, contentRevision)', 'data-skp-route-progress', 'progressRing.style.setProperty']) {
     assert.ok(platform.includes(token), 'chapter route must include ' + token);
   }
 });

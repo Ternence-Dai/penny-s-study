@@ -66,8 +66,8 @@ assert.ok(html.includes('science-statistics-sampling-lab-v1.css?v=20261218-stati
   'statistics sampling lab CSS and runtime must be loaded by the learning app');
 assert.ok(worker.includes("science-statistics-sampling-lab-v1.css?v=20261218-statistics-sampling-lab-v1") &&
           worker.includes("science-statistics-sampling-lab-v1.js?v=20261218-statistics-sampling-lab-v1") &&
-          worker.includes("penny-study-shell-v148"),
-  'statistics sampling lab must be available in the offline app shell v148');
+          worker.includes("penny-study-shell-v149"),
+  'statistics sampling lab must be available in the offline app shell v149');
 
 
 assert.ok(html.includes('science-evolution-selection-lab-v1.css?v=20261218-evolution-selection-lab-v1') &&
@@ -75,21 +75,21 @@ assert.ok(html.includes('science-evolution-selection-lab-v1.css?v=20261218-evolu
   'evolution selection lab must load in the learning app');
 assert.ok(worker.includes("science-evolution-selection-lab-v1.css?v=20261218-evolution-selection-lab-v1") &&
           worker.includes("science-evolution-selection-lab-v1.js?v=20261218-evolution-selection-lab-v1") &&
-          worker.includes("penny-study-shell-v148"),
-  'evolution selection lab must be precached offline in shell v148');
+          worker.includes("penny-study-shell-v149"),
+  'evolution selection lab must be precached offline in shell v149');
 assert.ok(html.includes('science-calculus-tangent-lab-v1.css?v=20261218-calculus-tangent-lab-v1') &&
           html.includes('science-calculus-tangent-lab-v1.js?v=20261218-calculus-tangent-lab-v1'),
   'calculus tangent lab must load in the learning app');
 assert.ok(worker.includes("science-calculus-tangent-lab-v1.css?v=20261218-calculus-tangent-lab-v1") &&
           worker.includes("science-calculus-tangent-lab-v1.js?v=20261218-calculus-tangent-lab-v1") &&
-          worker.includes("penny-study-shell-v148"),
-  'calculus tangent lab assets must be precached in offline shell v148');
+          worker.includes("penny-study-shell-v149"),
+  'calculus tangent lab assets must be precached in offline shell v149');
 assert.ok(html.includes('science-project-studio-v1.css?v=20261221-project-evidence-v2') &&
           html.includes('science-project-studio-v1.js?v=20261221-project-evidence-recheck-v1'),
   'project studio must load in the learning app');
 assert.ok(worker.includes("science-project-studio-v1.css?v=20261221-project-evidence-v2") &&
           worker.includes("science-project-studio-v1.js?v=20261221-project-evidence-recheck-v1") &&
-          worker.includes("penny-study-shell-v148"),
+          worker.includes("penny-study-shell-v149"),
   'project studio assets must be available offline in shell v142');
 
 assert.ok(worker.includes("'./src/domain/index.js?v=20261215-science-review-v1'"),
@@ -209,9 +209,9 @@ const requiredAssets = [
   './assets/js/science-domain-v1.js?v=20261217-learning-graph-v2',
   './assets/js/science-topic-evidence-v1.js?v=20261217-curriculum-evidence-v1',
   './assets/js/science-practice-bank-v1.js?v=20261217-curriculum-practice-v1',
-  './assets/js/science-lesson-content-v1.js?v=20261224-industrial-digital-twin-v2',
+  './assets/js/science-lesson-content-v1.js?v=20261230-content-revision-v3',
   './assets/js/science-visual-lessons-v1.js?v=20261217-curriculum-atlas-v1',
-  './assets/js/science-lesson-progress-v1.js?v=20261216-lesson-progress-v1',
+  './assets/js/science-lesson-progress-v1.js?v=20261230-progress-revision-v2',
   './assets/js/science-learning-artifacts-v1.js?v=20261215-learning-artifacts-v1',
   './assets/js/science-evidence-files-v1.js?v=20261217-evidence-files-24-v1',
   './assets/js/science-zip-archive-v1.js?v=20261215-zip-archive-v1',

@@ -5,7 +5,7 @@
  */
 (function(root){
   'use strict';
-  const version='1.2.0';
+  const version='1.3.0';
   const lessons=[
     {
       topicId:'functions',title:'函数与变化：把现实关系写成可检验的模型',duration:'50–60 分钟',level:'基础',prerequisites:['变量与四则运算','平面直角坐标系'],
@@ -321,6 +321,23 @@
     },
   ];
   const byTopic=new Map(lessons.map(lesson=>[lesson.topicId,Object.freeze(lesson)]));
+  function revisionFor(lesson){
+    if(!lesson||typeof lesson!=='object'||typeof lesson.topicId!=='string')return null;
+    const source=JSON.stringify({
+      topicId:lesson.topicId,title:lesson.title,duration:lesson.duration,level:lesson.level,
+      prerequisites:lesson.prerequisites,objectives:lesson.objectives,sections:lesson.sections,
+      example:lesson.example,activity:lesson.activity,summary:lesson.summary
+    });
+    let hashA=2166136261;
+    let hashB=5381;
+    for(let index=0;index<source.length;index+=1){
+      const code=source.charCodeAt(index);
+      hashA=Math.imul(hashA^code,16777619);
+      hashB=Math.imul(hashB,33)^code;
+    }
+    return 'lesson-content-'+(hashA>>>0).toString(16).padStart(8,'0')+
+      (hashB>>>0).toString(16).padStart(8,'0');
+  }
   function validate(records){
     const rows=records===undefined?lessons:records;
     if(!Array.isArray(rows))return {valid:false,errors:['lessons-not-array']};
@@ -350,6 +367,7 @@
     version,
     lessons:Object.freeze(lessons),
     get:topicId=>byTopic.get(topicId)||null,
+    revisionFor,
     validate
   });
 })(typeof window!=='undefined'?window:globalThis);

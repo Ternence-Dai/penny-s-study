@@ -15,7 +15,7 @@
     catch (_) { return null; }
   }
   function emptyState(locked, reason) {
-    return { completedSections: [], lastSection: 0, complete: false, updatedAt: null, locked: !!locked, reason: reason || '' };
+    return { completedSections: [], lastSection: 0, complete: false, updatedAt: null, contentRevision: null, revisionChanged: false, locked: !!locked, reason: reason || '' };
   }
   function readStore(storage) {
     const target = storageFor(storage);
@@ -37,6 +37,10 @@
         if (row.completedSections !== undefined && !Array.isArray(row.completedSections)) {
           throw new TypeError('章节完成列表结构无效。');
         }
+        if (row.contentRevision !== undefined &&
+            (typeof row.contentRevision !== 'string' || row.contentRevision.length < 1 || row.contentRevision.length > 80)) {
+          throw new TypeError('课程内容版本标识无效。');
+        }
       });
       return { value: value, locked: false, reason: '' };
     } catch (_) {
@@ -53,12 +57,15 @@
     try { target.setItem(STORE_KEY, JSON.stringify(store)); return true; }
     catch (_) { return false; }
   }
-  function normalize(topicId, totalSections, entry) {
+  function normalize(topicId, totalSections, entry, contentRevision) {
     if (typeof topicId !== 'string' || !TOPIC_KEY.test(topicId)) return emptyState(false, '');
     const total = Number.isSafeInteger(totalSections) && totalSections > 0 && totalSections <= MAX_SECTIONS ? totalSections : 0;
     if (!total) return emptyState(false, '');
     const raw = entry && typeof entry === 'object' && !Array.isArray(entry) ? entry : {};
-    const indexes = Array.isArray(raw.completedSections)
+    const hasLegacyCompletion = Array.isArray(raw.completedSections) && raw.completedSections.length > 0;
+    const revisionChanged = typeof contentRevision === 'string' && hasLegacyCompletion &&
+      raw.contentRevision !== contentRevision;
+    const indexes = !revisionChanged && Array.isArray(raw.completedSections)
       ? raw.completedSections.filter(function (index) { return Number.isSafeInteger(index) && index >= 0 && index < total; })
       : [];
     const completedSections = Array.from(new Set(indexes)).sort(function (a, b) { return a - b; });
@@ -67,18 +74,34 @@
       .find(function (index) { return !completedSections.includes(index); });
     const lastSection = Number.isSafeInteger(raw.lastSection) && raw.lastSection >= 0 && raw.lastSection < total
       ? raw.lastSection : (firstIncomplete === undefined ? total - 1 : firstIncomplete);
-    return {
+    const normalized = {
       completedSections: completedSections, lastSection: lastSection, complete: complete,
-      updatedAt: typeof raw.updatedAt === 'string' && Number.isFinite(Date.parse(raw.updatedAt)) ? raw.updatedAt : null,
-      locked: false, reason: ''
+      updatedAt: !revisionChanged && typeof raw.updatedAt === 'string' && Number.isFinite(Date.parse(raw.updatedAt)) ? raw.updatedAt : null,
+      revisionChanged: revisionChanged,
+      locked: false,
+      reason: revisionChanged
+        ? (typeof raw.contentRevision === 'string'
+          ? '课程内容已更新；旧版章节标记不再计入新版课程，请重新学习。'
+          : '历史章节进度没有课程版本记录；为避免误计为新版已完成，请重新标记。原始记录未删除。')
+        : ''
     };
+    // Keep legacy/unversioned records truly unversioned. Writing null is not
+    // equivalent to omitting the field: strict readers correctly reject null.
+    const revision = typeof contentRevision === 'string'
+      ? contentRevision
+      : (typeof raw.contentRevision === 'string' ? raw.contentRevision : null);
+    if (revision !== null) normalized.contentRevision = revision;
+    return normalized;
   }
-  function get(topicId, totalSections, storage) {
+  function get(topicId, totalSections, storage, contentRevision) {
     const state = readStore(storage);
-    const record = normalize(topicId, totalSections, state.value[topicId]);
-    return Object.freeze(Object.assign({}, record, { locked: state.locked, reason: state.reason }));
+    const record = normalize(topicId, totalSections, state.value[topicId], contentRevision);
+    return Object.freeze(Object.assign({}, record, {
+      locked: state.locked,
+      reason: state.locked ? state.reason : record.reason
+    }));
   }
-  function toggle(topicId, sectionIndex, totalSections, storage) {
+  function toggle(topicId, sectionIndex, totalSections, storage, contentRevision) {
     if (typeof topicId !== 'string' || !TOPIC_KEY.test(topicId) || !Number.isSafeInteger(sectionIndex)) {
       throw new TypeError('课程进度参数无效。');
     }
@@ -86,12 +109,17 @@
         sectionIndex < 0 || sectionIndex >= totalSections) throw new RangeError('课程进度参数无效。');
     const state = readStore(storage);
     if (state.locked) throw new Error(state.reason || '章节进度处于保护锁定状态，未覆盖原始记录。');
-    const current = normalize(topicId, totalSections, state.value[topicId]);
+    if (contentRevision !== undefined && (typeof contentRevision !== 'string' || !/^[a-z0-9._:-]{1,80}$/i.test(contentRevision))) {
+      throw new TypeError('课程内容版本标识无效。');
+    }
+    const current = normalize(topicId, totalSections, state.value[topicId], contentRevision);
     const nextIndexes = current.completedSections.includes(sectionIndex)
       ? current.completedSections.filter(function (index) { return index !== sectionIndex; })
       : current.completedSections.concat(sectionIndex);
     const record = normalize(topicId, totalSections, {
-      completedSections: nextIndexes, lastSection: sectionIndex, updatedAt: new Date().toISOString()
+      completedSections: nextIndexes, lastSection: sectionIndex, updatedAt: new Date().toISOString(),
+      ...(typeof contentRevision === 'string' ? { contentRevision } :
+        (typeof current.contentRevision === 'string' ? { contentRevision: current.contentRevision } : {}))
     });
     const nextStore = Object.create(null);
     Object.keys(state.value).forEach(function (key) { nextStore[key] = state.value[key]; });
