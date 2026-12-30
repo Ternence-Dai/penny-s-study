@@ -159,8 +159,12 @@ assert.ok(industrialTelemetryApi.render().includes('LOCAL ONLY · SYNTHETIC') &&
   industrialTelemetryApi.render().includes('接收延迟 P95') &&
   industrialTelemetryApi.render().includes('质量门隔离明细'),
   'telemetry lab must disclose synthetic-only data, latency and rejected-row diagnostics');
-assert.ok(industrialTelemetryCss.includes('.skit-lab') && industrialTelemetryCss.includes('@media(max-width:720px)'),
-  'industrial telemetry controls and evidence table must have dedicated responsive styles');
+assert.ok(industrialTelemetryCss.includes('.skit-lab') &&
+  industrialTelemetryCss.includes('.skit-table-wrap') &&
+  industrialTelemetryCss.includes('@media(max-width:900px)') &&
+  industrialTelemetryCss.includes('@media(max-width:560px)') &&
+  industrialTelemetryCss.includes('grid-template-columns:1fr'),
+  'industrial telemetry controls, evidence table and narrow-screen layout must have dedicated responsive styles');
 assert.doesNotMatch(industrialTelemetrySource,/localStorage|indexedDB|fetch\s*\(|XMLHttpRequest|WebSocket|navigator\./,
   'telemetry teaching lab must remain local-only without learner storage or device/network I/O');
 assert.ok(js.includes("const industrialTelemetryLabUi = topicId === 'systems'") &&
