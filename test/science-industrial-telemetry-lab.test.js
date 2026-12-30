@@ -82,7 +82,7 @@ test('duplicate event identities retain the first row while conflicting values q
   const duplicate = record('DUP-2', 240_000, 242_000, { value: 51 });
   const duplicateResult = lab.analyseTelemetry([first, duplicate], { asOfUtc });
   assert.equal(duplicateResult.counts.accepted, 1);
-  assert.equal(duplicateResult.counts.duplicate-event, 1);
+  assert.equal(duplicateResult.counts['duplicate-event'], 1);
   assert.equal(duplicateResult.accepted[0].id, 'DUP-1');
 
   const conflicting = lab.analyseTelemetry([
