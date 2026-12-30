@@ -2559,7 +2559,7 @@ const fs = require('node:fs');
         './assets/js/science-pid-control-lab-v1.js?v=20261218-pid-control-lab-v1',
         './assets/js/science-source-atlas-v1.js?v=20261224-media-source-label-v1',
         './assets/js/science-research-federation-v1.js?v=20261218-federated-research-v1',
-        './assets/js/science-knowledge-platform-v1.js?v=20261221-router-boundary-v2',
+        './assets/js/science-knowledge-platform-v1.js?v=20261230-model-toggle-telemetry-v1',
         './assets/js/science-studio-shell-v1.js?v=20261217-immersive-studio-v2',
         './assets/css/science-studio-shell-v1.css?v=20261216-studio-rebuild-v1'
       ];
