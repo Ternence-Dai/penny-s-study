@@ -4,7 +4,7 @@
 (function(root){
   'use strict';
 
-  const VERSION = '1.0.0';
+  const VERSION = '1.1.0';
   const MODEL_START_UTC = '2026-12-29T12:00:00.000Z';
   const MODEL_START_MS = Date.parse(MODEL_START_UTC);
   const AS_OF_UTC = '2026-12-29T12:05:00.000Z';
@@ -60,6 +60,22 @@
     if ((typeof value !== 'number' && typeof value !== 'string') || (typeof value === 'string' && value.trim() === '')) return null;
     const number = typeof value === 'number' ? value : Number(value);
     return Number.isFinite(number) ? number : null;
+  }
+  function nearestRank(values, fraction) {
+    if (!values.length) return null;
+    return values[Math.max(0, Math.ceil(fraction * values.length) - 1)];
+  }
+  function summarizeReceiveLatency(accepted) {
+    const all = accepted.map(row => row.latencyMs).filter(Number.isFinite);
+    const nonNegative = all.filter(value => value >= 0).sort((a,b)=>a-b);
+    return Object.freeze({
+      count: nonNegative.length,
+      clockSkewCount: all.length - nonNegative.length,
+      p50Ms: nearestRank(nonNegative, 0.50),
+      p95Ms: nearestRank(nonNegative, 0.95),
+      maxMs: nonNegative.length ? nonNegative[nonNegative.length - 1] : null,
+      percentileMethod: 'nearest-rank'
+    });
   }
   function analyseTelemetry(records, options) {
     const config = Object.assign({}, DEFAULT_OPTIONS, options || {});
@@ -127,19 +143,23 @@
     const accepted=staged.filter(item=>item.status==='accepted').map(item=>Object.freeze({
       id:item.id,index:item.index,assetId:item.source.assetId,sensorId:item.source.sensorId,
       sourceTimestamp:item.source.sourceTimestamp,receivedAt:item.source.receivedAt,
-      sourceEpochMs:item.sourceMs,value:item.value,unit:item.source.unit,
+      sourceEpochMs:item.sourceMs,receiveEpochMs:item.receiveMs,
+      latencyMs:item.receiveMs-item.sourceMs,
+      value:item.value,unit:item.source.unit,
       qualityCode:item.source.qualityCode,outOfOrder:item.outOfOrder
     }));
+    const latency=summarizeReceiveLatency(accepted);
     const rejected=staged.filter(item=>item.status==='rejected').map(item=>Object.freeze({
       id:item.id,reason:item.reason,reasonLabel:REASON_LABELS[item.reason]||'记录未通过质量门',
       sourceTimestamp:item.source.sourceTimestamp||'—'
     }));
-    const counts={received:staged.length,accepted:accepted.length,rejected:rejected.length,outOfOrder:accepted.filter(item=>item.outOfOrder).length};
+    const counts={received:staged.length,accepted:accepted.length,rejected:rejected.length,outOfOrder:accepted.filter(item=>item.outOfOrder).length,clockSkew:latency.clockSkewCount};
     rejected.forEach(item=>{counts[item.reason]=(counts[item.reason]||0)+1;});
     return Object.freeze({
       asOfUtc:config.asOfUtc,
       maxAgeSeconds:config.maxAgeSeconds,
       counts:Object.freeze(counts),
+      latency,
       accepted:Object.freeze(accepted),
       rejected:Object.freeze(rejected),
       eventTimeOrdered:Object.freeze(accepted.slice().sort((a,b)=>a.sourceEpochMs-b.sourceEpochMs))
@@ -190,7 +210,7 @@
     const quality=analyseTelemetry(SAMPLE_ROWS,{maxAgeSeconds:config.maxAgeSeconds});
     const metrics=buildThermalMetrics(quality.eventTimeOrdered,config);
     const acceptedRows=quality.eventTimeOrdered.map(row=>
-      '<tr><td>'+escapeHtml(row.id)+'</td><td>'+escapeHtml(row.sourceTimestamp.slice(11,19))+'</td><td>'+fmt(row.value,2)+' °C</td><td>'+fmt(metrics.samples.find(sample=>sample.id===row.id)?.predictedC,2)+' °C</td><td>'+fmt(metrics.samples.find(sample=>sample.id===row.id)?.residualC,2)+' °C</td><td>'+(row.outOfOrder?'<span class="skit-tag skit-tag--warning">迟到/乱序</span>':'<span class="skit-tag skit-tag--good">通过</span>')+'</td></tr>'
+      '<tr><td>'+escapeHtml(row.id)+'</td><td>'+escapeHtml(row.sourceTimestamp.slice(11,19))+'</td><td>'+fmt(row.latencyMs,0)+' ms</td><td>'+fmt(row.value,2)+' °C</td><td>'+fmt(metrics.samples.find(sample=>sample.id===row.id)?.predictedC,2)+' °C</td><td>'+fmt(metrics.samples.find(sample=>sample.id===row.id)?.residualC,2)+' °C</td><td>'+(row.outOfOrder?'<span class="skit-tag skit-tag--warning">迟到/乱序</span>':'<span class="skit-tag skit-tag--good">通过</span>')+'</td></tr>'
     ).join('');
     const rejectedRows=quality.rejected.map(row=>
       '<tr><td>'+escapeHtml(row.id)+'</td><td>'+escapeHtml(row.sourceTimestamp)+'</td><td>'+escapeHtml(row.reasonLabel)+'</td></tr>'
@@ -201,15 +221,21 @@
         '<div><span>隔离记录</span><strong>'+quality.counts.rejected+'</strong></div>'+
         '<div><span>乱序记录</span><strong>'+quality.counts.outOfOrder+'</strong></div>'+
       '</div>'+
+      '<div class="skit-metrics-grid" aria-label="遥测接收延迟统计">'+
+        '<div><span>接收延迟 P50</span><strong>'+fmt(quality.latency.p50Ms,0)+' ms</strong></div>'+
+        '<div><span>接收延迟 P95</span><strong>'+fmt(quality.latency.p95Ms,0)+' ms</strong></div>'+
+        '<div><span>最大接收延迟</span><strong>'+fmt(quality.latency.maxMs,0)+' ms</strong></div>'+
+        '<div><span>时钟偏差记录</span><strong>'+quality.latency.clockSkewCount+'</strong></div>'+
+      '</div>'+
       '<div class="skit-metrics-grid">'+
         '<div><span>Bias</span><strong>'+fmt(metrics.biasC)+' °C</strong></div>'+
         '<div><span>MAE</span><strong>'+fmt(metrics.maeC)+' °C</strong></div>'+
         '<div><span>RMSE</span><strong>'+fmt(metrics.rmseC)+' °C</strong></div>'+
         '<div><span>最大绝对残差</span><strong>'+fmt(metrics.maxAbsoluteErrorC)+' °C</strong></div>'+
       '</div>'+
-      '<div class="skit-table-wrap"><table><thead><tr><th>记录</th><th>事件时间 UTC</th><th>观测值</th><th>模型预测</th><th>残差</th><th>处理</th></tr></thead><tbody>'+acceptedRows+'</tbody></table></div>'+
+      '<div class="skit-table-wrap"><table><thead><tr><th>记录</th><th>事件时间 UTC</th><th>接收延迟</th><th>观测值</th><th>模型预测</th><th>残差</th><th>处理</th></tr></thead><tbody>'+acceptedRows+'</tbody></table></div>'+
       '<div class="skit-reject-list"><h5>质量门隔离明细</h5><div class="skit-table-wrap"><table><thead><tr><th>记录</th><th>事件时间</th><th>原因</th></tr></thead><tbody>'+rejectedRows+'</tbody></table></div></div>'+
-      '<p class="skit-footnote">模型方程：T(t) = T∞ + (T₀ − T∞)e^(−t/τ)。所有记录均为确定性合成教学样本。乱序记录保留原始到达顺序标记，但在模型评估前按事件时间排序；重复、过期、未来、坏质量、非有限数值及单位不匹配记录不会进入模型。指标仅描述本组教学样本，不代表真实设备精度或校准结果。</p>';
+      '<p class="skit-footnote">模型方程：T(t) = T∞ + (T₀ − T∞)e^(−t/τ)。接收延迟 = 接收时间 − 事件时间；P50/P95 使用最近秩法，仅对非负延迟计算。容差内的负延迟不参与分位数，而单独计为时钟偏差。所有记录均为确定性合成教学样本。乱序记录保留原始到达顺序标记，但在模型评估前按事件时间排序；重复、过期、未来、坏质量、非有限数值及单位不匹配记录不会进入模型。指标仅描述本组教学样本，不代表真实设备精度或校准结果。</p>';
   }
   function renderResults(container, config) {
     container.innerHTML=renderResultsHtml(config);
