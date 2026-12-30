@@ -62,8 +62,9 @@
     const total = Number.isSafeInteger(totalSections) && totalSections > 0 && totalSections <= MAX_SECTIONS ? totalSections : 0;
     if (!total) return emptyState(false, '');
     const raw = entry && typeof entry === 'object' && !Array.isArray(entry) ? entry : {};
-    const revisionChanged = typeof contentRevision === 'string' &&
-      typeof raw.contentRevision === 'string' && raw.contentRevision !== contentRevision;
+    const hasLegacyCompletion = Array.isArray(raw.completedSections) && raw.completedSections.length > 0;
+    const revisionChanged = typeof contentRevision === 'string' && hasLegacyCompletion &&
+      raw.contentRevision !== contentRevision;
     const indexes = !revisionChanged && Array.isArray(raw.completedSections)
       ? raw.completedSections.filter(function (index) { return Number.isSafeInteger(index) && index >= 0 && index < total; })
       : [];
@@ -79,7 +80,11 @@
       contentRevision: typeof contentRevision === 'string' ? contentRevision : (typeof raw.contentRevision === 'string' ? raw.contentRevision : null),
       revisionChanged: revisionChanged,
       locked: false,
-      reason: revisionChanged ? '课程内容已更新；旧版章节标记不再计入新版课程，请重新学习。' : ''
+      reason: revisionChanged
+        ? (typeof raw.contentRevision === 'string'
+          ? '课程内容已更新；旧版章节标记不再计入新版课程，请重新学习。'
+          : '历史章节进度没有课程版本记录；为避免误计为新版已完成，请重新标记。原始记录未删除。')
+        : ''
     };
   }
   function get(topicId, totalSections, storage, contentRevision) {
