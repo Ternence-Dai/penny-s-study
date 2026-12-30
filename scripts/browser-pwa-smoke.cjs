@@ -251,7 +251,50 @@ const fs = require('node:fs');
         !workerSource.includes("science-solar-system-3d-v1.js?v=20261217-solar-system-3d-v1") ||
         !workerSource.includes("science-solar-system-3d-v1.css?v=20261217-solar-system-3d-v1") ||
         workerSource.includes("product-system-v9.css")) {
-      throw new Error('PWA shell does not version and precache the new astronomy classroom interface');
+      const requiredWorkerAssets = [
+        "observatory-learning-console-v2.css?v=20261022-command-center-v6",
+        "astronomy-classroom-v3.css?v=20261022-classroom-v5-workspace-v1",
+        "astronomy-classroom-v3.js?v=20261221-strict-child-v1",
+        "topic-mastery-map-v1.css?v=20261023-topic-map-v1",
+        "nasa-exoplanet-explorer-v1.css?v=20261022-nasa-tap-v1",
+        "nasa-exoplanet-explorer-v1.js?v=20261022-nasa-tap-v1",
+        "science-zip-archive-v1.js?v=20261215-zip-archive-v1",
+        "science-motion-lab-v1.js?v=20261216-motion-lab-v1",
+        "science-motion-lab-v1.css?v=20261216-motion-lab-v1",
+        "science-statistics-sampling-lab-v1.css?v=20261218-statistics-sampling-lab-v1",
+        "science-statistics-sampling-lab-v1.js?v=20261218-statistics-sampling-lab-v1",
+        "science-stoichiometry-lab-v1.js?v=20261216-stoichiometry-lab-v1",
+        "science-stoichiometry-lab-v1.css?v=20261216-stoichiometry-lab-v1",
+        "science-lesson-progress-v1.js?v=20261230-progress-revision-v2",
+        "reference-shell-v4-boot.js?v=20261216-science-workspace-guard-v1",
+        "unified-science-workspace-v1.js?v=20261221-strict-child-v1",
+        "unified-science-workspace-v1.css?v=20261217-unified-shell-v1",
+        "science-workbench-layout-v3.css?v=20261217-workbench-v3",
+        "science-workbench-layout-v3.js?v=20261217-workbench-v3",
+        "science-human-audio-v1.js?v=20261217-human-audio-v1",
+        "science-human-audio-v1.css?v=20261217-human-audio-v1",
+        "science-light-tech-v1.css?v=20261218-light-tech-v1",
+        "science-function-lab-v1.css?v=20261218-function-lab-v1",
+        "science-function-lab-v1.js?v=20261218-function-lab-v1",
+        "science-calculus-tangent-lab-v1.css?v=20261218-calculus-tangent-lab-v1",
+        "science-calculus-tangent-lab-v1.js?v=20261218-calculus-tangent-lab-v1",
+        "science-evolution-selection-lab-v1.css?v=20261218-evolution-selection-lab-v1",
+        "science-evolution-selection-lab-v1.js?v=20261218-evolution-selection-lab-v1",
+        "science-kinetics-lab-v1.css?v=20261218-kinetics-lab-v1",
+        "science-kinetics-lab-v1.js?v=20261218-kinetics-lab-v1",
+        "science-news-brief-v1.js?v=20261217-news-brief-v1",
+        "science-news-brief-v1.css?v=20261217-news-brief-v1",
+        "science-solar-system-3d-v1.js?v=20261217-solar-system-3d-v1",
+        "science-solar-system-3d-v1.css?v=20261217-solar-system-3d-v1"
+      ];
+      const diagnostic = {
+        httpStatus: workerResponse.status(),
+        cacheName: workerSource.match(/const CACHE_NAME = '([^']+)'/)?.[1] || null,
+        missingAssets: requiredWorkerAssets.filter(asset => !workerSource.includes(asset)),
+        forbiddenLegacyAssetPresent: workerSource.includes("product-system-v9.css"),
+        bodyPreview: workerSource.slice(0, 160)
+      };
+      throw new Error('PWA shell does not version and precache the new astronomy classroom interface: ' + JSON.stringify(diagnostic));
     }
 
     const lightThemeStylesheet = page.locator('link[rel="stylesheet"][href*="science-light-tech-v1.css"]');
