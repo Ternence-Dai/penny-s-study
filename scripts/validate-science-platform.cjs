@@ -296,7 +296,7 @@ assert.ok(html.includes('./assets/css/science-data-workbench-v1.css?v=20261215-d
 assert.ok(html.includes('./assets/js/science-data-workbench-v1.js?v=20261215-data-workbench-v6'),'page must load the local data workbench module');
 assert.ok(worker.includes("'./assets/css/science-knowledge-platform-v1.css?v=20261216-visual-first-v1'"),'science stylesheet must be precached');
 assert.ok(worker.includes("'./assets/js/science-domain-v1.js?v=20261217-learning-graph-v2'"),'science domain module must be precached');
-assert.ok(worker.includes("'./assets/js/science-knowledge-platform-v1.js?v=20261221-router-boundary-v2'"),'science module must be precached');
+assert.ok(worker.includes("'./assets/js/science-knowledge-platform-v1.js?v=20261230-model-toggle-telemetry-v1'"),'updated science module must be precached');
 assert.ok(html.includes('./assets/css/science-climate-case-v1.css?v=20261216-gistemp-case-v1') && worker.includes("'./assets/css/science-climate-case-v1.css?v=20261216-gistemp-case-v1'"),'NASA climate case stylesheet must be loaded and precached');
 assert.ok(html.includes('./assets/js/science-climate-case-v1.js?v=20261216-gistemp-case-v1') && worker.includes("'./assets/js/science-climate-case-v1.js?v=20261216-gistemp-case-v1'"),'NASA climate case runtime must be loaded and precached');
 assert.ok(html.includes('./assets/css/science-noaa-co2-case-v1.css?v=20261216-noaa-co2-v1') && worker.includes("'./assets/css/science-noaa-co2-case-v1.css?v=20261216-noaa-co2-v1'"),'NOAA CO2 stylesheet must be loaded and precached');
