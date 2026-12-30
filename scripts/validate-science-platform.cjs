@@ -211,8 +211,8 @@ assert.ok(html.includes('./assets/js/science-domain-v1.js?v=20261217-learning-gr
 assert.ok(html.includes('./assets/js/reference-shell-v4-boot.js?v=20261216-science-workspace-guard-v1'),'page must load the science-aware reference shell');
 assert.ok(referenceShellSource.includes('window.PennyScienceHub.isActive()'),'delayed astronomy shell must not replace an active science workspace');
 assert.ok(referenceShellSource.indexOf('window.PennyScienceHub.isActive()') < referenceShellSource.indexOf('target.innerHTML = html'),'reference shell must check science ownership before replacing #view');
-assert.ok(html.includes('./assets/js/science-lesson-progress-v1.js?v=20261216-lesson-progress-v1'),'page must load chapter progress before the lesson UI');
-assert.ok(worker.includes("'./assets/js/science-lesson-progress-v1.js?v=20261216-lesson-progress-v1'"),'offline shell must precache the chapter progress module');
+assert.ok(html.includes('./assets/js/science-lesson-progress-v1.js?v=20261230-progress-revision-v2'),'page must load chapter progress before the lesson UI');
+assert.ok(worker.includes("'./assets/js/science-lesson-progress-v1.js?v=20261230-progress-revision-v2'"),'offline shell must precache the chapter progress module');
 assert.ok(html.includes('./assets/js/science-learning-artifacts-v1.js?v=20261215-learning-artifacts-v1'),'page must load the learning artifact model before the platform');
 assert.ok(html.includes('./assets/js/science-wrong-answer-review-v1.js?v=20261216-wrong-answer-center-v1'),'page must load local wrong-answer aggregation before the science platform');
 assert.ok(html.includes('./assets/js/science-knowledge-platform-v1.js?v=20261221-router-boundary-v2'),'page must load the platform module');
