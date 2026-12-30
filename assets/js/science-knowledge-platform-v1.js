@@ -942,10 +942,13 @@
     const openingParagraph = firstSection && Array.isArray(firstSection.paragraphs) ? String(firstSection.paragraphs[0] || '') : '';
     const openingCharacters = Array.from(openingParagraph);
     const readingPreview = openingCharacters.length > 118 ? openingCharacters.slice(0,118).join('') + '…' : openingParagraph;
-    const lessonProgress = lesson && LESSON_PROGRESS ? LESSON_PROGRESS.get(topic.id, lesson.sections.length) : null;
+    const contentRevision = lesson && LESSONS && typeof LESSONS.revisionFor === 'function'
+      ? LESSONS.revisionFor(lesson) : (LESSONS ? LESSONS.version : undefined);
+    const lessonProgress = lesson && LESSON_PROGRESS
+      ? LESSON_PROGRESS.get(topic.id, lesson.sections.length, undefined, contentRevision) : null;
     const completedSections = lessonProgress && !lessonProgress.locked ? lessonProgress.completedSections.length : 0;
     const progressLabel = !lesson ? '课程待建设' : !lessonProgress ? '进度不可用' : lessonProgress.locked
-      ? '进度已保护' : completedSections+' / '+lesson.sections.length+' 节已学习';
+      ? '进度已保护' : lessonProgress.revisionChanged ? '课程内容已更新 · 需重新学习' : completedSections+' / '+lesson.sections.length+' 节已学习';
     const progressPercent = lesson && lesson.sections.length ? Math.round(completedSections / lesson.sections.length * 100) : 0;
     const visualAvailable = !!(VISUAL_LESSONS && VISUAL_LESSONS.has(topic.id));
     const visual = visualAvailable && typeof VISUAL_LESSONS.render === 'function'
@@ -1537,9 +1540,11 @@
       ? window.PennyScienceInquiryStudio.render(topicId) : '';
     const investigationUi = window.PennyScienceInvestigationNotebook && typeof window.PennyScienceInvestigationNotebook.render === 'function'
       ? window.PennyScienceInvestigationNotebook.render(topicId) : '';
+    const contentRevision = LESSONS && typeof LESSONS.revisionFor === 'function'
+      ? LESSONS.revisionFor(lesson) : (LESSONS ? LESSONS.version : undefined);
     const progress = LESSON_PROGRESS
-      ? LESSON_PROGRESS.get(topicId, lesson.sections.length)
-      : {completedSections:[], complete:false, locked:true, reason:'章节进度模块未加载。'};
+      ? LESSON_PROGRESS.get(topicId, lesson.sections.length, undefined, contentRevision)
+      : {completedSections:[], complete:false, locked:true, revisionChanged:false, reason:'章节进度模块未加载。'};
     const completed = new Set(progress.completedSections);
     const humanAudioCourseUi = window.PennyScienceHumanAudio && typeof window.PennyScienceHumanAudio.renderCourse === 'function'
       ? window.PennyScienceHumanAudio.renderCourse(topicId, lesson.sections) : '';
@@ -1563,6 +1568,7 @@
     const nextLabel = progress.locked ? '进度不可读取' : nextSection < 0 ? '本课章节已全部标记学完' : '继续第 '+(nextSection+1)+' 节 ↘';
     const progressNote = progress.locked
       ? (progress.reason || '进度记录不可读取；原始数据未覆盖。')
+      : progress.revisionChanged ? progress.reason
       : progress.complete ? '本课所有章节均已标记学完；这不代表已掌握或通过测验。'
       : '每完成一节就保存一次；下次打开本课可继续未完成章节。';
     const progressUi = '<section class="skp-lesson-progress" aria-label="本课章节进度"><div class="skp-lesson-progress-heading"><strong>章节进度</strong><span data-skp-lesson-progress-text>'+completedCount+' / '+lesson.sections.length+' 节</span></div>'+
@@ -1647,9 +1653,11 @@
     if(!topic)throw new Error('学习证据主题不存在。');
     const lesson=LESSONS&&LESSONS.get(topicId);
     const totalSections=lesson&&Array.isArray(lesson.sections)?lesson.sections.length:0;
+    const contentRevision=lesson&&LESSONS&&typeof LESSONS.revisionFor==='function'
+      ? LESSONS.revisionFor(lesson):(LESSONS?LESSONS.version:undefined);
     const sectionProgress=LESSON_PROGRESS
-      ? LESSON_PROGRESS.get(topicId,totalSections)
-      : {completedSections:[],locked:true};
+      ? LESSON_PROGRESS.get(topicId,totalSections,undefined,contentRevision)
+      : {completedSections:[],locked:true,revisionChanged:false};
     let quizRows=[];
     let quizLocked=stateStorageLocked;
     try{
@@ -1690,6 +1698,8 @@
       topicId:topic.id,topicName:topic.name,subjectName:topic.subjectName,
       sections:{
         completed:sectionProgress.completedSections.length,total:totalSections,
+        contentRevision:sectionProgress.contentRevision||contentRevision||null,
+        revisionChanged:sectionProgress.revisionChanged===true,
         locked:sectionProgress.locked===true,updatedAt:sectionProgress.updatedAt
       },
       quiz:{
@@ -2054,7 +2064,9 @@
       if (!section || !lesson) return;
       const index = Number(toggle.value);
       try {
-        const result = LESSON_PROGRESS.toggle(id, index, lesson.sections.length);
+        const contentRevision = LESSONS && typeof LESSONS.revisionFor === 'function'
+          ? LESSONS.revisionFor(lesson) : (LESSONS ? LESSONS.version : undefined);
+        const result = LESSON_PROGRESS.toggle(id, index, lesson.sections.length, undefined, contentRevision);
         section.classList.toggle('is-complete', toggle.checked);
         const count = result.completedSections.length;
         const percent = Math.round(count / lesson.sections.length * 100);
